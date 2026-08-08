@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
 import { normalizeCsvText, normalizeJsonText } from "@/lib/import/normalize-file";
 import { enforceImportPublicationContract } from "@/lib/import/publication-validation";
 import type { ImportPlan, NormalizedImportPayload } from "@/lib/import/types";
@@ -93,6 +95,31 @@ function importPlan(
 }
 
 describe("Error Identification JSON/CSV normalization and import policy", () => {
+  it("retains all 55 final Error Identification questions with no structural warnings", () => {
+    const files = [
+      path.join(process.cwd(), "content-packs/pilot-pack-001/07-error-identification-pack-001.json"),
+      path.join(process.cwd(), "content-packs/content-pack-002/07-error-identification-pack-002.json"),
+    ];
+    let questionCount = 0;
+    const structuralIssues: unknown[] = [];
+    for (const file of files) {
+      const normalized = normalizeJsonText(fs.readFileSync(file, "utf8"));
+      expect(normalized.payload).toBeDefined();
+      questionCount += normalized.payload?.problems.reduce(
+        (total, problem) => total + problem.questions.length,
+        0,
+      ) ?? 0;
+      structuralIssues.push(
+        ...normalized.issues.filter((issue) =>
+          issue.code?.startsWith("ERROR_IDENTIFICATION_") &&
+          (issue.path.includes("options") || issue.path.includes("answer")),
+        ),
+      );
+    }
+    expect(questionCount).toBe(55);
+    expect(structuralIssues).toEqual([]);
+  });
+
   it("normalizes canonical option IDs, numeric display text, and errorPart alias", () => {
     const normalized = normalizeJsonText(jsonPayload({
       options: validOptions,

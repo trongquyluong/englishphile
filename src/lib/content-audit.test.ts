@@ -1025,20 +1025,8 @@ describe("content-pack repository audit", () => {
       optionQuestions: 230,
     });
     expect(report.answerPositions).toEqual({ A: 153, B: 47, C: 18, D: 12 });
-    expect(report.findings.shortExplanations).toHaveLength(410);
-    expect(report.findings.rendererIncompatibleOptions).toHaveLength(5);
-    expect(report.findings.rendererIncompatibleOptions.map((finding) => ({
-      packDirectory: finding.packDirectory,
-      fileName: finding.fileName,
-      problemIndex: finding.problemIndex,
-      questionIndex: finding.questionIndex,
-    }))).toEqual([
-      { packDirectory: "content-pack-002", fileName: "07-error-identification-pack-002.json", problemIndex: 1, questionIndex: 1 },
-      { packDirectory: "content-pack-002", fileName: "07-error-identification-pack-002.json", problemIndex: 1, questionIndex: 3 },
-      { packDirectory: "content-pack-002", fileName: "07-error-identification-pack-002.json", problemIndex: 5, questionIndex: 1 },
-      { packDirectory: "content-pack-002", fileName: "07-error-identification-pack-002.json", problemIndex: 5, questionIndex: 4 },
-      { packDirectory: "pilot-pack-001", fileName: "07-error-identification-pack-001.json", problemIndex: 4, questionIndex: 4 },
-    ]);
+    expect(report.findings.shortExplanations).toHaveLength(409);
+    expect(report.findings.rendererIncompatibleOptions).toEqual([]);
     expect(report.findings.rendererIncompatibleOptions.every(
       (finding) => !Object.hasOwn(finding, "selectedAnswer"),
     )).toBe(true);
@@ -1103,7 +1091,7 @@ describe("content-pack repository audit", () => {
     expect(report.findings.pronunciationWithoutValidTargetSpans).toEqual([]);
     expect(report.manifestMismatches).toEqual([]);
     expect(report.malformedInputs).toEqual([]);
-    expect(report.normalizerWarnings).toHaveLength(6);
+    expect(report.normalizerWarnings).toHaveLength(0);
     expect(report.hasInventoryErrors).toBe(false);
   });
 

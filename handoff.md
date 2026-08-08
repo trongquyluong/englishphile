@@ -950,3 +950,33 @@ User accounts must sign up again on production (passwords are not exported). The
 - Evidence is repository/local and dictionary-reference only. No real database,
   import, publication, deployed Preview, Production, provider, browser E2E,
   migration, seed, deployment, or GitHub action occurred.
+
+### Phase 2 PR 18: Error Identification blocker replacement
+
+- PR18 replaces exactly five rows: `pilot-pack-001:25` and
+  `content-pack-002:7/9/27/30`. Pilot has 25 rows with 24 retained; Pack 002
+  has 30 rows with 26 retained; total retained evidence is 50/50.
+- The five replacement rows were independently reviewed for one bounded error,
+  a defensible correction, stable General British/General American written
+  English, no register or mandative ambiguity, and explanations over 45 UTF-16
+  units. The complete matrix is in
+  [`docs/PHASE_2_ERROR_IDENTIFICATION_BLOCKER_REPLACEMENT.md`](docs/PHASE_2_ERROR_IDENTIFICATION_BLOCKER_REPLACEMENT.md).
+- Replacement-only correct-part distribution is `A=0, B=3, C=2, D=0`; final
+  55-row Error Identification distribution is `A=4, B=32, C=16, D=3`.
+- Fresh repository audit: `rendererIncompatibleOptions: 0`,
+  `normalizerWarnings: 0`, `pronunciationWithoutValidTargetSpans: 0`,
+  `shortExplanations: 409`, `duplicatePromptGroups: 3`, and
+  `hasInventoryErrors: false`.
+- Two fresh direct-JSON audit runs exited 0 with 143,245 bytes each, zero
+  stderr bytes, and byte-identical SHA-256
+  `85c4f3e19233306e72b77e44beab068efcff17d7df70ae463458349c659c88a2`.
+- The focused tests use composite identities and fixed canonical-base hashes,
+  the real JSON normalization path, existing contract/scorer/DTO/renderer/QA
+  exports, and caller-owned fixture cloning. The production Error
+  Identification contract was returned exactly to canonical base; no
+  production contract/normalizer/scorer/DTO/renderer/importer/QA/publication,
+  Prisma, dependency, or lockfile implementation was changed.
+- All content remains `NEEDS_REVIEW` and `PENDING_HUMAN_SIGN_OFF`. Evidence is
+  repository-local and dictionary-reference based only; no real database,
+  provider, import, publication, migration, seed, deployment, GitHub, or PR
+  mutation is claimed.
