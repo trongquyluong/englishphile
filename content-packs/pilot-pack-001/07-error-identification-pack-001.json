@@ -1030,25 +1030,38 @@
           "type": "ERROR_IDENTIFICATION",
           "skillType": "ERROR_IDENTIFICATION",
           "difficulty": "CHUYEN",
-          "prompt": "The more you practise, the better you become at noticing patterns.",
+          "prompt": "Each of the candidate must submit a portfolio before the interview.",
           "passage": null,
-          "options": null,
+          "options": [
+            {
+              "id": "A",
+              "text": "Each of"
+            },
+            {
+              "id": "B",
+              "text": "the candidate"
+            },
+            {
+              "id": "C",
+              "text": "must submit"
+            },
+            {
+              "id": "D",
+              "text": "a portfolio before the interview."
+            }
+          ],
           "answer": {
-            "errorPart": "OK",
-            "correction": "No correction needed",
-            "accepted": [
-              "OK"
-            ],
-            "display": "OK: No correction needed"
+            "correctPart": "B",
+            "correction": "the candidates"
           },
-          "explanation": "Correct comparative structure; trap item.",
+          "explanation": "After 'each of', the following noun phrase must be plural because the construction refers to individual members within a group; therefore 'the candidates' is required.",
           "rootWord": null,
           "keyword": null,
           "targetSentence": null,
           "lineNumber": null,
           "metadata": {
-            "sentence": "The more you practise, the better you become at noticing patterns.",
-            "correction": "No correction needed",
+            "sentence": "Each of the candidate must submit a portfolio before the interview.",
+            "correction": "the candidates",
             "questionNumber": 25
           }
         }

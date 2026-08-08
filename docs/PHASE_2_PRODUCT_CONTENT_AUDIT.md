@@ -531,3 +531,37 @@ unavailable pending delivery implementation.
 This is repository/local test, audit, and dictionary-reference evidence only.
 No real database, import, publication, deployed Preview, Production, provider,
 browser E2E, migration, seed, deployment, or GitHub action exists for PR 17.
+
+## Phase 2 PR18 Error Identification blocker replacement checkpoint
+
+PR18 replaces five and only five Error Identification rows:
+`pilot-pack-001:25`, `content-pack-002:7`, `content-pack-002:9`,
+`content-pack-002:27`, and `content-pack-002:30`. The final inventory is 55
+rows: 25 pilot (24 retained) plus 30 Pack 002 (26 retained). Retained rows are
+identified by the composite `pack:questionNumber` key and match complete
+canonical-base SHA-256 fixtures from `0f60c2416beb7946899ea8a5ebc22b0bc3527fc3`.
+
+The five new rows are structurally valid A/B/C/D Error Identification items
+with bounded corrections and substantive explanations. Replacement-only
+correct-part distribution is `A=0, B=3, C=2, D=0`; final Error Identification
+distribution is `A=4, B=32, C=16, D=3`.
+
+Fresh repository audit result: `rendererIncompatibleOptions: 0`,
+`normalizerWarnings: 0`, `pronunciationWithoutValidTargetSpans: 0`,
+`shortExplanations: 409`, `duplicatePromptGroups: 3`, and
+`hasInventoryErrors: false`. The historical PR11A/PR11B/PR16/PR17 counts above
+remain explicitly historical. PR18 keeps all learner/admin security and
+publication boundaries intact and does not change production contract,
+normalizer, scorer, DTO, renderer, importer, QA, publication, Prisma,
+dependency, or lockfile code.
+
+Two fresh direct-JSON runs exited 0 with 143,245 bytes each, zero stderr bytes,
+and byte-identical SHA-256
+`85c4f3e19233306e72b77e44beab068efcff17d7df70ae463458349c659c88a2`.
+
+All content remains `NEEDS_REVIEW` and `PENDING_HUMAN_SIGN_OFF`. This checkpoint
+is repository-local structural and dictionary-reference evidence only; it does
+not claim final human linguistic, difficulty, calibration, accessibility, or
+publication approval. See
+[`PHASE_2_ERROR_IDENTIFICATION_BLOCKER_REPLACEMENT.md`](PHASE_2_ERROR_IDENTIFICATION_BLOCKER_REPLACEMENT.md)
+for the row matrix and preservation evidence.

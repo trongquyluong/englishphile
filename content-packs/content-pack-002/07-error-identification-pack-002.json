@@ -281,25 +281,38 @@
           "type": "ERROR_IDENTIFICATION",
           "skillType": "ERROR_IDENTIFICATION",
           "difficulty": "CHUYEN",
-          "prompt": "The data shows that students who read widely tend to write better essays.",
+          "prompt": "The committee consists of ten member from each department.",
           "passage": null,
-          "options": null,
+          "options": [
+            {
+              "id": "A",
+              "text": "The committee consists"
+            },
+            {
+              "id": "B",
+              "text": "of ten"
+            },
+            {
+              "id": "C",
+              "text": "member"
+            },
+            {
+              "id": "D",
+              "text": "from each department."
+            }
+          ],
           "answer": {
-            "errorPart": "A",
-            "correction": "show",
-            "accepted": [
-              "A"
-            ],
-            "display": "A: show"
+            "correctPart": "C",
+            "correction": "members"
           },
-          "explanation": "Data is treated as plural in formal academic English here.",
+          "explanation": "After a cardinal number other than one, the noun that follows must be in the plural form; 'ten member' is therefore incorrect, while 'ten members' is grammatical.",
           "rootWord": null,
           "keyword": null,
           "targetSentence": null,
           "lineNumber": null,
           "metadata": {
-            "sentence": "The data shows that students who read widely tend to write better essays.",
-            "correction": "show",
+            "sentence": "The committee consists of ten member from each department.",
+            "correction": "members",
             "questionNumber": 7,
             "pack": "002"
           }
@@ -348,25 +361,38 @@
           "type": "ERROR_IDENTIFICATION",
           "skillType": "ERROR_IDENTIFICATION",
           "difficulty": "CHUYEN",
-          "prompt": "The principal insisted that every student wears the school badge.",
+          "prompt": "He is a honest employee who always arrives on time.",
           "passage": null,
-          "options": null,
+          "options": [
+            {
+              "id": "A",
+              "text": "He is"
+            },
+            {
+              "id": "B",
+              "text": "a honest"
+            },
+            {
+              "id": "C",
+              "text": "employee who always"
+            },
+            {
+              "id": "D",
+              "text": "arrives on time."
+            }
+          ],
           "answer": {
-            "errorPart": "B",
-            "correction": "wear",
-            "accepted": [
-              "B"
-            ],
-            "display": "B: wear"
+            "correctPart": "B",
+            "correction": "an honest"
           },
-          "explanation": "Subjunctive: insist that someone do something.",
+          "explanation": "The indefinite article before 'honest' is 'an' because the word begins with a vowel sound; therefore 'a honest' is not standard written English.",
           "rootWord": null,
           "keyword": null,
           "targetSentence": null,
           "lineNumber": null,
           "metadata": {
-            "sentence": "The principal insisted that every student wears the school badge.",
-            "correction": "wear",
+            "sentence": "He is a honest employee who always arrives on time.",
+            "correction": "an honest",
             "questionNumber": 9,
             "pack": "002"
           }
@@ -1119,25 +1145,38 @@
           "type": "ERROR_IDENTIFICATION",
           "skillType": "ERROR_IDENTIFICATION",
           "difficulty": "CHUYEN",
-          "prompt": "The passage raises an important question of whether success should be measured by wealth.",
+          "prompt": "The equipment are stored in a locked cabinet.",
           "passage": null,
-          "options": null,
+          "options": [
+            {
+              "id": "A",
+              "text": "The equipment"
+            },
+            {
+              "id": "B",
+              "text": "are stored"
+            },
+            {
+              "id": "C",
+              "text": "in a locked"
+            },
+            {
+              "id": "D",
+              "text": "cabinet."
+            }
+          ],
           "answer": {
-            "errorPart": "A",
-            "correction": "question as to whether / question whether",
-            "accepted": [
-              "A"
-            ],
-            "display": "A: question as to whether / question whether"
+            "correctPart": "B",
+            "correction": "is stored"
           },
-          "explanation": "Natural pattern: question whether/as to whether.",
+          "explanation": "Equipment is an uncountable noun and takes singular agreement in standard English; therefore the verb phrase must be 'is stored', not 'are stored'.",
           "rootWord": null,
           "keyword": null,
           "targetSentence": null,
           "lineNumber": null,
           "metadata": {
-            "sentence": "The passage raises an important question of whether success should be measured by wealth.",
-            "correction": "question as to whether / question whether",
+            "sentence": "The equipment are stored in a locked cabinet.",
+            "correction": "is stored",
             "questionNumber": 27,
             "pack": "002"
           }
@@ -1226,25 +1265,38 @@
           "type": "ERROR_IDENTIFICATION",
           "skillType": "ERROR_IDENTIFICATION",
           "difficulty": "CHUYEN",
-          "prompt": "The teacher advised that the essay was rewritten before submission.",
+          "prompt": "The manager is responsible of reviewing the final report before Friday.",
           "passage": null,
-          "options": null,
+          "options": [
+            {
+              "id": "A",
+              "text": "The manager is"
+            },
+            {
+              "id": "B",
+              "text": "responsible"
+            },
+            {
+              "id": "C",
+              "text": "of reviewing"
+            },
+            {
+              "id": "D",
+              "text": "the final report before Friday."
+            }
+          ],
           "answer": {
-            "errorPart": "B",
-            "correction": "be rewritten",
-            "accepted": [
-              "B"
-            ],
-            "display": "B: be rewritten"
+            "correctPart": "C",
+            "correction": "for reviewing"
           },
-          "explanation": "Subjunctive passive after advise/recommend that.",
+          "explanation": "The adjective 'responsible' takes the preposition 'for' when it is followed by a duty or activity; 'responsible of' is not the standard collocation here.",
           "rootWord": null,
           "keyword": null,
           "targetSentence": null,
           "lineNumber": null,
           "metadata": {
-            "sentence": "The teacher advised that the essay was rewritten before submission.",
-            "correction": "be rewritten",
+            "sentence": "The manager is responsible of reviewing the final report before Friday.",
+            "correction": "for reviewing",
             "questionNumber": 30,
             "pack": "002"
           }

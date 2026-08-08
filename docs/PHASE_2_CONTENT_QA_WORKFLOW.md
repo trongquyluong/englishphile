@@ -865,3 +865,35 @@ separate debt. Listening remains unavailable pending delivery implementation.
 Evidence remains repository/local and dictionary-reference only. No real
 database, import, publication, deployed Preview, Production, provider,
 browser-E2E, migration, seed, deployment, or GitHub action is claimed.
+
+### Phase 2 PR18 checkpoint — Error Identification blocker replacement
+
+PR18 replaces exactly five historical Error Identification blockers:
+`pilot-pack-001:25` and `content-pack-002:7/9/27/30`. Pilot retains 24 rows;
+Pack 002 retains 26; all 50 retained question objects are locked to canonical
+base `0f60c2416beb7946899ea8a5ebc22b0bc3527fc3` by complete composite-identity
+SHA-256 fixtures. Question numbers are never treated as globally unique.
+
+The five replacement rows use the existing A/B/C/D contract, bounded
+corrections, and substantive explanations. The focused content test reconstructs
+sentences using the established convention (trim each option, then join with a
+single space), exercises every accepted correction variant through the existing
+scorer, checks learner/admin DTO boundaries, renders all 55 rows, and verifies
+the real JSON normalization path and mocked persisted QA.
+
+The fresh PR18 repository audit is `rendererIncompatibleOptions: 0`,
+`normalizerWarnings: 0`, `pronunciationWithoutValidTargetSpans: 0`,
+`shortExplanations: 409`, `duplicatePromptGroups: 3`, and
+`hasInventoryErrors: false`. The post-PR17 values above remain historical and
+are not overwritten. All content remains `NEEDS_REVIEW` and
+`PENDING_HUMAN_SIGN_OFF`; structural validity is not linguistic, difficulty,
+calibration, accessibility, or publication approval. PR18 changes no
+production Error Identification contract/normalizer/scorer/DTO/renderer,
+importer, QA, publication, Prisma, dependency, or lockfile implementation.
+
+Two fresh direct-JSON runs exited 0 with 143,245 bytes each, zero stderr bytes,
+and byte-identical SHA-256
+`85c4f3e19233306e72b77e44beab068efcff17d7df70ae463458349c659c88a2`.
+
+The review record is
+[`PHASE_2_ERROR_IDENTIFICATION_BLOCKER_REPLACEMENT.md`](PHASE_2_ERROR_IDENTIFICATION_BLOCKER_REPLACEMENT.md).
