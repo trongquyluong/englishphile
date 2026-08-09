@@ -28,7 +28,7 @@ const TERMS_URL = "https://learningenglish.voanews.com/p/6021.html" as const;
 const NORMALIZATION = "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF" as const;
 const PILOT_MEDIA_ROOT = "public/media/listening/phase2-listening-pilot-001/";
 const SHA256 = /^[a-f0-9]{64}$/;
-const ID = /^[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?$/;
+const ID = /^[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?:[a-z0-9]+(?:[a-z0-9-]*[a-z0-9])?$/;
 const FORBIDDEN_CONTROLS = /[\x00-\x1F\x7F-\x9F]/;
 const THIRD_PARTY_AMBIGUITY = /\b(?:AP|Reuters|AFP)\b/i;
 
@@ -101,12 +101,12 @@ function exactDate(value: unknown): string | null {
 function parseRecord(value: unknown): ListeningRightsEvidenceRecord {
   const fields = ["id", "sourcePageUrl", "sourceAudioUrl", "reusePolicyUrl", "termsUrl", "checkedAt", "creditText", "thirdPartyAssessment", "media", "transcript"] as const;
   if (!hasExactOwnFields(value, fields)) invalid();
-  const id = own(value, "id");
+  const id = text(own(value, "id"));
   const sourcePageUrl = httpsUrl(own(value, "sourcePageUrl"));
   const sourceAudioUrl = httpsUrl(own(value, "sourceAudioUrl"));
   const checkedAt = exactDate(own(value, "checkedAt"));
   const creditText = text(own(value, "creditText"), 240);
-  if (typeof id !== "string" || !ID.test(id) || !sourcePageUrl || !sourceAudioUrl || own(value, "reusePolicyUrl") !== REUSE_POLICY_URL || own(value, "termsUrl") !== TERMS_URL || !checkedAt || !creditText) invalid();
+  if (!id || !ID.test(id) || !sourcePageUrl || !sourceAudioUrl || own(value, "reusePolicyUrl") !== REUSE_POLICY_URL || own(value, "termsUrl") !== TERMS_URL || !checkedAt || !creditText) invalid();
 
   const assessment = own(value, "thirdPartyAssessment");
   if (!hasExactOwnFields(assessment, ["status", "notes"])) invalid();

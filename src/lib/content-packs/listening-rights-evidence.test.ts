@@ -21,7 +21,7 @@ function validEvidence() {
     version: 1,
     records: [
       {
-        id: "voa-learning-english-001",
+        id: "test:record-01",
         sourcePageUrl: "https://learningenglish.voanews.com/example",
         sourceAudioUrl: "https://learningenglish.voanews.com/audio/example.mp3",
         reusePolicyUrl: POLICY_URL,
@@ -49,9 +49,57 @@ function validEvidence() {
 }
 
 describe("parseListeningRightsEvidence", () => {
+  it("accepts the complete Task 3 compatibility registry with its exact namespaced IDs", () => {
+    const evidence = {
+      version: 1,
+      records: [
+        {
+          id: "phase2-listening-pilot-001:voa-asset-01",
+          sourcePageUrl: "https://learningenglish.voanews.com/a/how-do-i-continue-a-conversation-in-english/5240355.html",
+          sourceAudioUrl: "https://voa-audio.voanews.eu/vle/2020/01/10/40adeb50-c35d-4eeb-b3c7-cf994ff904e3_hq.mp3?download=1",
+          reusePolicyUrl: POLICY_URL,
+          termsUrl: TERMS_URL,
+          checkedAt: "2026-08-09",
+          creditText: "Jill Robbins and Ashley Thompson",
+          thirdPartyAssessment: { status: "CLEAR", notes: "Official VOA attribution reviewed; the source is attributed to its named Learning English contributors." },
+          media: { repositoryPath: "public/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3", mimeType: "audio/mpeg", byteLength: 2_906_532, durationMs: 181_629, sha256: "2f358c36f0f11c8ab362af3a704ed28ba250a090c499b580e78f419edbfaba09" },
+          transcript: { source: "OFFICIAL_VOA", normalization: "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF", sha256: "71468f5ef772110455d3210dbbd66ad1fad49d9572ac50c5ad5f39024bbd013d", listenCheck: "VERIFIED_FULL_AUDIO", discrepancies: [] },
+        },
+        {
+          id: "phase2-listening-pilot-001:voa-asset-02",
+          sourcePageUrl: "https://learningenglish.voanews.com/a/science-museum-los-angeles/666856.html",
+          sourceAudioUrl: "https://av.voanews.com/Videoroot/Archive/media/VOA_LearningEnglish/85/107/se-ed-outdoor-laboratory-17may12.Mp3?download=1",
+          reusePolicyUrl: POLICY_URL,
+          termsUrl: TERMS_URL,
+          checkedAt: "2026-08-09",
+          creditText: "Mike O'Sullivan, Jerilyn Watson, and Bob Doughty",
+          thirdPartyAssessment: { status: "CLEAR", notes: "Official VOA attribution reviewed; the source is attributed to its named Learning English contributors." },
+          media: { repositoryPath: "public/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3", mimeType: "audio/mpeg", byteLength: 950_648, durationMs: 236_513, sha256: "6f8db4e76e44de31f4f899ed78332abf37cf9c3cd12f9bd802f42865837ffa3c" },
+          transcript: { source: "OFFICIAL_VOA", normalization: "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF", sha256: "476cf8a6d3c9d4f8b75825a9c7b3d47c91befa2cd66971a691b75d925526deb2", listenCheck: "VERIFIED_FULL_AUDIO", discrepancies: [] },
+        },
+      ],
+    };
+
+    expect(parseListeningRightsEvidence(evidence)).toEqual(evidence);
+  });
+
+  it("accepts only one lowercase kebab namespace and member within the existing maximum length", () => {
+    for (const id of ["a:b", "phase2-listening-pilot-001:voa-asset-01", `${"a".repeat(249)}:${"b".repeat(250)}`]) {
+      const input = validEvidence();
+      input.records[0].id = id;
+      expect(parseListeningRightsEvidence(input).records[0].id).toBe(id);
+    }
+
+    for (const id of ["record-only", "a:b:c", ":member", "namespace:", "-a:b", "a-:b", "a:-b", "a:b-", "A:b", "a:B", `${"a".repeat(250)}:${"b".repeat(250)}`]) {
+      const input = validEvidence();
+      input.records[0].id = id;
+      expect(() => parseListeningRightsEvidence(input)).toThrow(Error);
+    }
+  });
+
   it("accepts the exact versioned registry and preserves record order", () => {
     const source = validEvidence();
-    source.records.push({ ...structuredClone(source.records[0]), id: "voa-learning-english-002", media: { ...source.records[0].media, repositoryPath: "public/media/listening/phase2-listening-pilot-001/example-2-v1.mp3" } });
+    source.records.push({ ...structuredClone(source.records[0]), id: "test:record-02", media: { ...source.records[0].media, repositoryPath: "public/media/listening/phase2-listening-pilot-001/example-2-v1.mp3" } });
     expect(parseListeningRightsEvidence(source)).toEqual(source);
   });
 
@@ -61,7 +109,7 @@ describe("parseListeningRightsEvidence", () => {
     expect(() => parseListeningRightsEvidence(duplicateId)).toThrow(/không hợp lệ/i);
 
     const duplicatePath = validEvidence();
-    duplicatePath.records.push({ ...structuredClone(duplicatePath.records[0]), id: "voa-learning-english-002" });
+    duplicatePath.records.push({ ...structuredClone(duplicatePath.records[0]), id: "test:record-02" });
     expect(() => parseListeningRightsEvidence(duplicatePath)).toThrow(/không hợp lệ/i);
   });
 

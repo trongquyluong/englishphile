@@ -29,7 +29,7 @@ async function fixture() {
   const transcript = "First line.\n\nSecond line!\n";
   const hash = (content: string | Buffer) => createHash("sha256").update(content).digest("hex");
   const record = {
-    id: "voa-learning-english-001",
+    id: "test:record-01",
     sourcePageUrl: "https://learningenglish.voanews.com/example",
     sourceAudioUrl: "https://learningenglish.voanews.com/audio/example.mp3",
     reusePolicyUrl: POLICY_URL,
@@ -71,7 +71,7 @@ describe("verifyListeningMedia", () => {
     const secondPath = "public/media/listening/phase2-listening-pilot-001/second-v1.mp3";
     const bytes = await readFile(path.join(root, RELATIVE_MEDIA_PATH));
     await writeFile(path.join(root, secondPath), bytes);
-    const second = { ...structuredClone(record), id: "voa-learning-english-002", media: { ...record.media, repositoryPath: secondPath } };
+    const second = { ...structuredClone(record), id: "test:record-02", media: { ...record.media, repositoryPath: secondPath } };
     const secondQuestion = structuredClone(question);
     secondQuestion.type = "LISTENING_SHORT_ANSWER";
     secondQuestion.metadata.listening.audio.assetRef = "/media/listening/phase2-listening-pilot-001/second-v1.mp3";
