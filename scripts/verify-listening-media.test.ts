@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { parseFile } from "music-metadata";
@@ -94,12 +94,22 @@ describe("verifyListeningMedia", () => {
     await expect(verifyListeningMedia(root)).resolves.toHaveLength(1);
   });
 
+  it("rejects parser-valid evidence whose media file resolves outside the repository root", async () => {
+    const { root } = await fixture();
+    const outside = await mkdtemp(path.join(tmpdir(), "englishphile-listening-outside-"));
+    roots.push(outside);
+    await writeFile(path.join(outside, "example-v1.mp3"), syntheticMp3());
+    const mediaPath = path.join(root, RELATIVE_MEDIA_PATH);
+    await rm(path.dirname(mediaPath), { recursive: true });
+    await symlink(outside, path.dirname(mediaPath), "junction");
+    await expect(verifyListeningMedia(root)).rejects.toThrow(/không hợp lệ/i);
+  });
+
   it.each([
     ["missing media", async (root: string) => rm(path.join(root, RELATIVE_MEDIA_PATH))],
     ["byte mismatch", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.records[0].media.byteLength += 1; await writeFile(file, JSON.stringify(value)); }],
     ["SHA-only mismatch", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"); const value = JSON.parse(await readFile(file, "utf8")); value.records[0].media.sha256 = "c".repeat(64); await writeFile(file, JSON.stringify(value)); }],
     ["duration beyond tolerance", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.records[0].media.durationMs += 251; await writeFile(file, JSON.stringify(value)); }],
-    ["repository containment escape", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"); const value = JSON.parse(await readFile(file, "utf8")); value.records[0].media.repositoryPath = "public/media/listening/phase2-listening-pilot-001/../escape-v1.mp3"; await writeFile(file, JSON.stringify(value)); }],
     ["invalid MP3", async (root: string) => { const media = path.join(root, RELATIVE_MEDIA_PATH); const bytes = Buffer.from("not an MP3"); await writeFile(media, bytes); const file = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"); const value = JSON.parse(await readFile(file, "utf8")); value.records[0].media.byteLength = bytes.length; value.records[0].media.sha256 = createHash("sha256").update(bytes).digest("hex"); await writeFile(file, JSON.stringify(value)); }],
     ["asset path mismatch", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.problems[0].questions[0].metadata.listening.audio.assetRef = "/media/listening/phase2-listening-pilot-001/other-v1.mp3"; await writeFile(file, JSON.stringify(value)); }],
     ["transcript hash mismatch", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.problems[0].questions[0].metadata.listening.transcript.text = "Different transcript.\n"; await writeFile(file, JSON.stringify(value)); }],

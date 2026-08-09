@@ -123,9 +123,13 @@ describe("parseListeningRightsEvidence", () => {
     expect(() => parseListeningRightsEvidence(nestedUnknown)).toThrow(/không hợp lệ/i);
 
     let getterCalls = 0;
-    const hostile = Object.create({ id: "inherited" }) as Record<string, unknown>;
+    const inherited = Object.create({ id: "inherited" }) as Record<string, unknown>;
+    Object.assign(inherited, validEvidence().records[0]);
+    delete inherited.id;
+    expect(() => parseListeningRightsEvidence({ version: 1, records: [inherited] })).toThrow(/không hợp lệ/i);
+
+    const hostile = Object.create(null) as Record<string, unknown>;
     Object.assign(hostile, validEvidence().records[0]);
-    delete hostile.id;
     const sentinel = "SENTINEL_RAW_VALUE_MUST_NOT_LEAK";
     Object.defineProperty(hostile, "sourcePageUrl", { enumerable: true, get() { getterCalls += 1; throw new Error(sentinel); } });
     expect(() => parseListeningRightsEvidence({ version: 1, records: [hostile] })).toThrow("Dữ liệu bằng chứng quyền Listening không hợp lệ.");

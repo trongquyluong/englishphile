@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { readFile, readdir } from "node:fs/promises";
+import { readFile, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseFile } from "music-metadata";
@@ -84,6 +84,16 @@ function containedPath(rootDir: string, repositoryPath: string) {
   return asset;
 }
 
+async function assertPhysicalContainment(rootDir: string, file: string) {
+  try {
+    const root = await realpath(path.resolve(rootDir));
+    const target = await realpath(file);
+    if (!target.startsWith(`${root}${path.sep}`)) invalid();
+  } catch {
+    return invalid();
+  }
+}
+
 function expectedAssetRef(record: ListeningRightsEvidenceRecord) {
   if (!record.media.repositoryPath.startsWith("public/")) invalid();
   return `/${record.media.repositoryPath.slice("public/".length)}`;
@@ -114,21 +124,10 @@ export async function verifyListeningMedia(rootDir: string): Promise<VerifiedLis
   }
   if (referencedIds.size !== evidence.records.length) invalid();
 
-  const mediaDirectory = containedPath(rootDir, "public/media/listening/phase2-listening-pilot-001");
-  let mediaFiles: string[];
-  try {
-    mediaFiles = (await readdir(mediaDirectory, { withFileTypes: true }))
-      .filter((entry) => entry.isFile() && path.extname(entry.name).toLowerCase() === ".mp3")
-      .map((entry) => `public/media/listening/phase2-listening-pilot-001/${entry.name}`);
-  } catch {
-    return invalid();
-  }
-  const evidencePaths = new Set(evidence.records.map((record) => record.media.repositoryPath));
-  if (mediaFiles.length !== evidencePaths.size || mediaFiles.some((file) => !evidencePaths.has(file))) invalid();
-
   const verified: VerifiedListeningAsset[] = [];
   for (const record of evidence.records) {
     const file = containedPath(rootDir, record.media.repositoryPath);
+    await assertPhysicalContainment(rootDir, file);
     let bytes: Buffer;
     try {
       bytes = await readFile(file);
@@ -146,6 +145,17 @@ export async function verifyListeningMedia(rootDir: string): Promise<VerifiedLis
     if (!metadata.format.container?.includes("MPEG") || !Number.isSafeInteger(durationMs) || Math.abs(durationMs - record.media.durationMs) > 250) invalid();
     verified.push({ repositoryPath: record.media.repositoryPath, byteLength: bytes.byteLength, durationMs: record.media.durationMs, sha256: record.media.sha256 });
   }
+  const mediaDirectory = containedPath(rootDir, "public/media/listening/phase2-listening-pilot-001");
+  let mediaFiles: string[];
+  try {
+    mediaFiles = (await readdir(mediaDirectory, { withFileTypes: true }))
+      .filter((entry) => entry.isFile() && path.extname(entry.name).toLowerCase() === ".mp3")
+      .map((entry) => `public/media/listening/phase2-listening-pilot-001/${entry.name}`);
+  } catch {
+    return invalid();
+  }
+  const evidencePaths = new Set(evidence.records.map((record) => record.media.repositoryPath));
+  if (mediaFiles.length !== evidencePaths.size || mediaFiles.some((file) => !evidencePaths.has(file))) invalid();
   return verified;
 }
 
