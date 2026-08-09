@@ -1262,8 +1262,8 @@ describe("content-pack repository audit", () => {
 
     expect(selected.manifest).toBeNull();
     expect(selected.selected.map((file) => file.fileName)).toEqual([
-      "02-second.csv",
       "01-first.json",
+      "02-second.csv",
     ]);
     expect(selected.ignoredFiles).toEqual(["00-all-in-one-pack.json"]);
   });
