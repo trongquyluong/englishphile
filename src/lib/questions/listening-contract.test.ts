@@ -4,6 +4,7 @@ import {
   validateListeningShortAnswerContract,
   validateListeningMetadata,
   projectListeningPresentation,
+  projectListeningTranscriptReview,
 } from "./listening-contract";
 
 describe("Listening Contract", () => {
@@ -488,6 +489,37 @@ describe("Listening Contract", () => {
     it("returns null for non-listening types", () => {
       const result = projectListeningPresentation(validMetadata, null, "MCQ");
       expect(result).toBeNull();
+    });
+  });
+
+  describe("projectListeningTranscriptReview", () => {
+    it("projects only the bounded post-submission transcript fields", () => {
+      const result = projectListeningTranscriptReview(validMetadata);
+
+      expect(result).toEqual({
+        partLabel: "Part 1",
+        languageTag: "en",
+        transcript: "Speaker A: Hello.\nSpeaker B: Hi.",
+      });
+      expect(JSON.stringify(result)).not.toMatch(
+        /assetRef|evidenceRef|rights|byteLength|durationMs|attribution|answer/i,
+      );
+    });
+
+    it("returns null for an unavailable descriptor without invoking accessors", () => {
+      let getterCalls = 0;
+      const listening = Object.create(validMetadata.listening) as Record<string, unknown>;
+      Object.defineProperty(listening, "audio", {
+        enumerable: true,
+        get() {
+          getterCalls += 1;
+          throw new Error("must not run");
+        },
+      });
+
+      expect(projectListeningTranscriptReview({ listening })).toBeNull();
+      expect(projectListeningTranscriptReview(null)).toBeNull();
+      expect(getterCalls).toBe(0);
     });
   });
 });

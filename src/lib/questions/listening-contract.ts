@@ -76,6 +76,12 @@ export type ListeningShortAnswerContractResult = ListeningContractResult & {
   acceptedAnswers: string[];
 };
 
+export type ListeningTranscriptReviewProjection = {
+  partLabel: string | null;
+  languageTag: string;
+  transcript: string;
+};
+
 type ListeningDescriptor = {
   version: 1;
   partLabel: string | null;
@@ -469,6 +475,19 @@ function validateListeningMetadataDescriptor(metadata: unknown): {
 
 export function validateListeningMetadata(metadata: unknown): ListeningContractIssue[] {
   return validateListeningMetadataDescriptor(metadata).issues;
+}
+
+export function projectListeningTranscriptReview(
+  metadata: unknown,
+): ListeningTranscriptReviewProjection | null {
+  const { descriptor } = validateListeningMetadataDescriptor(metadata);
+  if (!descriptor) return null;
+
+  return {
+    partLabel: descriptor.partLabel,
+    languageTag: descriptor.transcript.languageTag,
+    transcript: descriptor.transcript.text,
+  };
 }
 
 export function validateListeningMCQAnswerContract(
