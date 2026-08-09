@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Headphones } from "lucide-react";
+import { ListeningMediaPlayer } from "@/components/questions/ListeningMediaPlayer";
 import type { ClientQuestion } from "@/lib/problem-types";
 import {
   isReadyListeningPresentation,
@@ -18,9 +18,6 @@ type Props = {
   inputName?: string;
 };
 
-const UNAVAILABLE_NOTICE =
-  "Nội dung nghe chưa sẵn sàng. Bạn chưa thể trả lời câu hỏi này.";
-
 type ListeningRenderModel =
   | { state: "UNAVAILABLE" }
   | {
@@ -31,14 +28,13 @@ type ListeningRenderModel =
 
 export function getListeningRenderModel(
   question: ClientQuestion,
-  failedSource: string | null,
 ): ListeningRenderModel {
   const presentation = isReadyListeningPresentation(
     question.listeningPresentation,
   )
     ? question.listeningPresentation
     : null;
-  if (!presentation || failedSource === presentation.src) {
+  if (!presentation) {
     return { state: "UNAVAILABLE" };
   }
   if (question.type === "LISTENING_MCQ") {
@@ -67,12 +63,14 @@ export function ListeningQuestion({
   disabled = false,
   inputName,
 }: Props) {
-  const [failedSource, setFailedSource] = useState<string | null>(null);
-  const model = getListeningRenderModel(question, failedSource);
+  const model = getListeningRenderModel(question);
   const presentation = model.state === "READY" ? model.presentation : null;
   const headingId = `listening-heading-${question.id}`;
-  const playerDescriptionId = `listening-player-description-${question.id}`;
   const answerName = inputName ?? question.id;
+  const playerPresentation: ListeningPresentationDTO = presentation ?? {
+    state: "UNAVAILABLE",
+    messageCode: "LISTENING_MEDIA_UNAVAILABLE",
+  };
 
   return (
     <div className="grid gap-4 rounded-2xl bg-panel-muted p-4">
@@ -82,9 +80,6 @@ export function ListeningQuestion({
           <h3 className="text-sm font-semibold" id={headingId}>
             Bài nghe
           </h3>
-          {presentation?.partLabel ? (
-            <p className="text-xs text-ink-soft">{presentation.partLabel}</p>
-          ) : null}
         </div>
       </div>
 
@@ -92,39 +87,9 @@ export function ListeningQuestion({
         {question.prompt}
       </p>
 
-      {model.state === "UNAVAILABLE" || !presentation ? (
-        <div
-          role="status"
-          aria-live="polite"
-          aria-labelledby={headingId}
-          className="rounded-2xl bg-panel px-4 py-3 text-sm text-ink-soft shadow-[inset_0_0_0_1px_var(--line)]"
-        >
-          {UNAVAILABLE_NOTICE}
-        </div>
-      ) : (
-        <div className="grid gap-4">
-          <div className="grid gap-2">
-            <audio
-              controls
-              preload="metadata"
-              className="w-full max-w-xl"
-              aria-label={`Trình phát âm thanh cho câu hỏi: ${question.prompt}`}
-              aria-describedby={playerDescriptionId}
-              onError={() => setFailedSource(presentation.src)}
-            >
-              <source src={presentation.src} type={presentation.mimeType} />
-              Trình duyệt của bạn không hỗ trợ phát âm thanh.
-            </audio>
-            <p id={playerDescriptionId} className="text-xs leading-5 text-ink-soft">
-              Không tự động phát. Hãy dùng các điều khiển của trình duyệt để phát,
-              tạm dừng, tua và điều chỉnh âm lượng.
-            </p>
-            <p className="text-xs leading-5 text-ink-soft">
-              Nguồn âm thanh: {presentation.attributionText}
-            </p>
-          </div>
-
-          {question.type === "LISTENING_MCQ" ? (
+      <ListeningMediaPlayer presentation={playerPresentation} disabled={disabled}>
+        {model.state === "READY" ? (
+          question.type === "LISTENING_MCQ" ? (
             <fieldset className="grid gap-3">
               <legend className="sr-only">Chọn một đáp án cho câu hỏi nghe</legend>
               <div className="grid gap-2">
@@ -178,9 +143,9 @@ export function ListeningQuestion({
                 placeholder="Nhập câu trả lời"
               />
             </label>
-          )}
-        </div>
-      )}
+          )
+        ) : null}
+      </ListeningMediaPlayer>
     </div>
   );
 }

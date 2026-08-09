@@ -90,8 +90,8 @@ describe("ListeningQuestion delivery renderer", () => {
     expect(html).toContain("<audio");
     expect(html).toContain("controls");
     expect(html).toContain('preload="metadata"');
-    expect(html).toContain('aria-label="Trình phát âm thanh cho câu hỏi:');
-    expect(html).toContain('aria-describedby="listening-player-description-listening-1"');
+    expect(html).toContain('aria-label="Trình phát âm thanh bài nghe"');
+    expect(html).toMatch(/aria-describedby="[^"]+-listening-player-description"/);
     expect(html).toContain(`<source src="${SOURCE}" type="audio/mpeg"`);
     expect(html).not.toContain("autoplay");
     expect(html.match(/type="radio"/g)).toHaveLength(4);
@@ -146,13 +146,14 @@ describe("ListeningQuestion delivery renderer", () => {
     expectUnavailable(renderQuestion(listeningQuestion({ options })));
   });
 
-  it("moves to the unavailable render model after the current source fails", () => {
+  it("keeps the validated presentation in the ready question render model", () => {
     const question = listeningQuestion();
 
-    expect(getListeningRenderModel(question, null).state).toBe("READY");
-    expect(getListeningRenderModel(question, SOURCE)).toEqual({
-      state: "UNAVAILABLE",
-    });
+    const model = getListeningRenderModel(question);
+    expect(model.state).toBe("READY");
+    if (model.state === "READY") {
+      expect(model.presentation).toEqual(readyPresentation());
+    }
   });
 
   it("keeps native controls and answer controls disabled in review mode", () => {
@@ -160,7 +161,8 @@ describe("ListeningQuestion delivery renderer", () => {
       value: "B",
       disabled: true,
     });
-    expect(html.match(/disabled/g)).toHaveLength(4);
+    expect(html.match(/<input[^>]*disabled/g)).toHaveLength(4);
+    expect(html).toContain('aria-disabled="true"');
     expect(html).toContain('checked=""');
   });
 
@@ -177,6 +179,11 @@ describe("ListeningQuestion delivery renderer", () => {
     );
     const ids = html.match(/id="[^"]+"/g) ?? [];
     expect(ids).toHaveLength(new Set(ids).size);
+    const descriptionIds = [...html.matchAll(/aria-describedby="([^"]+-listening-player-description)"/g)]
+      .map((match) => match[1]);
+    expect(descriptionIds).toHaveLength(2);
+    expect(new Set(descriptionIds).size).toBe(2);
+    for (const id of descriptionIds) expect(html).toContain(`id="${id}"`);
     expect(html).toContain('id="listening-heading-listening-1"');
     expect(html).toContain('id="listening-heading-listening-2"');
   });
@@ -227,7 +234,9 @@ describe("ListeningQuestion delivery renderer", () => {
     const html = renderQuestion(question);
     expect(html).toContain('role="status"');
     expect(html).toContain('aria-live="polite"');
-    expect(html).toContain('aria-labelledby="listening-heading-listening-1"');
+    const headingId = html.match(/aria-labelledby="([^"]+-listening-heading)"/)?.[1];
+    expect(headingId).toBeTruthy();
+    expect(html).toContain(`id="${headingId}"`);
   });
 
   it("preserves selected answer on disabled MCQ and disables all controls", () => {
@@ -282,6 +291,10 @@ describe("ListeningQuestion delivery renderer", () => {
     const allIds = html.match(/id="[^"]+"/g) ?? [];
     const uniqueIds = new Set(allIds);
     expect(allIds.length).toBe(uniqueIds.size);
+    const descriptionIds = [...html.matchAll(/aria-describedby="([^"]+-listening-player-description)"/g)]
+      .map((match) => match[1]);
+    expect(descriptionIds).toHaveLength(2);
+    expect(new Set(descriptionIds).size).toBe(2);
     expect(html).toContain('id="listening-heading-q-alpha"');
     expect(html).toContain('id="listening-heading-q-beta"');
   });
