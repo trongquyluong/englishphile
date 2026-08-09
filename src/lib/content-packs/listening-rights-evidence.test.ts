@@ -26,7 +26,7 @@ function validEvidence() {
         sourceAudioUrl: "https://learningenglish.voanews.com/audio/example.mp3",
         reusePolicyUrl: POLICY_URL,
         termsUrl: TERMS_URL,
-        checkedAt: "2026-08-09T00:00:00.000Z",
+        checkedAt: "2026-08-09",
         creditText: "VOA Learning English",
         thirdPartyAssessment: { status: "CLEAR", notes: "No third-party material identified." },
         media: {
@@ -63,6 +63,23 @@ describe("parseListeningRightsEvidence", () => {
     const duplicatePath = validEvidence();
     duplicatePath.records.push({ ...structuredClone(duplicatePath.records[0]), id: "voa-learning-english-002" });
     expect(() => parseListeningRightsEvidence(duplicatePath)).toThrow(/không hợp lệ/i);
+  });
+
+  it("accepts only the exact PR20 calendar date format for checkedAt", () => {
+    expect(parseListeningRightsEvidence(validEvidence()).records[0].checkedAt).toBe("2026-08-09");
+
+    for (const checkedAt of [
+      "2026-08-09T00:00:00.000Z",
+      "2026-02-29",
+      "2026-8-09",
+      "2026-08-9",
+      " 2026-08-09",
+      "2026-08-09 ",
+    ]) {
+      const input = validEvidence();
+      input.records[0].checkedAt = checkedAt;
+      expect(() => parseListeningRightsEvidence(input)).toThrow(Error);
+    }
   });
 
   it("rejects non-HTTPS sources, wrong fixed URLs, invalid dates and hashes", () => {

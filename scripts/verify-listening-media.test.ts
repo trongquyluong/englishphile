@@ -34,7 +34,7 @@ async function fixture() {
     sourceAudioUrl: "https://learningenglish.voanews.com/audio/example.mp3",
     reusePolicyUrl: POLICY_URL,
     termsUrl: TERMS_URL,
-    checkedAt: "2026-08-09T00:00:00.000Z",
+    checkedAt: "2026-08-09",
     creditText: "VOA Learning English",
     thirdPartyAssessment: { status: "CLEAR", notes: "No third-party material identified." },
     media: { repositoryPath: RELATIVE_MEDIA_PATH, mimeType: "audio/mpeg", byteLength: mp3.length, durationMs, sha256: hash(mp3) },
