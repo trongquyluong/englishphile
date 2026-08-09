@@ -1,0 +1,83 @@
+import { createHash } from "node:crypto";
+import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { parseFile } from "music-metadata";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { normalizeOfficialTranscript, verifyListeningMedia } from "./verify-listening-media";
+
+const roots: string[] = [];
+const RELATIVE_MEDIA_PATH = "public/media/listening/phase2-listening-pilot-001/example-v1.mp3";
+const POLICY_URL = "https://learningenglish.voanews.com/p/6861.html";
+const TERMS_URL = "https://learningenglish.voanews.com/p/6021.html";
+
+function syntheticMp3() {
+  const frame = Buffer.alloc(417);
+  frame.set([0xff, 0xfb, 0x90, 0x64]);
+  return Buffer.concat(Array.from({ length: 220 }, () => frame));
+}
+
+async function fixture() {
+  const root = await mkdtemp(path.join(tmpdir(), "englishphile-listening-"));
+  roots.push(root);
+  const mediaPath = path.join(root, RELATIVE_MEDIA_PATH);
+  await mkdir(path.dirname(mediaPath), { recursive: true });
+  const mp3 = syntheticMp3();
+  await writeFile(mediaPath, mp3);
+  const durationMs = Math.round((await parseFile(mediaPath, { duration: true })).format.duration! * 1_000);
+  const transcript = "First line.\n\nSecond line!\n";
+  const hash = (content: string | Buffer) => createHash("sha256").update(content).digest("hex");
+  const record = {
+    id: "voa-learning-english-001",
+    sourcePageUrl: "https://learningenglish.voanews.com/example",
+    sourceAudioUrl: "https://learningenglish.voanews.com/audio/example.mp3",
+    reusePolicyUrl: POLICY_URL,
+    termsUrl: TERMS_URL,
+    checkedAt: "2026-08-09T00:00:00.000Z",
+    creditText: "VOA Learning English",
+    thirdPartyAssessment: { status: "CLEAR", notes: "No third-party material identified." },
+    media: { repositoryPath: RELATIVE_MEDIA_PATH, mimeType: "audio/mpeg", byteLength: mp3.length, durationMs, sha256: hash(mp3) },
+    transcript: { source: "OFFICIAL_VOA", normalization: "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF", sha256: hash(transcript), listenCheck: "VERIFIED_FULL_AUDIO", discrepancies: [] },
+  };
+  const question = {
+    type: "LISTENING_MCQ",
+    metadata: { listening: { audio: { assetRef: "/media/listening/phase2-listening-pilot-001/example-v1.mp3" }, transcript: { text: transcript }, rights: { evidenceRef: record.id } } },
+  };
+  const packRoot = path.join(root, "content-packs", "phase2-listening-pilot-001");
+  await mkdir(packRoot, { recursive: true });
+  await writeFile(path.join(packRoot, "rights-evidence.json"), JSON.stringify({ version: 1, records: [record] }));
+  await writeFile(path.join(packRoot, "01-listening-mcq.json"), JSON.stringify({ problems: [{ questions: [question] }] }));
+  await writeFile(path.join(packRoot, "02-listening-short-answer.json"), JSON.stringify({ problems: [] }));
+  return { root, record, question, durationMs };
+}
+
+afterEach(async () => { await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))); });
+
+describe("normalizeOfficialTranscript", () => {
+  it("normalizes CRLF, trailing spaces, repeated blank lines, and final LF without changing punctuation", () => {
+    expect(normalizeOfficialTranscript(" One.  \r\n\r\n \r\nTwo?! \r\n")).toBe(" One.\n\nTwo?!\n");
+  });
+});
+
+describe("verifyListeningMedia", () => {
+  it("verifies exact bytes, SHA-256, MP3 format, transcript, references, and deterministic order", async () => {
+    const { root, record } = await fixture();
+    await expect(verifyListeningMedia(root)).resolves.toEqual([{ repositoryPath: record.media.repositoryPath, byteLength: record.media.byteLength, durationMs: record.media.durationMs, sha256: record.media.sha256 }]);
+  });
+
+  it.each([
+    ["missing media", async (root: string) => rm(path.join(root, RELATIVE_MEDIA_PATH))],
+    ["byte mismatch", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.records[0].media.byteLength += 1; await writeFile(file, JSON.stringify(value)); }],
+    ["duration beyond tolerance", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.records[0].media.durationMs += 251; await writeFile(file, JSON.stringify(value)); }],
+    ["asset path mismatch", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.problems[0].questions[0].metadata.listening.audio.assetRef = "/media/listening/phase2-listening-pilot-001/other-v1.mp3"; await writeFile(file, JSON.stringify(value)); }],
+    ["transcript hash mismatch", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.problems[0].questions[0].metadata.listening.transcript.text = "Different transcript.\n"; await writeFile(file, JSON.stringify(value)); }],
+    ["wrong evidence reference", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.problems[0].questions[0].metadata.listening.rights.evidenceRef = "unknown"; await writeFile(file, JSON.stringify(value)); }],
+    ["duplicate asset reference", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/02-listening-short-answer.json"); const value = { problems: [{ questions: [(await fixture()).question] }] }; await writeFile(file, JSON.stringify(value)); }],
+    ["unregistered MP3", async (root: string) => writeFile(path.join(root, "public/media/listening/phase2-listening-pilot-001/orphan-v1.mp3"), syntheticMp3())],
+  ])("rejects %s", async (_name, mutate) => {
+    const { root } = await fixture();
+    await mutate(root);
+    await expect(verifyListeningMedia(root)).rejects.toThrow(/không hợp lệ/i);
+  });
+});
