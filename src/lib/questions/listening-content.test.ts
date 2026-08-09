@@ -10,7 +10,7 @@ import {
   toLearnerQuestionDTO,
   type LearnerQuestionSource,
 } from "@/lib/dto/learner-question";
-import { normalizeAnswer } from "@/lib/answer-checking";
+import { checkQuestionAnswer, normalizeAnswer } from "@/lib/answer-checking";
 import { normalizeJsonPayload } from "@/lib/import/validation";
 import {
   validateListeningMCQContract,
@@ -34,6 +34,7 @@ type RawOption = { id: string; text: string };
 type RawListeningMetadata = {
   reviewStatus: "PENDING_HUMAN_SIGN_OFF";
   questionNumber: number;
+  distractorRationales?: Record<string, string>;
   listening: {
     version: 1;
     partLabel: string;
@@ -233,18 +234,21 @@ describe("Phase 2 PR20 real Listening pilot content", () => {
       ["a parking lot", "parking lot"],
       [
         "the habitat changed",
+        "the changing habitat",
         "changed habitat",
         "more permanent water replaced seasonal streams",
         "more permanent water replacing seasonal streams",
       ],
       [
         "rare contact with nature",
+        "contact with nature",
         "contact with nature they rarely get",
         "real-life understanding of plants and food",
         "real-life answers about plants and food",
       ],
       [
         "visitors can be part of the experience",
+        "visitors can be a part of the experience",
         "visitors can participate in the experience",
         "to let visitors be part of the experience",
         "to let visitors participate in the experience",
@@ -262,6 +266,39 @@ describe("Phase 2 PR20 real Listening pilot content", () => {
         question.metadata,
         question.prompt,
       )).toMatchObject({ valid: true, issues: [] });
+    });
+
+    const expectedDistractorIds = [
+      ["B", "C", "D"],
+      ["A", "C", "D"],
+      ["A", "B", "D"],
+      ["A", "B", "C"],
+    ];
+    mcqProblem.questions.forEach((question, index) => {
+      const rationales = question.metadata.distractorRationales;
+      expect(rationales).toBeDefined();
+      expect(Object.keys(rationales ?? {}).sort()).toEqual(expectedDistractorIds[index]);
+      expect(Object.values(rationales ?? {}).every((rationale) => rationale.trim().length >= 45))
+        .toBe(true);
+    });
+  });
+
+  it("accepts the three exact source phrasings through the production short-answer scorer", () => {
+    const questions = readJson<RawPack>(SPLIT_FILES[1]).problems[0].questions;
+    const sourceExactAnswers = [
+      [1, "the changing habitat"],
+      [2, "contact with nature"],
+      [3, "visitors can be a part of the experience"],
+    ] as const;
+
+    sourceExactAnswers.forEach(([questionIndex, learnerAnswer]) => {
+      const question = questions[questionIndex];
+      expect(question.type).toBe("LISTENING_SHORT_ANSWER");
+      expect(checkQuestionAnswer({
+        type: question.type,
+        answer: question.answer,
+        explanation: question.explanation,
+      }, learnerAnswer).isCorrect).toBe(true);
     });
   });
 

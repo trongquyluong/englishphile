@@ -59,6 +59,11 @@
           "metadata": {
             "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
             "questionNumber": 1,
+            "distractorRationales": {
+              "B": "Bài nghe có nhắc nỗi lo về phát âm nhưng không đối chiếu các giọng; trọng tâm là duy trì hội thoại.",
+              "C": "Canada chỉ xuất hiện làm ví dụ để hỏi tiếp, không phải nội dung giới thiệu các điểm du lịch.",
+              "D": "Mục tiêu được nêu là keep a conversation going, nên kết thúc thật nhanh đảo ngược mục đích bài nghe."
+            },
             "listening": {
               "version": 1,
               "partLabel": "Bài nghe 1 · Chiến lược duy trì hội thoại",
@@ -120,6 +125,11 @@
           "metadata": {
             "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
             "questionNumber": 2,
+            "distractorRationales": {
+              "A": "Chuẩn bị câu hỏi có thể hữu ích, nhưng bài nghe yêu cầu lắng nghe trước để câu hỏi bám sát điều người kia vừa nói.",
+              "C": "Bài nghe trực tiếp khuyên tránh câu hỏi chỉ có yes hoặc no vì chúng dễ làm cuộc hội thoại khép lại.",
+              "D": "Nói chậm và rõ liên quan đến phát âm của người học, không phải sửa lỗi của người đối thoại trước khi hỏi tiếp."
+            },
             "listening": {
               "version": 1,
               "partLabel": "Bài nghe 1 · Chiến lược duy trì hội thoại",
@@ -155,11 +165,11 @@
           "options": [
             {
               "id": "A",
-              "text": "Chỉ trả lời yes hoặc no rồi chờ người kia đổi chủ đề."
+              "text": "Trả lời thật ngắn bằng yes hoặc no để không làm người kia phải chờ."
             },
             {
               "id": "B",
-              "text": "Bỏ qua câu hỏi và kể ngay một câu chuyện không liên quan."
+              "text": "Hỏi người kia một câu mới ngay lập tức mà chưa trả lời câu hỏi ban đầu."
             },
             {
               "id": "C",
@@ -167,7 +177,7 @@
             },
             {
               "id": "D",
-              "text": "Yêu cầu người kia chuyển câu hỏi sang dạng viết trước khi trả lời."
+              "text": "Nói rằng bạn chưa xem phim và dừng ở lời giải thích đó."
             }
           ],
           "answer": {
@@ -181,6 +191,11 @@
           "metadata": {
             "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
             "questionNumber": 3,
+            "distractorRationales": {
+              "A": "Câu trả lời ngắn có thể lịch sự, nhưng bài nghe bảo người học đưa ra câu trả lời dài hơn để cuộc hội thoại tiếp tục.",
+              "B": "Một câu hỏi mới có vẻ chủ động, nhưng ví dụ trong bài nghe trả lời câu hỏi ban đầu trước rồi mới hỏi lại người kia.",
+              "D": "Ví dụ có giải thích thêm việc sẽ xem phim, nhưng còn cần hỏi How about you? để trao lượt nói lại cho người kia."
+            },
             "listening": {
               "version": 1,
               "partLabel": "Bài nghe 1 · Chiến lược duy trì hội thoại",
@@ -242,6 +257,11 @@
           "metadata": {
             "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
             "questionNumber": 4,
+            "distractorRationales": {
+              "A": "Người nói khuyến khích cả người phát âm chưa hoàn hảo vẫn nên nói, miễn là họ cố gắng nói chậm và rõ.",
+              "B": "Bài nghe khuyên nói slowly and clearly, nên nói thật nhanh không phải cách được nêu để người khác hiểu thông điệp.",
+              "C": "Người nói thừa nhận phát âm có thể hơi khác mà thông điệp vẫn được hiểu, vì vậy khác biệt không luôn cản trở giao tiếp."
+            },
             "listening": {
               "version": 1,
               "partLabel": "Bài nghe 1 · Chiến lược duy trì hội thoại",
