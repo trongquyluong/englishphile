@@ -90,7 +90,7 @@ describe("parseListeningRightsEvidence", () => {
       expect(parseListeningRightsEvidence(input).records[0].id).toBe(id);
     }
 
-    for (const id of ["record-only", "a:b:c", ":member", "namespace:", "-a:b", "a-:b", "a:-b", "a:b-", "A:b", "a:B", `${"a".repeat(250)}:${"b".repeat(250)}`]) {
+    for (const id of ["record-only", "a:b:c", ":member", "namespace:", "-a:b", "a-:b", "a:-b", "a:b-", "a--b:c", "a:b--c", "A:b", "a:B", `${"a".repeat(250)}:${"b".repeat(250)}`]) {
       const input = validEvidence();
       input.records[0].id = id;
       expect(() => parseListeningRightsEvidence(input)).toThrow(Error);
