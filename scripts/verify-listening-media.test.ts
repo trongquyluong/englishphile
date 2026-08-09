@@ -38,7 +38,7 @@ async function fixture() {
     creditText: "VOA Learning English",
     thirdPartyAssessment: { status: "CLEAR", notes: "No third-party material identified." },
     media: { repositoryPath: RELATIVE_MEDIA_PATH, mimeType: "audio/mpeg", byteLength: mp3.length, durationMs, sha256: hash(mp3) },
-    transcript: { source: "OFFICIAL_VOA", normalization: "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF", sha256: hash(transcript), listenCheck: "VERIFIED_FULL_AUDIO", discrepancies: [] },
+    transcript: { source: "OFFICIAL_VOA", normalization: "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF", artifactPath: "content-packs/phase2-listening-pilot-001/evidence/transcripts/example-v1.transcript.txt", sha256: hash(transcript), listenCheck: "VERIFIED_FULL_AUDIO", discrepancies: [] },
   };
   const question = {
     type: "LISTENING_MCQ",
@@ -46,6 +46,8 @@ async function fixture() {
   };
   const packRoot = path.join(root, "content-packs", "phase2-listening-pilot-001");
   await mkdir(packRoot, { recursive: true });
+  await mkdir(path.join(packRoot, "evidence", "transcripts"), { recursive: true });
+  await writeFile(path.join(root, record.transcript.artifactPath), transcript);
   await writeFile(path.join(packRoot, "rights-evidence.json"), JSON.stringify({ version: 1, records: [record] }));
   await writeFile(path.join(packRoot, "01-listening-mcq.json"), JSON.stringify({ problems: [{ questions: [question] }] }));
   await writeFile(path.join(packRoot, "02-listening-short-answer.json"), JSON.stringify({ problems: [] }));
@@ -68,7 +70,12 @@ async function configureFourPlusFour(
     ...structuredClone(record),
     id: "test:record-02",
     media: { ...record.media, repositoryPath: secondPath },
+    transcript: {
+      ...record.transcript,
+      artifactPath: "content-packs/phase2-listening-pilot-001/evidence/transcripts/second-v1.transcript.txt",
+    },
   };
+  await writeFile(path.join(root, secondRecord.transcript.artifactPath), await readFile(path.join(root, record.transcript.artifactPath)));
   const shortAnswerQuestion = structuredClone(question);
   shortAnswerQuestion.type = "LISTENING_SHORT_ANSWER";
   shortAnswerQuestion.metadata.listening.audio.assetRef = "/media/listening/phase2-listening-pilot-001/second-v1.mp3";
@@ -95,6 +102,19 @@ describe("verifyListeningMedia", () => {
   it("verifies exact bytes, SHA-256, MP3 format, transcript, and references", async () => {
     const { root, record } = await fixture();
     await expect(verifyListeningMedia(root)).resolves.toEqual([{ repositoryPath: record.media.repositoryPath, byteLength: record.media.byteLength, durationMs: record.media.durationMs, sha256: record.media.sha256 }]);
+  });
+
+  it.each([
+    ["missing artifact", async (file: string) => rm(file)],
+    ["UTF-8 BOM", async (file: string) => writeFile(file, Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from("First line.\n\nSecond line!\n")]))],
+    ["NUL byte", async (file: string) => writeFile(file, "First line.\0\n\nSecond line!\n")],
+    ["invalid UTF-8", async (file: string) => writeFile(file, Buffer.from([0xff, 0xfe]))],
+    ["non-normalized CRLF", async (file: string) => writeFile(file, "First line.\r\n\r\nSecond line!\r\n")],
+    ["hash mismatch", async (file: string) => writeFile(file, "Different normalized transcript.\n")],
+  ])("rejects a transcript artifact with %s", async (_name, mutate) => {
+    const { root, record } = await fixture();
+    await mutate(path.join(root, record.transcript.artifactPath));
+    await expect(verifyListeningMedia(root)).rejects.toThrow(/Listening/i);
   });
 
   it("accepts four equivalent question descriptors for each canonical evidence asset", async () => {
@@ -142,7 +162,16 @@ describe("verifyListeningMedia", () => {
     const secondPath = "public/media/listening/phase2-listening-pilot-001/second-v1.mp3";
     const bytes = await readFile(path.join(root, RELATIVE_MEDIA_PATH));
     await writeFile(path.join(root, secondPath), bytes);
-    const second = { ...structuredClone(record), id: "test:record-02", media: { ...record.media, repositoryPath: secondPath } };
+    const second = {
+      ...structuredClone(record),
+      id: "test:record-02",
+      media: { ...record.media, repositoryPath: secondPath },
+      transcript: {
+        ...record.transcript,
+        artifactPath: "content-packs/phase2-listening-pilot-001/evidence/transcripts/second-v1.transcript.txt",
+      },
+    };
+    await writeFile(path.join(root, second.transcript.artifactPath), await readFile(path.join(root, record.transcript.artifactPath)));
     const secondQuestion = structuredClone(question);
     secondQuestion.type = "LISTENING_SHORT_ANSWER";
     secondQuestion.metadata.listening.audio.assetRef = "/media/listening/phase2-listening-pilot-001/second-v1.mp3";

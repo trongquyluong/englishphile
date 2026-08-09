@@ -17,6 +17,7 @@ export type ListeningRightsEvidenceRecord = {
   transcript: {
     source: "OFFICIAL_VOA";
     normalization: "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF";
+    artifactPath: string;
     sha256: string;
     listenCheck: "VERIFIED_FULL_AUDIO";
     discrepancies: string[];
@@ -27,6 +28,7 @@ const REUSE_POLICY_URL = "https://learningenglish.voanews.com/p/6861.html" as co
 const TERMS_URL = "https://learningenglish.voanews.com/p/6021.html" as const;
 const NORMALIZATION = "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF" as const;
 const PILOT_MEDIA_ROOT = "public/media/listening/phase2-listening-pilot-001/";
+const PILOT_TRANSCRIPT_ROOT = "content-packs/phase2-listening-pilot-001/evidence/transcripts/";
 const SHA256 = /^[a-f0-9]{64}$/;
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*:[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FORBIDDEN_CONTROLS = /[\x00-\x1F\x7F-\x9F]/;
@@ -122,11 +124,12 @@ function parseRecord(value: unknown): ListeningRightsEvidenceRecord {
   if (typeof repositoryPath !== "string" || !repositoryPath.startsWith(PILOT_MEDIA_ROOT) || !/^public\/media\/listening\/phase2-listening-pilot-001\/[a-z0-9][a-z0-9_-]*-v[1-9]\d*\.mp3$/.test(repositoryPath) || own(media, "mimeType") !== "audio/mpeg" || byteLength === null || durationMs === null || !mediaHash) invalid();
 
   const transcript = own(value, "transcript");
-  if (!hasExactOwnFields(transcript, ["source", "normalization", "sha256", "listenCheck", "discrepancies"])) invalid();
+  if (!hasExactOwnFields(transcript, ["source", "normalization", "artifactPath", "sha256", "listenCheck", "discrepancies"])) invalid();
+  const artifactPath = own(transcript, "artifactPath");
   const transcriptHash = hash(own(transcript, "sha256"));
   const discrepancies = own(transcript, "discrepancies");
   const discrepancyValues = ownArrayValues(discrepancies);
-  if (own(transcript, "source") !== "OFFICIAL_VOA" || own(transcript, "normalization") !== NORMALIZATION || own(transcript, "listenCheck") !== "VERIFIED_FULL_AUDIO" || !transcriptHash || !discrepancyValues || !discrepancyValues.every((item) => text(item, 500) !== null)) invalid();
+  if (typeof artifactPath !== "string" || !artifactPath.startsWith(PILOT_TRANSCRIPT_ROOT) || !/^content-packs\/phase2-listening-pilot-001\/evidence\/transcripts\/[a-z0-9][a-z0-9_-]*-v[1-9]\d*\.transcript\.txt$/.test(artifactPath) || own(transcript, "source") !== "OFFICIAL_VOA" || own(transcript, "normalization") !== NORMALIZATION || own(transcript, "listenCheck") !== "VERIFIED_FULL_AUDIO" || !transcriptHash || !discrepancyValues || !discrepancyValues.every((item) => text(item, 500) !== null)) invalid();
   const safeDiscrepancies = discrepancyValues as string[];
 
   return {
@@ -139,7 +142,7 @@ function parseRecord(value: unknown): ListeningRightsEvidenceRecord {
     creditText,
     thirdPartyAssessment: { status: "CLEAR", notes: assessmentNotes },
     media: { repositoryPath, mimeType: "audio/mpeg", byteLength, durationMs, sha256: mediaHash },
-    transcript: { source: "OFFICIAL_VOA", normalization: NORMALIZATION, sha256: transcriptHash, listenCheck: "VERIFIED_FULL_AUDIO", discrepancies: [...safeDiscrepancies] },
+    transcript: { source: "OFFICIAL_VOA", normalization: NORMALIZATION, artifactPath, sha256: transcriptHash, listenCheck: "VERIFIED_FULL_AUDIO", discrepancies: [...safeDiscrepancies] },
   };
 }
 
@@ -151,10 +154,12 @@ export function parseListeningRightsEvidence(value: unknown): { version: 1; reco
   const parsed = recordValues.map(parseRecord);
   const ids = new Set<string>();
   const paths = new Set<string>();
+  const transcriptPaths = new Set<string>();
   for (const record of parsed) {
-    if (ids.has(record.id) || paths.has(record.media.repositoryPath)) invalid();
+    if (ids.has(record.id) || paths.has(record.media.repositoryPath) || transcriptPaths.has(record.transcript.artifactPath)) invalid();
     ids.add(record.id);
     paths.add(record.media.repositoryPath);
+    transcriptPaths.add(record.transcript.artifactPath);
   }
   return { version: 1, records: parsed };
 }

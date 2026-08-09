@@ -23,6 +23,7 @@
       "transcript": {
         "source": "OFFICIAL_VOA",
         "normalization": "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF",
+        "artifactPath": "content-packs/phase2-listening-pilot-001/evidence/transcripts/continue-a-conversation-v1.transcript.txt",
         "sha256": "71468f5ef772110455d3210dbbd66ad1fad49d9572ac50c5ad5f39024bbd013d",
         "listenCheck": "VERIFIED_FULL_AUDIO",
         "discrepancies": []
@@ -50,6 +51,7 @@
       "transcript": {
         "source": "OFFICIAL_VOA",
         "normalization": "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF",
+        "artifactPath": "content-packs/phase2-listening-pilot-001/evidence/transcripts/living-science-exhibit-v1.transcript.txt",
         "sha256": "12dc1da1223bf17fb5ca8d9e5be7940f263bc8c5a27cbc56330e4d1f4614e061",
         "listenCheck": "VERIFIED_FULL_AUDIO",
         "discrepancies": []

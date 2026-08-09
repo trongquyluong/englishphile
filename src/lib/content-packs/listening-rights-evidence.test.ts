@@ -39,6 +39,7 @@ function validEvidence() {
         transcript: {
           source: "OFFICIAL_VOA",
           normalization: "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF",
+          artifactPath: "content-packs/phase2-listening-pilot-001/evidence/transcripts/example-v1.transcript.txt",
           sha256: "b".repeat(64),
           listenCheck: "VERIFIED_FULL_AUDIO",
           discrepancies: [],
@@ -63,7 +64,7 @@ describe("parseListeningRightsEvidence", () => {
           creditText: "Jill Robbins and Ashley Thompson",
           thirdPartyAssessment: { status: "CLEAR", notes: "Official VOA attribution reviewed; the source is attributed to its named Learning English contributors." },
           media: { repositoryPath: "public/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3", mimeType: "audio/mpeg", byteLength: 2_906_532, durationMs: 181_629, sha256: "2f358c36f0f11c8ab362af3a704ed28ba250a090c499b580e78f419edbfaba09" },
-          transcript: { source: "OFFICIAL_VOA", normalization: "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF", sha256: "71468f5ef772110455d3210dbbd66ad1fad49d9572ac50c5ad5f39024bbd013d", listenCheck: "VERIFIED_FULL_AUDIO", discrepancies: [] },
+          transcript: { source: "OFFICIAL_VOA", normalization: "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF", artifactPath: "content-packs/phase2-listening-pilot-001/evidence/transcripts/continue-a-conversation-v1.transcript.txt", sha256: "71468f5ef772110455d3210dbbd66ad1fad49d9572ac50c5ad5f39024bbd013d", listenCheck: "VERIFIED_FULL_AUDIO", discrepancies: [] },
         },
         {
           id: "phase2-listening-pilot-001:voa-asset-02",
@@ -75,7 +76,7 @@ describe("parseListeningRightsEvidence", () => {
           creditText: "Mike O'Sullivan, Jerilyn Watson, and Bob Doughty",
           thirdPartyAssessment: { status: "CLEAR", notes: "Official VOA attribution reviewed; the source is attributed to its named Learning English contributors." },
           media: { repositoryPath: "public/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3", mimeType: "audio/mpeg", byteLength: 950_648, durationMs: 236_513, sha256: "6f8db4e76e44de31f4f899ed78332abf37cf9c3cd12f9bd802f42865837ffa3c" },
-          transcript: { source: "OFFICIAL_VOA", normalization: "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF", sha256: "476cf8a6d3c9d4f8b75825a9c7b3d47c91befa2cd66971a691b75d925526deb2", listenCheck: "VERIFIED_FULL_AUDIO", discrepancies: [] },
+          transcript: { source: "OFFICIAL_VOA", normalization: "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF", artifactPath: "content-packs/phase2-listening-pilot-001/evidence/transcripts/living-science-exhibit-v1.transcript.txt", sha256: "12dc1da1223bf17fb5ca8d9e5be7940f263bc8c5a27cbc56330e4d1f4614e061", listenCheck: "VERIFIED_FULL_AUDIO", discrepancies: [] },
         },
       ],
     };
@@ -99,7 +100,12 @@ describe("parseListeningRightsEvidence", () => {
 
   it("accepts the exact versioned registry and preserves record order", () => {
     const source = validEvidence();
-    source.records.push({ ...structuredClone(source.records[0]), id: "test:record-02", media: { ...source.records[0].media, repositoryPath: "public/media/listening/phase2-listening-pilot-001/example-2-v1.mp3" } });
+    source.records.push({
+      ...structuredClone(source.records[0]),
+      id: "test:record-02",
+      media: { ...source.records[0].media, repositoryPath: "public/media/listening/phase2-listening-pilot-001/example-2-v1.mp3" },
+      transcript: { ...source.records[0].transcript, artifactPath: "content-packs/phase2-listening-pilot-001/evidence/transcripts/example-2-v1.transcript.txt" },
+    });
     expect(parseListeningRightsEvidence(source)).toEqual(source);
   });
 
@@ -111,6 +117,34 @@ describe("parseListeningRightsEvidence", () => {
     const duplicatePath = validEvidence();
     duplicatePath.records.push({ ...structuredClone(duplicatePath.records[0]), id: "test:record-02" });
     expect(() => parseListeningRightsEvidence(duplicatePath)).toThrow(/không hợp lệ/i);
+  });
+
+  it("rejects duplicate transcript artifact paths", () => {
+    const input = validEvidence();
+    input.records.push({
+      ...structuredClone(input.records[0]),
+      id: "test:record-02",
+      media: {
+        ...input.records[0].media,
+        repositoryPath: "public/media/listening/phase2-listening-pilot-001/example-2-v1.mp3",
+      },
+    });
+
+    expect(() => parseListeningRightsEvidence(input)).toThrow(Error);
+  });
+
+  it("requires a dedicated versioned transcript artifact path", () => {
+    for (const artifactPath of [
+      "evidence/transcripts/example-v1.transcript.txt",
+      "content-packs/phase2-listening-pilot-001/example-v1.transcript.txt",
+      "content-packs/phase2-listening-pilot-001/evidence/transcripts/../example-v1.transcript.txt",
+      "content-packs/phase2-listening-pilot-001/evidence/transcripts/example.txt",
+      "content-packs/phase2-listening-pilot-001/evidence/transcripts/example-v0.transcript.txt",
+    ]) {
+      const input = validEvidence();
+      input.records[0].transcript.artifactPath = artifactPath;
+      expect(() => parseListeningRightsEvidence(input)).toThrow(Error);
+    }
   });
 
   it("accepts only the exact PR20 calendar date format for checkedAt", () => {

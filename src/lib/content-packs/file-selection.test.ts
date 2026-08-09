@@ -10,6 +10,7 @@ describe("content-pack import file selection", () => {
       file("rights-evidence.json"),
       file("01-listening-mcq.evidence.json"),
       file("01-listening-mcq.transcript.json"),
+      file("evidence/transcripts/continue-a-conversation-v1.transcript.txt"),
       file("02-listening-short-answer.json"),
       file("01-listening-mcq.json"),
       file("manifest.json"),

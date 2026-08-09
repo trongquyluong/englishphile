@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { readFile, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { TextDecoder } from "node:util";
 import { parseFile } from "music-metadata";
 
 import { parseListeningRightsEvidence, type ListeningRightsEvidenceRecord } from "../src/lib/content-packs/listening-rights-evidence";
@@ -109,15 +110,40 @@ async function readRequired(rootDir: string, relativePath: string) {
   }
 }
 
+async function readTranscriptArtifact(rootDir: string, record: ListeningRightsEvidenceRecord) {
+  const file = containedPath(rootDir, record.transcript.artifactPath);
+  await assertPhysicalContainment(rootDir, file);
+  let bytes: Buffer;
+  try {
+    bytes = await readFile(file);
+  } catch {
+    return invalid();
+  }
+  if (bytes.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf])) || bytes.includes(0)) invalid();
+  let transcript: string;
+  try {
+    transcript = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return invalid();
+  }
+  if (normalizeOfficialTranscript(transcript) !== transcript || sha256(bytes) !== record.transcript.sha256) invalid();
+  return transcript;
+}
+
 export async function verifyListeningMedia(rootDir: string): Promise<VerifiedListeningAsset[]> {
   const evidence = parseListeningRightsEvidence(parseJson(await readRequired(rootDir, EVIDENCE_FILE)));
   const references = (await Promise.all(QUESTION_FILES.map(async (file) => questionReferences(parseJson(await readRequired(rootDir, file)))))).flat();
   const recordsById = new Map(evidence.records.map((record) => [record.id, record]));
+  const transcriptsById = new Map<string, string>();
+  for (const record of evidence.records) {
+    transcriptsById.set(record.id, await readTranscriptArtifact(rootDir, record));
+  }
   const referencedIds = new Set<string>();
 
   for (const reference of references) {
     const record = recordsById.get(reference.evidenceRef);
-    if (!record || reference.assetRef !== expectedAssetRef(record) || sha256(normalizeOfficialTranscript(reference.transcript)) !== record.transcript.sha256) invalid();
+    const artifact = transcriptsById.get(reference.evidenceRef);
+    if (!record || artifact === undefined || reference.assetRef !== expectedAssetRef(record) || normalizeOfficialTranscript(reference.transcript) !== artifact) invalid();
     referencedIds.add(record.id);
   }
   if (referencedIds.size !== evidence.records.length) invalid();
