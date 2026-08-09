@@ -7,6 +7,10 @@ import { markRecommendationsCompletedForProblem } from "@/lib/recommendations";
 import { learnerFeedbackForCorrectness, toSubmissionResultDTO } from "@/lib/dto/submission";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import {
+  getPracticeListeningTranscriptReviews,
+  type ListeningTranscriptReviewDTO,
+} from "@/lib/listening-transcript-review";
+import {
   PracticeSubmissionInputError,
   MINIMIZED_SUBMISSION_ANSWERS,
   parseSingleProblemSubmissionBody,
@@ -133,6 +137,16 @@ export async function POST(request: Request) {
     return created;
   });
 
+  let listeningTranscripts: ListeningTranscriptReviewDTO[] = [];
+  try {
+    listeningTranscripts = await getPracticeListeningTranscriptReviews({
+      submissionId: submission.id,
+      userId: user.id,
+    });
+  } catch {
+    console.error("LISTENING_TRANSCRIPT_REVIEW_FAILED");
+  }
+
   // Build learner-safe response — correct answers are NOT sent to the client
   const response = toSubmissionResultDTO({
     submissionId: submission.id,
@@ -143,6 +157,7 @@ export async function POST(request: Request) {
       questionId: result.question.id,
       isCorrect: result.isCorrect,
     })),
+    listeningTranscripts,
   });
 
   return NextResponse.json(response);

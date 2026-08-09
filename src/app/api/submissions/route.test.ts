@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   completeRecommendations: vi.fn(),
   checkQuestionAnswer: vi.fn(),
   transaction: vi.fn(),
+  getPracticeListeningTranscriptReviews: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -44,8 +45,14 @@ vi.mock("@/lib/answer-checking", () => ({
   getProblemStatusFromSubmission: () => "SOLVED",
 }));
 
-import { POST } from "@/app/api/submissions/route";
+vi.mock("@/lib/listening-transcript-review", () => ({
+  getPracticeListeningTranscriptReviews: mocks.getPracticeListeningTranscriptReviews,
+}));
+
+import * as submissionRoute from "@/app/api/submissions/route";
 import { PRACTICE_INPUT_LIMITS } from "@/lib/security/submission-input";
+
+const { POST } = submissionRoute;
 
 describe("independent-practice submission route runtime", () => {
   beforeEach(() => {
@@ -69,6 +76,7 @@ describe("independent-practice submission route runtime", () => {
     mocks.findProblemStatus.mockResolvedValue(null);
     mocks.upsertProblemStatus.mockResolvedValue({ id: "progress-1" });
     mocks.completeRecommendations.mockResolvedValue(undefined);
+    mocks.getPracticeListeningTranscriptReviews.mockResolvedValue([]);
     mocks.transaction.mockImplementation(async (callback) => callback({
       submission: { create: mocks.createSubmission },
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
@@ -124,6 +132,7 @@ describe("independent-practice submission route runtime", () => {
       score: 1,
       total: 1,
       answers: [{ questionId: "question-1", isCorrect: true, feedback: "Chính xác." }],
+      listeningTranscripts: [],
     });
     expect(JSON.stringify(payload)).not.toContain("H10_CANONICAL_SENTINEL");
     expect(JSON.stringify(payload)).not.toContain("H10_EXPLANATION_SENTINEL");
@@ -136,6 +145,7 @@ describe("independent-practice submission route runtime", () => {
     }));
     expect(response.status).toBe(400);
     expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.getPracticeListeningTranscriptReviews).not.toHaveBeenCalled();
     expect(JSON.stringify(await response.json())).not.toContain("foreign");
   });
 
@@ -197,7 +207,91 @@ describe("independent-practice submission route runtime", () => {
     expect(mocks.createSubmission).toHaveBeenCalledTimes(1);
     expect(mocks.upsertProblemStatus).toHaveBeenCalledTimes(1);
     expect(mocks.completeRecommendations).toHaveBeenCalledTimes(1);
+    expect(mocks.getPracticeListeningTranscriptReviews).not.toHaveBeenCalled();
     expect(committed).toEqual([]);
+  });
+
+  it("has no GET disclosure path", () => {
+    expect("GET" in submissionRoute).toBe(false);
+    expect(mocks.getPracticeListeningTranscriptReviews).not.toHaveBeenCalled();
+  });
+
+  it("does not load transcripts for rejected-origin or unauthenticated requests", async () => {
+    mocks.validateRequestOrigin.mockResolvedValueOnce({ valid: false });
+    const rejectedOrigin = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST",
+    }));
+    expect(rejectedOrigin.status).toBe(403);
+
+    mocks.getCurrentUser.mockResolvedValueOnce(null);
+    const unauthenticated = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST",
+    }));
+    expect(unauthenticated.status).toBe(401);
+    expect(mocks.getPracticeListeningTranscriptReviews).not.toHaveBeenCalled();
+  });
+
+  it("reveals one transcript only after the transaction commits and the owned submission is re-read", async () => {
+    const events: string[] = [];
+    mocks.transaction.mockImplementationOnce(async (callback) => {
+      const result = await callback({
+        submission: { create: mocks.createSubmission },
+        userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
+        learningRecommendation: { updateMany: vi.fn() },
+      });
+      events.push("committed");
+      return result;
+    });
+    mocks.getPracticeListeningTranscriptReviews.mockImplementationOnce(async (input) => {
+      events.push("re-read");
+      expect(events).toEqual(["committed", "re-read"]);
+      expect(input).toEqual({ submissionId: "submission-1", userId: "user-1" });
+      return [{ partLabel: "Phần 1", languageTag: "en", transcript: "Persisted transcript" }];
+    });
+
+    const response = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST",
+      body: JSON.stringify({ problemId: "problem-1", answers: { "question-1": "answer" } }),
+    }));
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).listeningTranscripts).toEqual([
+      { partLabel: "Phần 1", languageTag: "en", transcript: "Persisted transcript" },
+    ]);
+    expect(mocks.getPracticeListeningTranscriptReviews).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["foreign submission"],
+    ["non-Listening submission"],
+  ])("returns no transcript for a %s rejected by the persisted projection", async () => {
+    mocks.getPracticeListeningTranscriptReviews.mockResolvedValueOnce([]);
+    const response = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST",
+      body: JSON.stringify({ problemId: "problem-1", answers: { "question-1": "answer" } }),
+    }));
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).listeningTranscripts).toEqual([]);
+  });
+
+  it("keeps the saved submission successful when transcript projection fails and logs no details", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.getPracticeListeningTranscriptReviews.mockRejectedValueOnce(
+      new Error("SECRET_TRANSCRIPT_PROJECTION_FAILURE"),
+    );
+
+    const response = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST",
+      body: JSON.stringify({ problemId: "problem-1", answers: { "question-1": "answer" } }),
+    }));
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).listeningTranscripts).toEqual([]);
+    expect(mocks.transaction).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalledWith("LISTENING_TRANSCRIPT_REVIEW_FAILED");
+    expect(JSON.stringify(consoleError.mock.calls)).not.toContain("SECRET_TRANSCRIPT_PROJECTION_FAILURE");
+    consoleError.mockRestore();
   });
 
   it("does not reveal answer sentinels for an arbitrary published problem id", async () => {

@@ -8,6 +8,7 @@
  */
 
 import type { SubmissionStatus } from "@prisma/client";
+import type { ListeningTranscriptReviewDTO } from "@/lib/listening-transcript-review";
 
 /**
  * DTO returned to learners in submission responses.
@@ -20,6 +21,7 @@ export interface SubmissionResultDTO {
   total: number;
   /** Per-question result WITHOUT correct answers */
   answers: QuestionResultDTO[];
+  listeningTranscripts: ListeningTranscriptReviewDTO[];
 }
 
 export interface QuestionResultDTO {
@@ -59,6 +61,7 @@ type SubmissionResultSource = {
   score: number;
   total: number;
   answers: Array<{ questionId: string; isCorrect: boolean | null }>;
+  listeningTranscripts?: ListeningTranscriptReviewDTO[];
 };
 
 type RandomPracticeResultSource = Omit<SubmissionResultSource, "submissionId">;
@@ -81,6 +84,7 @@ export function toSubmissionResultDTO(source: SubmissionResultSource): Submissio
     score: source.score,
     total: source.total,
     answers: source.answers.map(({ questionId, isCorrect }) => toQuestionResult(questionId, isCorrect)),
+    listeningTranscripts: source.listeningTranscripts ?? [],
   };
 }
 

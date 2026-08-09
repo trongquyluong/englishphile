@@ -86,8 +86,8 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
       return;
     }
 
-    const payload = (await response.json()) as SubmissionResultPayload;
-    setResult(payload);
+    const persistedResult = (await response.json()) as SubmissionResultPayload;
+    setResult(persistedResult);
     setActiveTab("Lời giải");
     setIsSubmitting(false);
   };

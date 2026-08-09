@@ -1,4 +1,5 @@
 import { CheckCircle2, CircleHelp, XCircle } from "lucide-react";
+import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscriptCard";
 import { ScoreSummary } from "@/components/submissions/ScoreSummary";
 import type { SubmissionResultPayload } from "@/lib/problem-types";
 
@@ -25,6 +26,16 @@ export function SubmissionResult({ result }: { result: SubmissionResultPayload }
           );
         })}
       </div>
+      {result.listeningTranscripts?.length ? (
+        <div className="grid gap-3">
+          {result.listeningTranscripts.map((transcript, index) => (
+            <ListeningTranscriptCard
+              key={`${transcript.partLabel ?? "listening"}-${index}`}
+              {...transcript}
+            />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

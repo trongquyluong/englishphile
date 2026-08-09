@@ -6,7 +6,12 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { LEARNER_FEEDBACK, toQuestionResult, type QuestionResultDTO } from "@/lib/dto/submission";
+import {
+  LEARNER_FEEDBACK,
+  toQuestionResult,
+  toSubmissionResultDTO,
+  type QuestionResultDTO,
+} from "@/lib/dto/submission";
 import {
   MAX_FILE_SIZE_BYTES,
   MAX_SHEETS,
@@ -23,6 +28,30 @@ import {
 // ============================================================================
 
 describe("C-01: Correct-answer data exposure", () => {
+  it("returns only the bounded transcript review fields supplied after persistence", () => {
+    const dto = toSubmissionResultDTO({
+      submissionId: "submission-1",
+      status: "ACCEPTED",
+      score: 1,
+      total: 1,
+      answers: [{ questionId: "question-1", isCorrect: true }],
+      listeningTranscripts: [{
+        partLabel: "Phần 1",
+        languageTag: "en",
+        transcript: "Safe transcript",
+      }],
+    });
+
+    expect(dto.listeningTranscripts).toEqual([{
+      partLabel: "Phần 1",
+      languageTag: "en",
+      transcript: "Safe transcript",
+    }]);
+    expect(JSON.stringify(dto)).not.toContain("assetRef");
+    expect(JSON.stringify(dto)).not.toContain("evidenceRef");
+    expect(JSON.stringify(dto)).not.toContain("correctAnswer");
+  });
+
   describe("toQuestionResult DTO", () => {
     it("should NOT include correctAnswer in the returned DTO", () => {
       const dto = toQuestionResult("q1", true);

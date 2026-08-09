@@ -16,6 +16,7 @@ describe("Writing submission result presentation", () => {
             isCorrect: null,
             feedback: "Đã ghi nhận câu trả lời. Nội dung này đang chờ xem xét.",
           }],
+          listeningTranscripts: [],
         }}
       />,
     );
@@ -24,5 +25,46 @@ describe("Writing submission result presentation", () => {
     expect(html).toContain("đang chờ xem xét");
     expect(html).not.toContain("Chính xác.");
     expect(html).not.toContain("Chưa chính xác.");
+  });
+
+  it("renders each persisted Listening transcript review exactly once", () => {
+    const html = renderToStaticMarkup(
+      <SubmissionResult
+        result={{
+          submissionId: "submission-1",
+          status: "ACCEPTED",
+          score: 1,
+          total: 1,
+          answers: [{ questionId: "listening-1", isCorrect: true, feedback: "Chính xác." }],
+          listeningTranscripts: [{
+            partLabel: "Phần 1",
+            languageTag: "en",
+            transcript: "Persisted transcript",
+          }],
+        }}
+      />,
+    );
+
+    expect(html.match(/Xem transcript/g)).toHaveLength(1);
+    expect(html.match(/Persisted transcript/g)).toHaveLength(1);
+    expect(html).toContain("Phần 1");
+    expect(html).toContain('lang="en"');
+  });
+
+  it("renders no transcript review for a non-Listening result", () => {
+    const html = renderToStaticMarkup(
+      <SubmissionResult
+        result={{
+          submissionId: "submission-2",
+          status: "ACCEPTED",
+          score: 1,
+          total: 1,
+          answers: [{ questionId: "reading-1", isCorrect: true, feedback: "Chính xác." }],
+          listeningTranscripts: [],
+        }}
+      />,
+    );
+
+    expect(html).not.toContain("Xem transcript");
   });
 });

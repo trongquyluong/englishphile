@@ -4,6 +4,7 @@ import type {
   LearnerQuestionDTO,
   LearnerOptionDTO,
 } from "@/lib/dto/learner-question";
+import type { ListeningTranscriptReviewDTO } from "@/lib/listening-transcript-review";
 
 export type Option = LearnerOptionDTO;
 export type ClientQuestion = LearnerQuestionDTO;
@@ -21,6 +22,7 @@ export type SubmissionResultPayload = {
     isCorrect: boolean | null;
     feedback: string;
   }>;
+  listeningTranscripts: ListeningTranscriptReviewDTO[];
 };
 
 export type ProblemListItem = {
