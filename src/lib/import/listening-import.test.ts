@@ -7,6 +7,7 @@ describe("Listening normalizer loops", () => {
       version: 1,
       audio: {
         assetRef: "/media/listening/pilot-001/dialogue-01-v1.mp3",
+        availability: "AVAILABLE",
         mimeType: "audio/mpeg",
         byteLength: 2457600,
         durationMs: 92000,
@@ -30,6 +31,32 @@ describe("Listening normalizer loops", () => {
   const validSourceCollection = {
     name: "Source",
   };
+
+  function listeningMCQPayload(metadata: unknown, options: unknown = [
+    { id: "A", text: "Option A" },
+    { id: "B", text: "Option B" },
+    { id: "C", text: "Option C" },
+  ], answer: unknown = { correctOptionId: "B" }) {
+    return {
+      sourceCollection: validSourceCollection,
+      problems: [{
+        title: "Problem",
+        skillType: "LISTENING",
+        questionType: "LISTENING_MCQ",
+        difficulty: "C1",
+        statement: "Statement",
+        questions: [{
+          type: "LISTENING_MCQ",
+          skillType: "LISTENING",
+          difficulty: "C1",
+          prompt: "Prompt",
+          options,
+          answer,
+          metadata,
+        }],
+      }],
+    };
+  }
 
   describe("JSON Normalization (LISTENING_MCQ)", () => {
     it("preserves canonical LISTENING_MCQ and returns no errors", () => {
@@ -63,6 +90,73 @@ describe("Listening normalizer loops", () => {
       expect(result.payload).not.toBeNull();
       const issues = result.issues.filter((i) => i.level === "error");
       expect(issues).toHaveLength(0);
+    });
+
+    it.each([
+      ["missing assetRef", "LISTENING_ASSET_REF_INVALID", (metadata: typeof validMetadata) => {
+        Reflect.deleteProperty(metadata.listening.audio, "assetRef");
+      }],
+      ["blank assetRef", "LISTENING_ASSET_REF_INVALID", (metadata: typeof validMetadata) => {
+        metadata.listening.audio.assetRef = "   ";
+      }],
+      ["external assetRef", "LISTENING_ASSET_REF_INVALID", (metadata: typeof validMetadata) => {
+        metadata.listening.audio.assetRef = "https://media.example.test/audio.mp3";
+      }],
+      ["archived asset", "LISTENING_MEDIA_AVAILABILITY_INVALID", (metadata: typeof validMetadata) => {
+        metadata.listening.audio.availability = "ARCHIVED";
+      }],
+    ] as const)("keeps %s repairable but emits the canonical blocking warning", (_name, code, mutate) => {
+      const metadata = structuredClone(validMetadata);
+      mutate(metadata);
+      const input = listeningMCQPayload(metadata);
+      const before = JSON.stringify(input);
+
+      const result = normalizeJsonPayload(input);
+
+      expect(result.payload?.problems).toHaveLength(1);
+      expect(result.issues).toEqual(expect.arrayContaining([
+        expect.objectContaining({ level: "warning", code }),
+      ]));
+      expect(JSON.stringify(input)).toBe(before);
+    });
+
+    it("canonicalizes bounded delivery fields, options, and answer without mutating input", () => {
+      const metadata = structuredClone(validMetadata);
+      metadata.listening.audio.assetRef = "  /media/listening/pilot-001/dialogue-01-v1.mp3  ";
+      metadata.listening.audio.availability = " available ";
+      metadata.listening.audio.mimeType = " AUDIO/MPEG ";
+      metadata.listening.transcript.text = "Line 1\r\nLine 2";
+      metadata.listening.transcript.availabilityPolicy = " after_submission ";
+      metadata.listening.rights.classification = " owned ";
+      metadata.listening.unavailableBehavior = " block_problem ";
+      const input = listeningMCQPayload(
+        metadata,
+        [{ id: " a ", text: " First " }, { id: "b", text: " Second " }, { id: "C", text: "Third" }],
+        { correctOptionId: " b " },
+      );
+      const before = JSON.stringify(input);
+
+      const result = normalizeJsonPayload(input);
+      const question = result.payload?.problems[0]?.questions[0];
+
+      expect(result.issues).toHaveLength(0);
+      expect(question?.options).toEqual([
+        { id: "A", text: "First" },
+        { id: "B", text: "Second" },
+        { id: "C", text: "Third" },
+      ]);
+      expect(question?.answer).toEqual({ correctOptionId: "B" });
+      expect(question?.metadata).toEqual({
+        ...validMetadata,
+        listening: {
+          ...validMetadata.listening,
+          transcript: {
+            ...validMetadata.listening.transcript,
+            text: "Line 1\nLine 2",
+          },
+        },
+      });
+      expect(JSON.stringify(input)).toBe(before);
     });
 
     it("normalizes deprecated correctOption alias", () => {

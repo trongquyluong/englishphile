@@ -26,6 +26,9 @@ import {
   validatePronunciationContract,
 } from "@/lib/questions/pronunciation-contract";
 import {
+  normalizeListeningAnswerForImport,
+  normalizeListeningMetadataForImport,
+  normalizeListeningOptionsForImport,
   validateListeningMCQContract,
   validateListeningShortAnswerContract,
 } from "@/lib/questions/listening-contract";
@@ -126,20 +129,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function normalizeMetadata(metadata: unknown) {
-  if (!isRecord(metadata)) return metadata ?? null;
-
-  const normalized = { ...metadata };
-  if (isRecord(normalized.listening)) {
-    const listening = { ...normalized.listening };
-    if (isRecord(listening.transcript) && typeof listening.transcript.text === "string") {
-      listening.transcript = {
-        ...listening.transcript,
-        text: listening.transcript.text.replace(/\r\n/g, "\n"),
-      };
-    }
-    normalized.listening = listening;
-  }
-  return normalized;
+  return normalizeListeningMetadataForImport(metadata);
 }
 
 function getAcceptedAnswers(answer: Record<string, unknown>) {
@@ -198,9 +188,10 @@ function normalizeAnswer(questionType: QuestionType, answer: unknown) {
       acceptedAnswers,
       display: typeof normalized.display === "string" ? normalized.display : acceptedAnswers[0],
     };
-    return questionType === "ERROR_IDENTIFICATION"
+    const normalizedAnswer = questionType === "ERROR_IDENTIFICATION"
       ? normalizeErrorIdentificationAnswer(acceptedNormalized)
       : acceptedNormalized;
+    return normalizeListeningAnswerForImport(questionType, normalizedAnswer);
   }
 
   if (
@@ -211,9 +202,10 @@ function normalizeAnswer(questionType: QuestionType, answer: unknown) {
     return { ...normalized, acceptedAnswers: [normalized.correctForm] };
   }
 
-  return questionType === "ERROR_IDENTIFICATION"
+  const normalizedAnswer = questionType === "ERROR_IDENTIFICATION"
     ? normalizeErrorIdentificationAnswer(normalized)
     : normalized;
+  return normalizeListeningAnswerForImport(questionType, normalizedAnswer);
 }
 
 function validateQuestionRules(question: NormalizedQuestion, path: string): ImportIssue[] {
@@ -386,7 +378,9 @@ export function normalizeQuestion(input: unknown, path: string, orderIndex: numb
         ? normalizeErrorIdentificationOptions(parsed.data.options)
         : parsed.data.type === "PRONUNCIATION_ODD_ONE_OUT"
           ? normalizePronunciationOptions(parsed.data.options)
-        : normalizeOptions(parsed.data.options),
+        : parsed.data.type === "LISTENING_MCQ"
+          ? normalizeListeningOptionsForImport(normalizeOptions(parsed.data.options))
+          : normalizeOptions(parsed.data.options),
     answer: normalizeAnswer(parsed.data.type as QuestionType, parsed.data.answer),
     explanation: parsed.data.explanation,
     rootWord: parsed.data.rootWord,

@@ -980,3 +980,49 @@ User accounts must sign up again on production (passwords are not exported). The
   repository-local and dictionary-reference based only; no real database,
   provider, import, publication, migration, seed, deployment, GitHub, or PR
   mutation is claimed.
+
+### Phase 2 PR19: Listening safe delivery and playback contract
+
+- Branch/base recovery: work began on
+  `phase2/19-listening-delivery-contract` at
+  `4f266bbc9a9ba28ccd8a5523241463665f7c6591`, equal to `main`,
+  `origin/main`, and merge-base, with an empty index. The unrelated untracked
+  `walkthrough.md` was not read or changed.
+- No Prisma change is required. Both Listening types use the existing
+  `Question.metadata` JSON with canonical `metadata.listening.version = 1`;
+  see [`docs/PHASE_2_LISTENING_CONTRACT.md`](docs/PHASE_2_LISTENING_CONTRACT.md)
+  for exact path, availability, MIME/size/duration, transcript, attribution,
+  rights, answer, DTO, and failure rules.
+- Learner delivery is all-or-nothing. Valid synthetic items project only the
+  bounded same-origin player fields and safe options; invalid items project a
+  fixed unavailable state. Answers, accepted variants, raw metadata,
+  transcript text, byte length, rights evidence, provider data, and repair
+  fields stay outside the learner DTO. Admin preview retains raw repair data
+  behind existing admin authorization while using the safe presentation.
+- The shared renderer now provides a native, labeled, non-autoplay audio player,
+  attribution and deterministic MCQ/short-answer controls. Missing, malformed,
+  archived, forged, or runtime-failed media suppresses answer controls. The
+  diagnostic and legacy problem-backed contest paths use it instead of silent
+  generic controls. Accessibility evidence is component/static semantics only,
+  not browser or screen-reader certification.
+- Import normalization, persisted QA, individual publish, edit-to-publish,
+  immediate JSON/CSV publish, ordinary bulk, and publish-safe use the same
+  fail-closed contract. Deterministic answer scoring rejects malformed or blank
+  authored/learner inputs. No warning-only gate was weakened.
+- Repository inventory is still 2 packs, 17 selected split files, 101 problems,
+  495 questions, and 0 Listening problems/questions. PR19 uses synthetic
+  positive fixtures, adds no media/content, and makes no existing repository
+  item publishable. Database contents were not inspected.
+- The pre-edit audit exited 0 at 292,870 bytes and SHA-256
+  `422cfb29fe3c448fca272fc68af996cc4d5114e141227808d1a2ba30ffaf9da5`;
+  its PowerShell text capture was encoding-corrupted, so only parsed counters
+  are comparable. Two final direct captures each exited 0 at 143,245 bytes,
+  zero stderr, and byte-identical SHA-256
+  `85c4f3e19233306e72b77e44beab068efcff17d7df70ae463458349c659c88a2`.
+  All structural counts and findings reconcile exactly.
+- PR20 must add licensed/reviewed Listening content and real versioned media,
+  verify actual delivery and accessibility in a browser, keep candidates in
+  `NEEDS_REVIEW`, and explicitly resolve the separate standalone
+  `ContestSection.audioUrl` scaffold before any controlled publication claim.
+- PR19 does not stage, commit, push, open a PR, deploy, migrate, seed, import,
+  publish, access a real database/provider, or upload media.

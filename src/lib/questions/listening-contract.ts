@@ -1,6 +1,20 @@
-
-
 export const LISTENING_MCQ_OPTION_IDS = ["A", "B", "C", "D"] as const;
+
+export const LISTENING_RIGHTS_CLASSIFICATIONS = [
+  "OWNED",
+  "COMMISSIONED",
+  "DIRECT_PERMISSION",
+  "CC_BY_4_0",
+  "CC_BY_SA_4_0",
+  "PUBLIC_DOMAIN",
+] as const;
+
+const LISTENING_ASSET_REF_PATTERN =
+  /^\/media\/listening\/(?:[a-z0-9]+(?:[a-z0-9_-]*[a-z0-9])?\/)*[a-z0-9]+(?:[a-z0-9_-]*[a-z0-9])?-v[1-9]\d*\.mp3$/;
+const LANGUAGE_TAG_PATTERN = /^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+const INTERNAL_EVIDENCE_REF_PATTERN = /^[A-Za-z0-9][A-Za-z0-9:._/-]*$/;
+const FORBIDDEN_INLINE_CONTROLS = /[\x00-\x1F\x7F-\x9F]/;
+const FORBIDDEN_TRANSCRIPT_CONTROLS = /[\x00-\x09\x0B-\x1F\x7F-\x9F]/;
 
 export type ListeningContractIssueCode =
   | "LISTENING_PROMPT_REQUIRED"
@@ -20,6 +34,7 @@ export type ListeningContractIssueCode =
   | "LISTENING_VERSION_UNSUPPORTED"
   | "LISTENING_AUDIO_REQUIRED"
   | "LISTENING_ASSET_REF_INVALID"
+  | "LISTENING_MEDIA_AVAILABILITY_INVALID"
   | "LISTENING_MIME_UNSUPPORTED"
   | "LISTENING_BYTE_LENGTH_INVALID"
   | "LISTENING_DURATION_INVALID"
@@ -32,7 +47,7 @@ export type ListeningContractIssueCode =
   | "LISTENING_ATTRIBUTION_REQUIRED"
   | "LISTENING_ATTRIBUTION_INVALID"
   | "LISTENING_RIGHTS_CLASSIFICATION_REQUIRED"
-  | "LISTENING_RIGHTS_EVIDENCE_REQUIRED"
+  | "LISTENING_RIGHTS_CLASSIFICATION_INVALID"
   | "LISTENING_RIGHTS_EVIDENCE_INVALID";
 
 export type ListeningContractIssue = {
@@ -45,6 +60,45 @@ export type ListeningContractIssue = {
 export type ListeningContractResult = {
   valid: boolean;
   issues: ListeningContractIssue[];
+};
+
+export type ListeningOption = {
+  id: (typeof LISTENING_MCQ_OPTION_IDS)[number];
+  text: string;
+};
+
+export type ListeningMCQAnswerContractResult = ListeningContractResult & {
+  options: ListeningOption[];
+  correctOptionId: ListeningOption["id"] | null;
+};
+
+export type ListeningShortAnswerContractResult = ListeningContractResult & {
+  acceptedAnswers: string[];
+};
+
+type ListeningDescriptor = {
+  version: 1;
+  partLabel: string | null;
+  audio: {
+    assetRef: string;
+    availability: "AVAILABLE";
+    mimeType: "audio/mpeg";
+    byteLength: number;
+    durationMs: number;
+  };
+  transcript: {
+    text: string;
+    languageTag: string;
+    availabilityPolicy: "AFTER_SUBMISSION";
+  };
+  attribution: {
+    displayText: string;
+  };
+  rights: {
+    classification: (typeof LISTENING_RIGHTS_CLASSIFICATIONS)[number];
+    evidenceRef: string;
+  };
+  unavailableBehavior: "BLOCK_PROBLEM";
 };
 
 function issue(
@@ -60,101 +114,479 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value));
 }
 
-function visiblePrimitive(value: unknown) {
-  return typeof value === "string" || typeof value === "number"
-    ? String(value)
-    : null;
+function ownDataValue(value: unknown, key: string): unknown {
+  if (!isRecord(value) && !Array.isArray(value)) return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  return descriptor && Object.hasOwn(descriptor, "value")
+    ? descriptor.value
+    : undefined;
+}
+
+function ownString(value: unknown, key: string): string | null {
+  const candidate = ownDataValue(value, key);
+  return typeof candidate === "string" ? candidate : null;
+}
+
+function copyOwnDataRecord(value: unknown): Record<string, unknown> | null {
+  if (!isRecord(value)) return null;
+  const copy: Record<string, unknown> = {};
+  for (const [key, descriptor] of Object.entries(
+    Object.getOwnPropertyDescriptors(value),
+  )) {
+    if (Object.hasOwn(descriptor, "value")) copy[key] = descriptor.value;
+  }
+  return copy;
+}
+
+function normalizeOwnString(
+  record: Record<string, unknown>,
+  key: string,
+  transform: (value: string) => string = (value) => value.trim(),
+) {
+  const value = ownString(record, key);
+  if (value !== null) record[key] = transform(value);
+}
+
+function validateAssetRef(value: unknown) {
+  return (
+    typeof value === "string" &&
+    value.length <= 240 &&
+    LISTENING_ASSET_REF_PATTERN.test(value)
+  );
+}
+
+function validateListeningMetadataDescriptor(metadata: unknown): {
+  descriptor: ListeningDescriptor | null;
+  issues: ListeningContractIssue[];
+} {
+  const issues: ListeningContractIssue[] = [];
+  const listeningValue = ownDataValue(metadata, "listening");
+
+  if (!isRecord(metadata) || !isRecord(listeningValue)) {
+    return {
+      descriptor: null,
+      issues: [
+        issue(
+          "LISTENING_DESCRIPTOR_REQUIRED",
+          "metadata.listening",
+          "Listening cần metadata.listening hoàn chỉnh.",
+          "warning",
+        ),
+      ],
+    };
+  }
+
+  const listening = listeningValue;
+  const version = ownDataValue(listening, "version");
+  if (version !== 1) {
+    issues.push(
+      issue(
+        "LISTENING_VERSION_UNSUPPORTED",
+        "metadata.listening.version",
+        "metadata.listening.version phải là 1.",
+        "warning",
+      ),
+    );
+  }
+
+  const partLabelValue = ownDataValue(listening, "partLabel");
+  const partLabel = typeof partLabelValue === "string" ? partLabelValue.trim() : null;
+  if (
+    partLabelValue !== undefined &&
+    (typeof partLabelValue !== "string" ||
+      partLabel === null ||
+      partLabel.length === 0 ||
+      partLabel.length > 80 ||
+      FORBIDDEN_INLINE_CONTROLS.test(partLabel))
+  ) {
+    issues.push(
+      issue(
+        "LISTENING_PART_LABEL_INVALID",
+        "metadata.listening.partLabel",
+        "partLabel nếu có phải là chuỗi từ 1–80 ký tự an toàn.",
+        "warning",
+      ),
+    );
+  }
+
+  const audioValue = ownDataValue(listening, "audio");
+  if (!isRecord(audioValue)) {
+    issues.push(
+      issue(
+        "LISTENING_AUDIO_REQUIRED",
+        "metadata.listening.audio",
+        "Cần metadata.listening.audio.",
+        "warning",
+      ),
+    );
+  } else {
+    const assetRef = ownDataValue(audioValue, "assetRef");
+    if (!validateAssetRef(assetRef)) {
+      issues.push(
+        issue(
+          "LISTENING_ASSET_REF_INVALID",
+          "metadata.listening.audio.assetRef",
+          "assetRef phải là đường dẫn MP3 cùng nguồn, có phiên bản, dưới /media/listening/.",
+          "warning",
+        ),
+      );
+    }
+    if (ownDataValue(audioValue, "availability") !== "AVAILABLE") {
+      issues.push(
+        issue(
+          "LISTENING_MEDIA_AVAILABILITY_INVALID",
+          "metadata.listening.audio.availability",
+          "Media phải ở trạng thái AVAILABLE; UNAVAILABLE hoặc ARCHIVED không thể xuất bản.",
+          "warning",
+        ),
+      );
+    }
+    if (ownDataValue(audioValue, "mimeType") !== "audio/mpeg") {
+      issues.push(
+        issue(
+          "LISTENING_MIME_UNSUPPORTED",
+          "metadata.listening.audio.mimeType",
+          "Chỉ hỗ trợ mimeType audio/mpeg.",
+          "warning",
+        ),
+      );
+    }
+    const byteLength = ownDataValue(audioValue, "byteLength");
+    if (
+      typeof byteLength !== "number" ||
+      !Number.isSafeInteger(byteLength) ||
+      byteLength < 1 ||
+      byteLength > 15_728_640
+    ) {
+      issues.push(
+        issue(
+          "LISTENING_BYTE_LENGTH_INVALID",
+          "metadata.listening.audio.byteLength",
+          "byteLength phải từ 1 byte đến 15 MiB.",
+          "warning",
+        ),
+      );
+    }
+    const durationMs = ownDataValue(audioValue, "durationMs");
+    if (
+      typeof durationMs !== "number" ||
+      !Number.isSafeInteger(durationMs) ||
+      durationMs < 5_000 ||
+      durationMs > 900_000
+    ) {
+      issues.push(
+        issue(
+          "LISTENING_DURATION_INVALID",
+          "metadata.listening.audio.durationMs",
+          "durationMs phải từ 5.000 đến 900.000.",
+          "warning",
+        ),
+      );
+    }
+  }
+
+  const transcriptValue = ownDataValue(listening, "transcript");
+  if (!isRecord(transcriptValue)) {
+    issues.push(
+      issue(
+        "LISTENING_TRANSCRIPT_REQUIRED",
+        "metadata.listening.transcript",
+        "Cần transcript đã rà soát trước khi xuất bản.",
+        "warning",
+      ),
+    );
+  } else {
+    const text = ownDataValue(transcriptValue, "text");
+    if (
+      typeof text !== "string" ||
+      text.trim().length < 1 ||
+      text.trim().length > 20_000 ||
+      FORBIDDEN_TRANSCRIPT_CONTROLS.test(text)
+    ) {
+      issues.push(
+        issue(
+          "LISTENING_TRANSCRIPT_TEXT_INVALID",
+          "metadata.listening.transcript.text",
+          "Transcript phải là văn bản an toàn từ 1–20.000 ký tự.",
+          "warning",
+        ),
+      );
+    }
+    const languageTag = ownDataValue(transcriptValue, "languageTag");
+    if (
+      typeof languageTag !== "string" ||
+      languageTag.length > 35 ||
+      !LANGUAGE_TAG_PATTERN.test(languageTag)
+    ) {
+      issues.push(
+        issue(
+          "LISTENING_TRANSCRIPT_LANGUAGE_INVALID",
+          "metadata.listening.transcript.languageTag",
+          "languageTag phải là mã BCP-47 hợp lệ.",
+          "warning",
+        ),
+      );
+    }
+    if (ownDataValue(transcriptValue, "availabilityPolicy") !== "AFTER_SUBMISSION") {
+      issues.push(
+        issue(
+          "LISTENING_TRANSCRIPT_POLICY_INVALID",
+          "metadata.listening.transcript.availabilityPolicy",
+          "availabilityPolicy phải là AFTER_SUBMISSION.",
+          "warning",
+        ),
+      );
+    }
+  }
+
+  const attributionValue = ownDataValue(listening, "attribution");
+  if (!isRecord(attributionValue)) {
+    issues.push(
+      issue(
+        "LISTENING_ATTRIBUTION_REQUIRED",
+        "metadata.listening.attribution",
+        "Cần attribution hiển thị cho người học.",
+        "warning",
+      ),
+    );
+  } else {
+    const displayText = ownDataValue(attributionValue, "displayText");
+    if (
+      typeof displayText !== "string" ||
+      displayText.trim().length < 1 ||
+      displayText.trim().length > 240 ||
+      FORBIDDEN_INLINE_CONTROLS.test(displayText) ||
+      /[<>]/.test(displayText)
+    ) {
+      issues.push(
+        issue(
+          "LISTENING_ATTRIBUTION_INVALID",
+          "metadata.listening.attribution.displayText",
+          "displayText phải là văn bản thuần từ 1–240 ký tự.",
+          "warning",
+        ),
+      );
+    }
+  }
+
+  const rightsValue = ownDataValue(listening, "rights");
+  if (!isRecord(rightsValue)) {
+    issues.push(
+      issue(
+        "LISTENING_RIGHTS_CLASSIFICATION_REQUIRED",
+        "metadata.listening.rights",
+        "Cần metadata quyền sử dụng nội bộ.",
+        "warning",
+      ),
+    );
+  } else {
+    const classification = ownDataValue(rightsValue, "classification");
+    if (typeof classification !== "string" || classification.trim().length === 0) {
+      issues.push(
+        issue(
+          "LISTENING_RIGHTS_CLASSIFICATION_REQUIRED",
+          "metadata.listening.rights.classification",
+          "classification là bắt buộc.",
+          "warning",
+        ),
+      );
+    } else if (
+      !(LISTENING_RIGHTS_CLASSIFICATIONS as readonly string[]).includes(classification)
+    ) {
+      issues.push(
+        issue(
+          "LISTENING_RIGHTS_CLASSIFICATION_INVALID",
+          "metadata.listening.rights.classification",
+          "classification không thuộc nhóm quyền sử dụng được hỗ trợ.",
+          "warning",
+        ),
+      );
+    }
+    const evidenceRef = ownDataValue(rightsValue, "evidenceRef");
+    if (
+      typeof evidenceRef !== "string" ||
+      evidenceRef.trim().length < 1 ||
+      evidenceRef.trim().length > 200 ||
+      !INTERNAL_EVIDENCE_REF_PATTERN.test(evidenceRef) ||
+      evidenceRef.includes("..") ||
+      evidenceRef.includes("://") ||
+      FORBIDDEN_INLINE_CONTROLS.test(evidenceRef)
+    ) {
+      issues.push(
+        issue(
+          "LISTENING_RIGHTS_EVIDENCE_INVALID",
+          "metadata.listening.rights.evidenceRef",
+          "evidenceRef nội bộ không hợp lệ.",
+          "warning",
+        ),
+      );
+    }
+  }
+
+  if (ownDataValue(listening, "unavailableBehavior") !== "BLOCK_PROBLEM") {
+    issues.push(
+      issue(
+        "LISTENING_UNAVAILABLE_BEHAVIOR_INVALID",
+        "metadata.listening.unavailableBehavior",
+        "unavailableBehavior phải là BLOCK_PROBLEM.",
+        "warning",
+      ),
+    );
+  }
+
+  if (issues.length > 0 || !isRecord(audioValue) || !isRecord(transcriptValue) || !isRecord(attributionValue) || !isRecord(rightsValue)) {
+    return { descriptor: null, issues };
+  }
+
+  return {
+    descriptor: {
+      version: 1,
+      partLabel,
+      audio: {
+        assetRef: ownString(audioValue, "assetRef") as string,
+        availability: "AVAILABLE",
+        mimeType: "audio/mpeg",
+        byteLength: ownDataValue(audioValue, "byteLength") as number,
+        durationMs: ownDataValue(audioValue, "durationMs") as number,
+      },
+      transcript: {
+        text: ownString(transcriptValue, "text") as string,
+        languageTag: ownString(transcriptValue, "languageTag") as string,
+        availabilityPolicy: "AFTER_SUBMISSION",
+      },
+      attribution: {
+        displayText: (ownString(attributionValue, "displayText") as string).trim(),
+      },
+      rights: {
+        classification: ownString(rightsValue, "classification") as ListeningDescriptor["rights"]["classification"],
+        evidenceRef: ownString(rightsValue, "evidenceRef") as string,
+      },
+      unavailableBehavior: "BLOCK_PROBLEM",
+    },
+    issues,
+  };
 }
 
 export function validateListeningMetadata(metadata: unknown): ListeningContractIssue[] {
+  return validateListeningMetadataDescriptor(metadata).issues;
+}
+
+export function validateListeningMCQAnswerContract(
+  optionsValue: unknown,
+  answerValue: unknown,
+): ListeningMCQAnswerContractResult {
   const issues: ListeningContractIssue[] = [];
+  const options: ListeningOption[] = [];
 
-  if (!isRecord(metadata) || !isRecord(metadata.listening)) {
-    return [issue("LISTENING_DESCRIPTOR_REQUIRED", "metadata.listening", "Listening cần metadata.listening object hoàn chỉnh.", "warning")];
-  }
-
-  const listening = metadata.listening;
-
-  if (listening.version !== 1) {
-    issues.push(issue("LISTENING_VERSION_UNSUPPORTED", "metadata.listening.version", "metadata.listening.version phải là 1.", "warning"));
-  }
-
-  if (listening.partLabel !== undefined) {
-    if (typeof listening.partLabel !== "string" || listening.partLabel.trim().length === 0 || listening.partLabel.trim().length > 80) {
-      issues.push(issue("LISTENING_PART_LABEL_INVALID", "metadata.listening.partLabel", "partLabel nếu có phải là chuỗi từ 1-80 ký tự.", "warning"));
-    }
-  }
-
-  if (!isRecord(listening.audio)) {
-    issues.push(issue("LISTENING_AUDIO_REQUIRED", "metadata.listening.audio", "Cần metadata.listening.audio object.", "warning"));
+  if (!Array.isArray(optionsValue) || optionsValue.length === 0) {
+    issues.push(
+      issue(
+        "LISTENING_MCQ_OPTIONS_REQUIRED",
+        "options",
+        "LISTENING_MCQ cần options.",
+        "error",
+      ),
+    );
   } else {
-    const audio = listening.audio;
-    if (
-      typeof audio.assetRef !== "string" ||
-      audio.assetRef.length < 1 ||
-      audio.assetRef.length > 240 ||
-      !audio.assetRef.startsWith("/media/listening/") ||
-      audio.assetRef.includes("?") ||
-      audio.assetRef.includes("#") ||
-      audio.assetRef.includes("\\") ||
-      audio.assetRef.includes("..") ||
-      audio.assetRef.includes("://") ||
-      /[\x00-\x1F\x7F-\x9F]/.test(audio.assetRef)
-    ) {
-      issues.push(issue("LISTENING_ASSET_REF_INVALID", "metadata.listening.audio.assetRef", "assetRef không hợp lệ.", "warning"));
+    if (optionsValue.length !== 3 && optionsValue.length !== 4) {
+      issues.push(
+        issue(
+          "LISTENING_MCQ_OPTION_COUNT_INVALID",
+          "options",
+          "LISTENING_MCQ cần đúng 3 hoặc 4 options.",
+          "error",
+        ),
+      );
     }
-    if (audio.mimeType !== "audio/mpeg") {
-      issues.push(issue("LISTENING_MIME_UNSUPPORTED", "metadata.listening.audio.mimeType", "Chỉ hỗ trợ mimeType audio/mpeg trong pilot.", "warning"));
-    }
-    if (typeof audio.byteLength !== "number" || !Number.isSafeInteger(audio.byteLength) || audio.byteLength < 1 || audio.byteLength > 15728640) {
-      issues.push(issue("LISTENING_BYTE_LENGTH_INVALID", "metadata.listening.audio.byteLength", "byteLength phải từ 1 đến 15MB.", "warning"));
-    }
-    if (typeof audio.durationMs !== "number" || !Number.isSafeInteger(audio.durationMs) || audio.durationMs < 5000 || audio.durationMs > 900000) {
-      issues.push(issue("LISTENING_DURATION_INVALID", "metadata.listening.audio.durationMs", "durationMs phải từ 5000 đến 900000.", "warning"));
+
+    const seenIds = new Set<string>();
+    for (let index = 0; index < optionsValue.length; index += 1) {
+      const rawOption = ownDataValue(optionsValue, String(index));
+      const rawId = ownString(rawOption, "id");
+      const canonicalId = rawId?.trim().toUpperCase() ?? "";
+      const rawText = ownString(rawOption, "text");
+      const text = rawText?.trim() ?? "";
+
+      if (!(LISTENING_MCQ_OPTION_IDS as readonly string[]).includes(canonicalId)) {
+        issues.push(
+          issue(
+            "LISTENING_MCQ_OPTION_ID_INVALID",
+            `options.${index}.id`,
+            "Mã lựa chọn phải là A, B, C hoặc D.",
+            "error",
+          ),
+        );
+      } else if (seenIds.has(canonicalId)) {
+        issues.push(
+          issue(
+            "LISTENING_MCQ_OPTION_ID_DUPLICATE",
+            `options.${index}.id`,
+            "Mỗi mã lựa chọn chỉ được xuất hiện một lần.",
+            "error",
+          ),
+        );
+      } else {
+        seenIds.add(canonicalId);
+      }
+
+      if (
+        rawText === null ||
+        text.length < 1 ||
+        text.length > 500 ||
+        FORBIDDEN_INLINE_CONTROLS.test(text)
+      ) {
+        issues.push(
+          issue(
+            "LISTENING_MCQ_OPTION_TEXT_INVALID",
+            `options.${index}.text`,
+            "Nội dung lựa chọn phải là văn bản an toàn từ 1–500 ký tự.",
+            "error",
+          ),
+        );
+      }
+
+      if (
+        (LISTENING_MCQ_OPTION_IDS as readonly string[]).includes(canonicalId) &&
+        rawText !== null &&
+        text.length > 0 &&
+        text.length <= 500 &&
+        !FORBIDDEN_INLINE_CONTROLS.test(text) &&
+        options.every((candidate) => candidate.id !== canonicalId)
+      ) {
+        options.push({ id: canonicalId as ListeningOption["id"], text });
+      }
     }
   }
 
-  if (!isRecord(listening.transcript)) {
-    issues.push(issue("LISTENING_TRANSCRIPT_REQUIRED", "metadata.listening.transcript", "Cần metadata.listening.transcript object cho ấn bản.", "warning"));
-  } else {
-    const transcript = listening.transcript;
-    if (typeof transcript.text !== "string" || transcript.text.trim().length < 1 || transcript.text.trim().length > 20000 || /[\x00-\x09\x0B-\x1F\x7F-\x9F]/.test(transcript.text)) {
-      issues.push(issue("LISTENING_TRANSCRIPT_TEXT_INVALID", "metadata.listening.transcript.text", "Transcript text không hợp lệ (1-20000 ký tự).", "warning"));
-    }
-    if (typeof transcript.languageTag !== "string" || transcript.languageTag.length < 2 || transcript.languageTag.length > 35) {
-      issues.push(issue("LISTENING_TRANSCRIPT_LANGUAGE_INVALID", "metadata.listening.transcript.languageTag", "languageTag không hợp lệ (BCP-47).", "warning"));
-    }
-    if (transcript.availabilityPolicy !== "AFTER_SUBMISSION") {
-      issues.push(issue("LISTENING_TRANSCRIPT_POLICY_INVALID", "metadata.listening.transcript.availabilityPolicy", "availabilityPolicy phải là AFTER_SUBMISSION.", "warning"));
-    }
+  const rawCorrectOptionId = ownString(answerValue, "correctOptionId");
+  const correctOptionId = rawCorrectOptionId?.trim().toUpperCase() ?? "";
+  if (!correctOptionId) {
+    issues.push(
+      issue(
+        "LISTENING_MCQ_CORRECT_OPTION_REQUIRED",
+        "answer.correctOptionId",
+        "LISTENING_MCQ cần correctOptionId.",
+        "error",
+      ),
+    );
+  } else if (!options.some((option) => option.id === correctOptionId)) {
+    issues.push(
+      issue(
+        "LISTENING_MCQ_CORRECT_OPTION_NOT_IN_OPTIONS",
+        "answer.correctOptionId",
+        "correctOptionId phải thuộc các options hợp lệ.",
+        "error",
+      ),
+    );
   }
 
-  if (!isRecord(listening.attribution)) {
-    issues.push(issue("LISTENING_ATTRIBUTION_REQUIRED", "metadata.listening.attribution", "Cần metadata.listening.attribution object.", "warning"));
-  } else {
-    const attribution = listening.attribution;
-    if (typeof attribution.displayText !== "string" || attribution.displayText.trim().length < 1 || attribution.displayText.trim().length > 240 || attribution.displayText.includes("<")) {
-      issues.push(issue("LISTENING_ATTRIBUTION_INVALID", "metadata.listening.attribution.displayText", "displayText không hợp lệ (1-240 ký tự, không HTML).", "warning"));
-    }
-  }
-
-  if (!isRecord(listening.rights)) {
-    issues.push(issue("LISTENING_RIGHTS_CLASSIFICATION_REQUIRED", "metadata.listening.rights", "Cần metadata.listening.rights object.", "warning"));
-  } else {
-    const rights = listening.rights;
-    if (typeof rights.classification !== "string" || !rights.classification) {
-      issues.push(issue("LISTENING_RIGHTS_CLASSIFICATION_REQUIRED", "metadata.listening.rights.classification", "classification là bắt buộc.", "warning"));
-    }
-    if (typeof rights.evidenceRef !== "string" || rights.evidenceRef.trim().length < 1 || rights.evidenceRef.trim().length > 200 || rights.evidenceRef.includes("?") || rights.evidenceRef.includes("#")) {
-      issues.push(issue("LISTENING_RIGHTS_EVIDENCE_INVALID", "metadata.listening.rights.evidenceRef", "evidenceRef không hợp lệ (1-200 ký tự, không query/fragment).", "warning"));
-    }
-  }
-
-  if (listening.unavailableBehavior !== "BLOCK_PROBLEM") {
-    issues.push(issue("LISTENING_UNAVAILABLE_BEHAVIOR_INVALID", "metadata.listening.unavailableBehavior", "unavailableBehavior phải là BLOCK_PROBLEM.", "warning"));
-  }
-
-  return issues;
+  return {
+    valid: issues.length === 0,
+    issues,
+    options: issues.some((candidate) => candidate.path.startsWith("options")) ? [] : options,
+    correctOptionId:
+      issues.length === 0 ? (correctOptionId as ListeningOption["id"]) : null,
+  };
 }
 
 export function validateListeningMCQContract(
@@ -162,57 +594,96 @@ export function validateListeningMCQContract(
   answerValue: unknown,
   metadataValue: unknown,
   promptValue?: string,
-): ListeningContractResult {
-  const issues: ListeningContractIssue[] = [];
-
-  if (typeof promptValue === "string" && promptValue.trim().length === 0) {
-    issues.push(issue("LISTENING_PROMPT_REQUIRED", "prompt", "LISTENING_MCQ cần prompt.", "error"));
+): ListeningMCQAnswerContractResult {
+  const answerContract = validateListeningMCQAnswerContract(optionsValue, answerValue);
+  const issues = [...answerContract.issues];
+  if (typeof promptValue !== "string" || promptValue.trim().length === 0) {
+    issues.unshift(
+      issue(
+        "LISTENING_PROMPT_REQUIRED",
+        "prompt",
+        "LISTENING_MCQ cần prompt.",
+        "error",
+      ),
+    );
   }
-
   issues.push(...validateListeningMetadata(metadataValue));
+  return { ...answerContract, valid: issues.length === 0, issues };
+}
 
-  const canonicalOptionIds: string[] = [];
+export function validateListeningShortAnswerAnswerContract(
+  answerValue: unknown,
+): ListeningShortAnswerContractResult {
+  const issues: ListeningContractIssue[] = [];
+  const acceptedValue = ownDataValue(answerValue, "acceptedAnswers");
+  const acceptedAnswers: string[] = [];
 
-  if (!Array.isArray(optionsValue) || optionsValue.length === 0) {
-    issues.push(issue("LISTENING_MCQ_OPTIONS_REQUIRED", "options", "LISTENING_MCQ cần options.", "error"));
+  if (!Array.isArray(acceptedValue) || acceptedValue.length === 0) {
+    issues.push(
+      issue(
+        "LISTENING_SHORT_ACCEPTED_REQUIRED",
+        "answer.acceptedAnswers",
+        "LISTENING_SHORT_ANSWER cần ít nhất một acceptedAnswers không rỗng.",
+        "error",
+      ),
+    );
   } else {
-    if (optionsValue.length !== 3 && optionsValue.length !== 4) {
-      issues.push(issue("LISTENING_MCQ_OPTION_COUNT_INVALID", "options", "LISTENING_MCQ cần đúng 3 hoặc 4 options.", "error"));
+    if (acceptedValue.length > 8) {
+      issues.push(
+        issue(
+          "LISTENING_SHORT_ACCEPTED_TOO_MANY",
+          "answer.acceptedAnswers",
+          "LISTENING_SHORT_ANSWER hỗ trợ tối đa 8 acceptedAnswers.",
+          "error",
+        ),
+      );
     }
 
-    optionsValue.forEach((rawOption, index) => {
-      const option = isRecord(rawOption) ? rawOption : {};
-      const canonicalId = visiblePrimitive(option.id)?.trim().toUpperCase() || null;
-      const rawText = visiblePrimitive(option.text);
-
-      if (!canonicalId || !(LISTENING_MCQ_OPTION_IDS as readonly string[]).includes(canonicalId)) {
-        issues.push(issue("LISTENING_MCQ_OPTION_ID_INVALID", `options.${index}.id`, "Mã phần phải là A, B, C hoặc D.", "error"));
+    const normalizedAnswers = new Set<string>();
+    for (let index = 0; index < acceptedValue.length; index += 1) {
+      const rawAnswer = ownDataValue(acceptedValue, String(index));
+      const answer = typeof rawAnswer === "string" ? rawAnswer.trim() : "";
+      if (!answer || FORBIDDEN_INLINE_CONTROLS.test(answer)) {
+        issues.push(
+          issue(
+            "LISTENING_SHORT_ACCEPTED_INVALID",
+            `answer.acceptedAnswers.${index}`,
+            "Accepted answer phải là văn bản không rỗng.",
+            "error",
+          ),
+        );
+      } else if (answer.length > 120) {
+        issues.push(
+          issue(
+            "LISTENING_SHORT_ACCEPTED_TOO_LONG",
+            `answer.acceptedAnswers.${index}`,
+            "Mỗi accepted answer tối đa 120 ký tự.",
+            "error",
+          ),
+        );
       } else {
-        if (canonicalOptionIds.includes(canonicalId)) {
-          issues.push(issue("LISTENING_MCQ_OPTION_ID_DUPLICATE", `options.${index}.id`, "Mỗi mã phần chỉ được xuất hiện một lần.", "error"));
+        const duplicateKey = answer.normalize("NFKC").toLocaleLowerCase("en");
+        if (normalizedAnswers.has(duplicateKey)) {
+          issues.push(
+            issue(
+              "LISTENING_SHORT_ACCEPTED_DUPLICATE",
+              `answer.acceptedAnswers.${index}`,
+              "Các accepted answer không được trùng lặp.",
+              "error",
+            ),
+          );
         } else {
-          canonicalOptionIds.push(canonicalId);
+          normalizedAnswers.add(duplicateKey);
+          acceptedAnswers.push(answer);
         }
       }
-
-      if (rawText === null || !rawText.trim() || rawText.trim().length > 500) {
-        issues.push(issue("LISTENING_MCQ_OPTION_TEXT_INVALID", `options.${index}.text`, "Nội dung hiển thị phải từ 1-500 ký tự.", "error"));
-      }
-    });
-  }
-
-  const answer = isRecord(answerValue) ? answerValue : {};
-  const correctOptionId = visiblePrimitive(answer.correctOptionId)?.trim().toUpperCase();
-
-  if (!correctOptionId) {
-    issues.push(issue("LISTENING_MCQ_CORRECT_OPTION_REQUIRED", "answer.correctOptionId", "LISTENING_MCQ cần correctOptionId.", "error"));
-  } else if (!canonicalOptionIds.includes(correctOptionId)) {
-    issues.push(issue("LISTENING_MCQ_CORRECT_OPTION_NOT_IN_OPTIONS", "answer.correctOptionId", "correctOptionId phải thuộc các options đã khai báo.", "error"));
+    }
   }
 
   return {
-    valid: !issues.some((i) => i.importLevel === "error"),
+    valid: issues.length === 0,
     issues,
+    acceptedAnswers: issues.length === 0 ? acceptedAnswers : [],
   };
 }
 
@@ -220,51 +691,106 @@ export function validateListeningShortAnswerContract(
   answerValue: unknown,
   metadataValue: unknown,
   promptValue?: string,
-): ListeningContractResult {
-  const issues: ListeningContractIssue[] = [];
-
-  if (typeof promptValue === "string" && promptValue.trim().length === 0) {
-    issues.push(issue("LISTENING_PROMPT_REQUIRED", "prompt", "LISTENING_SHORT_ANSWER cần prompt.", "error"));
+): ListeningShortAnswerContractResult {
+  const answerContract = validateListeningShortAnswerAnswerContract(answerValue);
+  const issues = [...answerContract.issues];
+  if (typeof promptValue !== "string" || promptValue.trim().length === 0) {
+    issues.unshift(
+      issue(
+        "LISTENING_PROMPT_REQUIRED",
+        "prompt",
+        "LISTENING_SHORT_ANSWER cần prompt.",
+        "error",
+      ),
+    );
   }
-
   issues.push(...validateListeningMetadata(metadataValue));
+  return { ...answerContract, valid: issues.length === 0, issues };
+}
 
-  const answer = isRecord(answerValue) ? answerValue : {};
-  const acceptedAnswers = Array.isArray(answer.acceptedAnswers) ? answer.acceptedAnswers.map((v) => visiblePrimitive(v)?.trim() || "") : [];
+export function normalizeListeningMetadataForImport(metadataValue: unknown): unknown {
+  const metadata = copyOwnDataRecord(metadataValue);
+  if (!metadata) return metadataValue ?? null;
+  const listening = copyOwnDataRecord(ownDataValue(metadataValue, "listening"));
+  if (!listening) return metadata;
 
-  if (acceptedAnswers.length === 0 || acceptedAnswers.every((a) => a.length === 0)) {
-    issues.push(issue("LISTENING_SHORT_ACCEPTED_REQUIRED", "answer.acceptedAnswers", "LISTENING_SHORT_ANSWER cần ít nhất một acceptedAnswers không rỗng.", "error"));
-  } else {
-    if (acceptedAnswers.length > 8) {
-      issues.push(issue("LISTENING_SHORT_ACCEPTED_TOO_MANY", "answer.acceptedAnswers", "LISTENING_SHORT_ANSWER tối đa 8 acceptedAnswers.", "error"));
-    }
+  normalizeOwnString(listening, "partLabel");
+  normalizeOwnString(listening, "unavailableBehavior", (value) =>
+    value.trim().toUpperCase(),
+  );
 
-    const uniqueAnswers = new Set<string>();
-    acceptedAnswers.forEach((ans, index) => {
-      if (ans.length === 0) {
-        issues.push(issue("LISTENING_SHORT_ACCEPTED_INVALID", `answer.acceptedAnswers.${index}`, "Accepted answer không được rỗng.", "error"));
-      } else if (ans.length > 120) {
-        issues.push(issue("LISTENING_SHORT_ACCEPTED_TOO_LONG", `answer.acceptedAnswers.${index}`, "Mỗi accepted answer tối đa 120 ký tự.", "error"));
-      } else {
-        if (uniqueAnswers.has(ans)) {
-          issues.push(issue("LISTENING_SHORT_ACCEPTED_DUPLICATE", `answer.acceptedAnswers.${index}`, "Các accepted answer không được trùng lặp.", "error"));
-        } else {
-          uniqueAnswers.add(ans);
-        }
-      }
-    });
+  const audio = copyOwnDataRecord(ownDataValue(listening, "audio"));
+  if (audio) {
+    normalizeOwnString(audio, "assetRef");
+    normalizeOwnString(audio, "availability", (value) => value.trim().toUpperCase());
+    normalizeOwnString(audio, "mimeType", (value) => value.trim().toLowerCase());
+    listening.audio = audio;
   }
 
-  return {
-    valid: !issues.some((i) => i.importLevel === "error"),
-    issues,
-  };
+  const transcript = copyOwnDataRecord(ownDataValue(listening, "transcript"));
+  if (transcript) {
+    normalizeOwnString(transcript, "text", (value) => value.replace(/\r\n/g, "\n"));
+    normalizeOwnString(transcript, "languageTag");
+    normalizeOwnString(transcript, "availabilityPolicy", (value) =>
+      value.trim().toUpperCase(),
+    );
+    listening.transcript = transcript;
+  }
+
+  const attribution = copyOwnDataRecord(ownDataValue(listening, "attribution"));
+  if (attribution) {
+    normalizeOwnString(attribution, "displayText");
+    listening.attribution = attribution;
+  }
+
+  const rights = copyOwnDataRecord(ownDataValue(listening, "rights"));
+  if (rights) {
+    normalizeOwnString(rights, "classification", (value) => value.trim().toUpperCase());
+    normalizeOwnString(rights, "evidenceRef");
+    listening.rights = rights;
+  }
+
+  metadata.listening = listening;
+  return metadata;
+}
+
+export function normalizeListeningOptionsForImport(optionsValue: unknown): unknown {
+  if (!Array.isArray(optionsValue)) return optionsValue;
+  return optionsValue.map((rawOption) => {
+    const option = copyOwnDataRecord(rawOption);
+    if (!option) return rawOption;
+    normalizeOwnString(option, "id", (value) => value.trim().toUpperCase());
+    normalizeOwnString(option, "text");
+    return option;
+  });
+}
+
+export function normalizeListeningAnswerForImport(
+  questionType: string,
+  answerValue: unknown,
+): unknown {
+  const answer = copyOwnDataRecord(answerValue);
+  if (!answer) return answerValue;
+  if (questionType === "LISTENING_MCQ") {
+    normalizeOwnString(answer, "correctOptionId", (value) =>
+      value.trim().toUpperCase(),
+    );
+  }
+  if (questionType === "LISTENING_SHORT_ANSWER") {
+    const acceptedAnswers = ownDataValue(answer, "acceptedAnswers");
+    if (Array.isArray(acceptedAnswers)) {
+      answer.acceptedAnswers = acceptedAnswers.map((value) =>
+        typeof value === "string" ? value.trim() : value,
+      );
+    }
+  }
+  return answer;
 }
 
 export type ListeningPresentationDTO =
   | {
-      state: "UNAVAILABLE";
-      reason: "DELIVERY_NOT_CONFIGURED";
+      state: "READY";
+      src: string;
       mimeType: "audio/mpeg";
       durationMs: number;
       partLabel: string | null;
@@ -276,6 +802,38 @@ export type ListeningPresentationDTO =
       state: "UNAVAILABLE";
       messageCode: "LISTENING_MEDIA_UNAVAILABLE";
     };
+
+export function isReadyListeningPresentation(
+  value: unknown,
+): value is Extract<ListeningPresentationDTO, { state: "READY" }> {
+  if (!isRecord(value) || ownDataValue(value, "state") !== "READY") return false;
+  const src = ownDataValue(value, "src");
+  const durationMs = ownDataValue(value, "durationMs");
+  const partLabel = ownDataValue(value, "partLabel");
+  const attributionText = ownDataValue(value, "attributionText");
+  return (
+    validateAssetRef(src) &&
+    ownDataValue(value, "mimeType") === "audio/mpeg" &&
+    typeof durationMs === "number" &&
+    Number.isSafeInteger(durationMs) &&
+    durationMs >= 5_000 &&
+    durationMs <= 900_000 &&
+    (partLabel === null ||
+      (typeof partLabel === "string" && partLabel.length >= 1 && partLabel.length <= 80)) &&
+    typeof attributionText === "string" &&
+    attributionText.length >= 1 &&
+    attributionText.length <= 240 &&
+    ownDataValue(value, "transcriptPolicy") === "AFTER_SUBMISSION" &&
+    ownDataValue(value, "transcript") === null
+  );
+}
+
+function unavailablePresentation(): ListeningPresentationDTO {
+  return {
+    state: "UNAVAILABLE",
+    messageCode: "LISTENING_MEDIA_UNAVAILABLE",
+  };
+}
 
 export function projectListeningPresentation(
   metadataValue: unknown,
@@ -289,51 +847,33 @@ export function projectListeningPresentation(
     return null;
   }
 
-  const metadataIssues = validateListeningMetadata(metadataValue);
-  const metadataValid = !metadataIssues.some(
-    (i) => i.importLevel === "error" || i.importLevel === "warning"
-  );
-
-  if (!metadataValid) {
-    return null;
-  }
+  const { descriptor } = validateListeningMetadataDescriptor(metadataValue);
+  if (!descriptor) return unavailablePresentation();
 
   if (questionType === "LISTENING_MCQ") {
-    if (!Array.isArray(optionsValue) || (optionsValue.length !== 3 && optionsValue.length !== 4)) {
-      return null;
-    }
-
-    const canonicalOptionIds: string[] = [];
-    for (const rawOption of optionsValue) {
-      const option = isRecord(rawOption) ? rawOption : {};
-      const canonicalId = visiblePrimitive(option.id)?.trim().toUpperCase() || null;
-      const rawText = visiblePrimitive(option.text);
-
-      if (!canonicalId || !(LISTENING_MCQ_OPTION_IDS as readonly string[]).includes(canonicalId)) {
-        return null;
-      }
-      if (canonicalOptionIds.includes(canonicalId)) {
-        return null;
-      }
-      canonicalOptionIds.push(canonicalId);
-
-      if (rawText === null || !rawText.trim() || rawText.trim().length > 500) {
-        return null;
-      }
+    const presentationOptions = validateListeningMCQAnswerContract(
+      optionsValue,
+      { correctOptionId: ownString(ownDataValue(optionsValue, "0"), "id") },
+    );
+    const optionIds = presentationOptions.options.map((option) => option.id);
+    if (
+      presentationOptions.issues.some((candidate) =>
+        candidate.path.startsWith("options"),
+      ) ||
+      optionIds.length < 3
+    ) {
+      return unavailablePresentation();
     }
   }
 
-  const metadata = metadataValue as Record<string, unknown>;
-  const listening = metadata.listening as Record<string, unknown>;
-
   return {
-    state: "UNAVAILABLE",
-    reason: "DELIVERY_NOT_CONFIGURED",
-    mimeType: "audio/mpeg",
-    durationMs: Number((listening.audio as Record<string, unknown>).durationMs),
-    partLabel: typeof listening.partLabel === "string" ? listening.partLabel.trim() : null,
-    attributionText: String((listening.attribution as Record<string, unknown>).displayText).trim(),
-    transcriptPolicy: "AFTER_SUBMISSION",
+    state: "READY",
+    src: descriptor.audio.assetRef,
+    mimeType: descriptor.audio.mimeType,
+    durationMs: descriptor.audio.durationMs,
+    partLabel: descriptor.partLabel,
+    attributionText: descriptor.attribution.displayText,
+    transcriptPolicy: descriptor.transcript.availabilityPolicy,
     transcript: null,
   };
 }

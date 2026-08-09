@@ -749,6 +749,7 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
           partLabel: "Part 1",
           audio: {
             assetRef: "/media/listening/pilot-001/dialogue-01-v1.mp3",
+            availability: "AVAILABLE",
             mimeType: "audio/mpeg",
             byteLength: 2457600,
             durationMs: 92000,
@@ -773,14 +774,21 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
 
     const dto = toLearnerQuestionDTO(source);
 
-    expect(dto.options).toEqual([]); // Suppressed because delivery is UNAVAILABLE
+    expect(dto.options).toEqual([
+      { id: "A", text: "One" },
+      { id: "B", text: "Two" },
+      { id: "C", text: "Three" },
+    ]);
     expect(dto.audioUrl).toBeNull();
     expect(dto.sectionType).toBeNull();
     expect(dto.listeningPresentation).not.toBeNull();
-    if (dto.listeningPresentation?.state === "UNAVAILABLE" && "reason" in dto.listeningPresentation) {
+    if (dto.listeningPresentation?.state === "READY") {
+      expect(dto.listeningPresentation.src).toBe(
+        "/media/listening/pilot-001/dialogue-01-v1.mp3",
+      );
       expect(dto.listeningPresentation.transcript).toBeNull();
     } else {
-      expect.fail("Expected state to be UNAVAILABLE with reason");
+      expect.fail("Expected a ready Listening presentation");
     }
 
     expect(serialized(dto)).not.toContain(ANSWER_SENTINEL);
@@ -791,7 +799,7 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
     expect(serialized(dto)).not.toContain("legacy-section");
   });
 
-  it("fails closed for malformed Listening DTOs with null listeningPresentation and empty options", () => {
+  it("fails closed for malformed Listening DTOs with an unavailable presentation and empty options", () => {
     const source = {
       id: "listening-mcq-malformed",
       type: "LISTENING_MCQ",
@@ -816,6 +824,9 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
     const dto = toLearnerQuestionDTO(source);
 
     expect(dto.options).toEqual([]);
-    expect(dto.listeningPresentation).toBeNull();
+    expect(dto.listeningPresentation).toEqual({
+      state: "UNAVAILABLE",
+      messageCode: "LISTENING_MEDIA_UNAVAILABLE",
+    });
   });
 });

@@ -123,6 +123,7 @@ const validListeningMetadata = {
     version: 1,
     audio: {
       assetRef: "/media/listening/pilot-001/dialogue-01-v1.mp3",
+      availability: "AVAILABLE",
       mimeType: "audio/mpeg",
       byteLength: 2457600,
       durationMs: 92000,
@@ -146,6 +147,7 @@ const validListeningMetadata = {
 function listeningMCQQuestionPayload(
   options: unknown = [{ id: "A", text: "A" }, { id: "B", text: "B" }, { id: "C", text: "C" }],
   answer: unknown = { correctOptionId: "B" },
+  metadata: unknown = validListeningMetadata,
 ): QuestionEditPayload {
   return {
     id: "question-a",
@@ -155,7 +157,7 @@ function listeningMCQQuestionPayload(
     prompt: "Listen and choose.",
     options,
     answer,
-    metadata: validListeningMetadata,
+    metadata,
     orderIndex: 0,
     contentStatus: "PUBLISHED",
   };
@@ -1039,6 +1041,44 @@ describe("problem/question atomic admin mutations (production helpers with mocke
     const tx = transactionWith({ targets: [target as never] });
     const result = await bulkUpdateProblemStatus(["problem-a"], "PUBLISHED", "admin-a");
     expect(result.ok).toBe(false);
+    expect(tx.problem.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("individual and publish-safe gates block an archived Listening asset", async () => {
+    const metadata = structuredClone(validListeningMetadata);
+    metadata.listening.audio.availability = "ARCHIVED";
+    const target = {
+      ...storedProblem("problem-a", "pack-a"),
+      title: "Archived Listening fixture",
+      slug: "archived-listening-fixture",
+      statement: "Nghe và chọn đáp án đúng.",
+      instructions: "Không tự động phát.",
+      estimatedMinutes: 5,
+      skillType: "LISTENING" as const,
+      questionType: "LISTENING_MCQ" as const,
+      difficulty: "C1" as const,
+      sourceCollection: { id: "source-a", name: "Synthetic source" },
+      problemTopics: [{
+        topic: { id: "topic-a", name: "Listening", slug: "listening" },
+      }],
+      questions: [{ ...storedQuestion(), ...listeningMCQQuestionPayload(undefined, undefined, metadata) }],
+      updatedAt: new Date("2026-01-01T00:00:00Z"),
+    };
+
+    let tx = transactionWith({ targets: [target as never] });
+    const individual = await setProblemContentStatus("problem-a", "PUBLISHED", "admin-a");
+    expect(individual.ok).toBe(false);
+    expect(tx.problem.updateMany).not.toHaveBeenCalled();
+
+    tx = transactionWith({ targets: [target as never] });
+    const safe = await bulkUpdateProblemStatus(
+      ["problem-a"],
+      "PUBLISHED",
+      "admin-a",
+      { contentPackId: "pack-a", qaRequirement: "safe" },
+    );
+    expect(safe.ok).toBe(false);
+    expect(safe.message).toContain("QA");
     expect(tx.problem.updateMany).not.toHaveBeenCalled();
   });
 });

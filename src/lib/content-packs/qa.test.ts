@@ -448,6 +448,7 @@ const validListeningMetadata = {
     version: 1,
     audio: {
       assetRef: "/media/listening/pilot-001/dialogue-01-v1.mp3",
+      availability: "AVAILABLE",
       mimeType: "audio/mpeg",
       byteLength: 2457600,
       durationMs: 92000,
@@ -558,15 +559,14 @@ describe("persisted Listening QA", () => {
     ]));
   });
 
-  /* eslint-disable @typescript-eslint/no-explicit-any */
   it.each([
-    ["Asset-reference defect", "LISTENING_ASSET_REF_INVALID", (m: any) => { m.listening.audio.assetRef = "invalid"; }],
-    ["MIME defect", "LISTENING_MIME_UNSUPPORTED", (m: any) => { m.listening.audio.mimeType = "invalid"; }],
-    ["Duration/size defect", "LISTENING_DURATION_INVALID", (m: any) => { m.listening.audio.durationMs = -1; }],
-    ["Transcript/control defect", "LISTENING_TRANSCRIPT_TEXT_INVALID", (m: any) => { m.listening.transcript.text = ""; }],
-    ["Attribution/rights defect", "LISTENING_RIGHTS_EVIDENCE_INVALID", (m: any) => { m.listening.rights.evidenceRef = ""; }],
+    ["Asset-reference defect", "LISTENING_ASSET_REF_INVALID", (metadata: typeof validListeningMetadata) => { metadata.listening.audio.assetRef = "invalid"; }],
+    ["Availability defect", "LISTENING_MEDIA_AVAILABILITY_INVALID", (metadata: typeof validListeningMetadata) => { metadata.listening.audio.availability = "ARCHIVED"; }],
+    ["MIME defect", "LISTENING_MIME_UNSUPPORTED", (metadata: typeof validListeningMetadata) => { metadata.listening.audio.mimeType = "invalid"; }],
+    ["Duration/size defect", "LISTENING_DURATION_INVALID", (metadata: typeof validListeningMetadata) => { metadata.listening.audio.durationMs = -1; }],
+    ["Transcript/control defect", "LISTENING_TRANSCRIPT_TEXT_INVALID", (metadata: typeof validListeningMetadata) => { metadata.listening.transcript.text = ""; }],
+    ["Attribution/rights defect", "LISTENING_RIGHTS_EVIDENCE_INVALID", (metadata: typeof validListeningMetadata) => { metadata.listening.rights.evidenceRef = ""; }],
   ])("blocks %s with QA ERROR and makes canPublish=false", async (_name, code, mutate) => {
-  /* eslint-enable @typescript-eslint/no-explicit-any */
     const defectiveMetadata = JSON.parse(JSON.stringify(validListeningMetadata));
     mutate(defectiveMetadata);
     const report = await getContentQaReport(

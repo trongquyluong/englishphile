@@ -5,6 +5,7 @@ import { submitDiagnosticAction } from "@/app/diagnostic/actions";
 import { DifficultyBadge, QuestionNumberBadge, SkillBadge } from "@/components/ui/Badges";
 import { LearnerCard } from "@/components/ui/LearnerCard";
 import { FormSubmitButton } from "@/components/ui/FormSubmitButton";
+import { ListeningQuestion } from "@/components/questions/ListeningQuestion";
 import { requireUser } from "@/lib/auth/session";
 import { getDiagnosticQuestionsForAttempt, getLatestDiagnosticAttempt } from "@/lib/diagnostic";
 import { getVisibleRootWord } from "@/components/questions/QuestionRootWord";
@@ -150,12 +151,15 @@ export default async function DiagnosticStartPage({ searchParams }: PageProps) {
                 const rootWord = getVisibleRootWord(question);
                 const isText = TEXT_QUESTION_TYPES.includes(question.type);
                 const isSentenceTransformation = SENTENCE_TRANSFORMATION_TYPES.includes(question.type);
+                const isListening =
+                  question.type === "LISTENING_MCQ" ||
+                  question.type === "LISTENING_SHORT_ANSWER";
 
                 return (
                   <fieldset
                     key={question.id}
                     className="p-5"
-                    aria-labelledby={`q-prompt-${question.id}`}
+                    aria-labelledby={isListening ? undefined : `q-prompt-${question.id}`}
                   >
                     {/* Question header */}
                     <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -172,8 +176,12 @@ export default async function DiagnosticStartPage({ searchParams }: PageProps) {
                       </div>
                     ) : null}
 
-                    {/* Sentence Transformation: enhanced layout */}
-                    {isSentenceTransformation ? (
+                    {isListening ? (
+                      <ListeningQuestion
+                        question={question}
+                        inputName={`answer:${question.id}`}
+                      />
+                    ) : isSentenceTransformation ? (
                       <div className="grid gap-3">
                         <span className="text-xs font-semibold text-accent">
                           Viết lại câu — giữ nghĩa, không thêm thông tin
