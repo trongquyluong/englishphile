@@ -235,6 +235,85 @@ describe("production scoring branches", () => {
     expect(scoreQuestion("MCQ", answer, "A").isCorrect).toBe(false);
   });
 
+  it("scores canonical Listening MCQ answers and rejects malformed configuration", () => {
+    const options = [
+      { id: "A", text: "One" },
+      { id: "B", text: "Two" },
+      { id: "C", text: "Three" },
+    ];
+    expect(
+      scoreQuestion(
+        "LISTENING_MCQ",
+        { correctOptionId: "B" },
+        " b ",
+        options,
+      ).isCorrect,
+    ).toBe(true);
+    expect(
+      scoreQuestion(
+        "LISTENING_MCQ",
+        { correctOptionId: "B" },
+        "A",
+        options,
+      ).isCorrect,
+    ).toBe(false);
+    expect(
+      scoreQuestion("LISTENING_MCQ", {}, "", options),
+    ).toMatchObject({ isCorrect: false, correctAnswer: "—" });
+    expect(
+      scoreQuestion(
+        "LISTENING_MCQ",
+        { correctOptionId: "B" },
+        "B",
+        options.slice(0, 2),
+      ),
+    ).toMatchObject({ isCorrect: false, correctAnswer: "—" });
+  });
+
+  it("scores canonical Listening short answers and rejects blank or malformed data", () => {
+    expect(
+      scoreQuestion(
+        "LISTENING_SHORT_ANSWER",
+        { acceptedAnswers: ["railway station", "the station"] },
+        " Railway Station ",
+      ).isCorrect,
+    ).toBe(true);
+    expect(
+      scoreQuestion(
+        "LISTENING_SHORT_ANSWER",
+        { acceptedAnswers: ["railway station"] },
+        "airport",
+      ).isCorrect,
+    ).toBe(false);
+    expect(
+      scoreQuestion(
+        "LISTENING_SHORT_ANSWER",
+        { acceptedAnswers: ["railway station"] },
+        "",
+      ).isCorrect,
+    ).toBe(false);
+    expect(
+      scoreQuestion("LISTENING_SHORT_ANSWER", { acceptedAnswers: [] }, ""),
+    ).toMatchObject({ isCorrect: false, correctAnswer: "—" });
+    expect(
+      scoreQuestion("LISTENING_SHORT_ANSWER", { accepted: ["legacy"] }, "legacy"),
+    ).toMatchObject({ isCorrect: false, correctAnswer: "—" });
+  });
+
+  it("does not mutate Listening scoring inputs", () => {
+    const options = [
+      { id: "A", text: "One" },
+      { id: "B", text: "Two" },
+      { id: "C", text: "Three" },
+    ];
+    const answer = { correctOptionId: "B" };
+    const optionsSnapshot = structuredClone(options);
+    const answerSnapshot = structuredClone(answer);
+    scoreQuestion("LISTENING_MCQ", answer, "B", options);
+    expect(options).toEqual(optionsSnapshot);
+    expect(answer).toEqual(answerSnapshot);
+  });
+
   it("keeps Pronunciation scoring gated by its complete contract", () => {
     const options = [
       { id: "A", text: "seat", targetSpan: { start: 1, end: 3 } },

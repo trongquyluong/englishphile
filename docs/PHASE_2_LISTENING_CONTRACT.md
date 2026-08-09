@@ -629,3 +629,115 @@ approved gate.
 Until these approvals exist, the implementation contract may be developed only
 with synthetic fixtures and no real media. Listening content remains
 `NEEDS_REVIEW`, unpublished, and diagnostic-ineligible.
+
+## 18. PR19 authoritative delivery amendment
+
+This section is the implementation authority after PR19 and supersedes the
+earlier `CURRENT`/`PROPOSED` descriptions in this design record where they
+conflict. Before PR19, problem-bank Listening had answer types and a draft
+descriptor/projector, but the learner projection always returned
+`UNAVAILABLE`, the renderer exposed no usable player or answer control, the
+diagnostic and problem-backed contest paths could render silent generic answer
+controls, and the scorer did not reject malformed Listening answers. The
+repository contained no selected-pack Listening problems or questions.
+
+### 18.1 Canonical v1 contract
+
+Both `LISTENING_MCQ` and `LISTENING_SHORT_ANSWER` use the same
+`Question.metadata.listening` descriptor. The question JSON path remains the
+canonical storage identity; no provider abstraction or credential is part of
+the contract.
+
+| Field | PR19 rule |
+| --- | --- |
+| `version` | Exactly integer `1`. |
+| `partLabel` | Optional plain text, 1–80 characters when present. |
+| `audio.assetRef` | Same-origin, versioned MP3 path below `/media/listening/`, at most 240 characters, ending in `-vN.mp3`; external, signed/query, traversal, blob and data references are rejected. The versioned path is the stable media identity. |
+| `audio.availability` | Exactly `AVAILABLE`. Missing, blank, `UNAVAILABLE`, `ARCHIVED`, or unknown states block publication. This is persisted editorial availability, not a network probe. |
+| `audio.mimeType` | Exactly `audio/mpeg`. |
+| `audio.byteLength` | Safe integer from 1 through 15,728,640 bytes. |
+| `audio.durationMs` | Safe integer from 5,000 through 900,000 milliseconds. |
+| `transcript` | Required reviewed text of 1–20,000 characters, a bounded BCP-47 `languageTag`, and exactly `AFTER_SUBMISSION`. PR19 never sends transcript text during an attempt. |
+| `attribution.displayText` | Required plain learner-visible text of 1–240 characters. |
+| `rights.classification` | One of `OWNED`, `COMMISSIONED`, `DIRECT_PERMISSION`, `CC_BY_4_0`, `CC_BY_SA_4_0`, or `PUBLIC_DOMAIN`. |
+| `rights.evidenceRef` | Required bounded internal reference; never learner-visible and never a URL or credential. |
+| `unavailableBehavior` | Exactly `BLOCK_PROBLEM`. |
+
+`LISTENING_MCQ` additionally requires three or four unique A–D options with
+non-empty bounded text and a `correctOptionId` belonging to those options.
+`LISTENING_SHORT_ANSWER` requires 1–8 unique, non-empty accepted answers, each
+at most 120 characters. The two answer types remain distinct and deterministic.
+
+### 18.2 Disclosure and rendering boundaries
+
+The learner DTO is all-or-nothing. A valid item receives only `state`, the
+same-origin `src`, MIME, duration, optional part label, learner attribution,
+the `AFTER_SUBMISSION` policy, and `transcript: null`; MCQ receives only safe
+option IDs/text. It never receives answers, accepted variants, explanations,
+raw metadata, byte size, rights classification/evidence, provider data,
+credentials, repair fields, or transcript text. Invalid content receives only
+the fixed `LISTENING_MEDIA_UNAVAILABLE` state and no answer options.
+
+The admin-only preview continues to retain raw answer, explanation, metadata,
+raw options, rights evidence, and transcript for repair. It also uses the same
+safe presentation projection and production renderer, so an invalid or
+archived descriptor previews as unavailable while the admin can still inspect
+the raw cause. This does not weaken route authorization.
+
+The production learner renderer uses native `<audio controls>` with
+`preload="metadata"`, no autoplay, a meaningful Vietnamese label, a linked
+control description, visible attribution, keyboard/platform-native controls,
+and a fixed live status for unavailable media. A source error replaces the
+player and answer controls with that status. Valid MCQ and short-answer items
+render their respective controls through problem practice, diagnostic, and
+legacy problem-backed contests. Malformed DTOs/options fail closed without a
+crash or raw-data fallback. Component tests verify static semantics,
+determinism, non-disclosure, disabled controls, unique IDs, and the modeled
+source-error transition; PR19 does not claim real-browser, network, keyboard
+walkthrough, or screen-reader evidence.
+
+The older standalone `ContestSection.audioUrl`/`transcript` scaffold remains a
+separate contest format and is not canonical problem-bank Listening evidence.
+PR19 neither converts it nor treats a non-blank `audioUrl` as satisfying this
+contract. A future change must not silently map it without full descriptor,
+rights, transcript, availability, and answer review.
+
+### 18.3 Import, QA, publication, and scoring
+
+JSON/CSV question normalization trims and canonicalizes supported descriptor,
+option, and answer strings without mutating caller input; CRLF transcript text
+becomes LF. Legacy top-level `metadata.audioUrl` and `metadata.sectionType`
+remain review warnings and never publication evidence. Ordinary import may
+retain repairable descriptor defects in `NEEDS_REVIEW`; malformed answer data
+remains fatal. Immediate publication promotes every Listening contract blocker
+to an error before persistence.
+
+Persisted content QA emits blocking `ERROR` findings from the same pure
+contract. Individual publish, edit-to-publish, immediate JSON/CSV publication,
+ordinary bulk publish, and publish-safe all recheck it and fail closed.
+Warning-only semantics unrelated to Listening are unchanged. The scorer now
+uses the bounded answer-only portions of the same contract: valid answers score
+correct/wrong deterministically; blank learner input and malformed authored
+answers score false without treating blank as correct or revealing a fabricated
+answer.
+
+### 18.4 Existing content and PR20 boundary
+
+The selected repository content-pack inventory at PR19 remains exactly 17
+split files, 101 problems, 495 questions, and **0 Listening problems / 0
+Listening questions**. Therefore the repository has zero existing Listening
+rows to repair and zero rows newly made publishable. Synthetic fixtures are the
+only positive delivery examples. No real database was queried, so database row
+and blocker counts remain unknown and must not be inferred from repository
+evidence.
+
+PR20 must supply the bounded content/media layer: obtain or create licensed
+audio, preserve real rights evidence, author and review transcripts/questions,
+place versioned MP3 assets through an approved same-origin/static or separately
+approved storage workflow, verify actual bytes/MIME/duration/path/range
+delivery, keep imports in `NEEDS_REVIEW`, and conduct human linguistic,
+accessibility, admin-preview, browser, and playback review before any controlled
+publication decision. PR20 must also explicitly decide whether to retire or
+migrate the standalone contest-section scaffold. PR19 performs no upload,
+provider access, import, publish, database mutation, migration, seed, or
+deployment and does not establish that Listening content is publication-ready.

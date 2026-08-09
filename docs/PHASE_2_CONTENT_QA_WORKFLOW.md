@@ -897,3 +897,27 @@ and byte-identical SHA-256
 
 The review record is
 [`PHASE_2_ERROR_IDENTIFICATION_BLOCKER_REPLACEMENT.md`](PHASE_2_ERROR_IDENTIFICATION_BLOCKER_REPLACEMENT.md).
+
+### Phase 2 PR19 checkpoint — Listening delivery contract
+
+PR19 makes `metadata.listening.version = 1` the single problem-bank delivery
+contract for `LISTENING_MCQ` and `LISTENING_SHORT_ANSWER`. Persisted QA now
+requires a versioned same-origin MP3 reference, explicit `AVAILABLE` editorial
+state, bounded MIME/bytes/duration, reviewed transcript with
+`AFTER_SUBMISSION`, learner attribution, supported rights classification,
+internal evidence reference, and `BLOCK_PROBLEM`, plus the type-specific answer
+contract. Every defect is a blocking QA `ERROR` and `canPublish=false`.
+
+Normal JSON/CSV import keeps repairable descriptor defects as warnings so the
+admin review workflow remains usable; malformed answer/options data stays
+fatal. Immediate publication promotes descriptor warnings to errors. Individual
+publish, edit-to-publish, ordinary bulk, and publish-safe re-run the same pure
+validator; existing warning-only publication semantics are unchanged.
+
+The repository inventory contains 0 Listening problems and 0 Listening
+questions, so PR19 publishes or repairs none. An authored `AVAILABLE` value is
+not proof that a deployed asset exists: QA is deterministic and performs no
+network/provider request. PR20 must add licensed assets and reviewed content,
+verify actual delivery, and retain `NEEDS_REVIEW` until human sign-off. No real
+database, import, publication, provider, Preview, or Production evidence is
+claimed here.

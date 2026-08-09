@@ -17,7 +17,10 @@ import {
   type PronunciationTargetSpan,
 } from "@/lib/questions/pronunciation-contract";
 import type { WritingRubricPresentation } from "@/lib/questions/writing-rubric-contract";
-import { projectListeningPresentation } from "@/lib/questions/listening-contract";
+import {
+  projectListeningPresentation,
+  type ListeningPresentationDTO,
+} from "@/lib/questions/listening-contract";
 
 export type LearnerOptionDTO = {
   id: string;
@@ -43,7 +46,7 @@ export type LearnerQuestionDTO = {
   sectionType: string | null;
   triosSentences: TriosSentences | null;
   writingRubric: WritingRubricPresentation | null;
-  listeningPresentation: import("@/lib/questions/listening-contract").ListeningPresentationDTO | null;
+  listeningPresentation: ListeningPresentationDTO | null;
 };
 
 export type LearnerProblemDTO = {
@@ -164,11 +167,25 @@ export function normalizeLearnerQuestionOptions(
   if (questionType === "LISTENING_MCQ") {
     if (options.length !== 3 && options.length !== 4) return [];
     const validIds = ["A", "B", "C", "D"];
-    const ids = options.map((o) => o.id.toUpperCase());
+    const normalizedOptions = options.map((option) => ({
+      id: option.id.trim().toUpperCase(),
+      text: option.text.trim(),
+    }));
+    const ids = normalizedOptions.map((option) => option.id);
     const uniqueIds = new Set(ids);
-    if (uniqueIds.size !== ids.length || !ids.every((id) => validIds.includes(id))) {
+    if (
+      uniqueIds.size !== ids.length ||
+      !ids.every((id) => validIds.includes(id)) ||
+      normalizedOptions.some(
+        (option) =>
+          option.text.length < 1 ||
+          option.text.length > 500 ||
+          /[\x00-\x1F\x7F-\x9F]/.test(option.text),
+      )
+    ) {
       return [];
     }
+    return normalizedOptions;
   }
 
   return options;

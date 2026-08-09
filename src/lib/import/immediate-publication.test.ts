@@ -140,6 +140,7 @@ const validListeningMetadata = {
     version: 1,
     audio: {
       assetRef: "/media/listening/pilot-001/dialogue-01-v1.mp3",
+      availability: "AVAILABLE",
       mimeType: "audio/mpeg",
       byteLength: 2457600,
       durationMs: 92000,
@@ -163,6 +164,7 @@ const validListeningMetadata = {
 function listeningMCQPlan(
   options: unknown,
   importType: ImportPlan["importType"] = "JSON",
+  metadata: unknown = validListeningMetadata,
 ): ImportPlan {
   const issues = Array.isArray(options) && options.length === 3 ? [] : [{
     level: "warning" as const,
@@ -197,7 +199,7 @@ function listeningMCQPlan(
           prompt: "What is said?",
           options,
           answer: { correctOptionId: "B" },
-          metadata: validListeningMetadata,
+          metadata,
           orderIndex: 0,
         }],
       }],
@@ -610,6 +612,36 @@ describe("immediate JSON import-publish boundary", () => {
       expect.objectContaining({ ok: true, issues: [] }),
       expect.objectContaining({ contentStatus: "PUBLISHED", importType }),
     );
+  });
+
+  it.each([
+    ["JSON", importJsonPayload],
+    ["CSV", importCsvRows],
+  ] as const)("blocks unavailable LISTENING_MCQ %s before atomic persistence", async (importType, importer) => {
+    const metadata = structuredClone(validListeningMetadata);
+    metadata.listening.audio.availability = "ARCHIVED";
+    mocks.buildImportPlan.mockResolvedValue(
+      listeningMCQPlan(
+        [{ id: "A", text: "A" }, { id: "B", text: "B" }, { id: "C", text: "C" }],
+        importType,
+        metadata,
+      ),
+    );
+
+    const result = await importer("payload", "admin-a", {
+      publishImmediately: true,
+    });
+
+    expect(result.status).toBe("FAILED");
+    expect(result.ok).toBe(false);
+    expect(result.issues).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        level: "error",
+        code: "LISTENING_MEDIA_AVAILABILITY_INVALID",
+        path: "problems.listening-mcq-contract-fixture.questions.0.metadata.listening.audio.availability",
+      }),
+    ]));
+    expect(mocks.execute).not.toHaveBeenCalled();
   });
 
   it.each([

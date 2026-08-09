@@ -1,27 +1,47 @@
+import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createElement, Children, ReactNode, ReactElement, isValidElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { ListeningQuestion } from "@/components/questions/ListeningQuestion";
+import {
+  getListeningRenderModel,
+  ListeningQuestion,
+} from "@/components/questions/ListeningQuestion";
 import type { ClientQuestion } from "@/lib/problem-types";
-import type { ListeningPresentationDTO } from "@/lib/questions/listening-contract";
 
-const UNAVAILABLE_NOTICE = "Nội dung nghe chưa sẵn sàng. Bạn chưa thể trả lời câu hỏi này.";
+const SOURCE = "/media/listening/synthetic/dialogue-v1.mp3";
+const TRANSCRIPT_SENTINEL = "TRANSCRIPT_MUST_STAY_PRIVATE";
+const RIGHTS_SENTINEL = "RIGHTS_EVIDENCE_MUST_STAY_PRIVATE";
+const ANSWER_SENTINEL = "CANONICAL_ANSWER_MUST_STAY_PRIVATE";
+const UNAVAILABLE_NOTICE =
+  "Nội dung nghe chưa sẵn sàng. Bạn chưa thể trả lời câu hỏi này.";
 
-type HostilePresentation = ClientQuestion["listeningPresentation"];
-
-function getBaseMCQ(id = "q-1"): ClientQuestion {
+function readyPresentation(): NonNullable<ClientQuestion["listeningPresentation"]> {
   return {
-    id,
+    state: "READY",
+    src: SOURCE,
+    mimeType: "audio/mpeg",
+    durationMs: 92_000,
+    partLabel: "Phần 1",
+    attributionText: "Âm thanh thử nghiệm của Englishphile.",
+    transcriptPolicy: "AFTER_SUBMISSION",
+    transcript: null,
+  };
+}
+
+function listeningQuestion(
+  overrides: Partial<ClientQuestion> = {},
+): ClientQuestion {
+  return {
+    id: "listening-1",
     type: "LISTENING_MCQ",
     skillType: "LISTENING",
     difficulty: "C1",
-    prompt: "Listen and choose.",
+    prompt: "Nghe và chọn đáp án đúng.",
     passage: null,
     options: [
-      { id: "A", text: "One" },
-      { id: "B", text: "Two" },
-      { id: "C", text: "Three" },
-      { id: "D", text: "Four" },
+      { id: "A", text: "Lựa chọn một" },
+      { id: "B", text: "Lựa chọn hai" },
+      { id: "C", text: "Lựa chọn ba" },
+      { id: "D", text: "Lựa chọn bốn" },
     ],
     rootWord: null,
     keyword: null,
@@ -33,289 +53,246 @@ function getBaseMCQ(id = "q-1"): ClientQuestion {
     sectionType: null,
     triosSentences: null,
     writingRubric: null,
-    listeningPresentation: null,
+    listeningPresentation: readyPresentation(),
+    ...overrides,
   };
 }
 
-function getBaseShortAnswer(id = "q-1"): ClientQuestion {
-  return { ...getBaseMCQ(id), type: "LISTENING_SHORT_ANSWER", options: [] };
+function renderQuestion(
+  question: ClientQuestion,
+  props: Partial<Parameters<typeof ListeningQuestion>[0]> = {},
+) {
+  return renderToStaticMarkup(
+    createElement(ListeningQuestion, {
+      question,
+      value: "",
+      onChange: vi.fn(),
+      ...props,
+    }),
+  );
 }
 
-function hostile<T>(value: T): HostilePresentation {
-  return value as unknown as HostilePresentation;
-}
-
-function hostileExtra<T>(value: T): Partial<ClientQuestion> {
-  return value as unknown as Partial<ClientQuestion>;
-}
-
-function elements(
-  node: ReactNode,
-  predicate: (element: ReactElement<Record<string, unknown>>) => boolean,
-): Array<ReactElement<Record<string, unknown>>> {
-  if (!isValidElement<Record<string, unknown>>(node)) return [];
-  const current = predicate(node) ? [node] : [];
-  return [
-    ...current,
-    ...Children.toArray(node.props.children as ReactNode).flatMap((child) =>
-      elements(child, predicate),
-    ),
-  ];
-}
-
-function expectSafeHtml(html: string) {
+function expectUnavailable(html: string) {
   expect(html).toContain(UNAVAILABLE_NOTICE);
-  expect(html.match(new RegExp(UNAVAILABLE_NOTICE, "g"))?.length).toBe(1);
   expect(html).not.toContain("<audio");
   expect(html).not.toContain("<source");
-  expect(html).not.toContain('src="');
-  expect(html).not.toContain('type="radio"');
   expect(html).not.toContain("<input");
-  expect(html).not.toContain("<textarea");
-  expect(html).not.toContain("transcript");
-  expect(html).not.toContain("SENTINEL");
-  expect(html).not.toContain("DO_NOT_LEAK");
-  expect(html).not.toContain("DELIVERY_NOT_CONFIGURED");
-  expect(html).not.toContain("LISTENING_MEDIA_UNAVAILABLE");
-  expect(html).not.toContain("RIGHTS_EVIDENCE");
-  expect(html).not.toContain("legacy.mp3");
-  expect(html).not.toContain("Part 1");
-  expect(html).not.toContain("One</span>");
-  expect(html).not.toContain("Two</span>");
-  expect(html).not.toContain("Three</span>");
-  expect(html).not.toContain("Four</span>");
-  expect(html).not.toContain("PREVIOUSLY_ENTERED");
+  expect(html).not.toContain('type="radio"');
 }
 
-describe("ListeningQuestion Renderer (PR 3A: unavailable-only)", () => {
-  describe("MCQ fail-closed hostile states", () => {
-    const cases: Array<{
-      name: string;
-      pres: HostilePresentation;
-      extra?: Partial<ClientQuestion>;
-      disabled?: boolean;
-    }> = [
-      { name: "null presentation", pres: hostile<null>(null) },
-      { name: "undefined presentation", pres: hostile<undefined>(undefined) },
-      {
-        name: "canonical UNAVAILABLE with reason code",
-        pres: hostile<ListeningPresentationDTO>({
-          state: "UNAVAILABLE",
-          reason: "DELIVERY_NOT_CONFIGURED",
-          mimeType: "audio/mpeg",
-          durationMs: 90000,
-          partLabel: null,
-          attributionText: "Sentinel attribution",
-          transcriptPolicy: "AFTER_SUBMISSION",
-          transcript: null,
-        }),
-      },
-      {
-        name: "forged READY with sentinel src",
-        pres: hostile<unknown>({ state: "READY", src: "/SENTINEL/DO_NOT_LEAK.mp3" }),
-      },
-      {
-        name: "unknown state string with src",
-        pres: hostile<unknown>({ state: "SOMETHING_NEW", src: "/x.mp3" }),
-      },
-      {
-        name: "missing state property",
-        pres: hostile<unknown>({ src: "/missing-state.mp3" }),
-      },
-      { name: "empty object", pres: hostile<unknown>({}) },
-      { name: "array", pres: hostile<unknown>([]) },
-      { name: "string", pres: hostile<unknown>("READY") },
-      { name: "number", pres: hostile<unknown>(42) },
-      { name: "boolean", pres: hostile<unknown>(true) },
-      { name: "legacy audioUrl", pres: hostile(null), extra: { audioUrl: "/legacy.mp3" } },
-      { name: "legacy sectionType", pres: hostile(null), extra: { sectionType: "Part 1" } },
-      {
-        name: "transcript and rights-evidence sentinels",
-        pres: hostile<unknown>({
-          state: "READY",
-          src: "/SENTINEL/DO_NOT_LEAK.mp3",
-          transcript: { text: "TRANSCRIPT_SENTINEL", languageTag: "en" },
-          rights: { classification: "OWNED", evidenceRef: "RIGHTS_EVIDENCE" },
-        }),
-      },
-      { name: "disabled=false", pres: hostile(null), disabled: false },
-      { name: "disabled=true", pres: hostile(null), disabled: true },
-      {
-        name: "malformed options injected",
-        pres: hostile(null),
-        extra: hostileExtra({ options: [{ id: "A", text: "Only one" }] }),
-      },
-    ];
+describe("ListeningQuestion delivery renderer", () => {
+  it("renders a valid native player and accessible MCQ form controls", () => {
+    const html = renderQuestion(listeningQuestion(), {
+      inputName: "answer:listening-1",
+      onChange: undefined,
+    });
 
-    for (const c of cases) {
-      it(`MCQ fails closed for ${c.name}`, () => {
-        const question: ClientQuestion = {
-          ...getBaseMCQ(),
-          listeningPresentation: c.pres,
-          ...(c.extra || {}),
-        };
-        const html = renderToStaticMarkup(
-          createElement(ListeningQuestion, {
-            question,
-            value: "A",
-            onChange: vi.fn(),
-            disabled: c.disabled,
-          }),
-        );
-
-        expectSafeHtml(html);
-        // Prompt remains visible
-        expect(html).toContain("Listen and choose.");
-
-        // Caller value object remains unchanged
-        const value: unknown = { sentinel: "VALUE_OBJECT" };
-        const original = JSON.stringify(value);
-        const onChange = vi.fn();
-        const tree = ListeningQuestion({
-          question,
-          value,
-          onChange,
-          disabled: c.disabled,
-        });
-        const inputs = elements(tree, (el) => el.type === "input" || el.type === "textarea");
-        const radios = elements(tree, (el) => el.type === "input" && (el.props as { type?: string }).type === "radio");
-        expect(inputs).toHaveLength(0);
-        expect(radios).toHaveLength(0);
-        expect(onChange).not.toHaveBeenCalled();
-        expect(JSON.stringify(value)).toBe(original);
-      });
-
-      it(`Short Answer fails closed for ${c.name}`, () => {
-        const question: ClientQuestion = {
-          ...getBaseShortAnswer(),
-          listeningPresentation: c.pres,
-          ...(c.extra || {}),
-        };
-        const html = renderToStaticMarkup(
-          createElement(ListeningQuestion, {
-            question,
-            value: "PREVIOUSLY_ENTERED",
-            onChange: vi.fn(),
-            disabled: c.disabled,
-          }),
-        );
-
-        expectSafeHtml(html);
-        // Previously entered answer value not visible
-        expect(html).not.toContain("PREVIOUSLY_ENTERED");
-        // Prompt remains visible
-        expect(html).toContain("Listen and choose.");
-
-        const value: unknown = "PREVIOUSLY_ENTERED";
-        const original = value;
-        const onChange = vi.fn();
-        const tree = ListeningQuestion({
-          question,
-          value,
-          onChange,
-          disabled: c.disabled,
-        });
-        const inputs = elements(tree, (el) => el.type === "input" || el.type === "textarea");
-        expect(inputs).toHaveLength(0);
-        expect(onChange).not.toHaveBeenCalled();
-        expect(value).toBe(original);
-      });
-    }
+    expect(html).toContain("<audio");
+    expect(html).toContain("controls");
+    expect(html).toContain('preload="metadata"');
+    expect(html).toContain('aria-label="Trình phát âm thanh cho câu hỏi:');
+    expect(html).toContain('aria-describedby="listening-player-description-listening-1"');
+    expect(html).toContain(`<source src="${SOURCE}" type="audio/mpeg"`);
+    expect(html).not.toContain("autoplay");
+    expect(html.match(/type="radio"/g)).toHaveLength(4);
+    expect(html.match(/name="answer:listening-1"/g)).toHaveLength(4);
+    expect(html.match(/required/g)).toHaveLength(4);
+    expect(html).toContain("Phần 1");
+    expect(html).toContain("Âm thanh thử nghiệm của Englishphile.");
   });
 
-  describe("Accessibility structure", () => {
-    it("Status region uses role=status and aria-live=polite", () => {
-      const question = getBaseMCQ();
-      const html = renderToStaticMarkup(
-        createElement(ListeningQuestion, {
-          question,
-          value: "",
-          onChange: vi.fn(),
-        }),
-      );
-
-      expect(html).toContain('role="status"');
-      expect(html).toContain('aria-live="polite"');
-      expect(html).toContain('aria-labelledby="listening-heading-q-1"');
-      expect(html).toContain('id="listening-heading-q-1"');
+  it("renders the bounded short-answer input only for a ready delivery", () => {
+    const question = listeningQuestion({
+      type: "LISTENING_SHORT_ANSWER",
+      options: [],
+    });
+    const html = renderQuestion(question, {
+      inputName: "answer:listening-1",
+      onChange: undefined,
     });
 
-    it("Stable unique IDs across two instances with no duplicates", () => {
-      const q1 = getBaseMCQ("q-1");
-      const q2 = getBaseMCQ("q-2");
+    expect(html).toContain("<audio");
+    expect(html).toContain('id="listening-answer-listening-1"');
+    expect(html).toContain('name="answer:listening-1"');
+    expect(html).toContain('maxLength="120"');
+    expect(html).toContain('autoComplete="off"');
+    expect(html).toContain("required");
+    expect(html).not.toContain('type="radio"');
+  });
 
-      const html = renderToStaticMarkup(
-        createElement("div", null,
-          createElement(ListeningQuestion, { question: q1, value: "", onChange: vi.fn() }),
-          createElement(ListeningQuestion, { question: q2, value: "", onChange: vi.fn() }),
-        ),
-      );
-
-      expect(html).toContain('id="listening-heading-q-1"');
-      expect(html).toContain('aria-labelledby="listening-heading-q-1"');
-
-      expect(html).toContain('id="listening-heading-q-2"');
-      expect(html).toContain('aria-labelledby="listening-heading-q-2"');
-
-      // No duplicate IDs
-      const idMatches = html.match(/id="[^"]+"/g) || [];
-      expect(idMatches.length).toBe(new Set(idMatches).size);
-
-      // Question prompt remains visible twice
-      const matches = html.match(/Listen and choose\./g);
-      expect(matches).toHaveLength(2);
-
-      // No focusable hidden controls
-      expect(html).not.toContain('type="hidden"');
-      expect(html).not.toContain("<input");
-      expect(html).not.toContain("<button");
+  it.each([
+    ["null", null],
+    ["fixed unavailable", { state: "UNAVAILABLE", messageCode: "LISTENING_MEDIA_UNAVAILABLE" }],
+    ["blank source", { ...readyPresentation(), src: "" }],
+    ["external source", { ...readyPresentation(), src: "https://example.com/audio.mp3" }],
+    ["unversioned source", { ...readyPresentation(), src: "/media/listening/audio.mp3" }],
+    ["wrong MIME", { ...readyPresentation(), mimeType: "audio/wav" }],
+    ["invalid duration", { ...readyPresentation(), durationMs: 1 }],
+    ["forged transcript", { ...readyPresentation(), transcript: { text: TRANSCRIPT_SENTINEL } }],
+  ])("fails closed for %s presentation", (_name, presentation) => {
+    const question = listeningQuestion({
+      listeningPresentation:
+        presentation as ClientQuestion["listeningPresentation"],
     });
+    expectUnavailable(renderQuestion(question));
+  });
 
-    it("does not use dangerouslySetInnerHTML", () => {
-      const question = getBaseMCQ();
-      const html = renderToStaticMarkup(
-        createElement(ListeningQuestion, {
-          question,
-          value: "",
-          onChange: vi.fn(),
-        }),
-      );
-      expect(html).not.toContain("dangerouslySetInnerHTML");
+  it.each([
+    ["missing options", []],
+    ["too few options", [{ id: "A", text: "Một" }, { id: "B", text: "Hai" }]],
+    ["duplicate IDs", [{ id: "A", text: "Một" }, { id: "A", text: "Hai" }, { id: "C", text: "Ba" }]],
+    ["blank text", [{ id: "A", text: "Một" }, { id: "B", text: "" }, { id: "C", text: "Ba" }]],
+  ])("fails closed for %s", (_name, options) => {
+    expectUnavailable(renderQuestion(listeningQuestion({ options })));
+  });
+
+  it("moves to the unavailable render model after the current source fails", () => {
+    const question = listeningQuestion();
+
+    expect(getListeningRenderModel(question, null).state).toBe("READY");
+    expect(getListeningRenderModel(question, SOURCE)).toEqual({
+      state: "UNAVAILABLE",
     });
   });
 
-  describe("Submitted/reviewed fixtures remain safe", () => {
-    it("MCQ with selected answer value still fails closed", () => {
-      const question: ClientQuestion = {
-        ...getBaseMCQ(),
-        listeningPresentation: hostile<unknown>({ state: "READY", src: "/SENTINEL/DO_NOT_LEAK.mp3" }),
-      };
-      const html = renderToStaticMarkup(
-        createElement(ListeningQuestion, {
-          question,
-          value: "A",
-          onChange: vi.fn(),
-          disabled: true,
-        }),
-      );
-      expectSafeHtml(html);
+  it("keeps native controls and answer controls disabled in review mode", () => {
+    const html = renderQuestion(listeningQuestion(), {
+      value: "B",
+      disabled: true,
     });
+    expect(html.match(/disabled/g)).toHaveLength(4);
+    expect(html).toContain('checked=""');
+  });
 
-    it("Short Answer with previously entered value still fails closed", () => {
-      const question: ClientQuestion = {
-        ...getBaseShortAnswer(),
-        listeningPresentation: hostile<unknown>({ state: "READY", src: "/SENTINEL/DO_NOT_LEAK.mp3" }),
-      };
-      const html = renderToStaticMarkup(
-        createElement(ListeningQuestion, {
-          question,
-          value: "PREVIOUSLY_ENTERED",
-          onChange: vi.fn(),
-          disabled: true,
-        }),
-      );
-      expectSafeHtml(html);
-      expect(html).not.toContain("PREVIOUSLY_ENTERED");
+  it("uses stable unique labels across instances", () => {
+    const first = listeningQuestion({ id: "listening-1" });
+    const second = listeningQuestion({ id: "listening-2" });
+    const html = renderToStaticMarkup(
+      createElement(
+        "div",
+        null,
+        createElement(ListeningQuestion, { question: first }),
+        createElement(ListeningQuestion, { question: second }),
+      ),
+    );
+    const ids = html.match(/id="[^"]+"/g) ?? [];
+    expect(ids).toHaveLength(new Set(ids).size);
+    expect(html).toContain('id="listening-heading-listening-1"');
+    expect(html).toContain('id="listening-heading-listening-2"');
+  });
+
+  it("is deterministic and does not mutate caller-owned input", () => {
+    const question = listeningQuestion();
+    const snapshot = structuredClone(question);
+    const first = renderQuestion(question);
+    const second = renderQuestion(question);
+    expect(first).toBe(second);
+    expect(question).toEqual(snapshot);
+  });
+
+  it("does not disclose answer, transcript, rights, legacy, or provider metadata", () => {
+    const question = listeningQuestion({
+      audioUrl: "/legacy.mp3",
+      sectionType: "legacy-section",
+    }) as ClientQuestion & Record<string, unknown>;
+    question.answer = { correctOptionId: "B", sentinel: ANSWER_SENTINEL };
+    question.metadata = {
+      transcript: TRANSCRIPT_SENTINEL,
+      rightsEvidence: RIGHTS_SENTINEL,
+      providerCredential: "PROVIDER_SECRET",
+    };
+
+    const html = renderQuestion(question);
+    expect(html).not.toContain(ANSWER_SENTINEL);
+    expect(html).not.toContain(TRANSCRIPT_SENTINEL);
+    expect(html).not.toContain(RIGHTS_SENTINEL);
+    expect(html).not.toContain("PROVIDER_SECRET");
+    expect(html).not.toContain("legacy.mp3");
+    expect(html).not.toContain("legacy-section");
+  });
+
+  it("does not use dangerouslySetInnerHTML", () => {
+    const question = listeningQuestion({
+      prompt: "<script>alert('xss')</script>",
     });
+    const html = renderQuestion(question);
+    expect(html).not.toContain("dangerouslySetInnerHTML");
+    expect(html).toContain("&lt;script&gt;");
+  });
+
+  it("uses role=status and aria-live=polite on unavailable status region", () => {
+    const question = listeningQuestion({
+      listeningPresentation: null,
+    });
+    const html = renderQuestion(question);
+    expect(html).toContain('role="status"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('aria-labelledby="listening-heading-listening-1"');
+  });
+
+  it("preserves selected answer on disabled MCQ and disables all controls", () => {
+    const html = renderQuestion(listeningQuestion(), {
+      value: "C",
+      disabled: true,
+    });
+    expect(html).toContain('checked=""');
+    const disabledCount = (html.match(/disabled/g) ?? []).length;
+    expect(disabledCount).toBeGreaterThanOrEqual(4);
+  });
+
+  it("preserves prior text on disabled short-answer and disables the input", () => {
+    const question = listeningQuestion({
+      type: "LISTENING_SHORT_ANSWER",
+      options: [],
+    });
+    const html = renderQuestion(question, {
+      value: "Lời giải đúng",
+      disabled: true,
+    });
+    expect(html).toContain('value="Lời giải đúng"');
+    expect(html).toContain("disabled");
+    expect(html).not.toContain('type="radio"');
+  });
+
+  it("renders no answer controls for unavailable short-answer", () => {
+    const question = listeningQuestion({
+      type: "LISTENING_SHORT_ANSWER",
+      options: [],
+      listeningPresentation: null,
+    });
+    const html = renderQuestion(question, {
+      value: "previous-answer",
+    });
+    expectUnavailable(html);
+    expect(html).not.toContain("Nhập câu trả lời");
+    expect(html).not.toContain("listening-answer-");
+  });
+
+  it("uses unique IDs across multiple instances without collision", () => {
+    const q1 = listeningQuestion({ id: "q-alpha" });
+    const q2 = listeningQuestion({ id: "q-beta" });
+    const html = renderToStaticMarkup(
+      createElement(
+        "div",
+        null,
+        createElement(ListeningQuestion, { question: q1, value: "", onChange: vi.fn() }),
+        createElement(ListeningQuestion, { question: q2, value: "", onChange: vi.fn() }),
+      ),
+    );
+    const allIds = html.match(/id="[^"]+"/g) ?? [];
+    const uniqueIds = new Set(allIds);
+    expect(allIds.length).toBe(uniqueIds.size);
+    expect(html).toContain('id="listening-heading-q-alpha"');
+    expect(html).toContain('id="listening-heading-q-beta"');
+  });
+
+  it("represents prior answer value safely by checking the matching option", () => {
+    const question = listeningQuestion();
+    const html = renderQuestion(question, {
+      value: "C",
+    });
+    expect(html).toContain('value="C"');
+    expect(html).toContain("C.</span>");
+    expect(html).toContain('checked=""');
   });
 });

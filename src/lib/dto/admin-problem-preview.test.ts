@@ -385,4 +385,107 @@ describe("Phase 1D-A admin preview runtime regression", () => {
     expect(result.questions[0]?.triosSentences).toBeNull();
     expect(result.questions[0]?.metadata).toEqual(metadata);
   });
+
+  it("plays only canonical Listening delivery while retaining admin repair evidence", () => {
+    const transcriptSentinel = "ADMIN_TRANSCRIPT_REPAIR_ONLY";
+    const rightsSentinel = "rights:listening/admin-preview/v1";
+    const options = [
+      { id: "A", text: "One" },
+      { id: "B", text: "Two" },
+      { id: "C", text: "Three" },
+    ];
+    const metadata = {
+      listening: {
+        version: 1,
+        audio: {
+          assetRef: "/media/listening/synthetic/admin-preview-v1.mp3",
+          availability: "AVAILABLE",
+          mimeType: "audio/mpeg",
+          byteLength: 1_024,
+          durationMs: 30_000,
+        },
+        transcript: {
+          text: transcriptSentinel,
+          languageTag: "en",
+          availabilityPolicy: "AFTER_SUBMISSION",
+        },
+        attribution: { displayText: "Englishphile." },
+        rights: { classification: "OWNED", evidenceRef: rightsSentinel },
+        unavailableBehavior: "BLOCK_PROBLEM",
+      },
+    };
+    const unavailableMetadata = structuredClone(metadata);
+    unavailableMetadata.listening.audio.availability = "ARCHIVED";
+    const result = toAdminProblemPreviewDTO({
+      id: "listening-preview",
+      title: "Listening preview",
+      slug: "listening-preview",
+      skillType: "LISTENING",
+      questionType: "LISTENING_MCQ",
+      difficulty: "C1",
+      contentStatus: "NEEDS_REVIEW",
+      statement: "Nghe và chọn đáp án.",
+      instructions: null,
+      estimatedMinutes: 5,
+      acceptanceRate: null,
+      sourceCollection: null,
+      problemTopics: [],
+      questions: [
+        {
+          id: "listening-ready",
+          type: "LISTENING_MCQ",
+          skillType: "LISTENING",
+          difficulty: "C1",
+          prompt: "What is said?",
+          passage: null,
+          options,
+          answer: { correctOptionId: "B" },
+          explanation: "Admin explanation.",
+          rootWord: null,
+          keyword: null,
+          targetSentence: null,
+          lineNumber: null,
+          metadata,
+          orderIndex: 0,
+        },
+        {
+          id: "listening-archived",
+          type: "LISTENING_MCQ",
+          skillType: "LISTENING",
+          difficulty: "C1",
+          prompt: "What is said?",
+          passage: null,
+          options,
+          answer: { correctOptionId: "B" },
+          explanation: null,
+          rootWord: null,
+          keyword: null,
+          targetSentence: null,
+          lineNumber: null,
+          metadata: unavailableMetadata,
+          orderIndex: 1,
+        },
+      ],
+    });
+
+    expect(result.questions[0]?.listeningPresentation).toEqual(
+      expect.objectContaining({
+        state: "READY",
+        src: "/media/listening/synthetic/admin-preview-v1.mp3",
+        transcript: null,
+      }),
+    );
+    expect(result.questions[0]?.options).toEqual(options);
+    expect(result.questions[0]?.answer).toEqual({ correctOptionId: "B" });
+    expect(JSON.stringify(result.questions[0]?.metadata)).toContain(
+      transcriptSentinel,
+    );
+    expect(JSON.stringify(result.questions[0]?.metadata)).toContain(rightsSentinel);
+    expect(result.questions[1]?.listeningPresentation).toEqual({
+      state: "UNAVAILABLE",
+      messageCode: "LISTENING_MEDIA_UNAVAILABLE",
+    });
+    expect(result.questions[1]?.options).toEqual([]);
+    expect(result.questions[1]?.rawOptions).toEqual(options);
+  });
 });

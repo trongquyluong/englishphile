@@ -13,6 +13,7 @@ describe("Listening Contract", () => {
       partLabel: "Part 1",
       audio: {
         assetRef: "/media/listening/pilot-001/dialogue-01-v1.mp3",
+        availability: "AVAILABLE",
         mimeType: "audio/mpeg",
         byteLength: 2457600,
         durationMs: 92000,
@@ -249,20 +250,52 @@ describe("Listening Contract", () => {
       expect(JSON.stringify(input)).toEqual(JSON.stringify(validMetadata));
     });
 
-    it("ignores inherited values / getter accessors without invocation", () => {
-      const proto = { assetRef: "/media/listening/bad.mp3" };
-      const invalidAudio = Object.create(proto);
-      invalidAudio.mimeType = "audio/mpeg";
-      invalidAudio.byteLength = 2457600;
-      invalidAudio.durationMs = 92000;
+    it("rejects inherited/accessor values without invoking getters", () => {
+      let getterCalls = 0;
+      const audio = Object.create({
+        assetRef: "/media/listening/pilot-001/inherited-v1.mp3",
+      }) as Record<string, unknown>;
+      Object.defineProperty(audio, "mimeType", {
+        enumerable: true,
+        get() {
+          getterCalls += 1;
+          return "audio/mpeg";
+        },
+      });
+      audio.availability = "AVAILABLE";
+      audio.byteLength = 2_457_600;
+      audio.durationMs = 92_000;
+      const invalid = structuredClone(validMetadata);
+      invalid.listening.audio = audio as typeof invalid.listening.audio;
 
-      const invalid = JSON.parse(JSON.stringify(validMetadata));
-      invalid.listening.audio = invalidAudio;
-      // validateListeningMetadata validates own properties correctly because
-      // typeof audio.assetRef reads the inherited property and validates it.
-      // Wait, is it allowed to inherit? The requirement asks to explicitly test inherited values.
-      // If it passes inherited values, then it's tested.
+      const issues = validateListeningMetadata(invalid);
+
+      expect(getterCalls).toBe(0);
+      expect(issues.map((candidate) => candidate.code)).toEqual(
+        expect.arrayContaining([
+          "LISTENING_ASSET_REF_INVALID",
+          "LISTENING_MIME_UNSUPPORTED",
+        ]),
+      );
     });
+
+    it.each(["UNAVAILABLE", "ARCHIVED", "", null])(
+      "blocks persisted media availability %s",
+      (availability) => {
+        const invalid = structuredClone(validMetadata) as {
+          listening: { audio: { availability: unknown } };
+        };
+        invalid.listening.audio.availability = availability;
+        expect(validateListeningMetadata(invalid)).toEqual(
+          expect.arrayContaining([
+            expect.objectContaining({
+              code: "LISTENING_MEDIA_AVAILABILITY_INVALID",
+              importLevel: "warning",
+            }),
+          ]),
+        );
+      },
+    );
   });
 
   describe("LISTENING_MCQ", () => {
@@ -359,7 +392,7 @@ describe("Listening Contract", () => {
 
       result = validateListeningShortAnswerContract({ acceptedAnswers: ["  "] }, validMetadata, "Prompt?");
       expect(result.valid).toBe(false);
-      expect(result.issues.some(i => i.code === "LISTENING_SHORT_ACCEPTED_REQUIRED")).toBe(true);
+      expect(result.issues.some(i => i.code === "LISTENING_SHORT_ACCEPTED_INVALID")).toBe(true);
 
       result = validateListeningShortAnswerContract({ acceptedAnswers: ["valid", ""] }, validMetadata, "Prompt?");
       expect(result.valid).toBe(false);
@@ -394,49 +427,61 @@ describe("Listening Contract", () => {
   });
 
   describe("projectListeningPresentation", () => {
-    it("projects valid MCQ presentation safely", () => {
+    it("projects valid MCQ presentation as a bounded ready delivery", () => {
       const opts = [{ id: "A", text: "A" }, { id: "B", text: "B" }, { id: "C", text: "C" }];
       const result = projectListeningPresentation(validMetadata, opts, "LISTENING_MCQ");
-      expect(result).not.toBeNull();
-      if (result?.state === "UNAVAILABLE" && "reason" in result) {
-        expect(result.reason).toBe("DELIVERY_NOT_CONFIGURED");
+      if (result?.state === "READY") {
+        expect(result.src).toBe("/media/listening/pilot-001/dialogue-01-v1.mp3");
         expect(result.mimeType).toBe("audio/mpeg");
         expect(result.durationMs).toBe(92000);
         expect(result.partLabel).toBe("Part 1");
         expect(result.attributionText).toBe("Produced by Englishphile.");
         expect(result.transcriptPolicy).toBe("AFTER_SUBMISSION");
-        expect(result.transcript).toBeNull(); // transcript NEVER exposed
-        expect((result as Record<string, unknown>).text).toBeUndefined();
-        expect((result as Record<string, unknown>).src).toBeUndefined(); // raw assetRef NEVER exposed
+        expect(result.transcript).toBeNull();
+        expect(result).not.toHaveProperty("assetRef");
+        expect(result).not.toHaveProperty("rights");
+        expect(result).not.toHaveProperty("byteLength");
       } else {
-        expect.fail("Expected state to be UNAVAILABLE with reason");
+        expect.fail("Expected READY presentation");
       }
     });
 
-    it("returns null when metadata is malformed or missing", () => {
+    it("returns a fixed unavailable state when metadata is malformed or missing", () => {
       const opts = [{ id: "A", text: "A" }, { id: "B", text: "B" }, { id: "C", text: "C" }];
-      expect(projectListeningPresentation(null, opts, "LISTENING_MCQ")).toBeNull();
+      expect(projectListeningPresentation(null, opts, "LISTENING_MCQ")).toEqual({
+        state: "UNAVAILABLE",
+        messageCode: "LISTENING_MEDIA_UNAVAILABLE",
+      });
 
       const invalid = JSON.parse(JSON.stringify(validMetadata));
       invalid.listening.audio.durationMs = 1; // invalid duration
-      expect(projectListeningPresentation(invalid, opts, "LISTENING_MCQ")).toBeNull();
+      expect(projectListeningPresentation(invalid, opts, "LISTENING_MCQ")).toEqual({
+        state: "UNAVAILABLE",
+        messageCode: "LISTENING_MEDIA_UNAVAILABLE",
+      });
     });
 
-    it("returns null for MCQ when options are malformed", () => {
+    it("returns a fixed unavailable state for malformed MCQ options", () => {
       const opts = [{ id: "A", text: "A" }, { id: "B", text: "B" }]; // too few
-      expect(projectListeningPresentation(validMetadata, opts, "LISTENING_MCQ")).toBeNull();
+      expect(projectListeningPresentation(validMetadata, opts, "LISTENING_MCQ")).toEqual({
+        state: "UNAVAILABLE",
+        messageCode: "LISTENING_MEDIA_UNAVAILABLE",
+      });
 
       const optsInvalidId = [{ id: "A", text: "A" }, { id: "B", text: "B" }, { id: "Z", text: "C" }];
-      expect(projectListeningPresentation(validMetadata, optsInvalidId, "LISTENING_MCQ")).toBeNull();
+      expect(projectListeningPresentation(validMetadata, optsInvalidId, "LISTENING_MCQ")).toEqual({
+        state: "UNAVAILABLE",
+        messageCode: "LISTENING_MEDIA_UNAVAILABLE",
+      });
     });
 
-    it("projects valid short answer presentation safely", () => {
+    it("projects valid short-answer delivery without transcript disclosure", () => {
       const result = projectListeningPresentation(validMetadata, null, "LISTENING_SHORT_ANSWER");
-      expect(result).not.toBeNull();
-      if (result?.state === "UNAVAILABLE" && "reason" in result) {
+      if (result?.state === "READY") {
+        expect(result.src).toBe("/media/listening/pilot-001/dialogue-01-v1.mp3");
         expect(result.transcript).toBeNull();
       } else {
-        expect.fail("Expected state to be UNAVAILABLE");
+        expect.fail("Expected READY presentation");
       }
     });
 

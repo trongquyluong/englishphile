@@ -565,3 +565,39 @@ not claim final human linguistic, difficulty, calibration, accessibility, or
 publication approval. See
 [`PHASE_2_ERROR_IDENTIFICATION_BLOCKER_REPLACEMENT.md`](PHASE_2_ERROR_IDENTIFICATION_BLOCKER_REPLACEMENT.md)
 for the row matrix and preservation evidence.
+
+## Phase 2 PR19 Listening delivery audit checkpoint
+
+Before PR19, repository audit already identified malformed problem-bank
+Listening descriptors but the learner delivery projection was deliberately
+unavailable and no real player path existed. PR19 makes the same authoritative
+descriptor drive normalization, repository audit, persisted QA, publication,
+learner projection, rendering, and answer compatibility. Synthetic audit
+fixtures prove that a canonical row produces no Listening finding while an
+`ARCHIVED` media state produces `LISTENING_MEDIA_AVAILABILITY_INVALID`.
+
+Selected repository content remains unchanged: 2 packs, 17 split files, 101
+problems, 495 questions, 0 Listening problems, and 0 Listening questions. Thus
+the current repository Listening blocker count is 0 because no Listening item
+exists; this is not evidence that an unqueried database has no historical rows.
+PR19 adds no content pack or audio file and makes no existing row publishable.
+
+The baseline direct-JSON audit before edits exited 0 with 292,870 stdout bytes,
+0 stderr bytes, and SHA-256
+`422cfb29fe3c448fca272fc68af996cc4d5114e141227808d1a2ba30ffaf9da5`.
+That baseline artifact was captured through PowerShell text redirection and is
+therefore encoding-corrupted/mojibake and not suitable for raw-byte equality
+with the later direct process captures. Its parsed structural counters are the
+comparison boundary.
+
+Two final audits were captured directly outside the repository. Both exited 0,
+emitted exactly 143,245 stdout bytes and 0 stderr bytes, and were byte-identical
+at SHA-256
+`85c4f3e19233306e72b77e44beab068efcff17d7df70ae463458349c659c88a2`.
+They reconcile with baseline at 2 packs, 17 files, 101 problems, 495 questions,
+0 Listening contract findings, 0 renderer-incompatible option findings, 0
+normalizer warnings, 0 invalid Pronunciation target-span findings, 409 short
+explanations, 3 duplicate-prompt groups, and `hasInventoryErrors=false`.
+All counts and hashes are repository-local evidence only; they are not
+database, provider, deployed Preview, Production, browser, import, or
+publication evidence.

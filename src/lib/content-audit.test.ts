@@ -1673,4 +1673,63 @@ describe("content-pack repository audit", () => {
       expect.arrayContaining(["LISTENING_DESCRIPTOR_REQUIRED"])
     );
   });
+
+  it("accepts a synthetic canonical Listening delivery and reports an archived asset", () => {
+    const canonicalMetadata = {
+      listening: {
+        version: 1,
+        audio: {
+          assetRef: "/media/listening/synthetic/audit-v1.mp3",
+          availability: "AVAILABLE",
+          mimeType: "audio/mpeg",
+          byteLength: 128000,
+          durationMs: 12000,
+        },
+        transcript: {
+          text: "Synthetic transcript.",
+          languageTag: "en",
+          availabilityPolicy: "AFTER_SUBMISSION",
+        },
+        attribution: { displayText: "Synthetic audit fixture." },
+        rights: { classification: "OWNED", evidenceRef: "rights:synthetic-audit" },
+        unavailableBehavior: "BLOCK_PROBLEM",
+      },
+    };
+    const archivedMetadata = structuredClone(canonicalMetadata);
+    archivedMetadata.listening.audio.availability = "ARCHIVED";
+    const listeningQuestion = (metadata: unknown) => question({
+      type: "LISTENING_MCQ",
+      skillType: "LISTENING",
+      options: [
+        { id: "A", text: "One" },
+        { id: "B", text: "Two" },
+        { id: "C", text: "Three" },
+      ],
+      answer: { correctOptionId: "C" },
+      metadata,
+    });
+
+    const report = auditContentPacks([
+      pack([
+        problem([listeningQuestion(canonicalMetadata)], {
+          title: "Canonical Listening",
+          slug: "canonical-listening",
+          skillType: "LISTENING",
+          questionType: "LISTENING_MCQ",
+        }),
+        problem([listeningQuestion(archivedMetadata)], {
+          title: "Archived Listening",
+          slug: "archived-listening",
+          skillType: "LISTENING",
+          questionType: "LISTENING_MCQ",
+        }),
+      ]),
+    ]);
+
+    expect(report.findings.listeningContractIssues).toHaveLength(1);
+    expect(report.findings.listeningContractIssues[0]).toMatchObject({
+      problemSlug: "archived-listening",
+      issues: expect.arrayContaining(["LISTENING_MEDIA_AVAILABILITY_INVALID"]),
+    });
+  });
 });

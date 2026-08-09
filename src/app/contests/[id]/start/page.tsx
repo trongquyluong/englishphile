@@ -4,9 +4,14 @@ import type { ContestAttempt } from "@prisma/client";
 import { Clock, Eye } from "lucide-react";
 import { submitContestAction } from "@/app/contests/actions";
 import { ContestSubmitBar } from "@/components/contests/ContestSubmitBar";
+import { ListeningQuestion } from "@/components/questions/ListeningQuestion";
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
-import { findContestByIdOrSlug } from "@/lib/contests";
+import {
+  findContestByIdOrSlug,
+  type ContestWithProblems,
+} from "@/lib/contests";
+import { toLearnerQuestionDTO } from "@/lib/dto/learner-question";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = {
@@ -119,25 +124,7 @@ function ProblemSection({
   contestProblem,
   problemIndex,
 }: {
-  contestProblem: {
-    id: string;
-    section: string;
-    problem: {
-      id: string;
-      title: string;
-      statement: string | null;
-      instructions: string | null;
-      questions: {
-        id: string;
-        type: string;
-        prompt: string | null;
-        options: unknown;
-        rootWord: string | null;
-        keyword: string | null;
-        targetSentence: string | null;
-      }[];
-    };
-  };
+  contestProblem: ContestWithProblems["problems"][number];
   problemIndex: number;
 }) {
   const isSentenceTransformation = contestProblem.problem.questions.some((q) => q.type === "SENTENCE_TRANSFORMATION");
@@ -158,10 +145,25 @@ function ProblemSection({
       <div className="mt-5 grid gap-4">
         {contestProblem.problem.questions.map((question, questionIndex) => {
           const options = getOptions(question.options);
+          const listeningQuestion =
+            question.type === "LISTENING_MCQ" ||
+            question.type === "LISTENING_SHORT_ANSWER"
+              ? toLearnerQuestionDTO({
+                  ...question,
+                  problem: { title: contestProblem.problem.title },
+                })
+              : null;
           return (
             <article key={question.id} className="rounded-2xl bg-panel-muted p-4">
               <p className="text-sm font-semibold">Câu {questionIndex + 1}</p>
-              {question.prompt ? (
+              {listeningQuestion ? (
+                <div className="mt-3">
+                  <ListeningQuestion
+                    question={listeningQuestion}
+                    inputName={`answer:${contestProblem.problem.id}:${question.id}`}
+                  />
+                </div>
+              ) : question.prompt ? (
                 <QuestionAnswer
                   questionId={question.id}
                   questionType={question.type}
@@ -310,7 +312,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
     <>
       {/* Problem-based content (backwards compatible) */}
       {contest.problems.map((contestProblem, problemIndex) => (
-        <ProblemSection key={contestProblem.id} contestProblem={contestProblem as never} problemIndex={problemIndex} />
+        <ProblemSection key={contestProblem.id} contestProblem={contestProblem} problemIndex={problemIndex} />
       ))}
 
       {/* Section-based content (standalone questions from ContestBuilder) */}

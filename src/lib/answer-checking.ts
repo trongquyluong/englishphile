@@ -11,6 +11,10 @@ import {
   isPronunciationOptionId,
   validatePronunciationContract,
 } from "@/lib/questions/pronunciation-contract";
+import {
+  validateListeningMCQAnswerContract,
+  validateListeningShortAnswerAnswerContract,
+} from "@/lib/questions/listening-contract";
 
 type JsonObject = Record<string, unknown>;
 
@@ -121,14 +125,37 @@ export function checkQuestionAnswer(
   if (
     question.type === "MCQ" ||
     question.type === "GUIDED_CLOZE" ||
-    question.type === "READING_MCQ" ||
-    question.type === "LISTENING_MCQ"
+    question.type === "READING_MCQ"
   ) {
     const isCorrect = checkMCQ(studentAnswer, answer.correctOptionId);
     return {
       isCorrect,
       feedback: isCorrect ? `Chính xác. ${explanation}` : `Chưa đúng. Đáp án đúng là ${correctAnswer}. ${explanation}`,
       correctAnswer,
+    };
+  }
+
+  if (question.type === "LISTENING_MCQ") {
+    const contract = validateListeningMCQAnswerContract(
+      question.options,
+      question.answer,
+    );
+    const learnerOptionId =
+      typeof studentAnswer === "string"
+        ? studentAnswer.trim().toUpperCase()
+        : "";
+    const isCorrect =
+      contract.valid &&
+      Boolean(learnerOptionId) &&
+      contract.options.some((option) => option.id === learnerOptionId) &&
+      learnerOptionId === contract.correctOptionId;
+    const listeningCorrectAnswer = contract.correctOptionId ?? "—";
+    return {
+      isCorrect,
+      feedback: isCorrect
+        ? `Chính xác. ${explanation}`
+        : `Chưa đúng. Đáp án đúng là ${listeningCorrectAnswer}. ${explanation}`,
+      correctAnswer: listeningCorrectAnswer,
     };
   }
 
@@ -156,8 +183,7 @@ export function checkQuestionAnswer(
   if (
     question.type === "OPEN_CLOZE" ||
     question.type === "WORD_FORMATION" ||
-    question.type === "SHORT_ANSWER" ||
-    question.type === "LISTENING_SHORT_ANSWER"
+    question.type === "SHORT_ANSWER"
   ) {
     const acceptedAnswers = getAcceptedAnswers(answer);
     const isCorrect = checkTextAnswer(studentAnswer, acceptedAnswers);
@@ -165,6 +191,26 @@ export function checkQuestionAnswer(
       isCorrect,
       feedback: isCorrect ? `Chính xác. ${explanation}` : `Chưa đúng. Đáp án chấp nhận: ${correctAnswer}. ${explanation}`,
       correctAnswer,
+    };
+  }
+
+  if (question.type === "LISTENING_SHORT_ANSWER") {
+    const contract = validateListeningShortAnswerAnswerContract(question.answer);
+    const learnerAnswer =
+      typeof studentAnswer === "string" ? studentAnswer.trim() : "";
+    const isCorrect =
+      contract.valid &&
+      Boolean(learnerAnswer) &&
+      checkTextAnswer(learnerAnswer, contract.acceptedAnswers);
+    const listeningCorrectAnswer = contract.valid
+      ? contract.acceptedAnswers.join(" / ")
+      : "—";
+    return {
+      isCorrect,
+      feedback: isCorrect
+        ? `Chính xác. ${explanation}`
+        : `Chưa đúng. Đáp án chấp nhận: ${listeningCorrectAnswer}. ${explanation}`,
+      correctAnswer: listeningCorrectAnswer,
     };
   }
 
