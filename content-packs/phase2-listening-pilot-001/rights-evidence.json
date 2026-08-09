@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "id": "phase2-listening-pilot-001:voa-asset-01",
+      "sourcePageUrl": "https://learningenglish.voanews.com/a/how-do-i-continue-a-conversation-in-english/5240355.html",
+      "sourceAudioUrl": "https://voa-audio.voanews.eu/vle/2020/01/10/40adeb50-c35d-4eeb-b3c7-cf994ff904e3_hq.mp3?download=1",
+      "reusePolicyUrl": "https://learningenglish.voanews.com/p/6861.html",
+      "termsUrl": "https://learningenglish.voanews.com/p/6021.html",
+      "checkedAt": "2026-08-09",
+      "creditText": "Nguồn: VOA Learning English. Jill Robbins viết bài; Ashley Thompson biên tập.",
+      "thirdPartyAssessment": {
+        "status": "CLEAR",
+        "notes": "The official article and approved MP3 identify only the VOA Learning English contributors named in creditText; no third-party byline, agency attribution, or reuse restriction appears in those source materials."
+      },
+      "media": {
+        "repositoryPath": "public/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+        "mimeType": "audio/mpeg",
+        "byteLength": 2906532,
+        "durationMs": 181629,
+        "sha256": "2f358c36f0f11c8ab362af3a704ed28ba250a090c499b580e78f419edbfaba09"
+      },
+      "transcript": {
+        "source": "OFFICIAL_VOA",
+        "normalization": "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF",
+        "sha256": "71468f5ef772110455d3210dbbd66ad1fad49d9572ac50c5ad5f39024bbd013d",
+        "listenCheck": "VERIFIED_FULL_AUDIO",
+        "discrepancies": []
+      }
+    },
+    {
+      "id": "phase2-listening-pilot-001:voa-asset-02",
+      "sourcePageUrl": "https://learningenglish.voanews.com/a/science-museum-los-angeles/666856.html",
+      "sourceAudioUrl": "https://av.voanews.com/Videoroot/Archive/media/VOA_LearningEnglish/85/107/se-ed-outdoor-laboratory-17may12.Mp3?download=1",
+      "reusePolicyUrl": "https://learningenglish.voanews.com/p/6861.html",
+      "termsUrl": "https://learningenglish.voanews.com/p/6021.html",
+      "checkedAt": "2026-08-09",
+      "creditText": "Nguồn: VOA Learning English. Mike O'Sullivan và Jerilyn Watson đóng góp; Bob Doughty dẫn đọc.",
+      "thirdPartyAssessment": {
+        "status": "CLEAR",
+        "notes": "The official article and approved MP3 identify only the VOA Learning English contributors named in creditText; no third-party byline, agency attribution, or reuse restriction appears in those source materials."
+      },
+      "media": {
+        "repositoryPath": "public/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3",
+        "mimeType": "audio/mpeg",
+        "byteLength": 950648,
+        "durationMs": 236513,
+        "sha256": "6f8db4e76e44de31f4f899ed78332abf37cf9c3cd12f9bd802f42865837ffa3c"
+      },
+      "transcript": {
+        "source": "OFFICIAL_VOA",
+        "normalization": "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF",
+        "sha256": "12dc1da1223bf17fb5ca8d9e5be7940f263bc8c5a27cbc56330e4d1f4614e061",
+        "listenCheck": "VERIFIED_FULL_AUDIO",
+        "discrepancies": []
+      }
+    }
+  ]
+}
