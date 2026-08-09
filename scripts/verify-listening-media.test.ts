@@ -52,6 +52,37 @@ async function fixture() {
   return { root, record, question, durationMs };
 }
 
+type QuestionPackFixture = {
+  problems: Array<{ questions: Array<Awaited<ReturnType<typeof fixture>>["question"]> }>;
+};
+
+async function configureFourPlusFour(
+  root: string,
+  record: Awaited<ReturnType<typeof fixture>>["record"],
+  question: Awaited<ReturnType<typeof fixture>>["question"],
+) {
+  const secondPath = "public/media/listening/phase2-listening-pilot-001/second-v1.mp3";
+  const bytes = await readFile(path.join(root, RELATIVE_MEDIA_PATH));
+  await writeFile(path.join(root, secondPath), bytes);
+  const secondRecord = {
+    ...structuredClone(record),
+    id: "test:record-02",
+    media: { ...record.media, repositoryPath: secondPath },
+  };
+  const shortAnswerQuestion = structuredClone(question);
+  shortAnswerQuestion.type = "LISTENING_SHORT_ANSWER";
+  shortAnswerQuestion.metadata.listening.audio.assetRef = "/media/listening/phase2-listening-pilot-001/second-v1.mp3";
+  shortAnswerQuestion.metadata.listening.rights.evidenceRef = secondRecord.id;
+  const packRoot = path.join(root, "content-packs/phase2-listening-pilot-001");
+  await writeFile(path.join(packRoot, "rights-evidence.json"), JSON.stringify({ version: 1, records: [record, secondRecord] }));
+  await writeFile(path.join(packRoot, "01-listening-mcq.json"), JSON.stringify({
+    problems: [{ questions: Array.from({ length: 4 }, () => structuredClone(question)) }],
+  }));
+  await writeFile(path.join(packRoot, "02-listening-short-answer.json"), JSON.stringify({
+    problems: [{ questions: Array.from({ length: 4 }, () => structuredClone(shortAnswerQuestion)) }],
+  }));
+}
+
 afterEach(async () => { await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true }))); });
 
 describe("normalizeOfficialTranscript", () => {
@@ -64,6 +95,46 @@ describe("verifyListeningMedia", () => {
   it("verifies exact bytes, SHA-256, MP3 format, transcript, and references", async () => {
     const { root, record } = await fixture();
     await expect(verifyListeningMedia(root)).resolves.toEqual([{ repositoryPath: record.media.repositoryPath, byteLength: record.media.byteLength, durationMs: record.media.durationMs, sha256: record.media.sha256 }]);
+  });
+
+  it("accepts four equivalent question descriptors for each canonical evidence asset", async () => {
+    const { root, record, question } = await fixture();
+    await configureFourPlusFour(root, record, question);
+
+    await expect(verifyListeningMedia(root)).resolves.toHaveLength(2);
+  });
+
+  it.each([
+    ["a conflicting asset reference", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.audio.assetRef = "/media/listening/phase2-listening-pilot-001/second-v1.mp3";
+    }],
+    ["a conflicting transcript", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.transcript.text = "Conflicting transcript.\n";
+    }],
+    ["an unknown canonical evidence ID", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.rights.evidenceRef = "test:missing-01";
+    }],
+    ["a malformed descriptor", (value: QuestionPackFixture) => {
+      delete (value.problems[0].questions[3].metadata.listening.rights as { evidenceRef?: string }).evidenceRef;
+    }],
+  ])("rejects %s among repeated references", async (_name, mutate) => {
+    const { root, record, question } = await fixture();
+    await configureFourPlusFour(root, record, question);
+    const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json");
+    const value = JSON.parse(await readFile(file, "utf8")) as QuestionPackFixture;
+    mutate(value);
+    await writeFile(file, JSON.stringify(value));
+
+    await expect(verifyListeningMedia(root)).rejects.toThrow(/Listening/i);
+  });
+
+  it("rejects a canonical evidence record that no question references", async () => {
+    const { root, record, question } = await fixture();
+    await configureFourPlusFour(root, record, question);
+    const file = path.join(root, "content-packs/phase2-listening-pilot-001/02-listening-short-answer.json");
+    await writeFile(file, JSON.stringify({ problems: [] }));
+
+    await expect(verifyListeningMedia(root)).rejects.toThrow(/Listening/i);
   });
 
   it("preserves the explicit evidence record order for multiple verified assets", async () => {
@@ -113,8 +184,7 @@ describe("verifyListeningMedia", () => {
     ["invalid MP3", async (root: string) => { const media = path.join(root, RELATIVE_MEDIA_PATH); const bytes = Buffer.from("not an MP3"); await writeFile(media, bytes); const file = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"); const value = JSON.parse(await readFile(file, "utf8")); value.records[0].media.byteLength = bytes.length; value.records[0].media.sha256 = createHash("sha256").update(bytes).digest("hex"); await writeFile(file, JSON.stringify(value)); }],
     ["asset path mismatch", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.problems[0].questions[0].metadata.listening.audio.assetRef = "/media/listening/phase2-listening-pilot-001/other-v1.mp3"; await writeFile(file, JSON.stringify(value)); }],
     ["transcript hash mismatch", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.problems[0].questions[0].metadata.listening.transcript.text = "Different transcript.\n"; await writeFile(file, JSON.stringify(value)); }],
-    ["wrong evidence reference", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.problems[0].questions[0].metadata.listening.rights.evidenceRef = "unknown"; await writeFile(file, JSON.stringify(value)); }],
-    ["duplicate asset reference", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/02-listening-short-answer.json"); const value = { problems: [{ questions: [(await fixture()).question] }] }; await writeFile(file, JSON.stringify(value)); }],
+    ["wrong evidence reference", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.problems[0].questions[0].metadata.listening.rights.evidenceRef = "test:unknown-01"; await writeFile(file, JSON.stringify(value)); }],
     ["unregistered MP3", async (root: string) => writeFile(path.join(root, "public/media/listening/phase2-listening-pilot-001/orphan-v1.mp3"), syntheticMp3())],
     ["missing evidence file", async (root: string) => rm(path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"))],
     ["missing question file", async (root: string) => rm(path.join(root, "content-packs/phase2-listening-pilot-001/02-listening-short-answer.json"))],

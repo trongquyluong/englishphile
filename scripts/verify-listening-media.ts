@@ -114,13 +114,11 @@ export async function verifyListeningMedia(rootDir: string): Promise<VerifiedLis
   const references = (await Promise.all(QUESTION_FILES.map(async (file) => questionReferences(parseJson(await readRequired(rootDir, file)))))).flat();
   const recordsById = new Map(evidence.records.map((record) => [record.id, record]));
   const referencedIds = new Set<string>();
-  const referencedAssets = new Set<string>();
 
   for (const reference of references) {
     const record = recordsById.get(reference.evidenceRef);
-    if (!record || referencedIds.has(record.id) || referencedAssets.has(record.media.repositoryPath) || reference.assetRef !== expectedAssetRef(record) || sha256(normalizeOfficialTranscript(reference.transcript)) !== record.transcript.sha256) invalid();
+    if (!record || reference.assetRef !== expectedAssetRef(record) || sha256(normalizeOfficialTranscript(reference.transcript)) !== record.transcript.sha256) invalid();
     referencedIds.add(record.id);
-    referencedAssets.add(record.media.repositoryPath);
   }
   if (referencedIds.size !== evidence.records.length) invalid();
 
