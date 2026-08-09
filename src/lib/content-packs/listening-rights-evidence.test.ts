@@ -82,6 +82,13 @@ describe("parseListeningRightsEvidence", () => {
     }
   });
 
+  it("accepts valid zero-padded calendar dates in low years", () => {
+    const input = validEvidence();
+    input.records[0].checkedAt = "0001-01-01";
+
+    expect(parseListeningRightsEvidence(input).records[0].checkedAt).toBe("0001-01-01");
+  });
+
   it("rejects non-HTTPS sources, wrong fixed URLs, invalid dates and hashes", () => {
     for (const mutate of [
       (record: MutableRecord) => { record.sourcePageUrl = "http://example.test/page"; },
