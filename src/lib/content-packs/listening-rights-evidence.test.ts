@@ -7,6 +7,7 @@ const TERMS_URL = "https://learningenglish.voanews.com/p/6021.html";
 
 type MutableRecord = {
   sourcePageUrl: string;
+  sourceAudioUrl: string;
   reusePolicyUrl: string;
   termsUrl: string;
   checkedAt: string;
@@ -67,6 +68,7 @@ describe("parseListeningRightsEvidence", () => {
   it("rejects non-HTTPS sources, wrong fixed URLs, invalid dates and hashes", () => {
     for (const mutate of [
       (record: MutableRecord) => { record.sourcePageUrl = "http://example.test/page"; },
+      (record: MutableRecord) => { record.sourceAudioUrl = "http://example.test/audio.mp3"; },
       (record: MutableRecord) => { record.reusePolicyUrl = "https://example.test/policy"; },
       (record: MutableRecord) => { record.termsUrl = "https://example.test/terms"; },
       (record: MutableRecord) => { record.checkedAt = "not-a-date"; },
@@ -107,17 +109,31 @@ describe("parseListeningRightsEvidence", () => {
     }
   });
 
-  it("rejects unknown, inherited, and accessor fields without invoking getters", () => {
+  it("rejects unknown, inherited, and throwing accessor fields without disclosing sentinels", () => {
     const unknown = validEvidence();
     (unknown.records[0] as Record<string, unknown>).unexpected = true;
     expect(() => parseListeningRightsEvidence(unknown)).toThrow(/không hợp lệ/i);
+
+    const unknownRegistry = validEvidence() as Record<string, unknown>;
+    unknownRegistry.unexpected = true;
+    expect(() => parseListeningRightsEvidence(unknownRegistry)).toThrow(/không hợp lệ/i);
+
+    const nestedUnknown = validEvidence();
+    (nestedUnknown.records[0].media as Record<string, unknown>).unexpected = true;
+    expect(() => parseListeningRightsEvidence(nestedUnknown)).toThrow(/không hợp lệ/i);
 
     let getterCalls = 0;
     const hostile = Object.create({ id: "inherited" }) as Record<string, unknown>;
     Object.assign(hostile, validEvidence().records[0]);
     delete hostile.id;
-    Object.defineProperty(hostile, "sourcePageUrl", { enumerable: true, get() { getterCalls += 1; return "https://example.test"; } });
-    expect(() => parseListeningRightsEvidence({ version: 1, records: [hostile] })).toThrow(/không hợp lệ/i);
+    const sentinel = "SENTINEL_RAW_VALUE_MUST_NOT_LEAK";
+    Object.defineProperty(hostile, "sourcePageUrl", { enumerable: true, get() { getterCalls += 1; throw new Error(sentinel); } });
+    expect(() => parseListeningRightsEvidence({ version: 1, records: [hostile] })).toThrow("Dữ liệu bằng chứng quyền Listening không hợp lệ.");
+    try {
+      parseListeningRightsEvidence({ version: 1, records: [hostile] });
+    } catch (error) {
+      expect(String(error)).not.toContain(sentinel);
+    }
     expect(getterCalls).toBe(0);
 
     const accessorArray = validEvidence().records as unknown[];
