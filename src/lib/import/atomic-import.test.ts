@@ -56,6 +56,39 @@ function normalizedProblem(slug: string, topics = ["Grammar"]): NormalizedProble
   };
 }
 
+function normalizedPr20ListeningProblem(): NormalizedProblem {
+  return {
+    title: "Chiến lược duy trì hội thoại",
+    slug: "phase2-listening-pilot-001-conversation-strategies",
+    skillType: "LISTENING",
+    questionType: "LISTENING_MCQ",
+    difficulty: "B2",
+    sourceCollection: {
+      name: "Englishphile Listening Pilot 001 — Conversation Strategies",
+      description: "Nội dung Listening thử nghiệm từ VOA Learning English.",
+      sourceType: "OTHER",
+    },
+    statement: "Nghe bài nói và trả lời các câu hỏi.",
+    topics: ["Conversation Strategies"],
+    questions: [{
+      type: "LISTENING_MCQ",
+      skillType: "LISTENING",
+      difficulty: "B2",
+      prompt: "Mục đích chính của bài nghe là gì?",
+      options: [
+        { id: "A", text: "Đưa ra chiến lược duy trì hội thoại bằng tiếng Anh." },
+        { id: "B", text: "So sánh các giọng tiếng Anh." },
+        { id: "C", text: "Giới thiệu các điểm đến ở Canada." },
+        { id: "D", text: "Hướng dẫn kết thúc hội thoại nhanh chóng." },
+      ],
+      answer: { correctOptionId: "A" },
+      metadata: { reviewStatus: "PENDING_HUMAN_SIGN_OFF" },
+      orderIndex: 0,
+    }],
+    orderIndex: 0,
+  };
+}
+
 function plan(problems: NormalizedProblem[], ok = true): ImportPlan {
   return {
     ok,
@@ -152,6 +185,35 @@ describe("atomic JSON/CSV commit helper (production function with mocked Prisma 
     expect(tx.sourceCollection.findMany).toHaveBeenCalledTimes(1);
     expect(tx.topic.findMany).toHaveBeenCalledTimes(1);
     expect(tx.importBatch.update).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "IMPORTED" }) }));
+  });
+
+  it("leaves PR20 Listening diagnostic eligibility to the false schema default", async () => {
+    const tx = transaction();
+    const listeningProblem = normalizedPr20ListeningProblem();
+    tx.sourceCollection.findMany.mockResolvedValue([{
+      id: "source-listening",
+      name: listeningProblem.sourceCollection.name,
+    }]);
+    tx.topic.findMany.mockResolvedValue([{
+      id: "topic-listening",
+      name: "Conversation Strategies",
+      slug: "conversation-strategies",
+    }]);
+
+    await executeImportPlanAtomically(plan([listeningProblem]), {
+      importType: "JSON",
+      userId: "admin-a",
+      contentStatus: "NEEDS_REVIEW",
+    });
+
+    expect(listeningProblem).not.toHaveProperty("isDiagnosticEligible");
+    expect(imported.problem).toHaveBeenCalledTimes(1);
+    const [problemWrite, , , writeOptions] = imported.problem.mock.calls[0];
+    expect(problemWrite).not.toHaveProperty("isDiagnosticEligible");
+    expect(writeOptions).not.toHaveProperty("isDiagnosticEligible");
+    expect(JSON.stringify(imported.problem.mock.calls[0])).not.toContain(
+      '"isDiagnosticEligible":true',
+    );
   });
 
   it("locks taxonomy keys and maps newly returned source and topic rows without re-fetching", async () => {

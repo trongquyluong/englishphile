@@ -1,0 +1,29 @@
+{
+  "packName": "Englishphile Phase 2 Listening Pilot 001",
+  "version": "1.0.0",
+  "copyrightPolicy": "Hai bản ghi âm toàn phần và transcript chính thức thuộc VOA Learning English; nội dung câu hỏi và lời giải do Englishphile biên soạn cho mục đích giáo dục theo chính sách tái sử dụng đã lưu trong rights-evidence.json.",
+  "importNote": "Chỉ import hai tệp đánh số 01 và 02. rights-evidence.json là hồ sơ xác minh nội bộ, không phải tệp nội dung để import.",
+  "totalIndividualFiles": 2,
+  "totalProblems": 2,
+  "totalQuestions": 8,
+  "files": [
+    {
+      "file": "01-listening-mcq.json",
+      "sourceCollection": "Englishphile Listening Pilot 001 — Conversation Strategies",
+      "problems": 1,
+      "questions": 4,
+      "skills": [
+        "LISTENING"
+      ]
+    },
+    {
+      "file": "02-listening-short-answer.json",
+      "sourceCollection": "Englishphile Listening Pilot 001 — Living Science Exhibit",
+      "problems": 1,
+      "questions": 4,
+      "skills": [
+        "LISTENING"
+      ]
+    }
+  ]
+}

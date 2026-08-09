@@ -1,0 +1,274 @@
+{
+  "sourceCollection": {
+    "name": "Englishphile Listening Pilot 001 — Conversation Strategies",
+    "description": "Bài nghe B2 về các chiến lược duy trì hội thoại bằng tiếng Anh.",
+    "originalFileName": "01-listening-mcq.json",
+    "sourceType": "OTHER",
+    "copyrightNote": "Âm thanh và transcript chính thức: VOA Learning English. Câu hỏi và lời giải do Englishphile biên soạn; hồ sơ quyền sử dụng được lưu trong rights-evidence.json."
+  },
+  "problems": [
+    {
+      "title": "Duy trì một cuộc hội thoại bằng tiếng Anh",
+      "slug": "phase2-listening-pilot-001-conversation-strategies",
+      "skillType": "LISTENING",
+      "questionType": "LISTENING_MCQ",
+      "difficulty": "B2",
+      "statement": "Nghe toàn bộ bài nói về cách duy trì một cuộc hội thoại bằng tiếng Anh, sau đó trả lời bốn câu hỏi.",
+      "instructions": "Bạn có thể nghe lại bản ghi âm. Chọn một đáp án A–D cho mỗi câu dựa hoàn toàn vào thông tin trong bài nghe.",
+      "estimatedMinutes": 8,
+      "topics": [
+        "Conversation Strategies",
+        "Spoken Interaction"
+      ],
+      "metadata": {
+        "reviewStatus": "PENDING_HUMAN_SIGN_OFF"
+      },
+      "questions": [
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "B2",
+          "prompt": "Mục đích chính của bài nghe là gì?",
+          "passage": null,
+          "options": [
+            {
+              "id": "A",
+              "text": "Đưa ra các chiến lược giúp duy trì một cuộc hội thoại bằng tiếng Anh."
+            },
+            {
+              "id": "B",
+              "text": "So sánh cách phát âm của người học với nhiều giọng bản ngữ."
+            },
+            {
+              "id": "C",
+              "text": "Giới thiệu những điểm du lịch nên ghé thăm tại Canada."
+            },
+            {
+              "id": "D",
+              "text": "Hướng dẫn cách kết thúc một cuộc hội thoại càng nhanh càng tốt."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Bài nghe lần lượt khuyên người học lắng nghe, đặt câu hỏi tiếp nối, mở rộng câu trả lời và nói chậm, rõ; vì vậy mục đích chính là đưa ra chiến lược để cuộc hội thoại tiếp tục.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 1,
+            "listening": {
+              "version": 1,
+              "partLabel": "Bài nghe 1 · Chiến lược duy trì hội thoại",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "Nguồn: VOA Learning English. Jill Robbins viết bài; Ashley Thompson biên tập."
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "B2",
+          "prompt": "Theo phần đầu bài nghe, người học nên làm gì để đặt một câu hỏi tiếp nối phù hợp?",
+          "passage": null,
+          "options": [
+            {
+              "id": "A",
+              "text": "Chuẩn bị sẵn câu hỏi trước khi người kia bắt đầu nói."
+            },
+            {
+              "id": "B",
+              "text": "Lắng nghe cẩn thận rồi hỏi tiếp bằng who, what, where, when, why hoặc how."
+            },
+            {
+              "id": "C",
+              "text": "Chỉ dùng câu hỏi có thể trả lời bằng yes hoặc no."
+            },
+            {
+              "id": "D",
+              "text": "Dừng lại để sửa mọi lỗi phát âm của người kia trước."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Người nói nhấn mạnh việc lắng nghe cẩn thận để có thể hỏi tiếp, rồi minh họa bằng các câu hỏi bắt đầu với who, what, where, when, why hoặc how.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 2,
+            "listening": {
+              "version": 1,
+              "partLabel": "Bài nghe 1 · Chiến lược duy trì hội thoại",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "Nguồn: VOA Learning English. Jill Robbins viết bài; Ashley Thompson biên tập."
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "B2",
+          "prompt": "Khi được hỏi một câu yes/no, bài nghe khuyên người học phản hồi như thế nào?",
+          "passage": null,
+          "options": [
+            {
+              "id": "A",
+              "text": "Chỉ trả lời yes hoặc no rồi chờ người kia đổi chủ đề."
+            },
+            {
+              "id": "B",
+              "text": "Bỏ qua câu hỏi và kể ngay một câu chuyện không liên quan."
+            },
+            {
+              "id": "C",
+              "text": "Mở rộng câu trả lời rồi hỏi lại người kia một câu hỏi."
+            },
+            {
+              "id": "D",
+              "text": "Yêu cầu người kia chuyển câu hỏi sang dạng viết trước khi trả lời."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Ví dụ trong bài nghe không dừng ở “No, I haven’t”; người nói thêm kế hoạch xem phim rồi hỏi “How about you?”, tức là mở rộng câu trả lời và trao lượt nói lại.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 3,
+            "listening": {
+              "version": 1,
+              "partLabel": "Bài nghe 1 · Chiến lược duy trì hội thoại",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "Nguồn: VOA Learning English. Jill Robbins viết bài; Ashley Thompson biên tập."
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "B2",
+          "prompt": "Có thể suy ra điều gì từ lời khuyên cuối bài nghe về phát âm?",
+          "passage": null,
+          "options": [
+            {
+              "id": "A",
+              "text": "Chỉ người có giọng giống người bản ngữ mới nên bắt chuyện."
+            },
+            {
+              "id": "B",
+              "text": "Nói thật nhanh là cách tốt nhất để che những lỗi phát âm."
+            },
+            {
+              "id": "C",
+              "text": "Mọi khác biệt phát âm đều khiến người nghe không hiểu thông điệp."
+            },
+            {
+              "id": "D",
+              "text": "Nói chậm và rõ có thể truyền đạt thông điệp dù phát âm chưa hoàn hảo."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Người nói cho rằng dù phát âm hơi khác, người nghe vẫn có thể hiểu thông điệp nếu người học cố gắng nói chậm và rõ; sự rõ ràng quan trọng hơn việc phát âm hoàn hảo.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 4,
+            "listening": {
+              "version": 1,
+              "partLabel": "Bài nghe 1 · Chiến lược duy trì hội thoại",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "Nguồn: VOA Learning English. Jill Robbins viết bài; Ashley Thompson biên tập."
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
