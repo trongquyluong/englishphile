@@ -3,10 +3,12 @@ import { redirect } from "next/navigation";
 import { ArrowRight, BarChart3, CheckCircle2, Dumbbell, Target, XCircle } from "lucide-react";
 import { DifficultyBadge } from "@/components/ui/Badges";
 import { LearnerCard } from "@/components/ui/LearnerCard";
+import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscriptCard";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/lib/auth/session";
 import {
 	getActiveLearningRecommendations,
+	getDiagnosticListeningTranscriptReviews,
 	getLatestLearnerDiagnosticResult,
 	getLearnerDiagnosticResult,
 } from "@/lib/diagnostic";
@@ -31,6 +33,10 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 		? await getLearnerDiagnosticResult(attemptId, user.id)
 		: await getLatestLearnerDiagnosticResult(user.id);
 	if (!attempt) redirect("/diagnostic");
+	const listeningTranscripts = await getDiagnosticListeningTranscriptReviews({
+		attemptId: attempt.id,
+		userId: user.id,
+	});
 
 	const skillBreakdown = attempt.skillBreakdown;
 	const topicBreakdown = attempt.topicBreakdown;
@@ -97,6 +103,17 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 					</div>
 				</div>
 			</LearnerCard>
+
+			{listeningTranscripts.length ? (
+				<section aria-label="Transcript bài nghe" className="grid gap-3">
+					{listeningTranscripts.map((transcript, index) => (
+						<ListeningTranscriptCard
+							key={`${transcript.partLabel ?? "listening"}-${index}`}
+							{...transcript}
+						/>
+					))}
+				</section>
+			) : null}
 
 			{/* Skill and topic breakdown */}
 			<div className="grid gap-5 lg:grid-cols-2">

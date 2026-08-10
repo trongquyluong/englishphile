@@ -26,6 +26,7 @@ import {
   DIAGNOSTIC_UNAVAILABLE_MESSAGE,
   getDiagnosticQuestionsForAttempt,
   getLatestFinishedDiagnosticAttempt,
+  getDiagnosticListeningTranscriptReviews,
   getLearnerDiagnosticResult,
   scoreDiagnosticAttempt,
 } from "@/lib/diagnostic";
@@ -33,6 +34,49 @@ import {
 const ANSWER_SENTINEL = "H10_DIAGNOSTIC_CANONICAL_3j8n";
 const EXPLANATION_SENTINEL = "H10_DIAGNOSTIC_EXPLANATION_6r5w";
 const now = new Date("2026-07-17T01:00:00Z");
+
+function listeningMetadata(
+  assetRef = "/media/listening/pilot-001/dialogue-01-v1.mp3",
+) {
+  return {
+    listening: {
+      version: 1,
+      partLabel: "Part 1",
+      audio: {
+        assetRef,
+        availability: "AVAILABLE",
+        mimeType: "audio/mpeg",
+        byteLength: 2_457_600,
+        durationMs: 92_000,
+      },
+      transcript: {
+        text: "PERSISTED_DIAGNOSTIC_TRANSCRIPT",
+        languageTag: "en",
+        availabilityPolicy: "AFTER_SUBMISSION",
+      },
+      attribution: { displayText: "Produced by Englishphile." },
+      rights: {
+        classification: "OWNED",
+        evidenceRef: "rights:listening/pilot-001/dialogue-01/v1",
+      },
+      unavailableBehavior: "BLOCK_PROBLEM",
+    },
+  };
+}
+
+function publishedListeningQuestion(
+  id: string,
+  metadata: unknown = listeningMetadata(),
+) {
+  return {
+    id,
+    problemId: "listening-problem-1",
+    type: "LISTENING_MCQ",
+    contentStatus: "PUBLISHED",
+    metadata,
+    problem: { contentStatus: "PUBLISHED" },
+  };
+}
 
 const transactionClient = {
   diagnosticAttempt: { updateMany: mocks.diagnosticAttemptUpdateMany },
@@ -145,6 +189,83 @@ describe("diagnostic presentation and result Phase 1D-A runtime regressions", ()
         completedAt: { not: null },
       }),
     }));
+  });
+
+  it("reveals one transcript for only recorded questions on an owned completed attempt", async () => {
+    mocks.diagnosticAttemptFindFirst.mockResolvedValue({
+      status: "COMPLETED",
+      completedAt: now,
+      recommendationJson: {
+        questionIds: ["recorded-listening-1", "recorded-listening-2"],
+      },
+    });
+    mocks.questionFindMany.mockResolvedValue([
+      publishedListeningQuestion("recorded-listening-2", structuredClone(listeningMetadata())),
+      publishedListeningQuestion("recorded-listening-1"),
+      publishedListeningQuestion(
+        "unrecorded-listening",
+        listeningMetadata("/media/listening/pilot-001/unrecorded-v1.mp3"),
+      ),
+    ]);
+
+    const result = await getDiagnosticListeningTranscriptReviews({
+      attemptId: "attempt-own-completed",
+      userId: "learner-1",
+    });
+
+    expect(result).toEqual([{
+      partLabel: "Part 1",
+      languageTag: "en",
+      transcript: "PERSISTED_DIAGNOSTIC_TRANSCRIPT",
+    }]);
+    expect(mocks.questionFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        id: { in: ["recorded-listening-1", "recorded-listening-2"] },
+      }),
+    }));
+    expect(JSON.stringify(result)).not.toMatch(/assetRef|evidenceRef|rights|answer/i);
+  });
+
+  it.each([
+    ["foreign", null, []],
+    ["incomplete", {
+      status: "IN_PROGRESS",
+      completedAt: null,
+      recommendationJson: { questionIds: ["recorded-listening-1"] },
+    }, []],
+  ])("returns no transcript for a %s diagnostic attempt", async (_label, attempt, rows) => {
+    mocks.diagnosticAttemptFindFirst.mockResolvedValue(attempt);
+    mocks.questionFindMany.mockResolvedValue(rows);
+
+    await expect(getDiagnosticListeningTranscriptReviews({
+      attemptId: "attempt-own-completed",
+      userId: "learner-1",
+    })).resolves.toEqual([]);
+    expect(mocks.questionFindMany).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["malformed descriptor", publishedListeningQuestion("recorded-listening-1", { listening: null })],
+    ["archived question", {
+      ...publishedListeningQuestion("recorded-listening-1"),
+      contentStatus: "ARCHIVED",
+    }],
+    ["archived problem", {
+      ...publishedListeningQuestion("recorded-listening-1"),
+      problem: { contentStatus: "ARCHIVED" },
+    }],
+  ])("returns no transcript for %s", async (_label, row) => {
+    mocks.diagnosticAttemptFindFirst.mockResolvedValue({
+      status: "NEEDS_REVIEW",
+      completedAt: now,
+      recommendationJson: { questionIds: ["recorded-listening-1"] },
+    });
+    mocks.questionFindMany.mockResolvedValue([row]);
+
+    await expect(getDiagnosticListeningTranscriptReviews({
+      attemptId: "attempt-own-completed",
+      userId: "learner-1",
+    })).resolves.toEqual([]);
   });
 
   it("treats latest finished as both finalized and completion-stamped", async () => {

@@ -30,6 +30,7 @@ import {
 } from "@/lib/dto/learner-question";
 import { getLearnerWritingRubrics } from "@/lib/dto/learner-writing-rubric.server";
 import { skillLabels } from "@/lib/labels";
+export { getDiagnosticListeningTranscriptReviews } from "@/lib/listening-transcript-review";
 import { prisma } from "@/lib/prisma";
 import { runSingleWinnerTransaction } from "@/lib/security/replay-guard";
 

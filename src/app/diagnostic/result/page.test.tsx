@@ -1,11 +1,19 @@
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requireUser: vi.fn(),
   getLearnerDiagnosticResult: vi.fn(),
   getLatestLearnerDiagnosticResult: vi.fn(),
+  getDiagnosticListeningTranscriptReviews: vi.fn(),
+  getDiagnosticQuestionsForAttempt: vi.fn(),
+  getLatestDiagnosticAttempt: vi.fn(),
   getActiveLearningRecommendations: vi.fn(),
   redirect: vi.fn(),
+}));
+
+vi.mock("@/app/diagnostic/actions", () => ({
+  submitDiagnosticAction: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -15,6 +23,9 @@ vi.mock("@/lib/auth/session", () => ({
 vi.mock("@/lib/diagnostic", () => ({
   getLearnerDiagnosticResult: mocks.getLearnerDiagnosticResult,
   getLatestLearnerDiagnosticResult: mocks.getLatestLearnerDiagnosticResult,
+  getDiagnosticListeningTranscriptReviews: mocks.getDiagnosticListeningTranscriptReviews,
+  getDiagnosticQuestionsForAttempt: mocks.getDiagnosticQuestionsForAttempt,
+  getLatestDiagnosticAttempt: mocks.getLatestDiagnosticAttempt,
   getActiveLearningRecommendations: mocks.getActiveLearningRecommendations,
 }));
 
@@ -30,6 +41,7 @@ class RedirectSignal extends Error {
 }
 
 import DiagnosticResultPage from "@/app/diagnostic/result/page";
+import DiagnosticStartPage from "@/app/diagnostic/start/page";
 
 const adminCurrentUser = {
   id: "admin-current",
@@ -55,6 +67,21 @@ const substitutedSearchParams = {
   ownerId: "victim-user",
 };
 
+const completedResult = {
+  id: "attempt-requested",
+  status: "COMPLETED",
+  startedAt: new Date("2026-08-09T09:00:00.000Z"),
+  completedAt: new Date("2026-08-09T10:00:00.000Z"),
+  score: 1,
+  total: 1,
+  estimatedLevel: "C1",
+  createdAt: new Date("2026-08-09T09:00:00.000Z"),
+  updatedAt: new Date("2026-08-09T10:00:00.000Z"),
+  skillBreakdown: [],
+  topicBreakdown: [],
+  scoring: null,
+};
+
 describe("diagnostic result production-page runtime boundary", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -63,6 +90,9 @@ describe("diagnostic result production-page runtime boundary", () => {
     });
     mocks.getLearnerDiagnosticResult.mockResolvedValue(null);
     mocks.getLatestLearnerDiagnosticResult.mockResolvedValue(null);
+    mocks.getDiagnosticListeningTranscriptReviews.mockResolvedValue([]);
+    mocks.getDiagnosticQuestionsForAttempt.mockResolvedValue(null);
+    mocks.getLatestDiagnosticAttempt.mockResolvedValue(null);
     mocks.getActiveLearningRecommendations.mockResolvedValue([]);
   });
 
@@ -91,6 +121,7 @@ describe("diagnostic result production-page runtime boundary", () => {
         "victim-user",
       );
       expect(mocks.getLatestLearnerDiagnosticResult).not.toHaveBeenCalled();
+      expect(mocks.getDiagnosticListeningTranscriptReviews).not.toHaveBeenCalled();
       expect(mocks.redirect).toHaveBeenCalledWith("/diagnostic");
     },
   );
@@ -124,5 +155,87 @@ describe("diagnostic result production-page runtime boundary", () => {
       "victim-user",
     );
     expect(mocks.redirect).toHaveBeenCalledWith("/diagnostic");
+  });
+
+  it("renders one persisted transcript card only after the owned completed result is confirmed", async () => {
+    mocks.requireUser.mockResolvedValue(ordinaryStudent);
+    mocks.getLearnerDiagnosticResult.mockResolvedValue(completedResult);
+    mocks.getDiagnosticListeningTranscriptReviews.mockResolvedValue([{
+      partLabel: "Phần 1",
+      languageTag: "en",
+      transcript: "PERSISTED_DIAGNOSTIC_TRANSCRIPT",
+    }]);
+
+    const page = await DiagnosticResultPage({
+      searchParams: Promise.resolve({ attempt: "attempt-requested" }),
+    });
+    const html = renderToStaticMarkup(page);
+
+    expect(mocks.getLearnerDiagnosticResult).toHaveBeenCalledWith(
+      "attempt-requested",
+      "student-current",
+    );
+    expect(mocks.getDiagnosticListeningTranscriptReviews).toHaveBeenCalledWith({
+      attemptId: "attempt-requested",
+      userId: "student-current",
+    });
+    expect(mocks.getLearnerDiagnosticResult.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.getDiagnosticListeningTranscriptReviews.mock.invocationCallOrder[0],
+    );
+    expect(html.match(/Xem transcript/g)).toHaveLength(1);
+    expect(html.match(/PERSISTED_DIAGNOSTIC_TRANSCRIPT/g)).toHaveLength(1);
+  });
+
+  it("keeps diagnostic start markup free of transcript review data", async () => {
+    mocks.requireUser.mockResolvedValue(ordinaryStudent);
+    mocks.getDiagnosticQuestionsForAttempt.mockResolvedValue({
+      attempt: { id: "attempt-in-progress", status: "IN_PROGRESS" },
+      sections: [{
+        id: "listening",
+        title: "Listening",
+        description: "Nghe và trả lời",
+        scored: true,
+        optional: false,
+        targetCount: 1,
+        questionIds: ["listening-question-1"],
+      }],
+      questions: [{
+        id: "listening-question-1",
+        type: "LISTENING_MCQ",
+        skillType: "LISTENING",
+        difficulty: "C1",
+        prompt: "What does the speaker mean?",
+        passage: null,
+        options: [{ id: "A", text: "Option A" }, { id: "B", text: "Option B" }],
+        rootWord: null,
+        keyword: null,
+        targetSentence: null,
+        lineNumber: null,
+        orderIndex: 0,
+        problemTitle: "Listening pilot",
+        audioUrl: null,
+        sectionType: null,
+        triosSentences: null,
+        writingRubric: null,
+        listeningPresentation: {
+          state: "READY",
+          mediaUrl: "/media/listening/pilot-001/dialogue-01-v1.mp3",
+          mimeType: "audio/mpeg",
+          partLabel: "Part 1",
+          attributionText: "Produced by Englishphile.",
+          transcriptPolicy: "AFTER_SUBMISSION",
+          transcript: null,
+        },
+      }],
+    });
+
+    const page = await DiagnosticStartPage({
+      searchParams: Promise.resolve({ attempt: "attempt-in-progress" }),
+    });
+    const html = renderToStaticMarkup(page);
+
+    expect(html).not.toContain("Xem transcript");
+    expect(html).not.toContain("PERSISTED_DIAGNOSTIC_TRANSCRIPT");
+    expect(mocks.getDiagnosticListeningTranscriptReviews).not.toHaveBeenCalled();
   });
 });
