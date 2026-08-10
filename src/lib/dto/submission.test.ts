@@ -29,17 +29,22 @@ import {
 
 describe("C-01: Correct-answer data exposure", () => {
   it("returns only the bounded transcript review fields supplied after persistence", () => {
+    const transcriptWithForbiddenFields = {
+      partLabel: "Phần 1",
+      languageTag: "en",
+      transcript: "Safe transcript",
+      assetRef: "SENTINEL_ASSET_REF",
+      evidenceRef: "SENTINEL_EVIDENCE_REF",
+      correctAnswer: "SENTINEL_CORRECT_ANSWER",
+      rights: "SENTINEL_RIGHTS",
+    };
     const dto = toSubmissionResultDTO({
       submissionId: "submission-1",
       status: "ACCEPTED",
       score: 1,
       total: 1,
       answers: [{ questionId: "question-1", isCorrect: true }],
-      listeningTranscripts: [{
-        partLabel: "Phần 1",
-        languageTag: "en",
-        transcript: "Safe transcript",
-      }],
+      listeningTranscripts: [transcriptWithForbiddenFields],
     });
 
     expect(dto.listeningTranscripts).toEqual([{
@@ -47,9 +52,10 @@ describe("C-01: Correct-answer data exposure", () => {
       languageTag: "en",
       transcript: "Safe transcript",
     }]);
-    expect(JSON.stringify(dto)).not.toContain("assetRef");
-    expect(JSON.stringify(dto)).not.toContain("evidenceRef");
-    expect(JSON.stringify(dto)).not.toContain("correctAnswer");
+    expect(JSON.stringify(dto)).not.toContain("SENTINEL_ASSET_REF");
+    expect(JSON.stringify(dto)).not.toContain("SENTINEL_EVIDENCE_REF");
+    expect(JSON.stringify(dto)).not.toContain("SENTINEL_CORRECT_ANSWER");
+    expect(JSON.stringify(dto)).not.toContain("SENTINEL_RIGHTS");
   });
 
   describe("toQuestionResult DTO", () => {

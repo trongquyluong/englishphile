@@ -84,7 +84,11 @@ export function toSubmissionResultDTO(source: SubmissionResultSource): Submissio
     score: source.score,
     total: source.total,
     answers: source.answers.map(({ questionId, isCorrect }) => toQuestionResult(questionId, isCorrect)),
-    listeningTranscripts: source.listeningTranscripts ?? [],
+    listeningTranscripts: source.listeningTranscripts?.map((transcript) => ({
+      partLabel: transcript.partLabel,
+      languageTag: transcript.languageTag,
+      transcript: transcript.transcript,
+    })) ?? [],
   };
 }
 
