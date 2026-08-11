@@ -1,5 +1,4 @@
 import { Prisma, type ContestStatus, type QuestionType, type SkillType } from "@prisma/client";
-import { getContestListeningFormValues } from "@/lib/admin/contest-listening";
 import { ADMIN_RESOURCE_UNAVAILABLE, lockContestForAdminMutation } from "@/lib/admin/mutation-locks";
 import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
 import { prisma } from "@/lib/prisma";
@@ -136,16 +135,45 @@ export type ContestForPublish = Prisma.ContestGetPayload<{
 
 export type ContestValidationError = { field: string; message: string };
 
-function isOwnDataRecord(value: unknown, key: string) {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+function ownDataValue(value: unknown, key: string): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const descriptor = Object.getOwnPropertyDescriptor(value, key);
-  return Boolean(
-    descriptor
-      && Object.hasOwn(descriptor, "value")
-      && descriptor.value
-      && typeof descriptor.value === "object"
-      && !Array.isArray(descriptor.value),
-  );
+  return descriptor && Object.hasOwn(descriptor, "value") ? descriptor.value : undefined;
+}
+
+function isOwnDataRecord(value: unknown, key: string) {
+  const candidate = ownDataValue(value, key);
+  return Boolean(candidate && typeof candidate === "object" && !Array.isArray(candidate));
+}
+
+function getValidatedListeningDescriptorIdentity(metadata: unknown) {
+  const listening = ownDataValue(metadata, "listening");
+  const audio = ownDataValue(listening, "audio");
+  const transcript = ownDataValue(listening, "transcript");
+  const attribution = ownDataValue(listening, "attribution");
+  const rights = ownDataValue(listening, "rights");
+  const assetRef = ownDataValue(audio, "assetRef");
+  if (typeof assetRef !== "string") return null;
+
+  return {
+    assetRef,
+    fingerprint: JSON.stringify([
+      ownDataValue(listening, "version"),
+      ownDataValue(listening, "partLabel"),
+      assetRef,
+      ownDataValue(audio, "availability"),
+      ownDataValue(audio, "mimeType"),
+      ownDataValue(audio, "byteLength"),
+      ownDataValue(audio, "durationMs"),
+      ownDataValue(transcript, "text"),
+      ownDataValue(transcript, "languageTag"),
+      ownDataValue(transcript, "availabilityPolicy"),
+      ownDataValue(attribution, "displayText"),
+      ownDataValue(rights, "classification"),
+      ownDataValue(rights, "evidenceRef"),
+      ownDataValue(listening, "unavailableBehavior"),
+    ]),
+  };
 }
 
 export function getContestPublishErrors(contest: ContestForPublish, now = new Date()): ContestValidationError[] {
@@ -178,13 +206,14 @@ export function getContestPublishErrors(contest: ContestForPublish, now = new Da
       const metadataIssues = validateListeningMetadata(section.metadata);
       sectionErrors.push(...metadataIssues.map((candidate) => candidate.message));
       if (metadataIssues.length === 0) {
-        const values = getContestListeningFormValues(section.metadata);
-        const fingerprint = JSON.stringify(values);
-        const prior = listeningAssets.get(values.assetRef);
-        if (prior !== undefined && prior !== fingerprint) {
-          sectionErrors.push("Các section dùng cùng assetRef nhưng descriptor không đồng nhất.");
-        } else {
-          listeningAssets.set(values.assetRef, fingerprint);
+        const identity = getValidatedListeningDescriptorIdentity(section.metadata);
+        if (identity) {
+          const prior = listeningAssets.get(identity.assetRef);
+          if (prior !== undefined && prior !== identity.fingerprint) {
+            sectionErrors.push("Các section dùng cùng assetRef nhưng descriptor không đồng nhất.");
+          } else {
+            listeningAssets.set(identity.assetRef, identity.fingerprint);
+          }
         }
       }
     }
@@ -193,7 +222,13 @@ export function getContestPublishErrors(contest: ContestForPublish, now = new Da
     }
     for (let index = 0; index < section.questions.length; index += 1) {
       const question = section.questions[index];
-      if (question.type === "LISTENING_MCQ") {
+      if (
+        section.skillType === "LISTENING"
+        && question.type !== "LISTENING_MCQ"
+        && question.type !== "LISTENING_SHORT_ANSWER"
+      ) {
+        sectionErrors.push("Section Listening chỉ chấp nhận LISTENING_MCQ hoặc LISTENING_SHORT_ANSWER.");
+      } else if (question.type === "LISTENING_MCQ") {
         const contract = validateListeningMCQContract(
           question.optionsJson,
           question.answerJson,

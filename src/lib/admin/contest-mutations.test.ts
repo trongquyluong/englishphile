@@ -305,6 +305,37 @@ describe("contest admin parent binding (production helpers with mocked Prisma tr
     expect(getContestPublishErrors(contest).map((error) => error.message).join(" ")).toContain("acceptedAnswers");
   });
 
+  it.each([
+    ["generic MCQ", {
+      id: "question-generic-mcq",
+      type: "MCQ",
+      prompt: "Generic MCQ must not be accepted in Listening.",
+      optionsJson: [{ id: "A", text: "Answer" }],
+      answerJson: { correctOptionId: "A" },
+    }],
+    ["generic short answer", {
+      id: "question-generic-short",
+      type: "SHORT_ANSWER",
+      prompt: "Generic short answer must not be accepted in Listening.",
+      optionsJson: null,
+      answerJson: { acceptedAnswers: ["answer"] },
+    }],
+    ["unsupported question type", {
+      id: "question-writing",
+      type: "WRITING_PROMPT",
+      prompt: "Writing must not be accepted in Listening.",
+      optionsJson: null,
+      answerJson: null,
+    }],
+  ])("blocks %s inside a LISTENING section", (_label, question) => {
+    const contest = contestWithListening();
+    (contest as { sections: Array<{ questions: unknown[] }> }).sections[0].questions = [question];
+
+    expect(getContestPublishErrors(contest).map((error) => error.message).join(" ")).toContain(
+      "Section Listening chỉ chấp nhận LISTENING_MCQ hoặc LISTENING_SHORT_ANSWER",
+    );
+  });
+
   it("blocks conflicting canonical descriptors that reuse one assetRef", () => {
     const conflicting = listeningMetadata();
     conflicting.listening.transcript.text = "A different transcript for the same bytes.";
@@ -318,6 +349,28 @@ describe("contest admin parent binding (production helpers with mocked Prisma tr
       metadata: conflicting,
       questions: [{ ...listeningQuestion(), id: "question-b" }],
     });
+    expect(getContestPublishErrors(contest).map((error) => error.message).join(" ")).toContain(
+      "cùng assetRef nhưng descriptor không đồng nhất",
+    );
+  });
+
+  it("compares validated descriptor fields exactly instead of trimming them through form projection", () => {
+    const first = listeningMetadata();
+    first.listening.transcript.text = "Line";
+    const second = listeningMetadata();
+    second.listening.transcript.text = " Line ";
+    const contest = contestWithListening();
+    (contest as { sections: Array<Record<string, unknown>> }).sections[0].metadata = first;
+    (contest as { sections: Array<Record<string, unknown>> }).sections.push({
+      id: "section-b",
+      title: "Listening B",
+      skillType: "LISTENING",
+      audioUrl: null,
+      transcript: null,
+      metadata: second,
+      questions: [{ ...listeningQuestion(), id: "question-b" }],
+    });
+
     expect(getContestPublishErrors(contest).map((error) => error.message).join(" ")).toContain(
       "cùng assetRef nhưng descriptor không đồng nhất",
     );
