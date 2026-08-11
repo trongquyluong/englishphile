@@ -1026,3 +1026,27 @@ User accounts must sign up again on production (passwords are not exported). The
   `ContestSection.audioUrl` scaffold before any controlled publication claim.
 - PR19 does not stage, commit, push, open a PR, deploy, migrate, seed, import,
   publish, access a real database/provider, or upload media.
+
+### Phase 2 PR20: Listening Pilot 001 repository evidence
+
+- PR18/PR19 audit values are historical; `143245` bytes and `85c4f3e1…` are
+  not the PR20 audit.
+- The repository now contains two candidate MP3s, two `NEEDS_REVIEW` Listening
+  problems, and eight questions. Each raw pilot problem/question has
+  `PENDING_HUMAN_SIGN_OFF`; no `isDiagnosticEligible` field is authored, so an
+  authorized future import would retain the schema default `false`.
+- Exact source/audio/policy URLs, credits, source-material third-party
+  assessment, bytes/durations/hashes, transcript/full-listen record, and 2/8
+  answer rationale are in
+  [`docs/PHASE_2_LISTENING_PILOT_001.md`](docs/PHASE_2_LISTENING_PILOT_001.md).
+- Gym practice, diagnostic, problem-backed contest, and standalone contest use
+  the canonical descriptor/player. Transcript review is post-completion-only;
+  legacy standalone `audioUrl`/`transcript` values are repair hints, cannot
+  publish, and are not auto-backfilled.
+- Measured local post-PR20 audit: 3 packs, 19 selected files, 103 problems,
+  503 questions, 4 Listening MCQ, 4 Listening short-answer, zero Listening
+  contract issues/inventory errors; two direct JSON captures were 143,677 bytes
+  at SHA-256 `f3bdc8396d0687d8044fcdeaa382d125d0c9e813c2e3dfe5cb085e1b672d7831`.
+- This is repository-local evidence only. It does not claim a real database or
+  import, publication approval, deployed/range playback, browser or
+  screen-reader certification, calibration, or final human approval.

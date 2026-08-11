@@ -4,6 +4,11 @@
 
 This report is the repository-only baseline for Phase 2 PR 1.
 
+Historical-reading rule: baseline and later PR checkpoint values remain tied to
+their named captures. The PR20 section at the end is the only post-PR20
+repository-local checkpoint; it does not make a claim about database rows,
+import/publication, deployment, browser accessibility, or calibration.
+
 - Canonical base: `main` at `52f0ec030196ec202c26872325a29d0ddb5d3db6`.
 - Evidence inspected: tracked application code, Prisma schema, import normalization and validation, content-pack QA, modular question renderers, static Wiki/Writing sources, the two repository content-pack manifests, and the complete 17-file set selected by the shared importer selector.
 - Inventory command: `npm run audit:content-packs`.
@@ -601,3 +606,26 @@ explanations, 3 duplicate-prompt groups, and `hasInventoryErrors=false`.
 All counts and hashes are repository-local evidence only; they are not
 database, provider, deployed Preview, Production, browser, import, or
 publication evidence.
+
+## Phase 2 PR20 Listening pilot audit checkpoint
+
+PR18 and PR19 numbers above are historical. Measured post-PR20
+repository-local state: 3 packs, 19 selected split files, 103 problems, 503
+questions, including 4 `LISTENING_MCQ` and 4 `LISTENING_SHORT_ANSWER` questions
+in two problems. Two direct JSON captures were byte-identical at 143,677 UTF-8
+bytes with SHA-256 `f3bdc8396d0687d8044fcdeaa382d125d0c9e813c2e3dfe5cb085e1b672d7831`.
+
+The captures had zero renderer-incompatible options, normalizer warnings,
+invalid Pronunciation target spans, Listening contract issues, manifest
+mismatches, malformed inputs, and inventory errors; measured heuristics were
+409 short explanations and 3 duplicate prompt groups. This does not inspect a
+database or prove import, publication, deployed delivery, browser/screen-reader
+behavior, linguistic approval, calibration, or human sign-off. Both pilot
+problems remain `NEEDS_REVIEW`; all raw problem/question review states are
+`PENDING_HUMAN_SIGN_OFF`.
+
+[`PHASE_2_LISTENING_PILOT_001.md`](PHASE_2_LISTENING_PILOT_001.md) records the
+asset/source/rights and 2/8 answer boundary. The four implemented modes are Gym
+practice, diagnostic, problem-backed contest, and standalone contest. Transcript
+text remains post-completion-only; legacy standalone contest audio/transcript
+fields remain repair hints, not a migration path or publication proof.

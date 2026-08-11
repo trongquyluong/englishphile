@@ -8,6 +8,11 @@ It defines the workflow before the 21-problem/84-question pilot is authored.
 It creates no pilot content, database evidence, publication, or diagnostic
 eligibility.
 
+Historical-reading rule: passages describing the pre-authoring or PR19 state
+remain checkpoint history. The PR20 section at the end is the only current
+repository-local update in this document; it does not claim an executed import,
+database state, deployed behavior, calibration, or publication approval.
+
 - **Implemented** means enforced or produced by current repository code.
 - **Required process** means a human gate recorded in the pack review record;
   the application may not enforce it.
@@ -921,3 +926,24 @@ network/provider request. PR20 must add licensed assets and reviewed content,
 verify actual delivery, and retain `NEEDS_REVIEW` until human sign-off. No real
 database, import, publication, provider, Preview, or Production evidence is
 claimed here.
+
+### Phase 2 PR20 checkpoint — Listening pilot 001
+
+PR19 inventory/audit values are historical. PR20 adds a repository-local pilot
+with two `NEEDS_REVIEW` problems and eight questions; every raw problem and
+question is `PENDING_HUMAN_SIGN_OFF`. Import has not been executed, and the
+pack does not set `isDiagnosticEligible`, so the schema default remains false.
+
+QA stays fail-closed. Repairable descriptor defects may remain in ordinary
+`NEEDS_REVIEW` import, but immediate/individual/edit/bulk/`publish-safe`
+publication and standalone contest publication require the complete canonical
+descriptor and type-specific Listening contract. Legacy standalone
+`audioUrl`/`transcript` are repair hints, not publication evidence; no automatic
+migration/backfill exists.
+
+Gym practice, diagnostic, problem-backed contest, and standalone contest share
+the player descriptor. Transcript text is post-completion-only: the server-only
+loader checks ownership, recorded IDs, lifecycle, publication state, descriptor
+validity, and exact-asset agreement before its narrow review DTO. No deployed
+playback or accessibility certification is claimed. See
+[`PHASE_2_LISTENING_PILOT_001.md`](PHASE_2_LISTENING_PILOT_001.md).

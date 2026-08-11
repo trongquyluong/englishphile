@@ -10,6 +10,14 @@ remains evidence about the separate contest-builder scaffold; its example URLs,
 provider list, and future ideas are not evidence that an asset or provider
 workflow exists.
 
+**Historical-reading rule.** Sections 1–18 preserve the PR7/PR19 design and
+checkpoint history. Their `CURRENT`, inventory, “no audio”, unavailable-player,
+and proposed/deferred wording is current only at its named historical
+checkpoint, not a claim about the working-tree PR20 pilot. Section 19 is the
+sole post-PR20 repository-local update; it does not turn any unperformed
+database, deployment, browser, accessibility, calibration, or publication gate
+into evidence.
+
 | Status | Decision | Rationale and tradeoff | Validation owner | Learner impact and failure behavior | Migration implication |
 | --- | --- | --- | --- | --- | --- |
 | **IMPLEMENTED** | `LISTENING_MCQ` and `LISTENING_SHORT_ANSWER` are separate Prisma question types. | They already have different answer shapes and controls. | Importer, scorer, renderer. | MCQ selects an option ID; short answer submits text. | Preserve both types. Never collapse them into a generic Listening type. |
@@ -741,3 +749,32 @@ publication decision. PR20 must also explicitly decide whether to retire or
 migrate the standalone contest-section scaffold. PR19 performs no upload,
 provider access, import, publish, database mutation, migration, seed, or
 deployment and does not establish that Listening content is publication-ready.
+
+## 19. PR20 pilot evidence and lifecycle checkpoint
+
+PR18/PR19 audit bytes and hashes are **historical checkpoints**. In particular,
+PR18's `143245` bytes and `85c4f3e1…` hash are not PR20 values. The measured
+PR20 repository-local record is [`PHASE_2_LISTENING_PILOT_001.md`](PHASE_2_LISTENING_PILOT_001.md).
+
+The pilot has two real versioned MP3 files and two `NEEDS_REVIEW` problems (B2
+MCQ / C1 short answer; 4/4 questions). Its exact source URLs, local bytes,
+durations, hashes, transcript normalization/full-listen record, attribution,
+and source-material third-party assessment are in that record. All eight
+question objects retain `PENDING_HUMAN_SIGN_OFF`; the pack omits an
+`isDiagnosticEligible` override, leaving the persisted default `false`.
+
+One fail-closed canonical descriptor serves Gym practice, diagnostic,
+problem-backed contest, and standalone contest sections. Transcript text is
+hidden during an attempt and is returned only by the server-side
+post-completion loader after persisted ownership/lifecycle/recorded-ID and
+published-content checks. Legacy standalone `audioUrl`/`transcript` values are
+repair hints only: there is no auto-backfill and they cannot satisfy canonical
+section validation.
+
+The measured post-PR20 direct repository audit was captured twice at 143,677
+UTF-8 bytes and SHA-256 `f3bdc8396d0687d8044fcdeaa382d125d0c9e813c2e3dfe5cb085e1b672d7831`.
+It reported 3 packs / 19 selected files / 103 problems / 503 questions,
+including 4 `LISTENING_MCQ` and 4 `LISTENING_SHORT_ANSWER`, with zero Listening
+contract issues and inventory errors. It does not claim database/import work,
+deployed delivery, browser or screen-reader validation, calibration, human
+sign-off, or publication.
