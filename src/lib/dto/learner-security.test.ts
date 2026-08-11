@@ -31,6 +31,28 @@ function source(relativePath: string) {
   return fs.readFileSync(path.join(process.cwd(), relativePath), "utf8");
 }
 
+function realListeningQuestions() {
+  return ["01-listening-mcq.json", "02-listening-short-answer.json"].flatMap(
+    (fileName, fileIndex) => {
+      const payload = JSON.parse(source(path.join(
+        "content-packs",
+        "phase2-listening-pilot-001",
+        fileName,
+      ))) as {
+        problems: Array<{
+          questions: Array<Record<string, unknown>>;
+        }>;
+      };
+      return payload.problems.flatMap((problem) =>
+        problem.questions.map((question, questionIndex) => ({
+          ...question,
+          id: `real-listening-${fileIndex + 1}-${questionIndex + 1}`,
+        })),
+      );
+    },
+  );
+}
+
 function objectBlock(content: string, marker: string) {
   const markerIndex = content.indexOf(marker);
   if (markerIndex < 0) throw new Error(`Không tìm thấy block ${marker}.`);
@@ -797,6 +819,61 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
     expect(serialized(dto)).not.toContain("rights:secret");
     expect(serialized(dto)).not.toContain("/audio/legacy-safe.mp3");
     expect(serialized(dto)).not.toContain("legacy-section");
+  });
+
+  it("projects all eight real Listening questions without learner disclosure", () => {
+    const questions = realListeningQuestions();
+    expect(questions).toHaveLength(8);
+
+    for (const question of questions) {
+      const realQuestion = question as LearnerQuestionSource & Record<string, unknown> & {
+        answer: { acceptedAnswers?: string[] };
+        explanation?: unknown;
+        metadata: {
+          distractorRationales?: Record<string, string>;
+          listening: {
+            audio: { assetRef: string };
+            transcript: { text: string };
+            rights: { evidenceRef: string };
+          };
+        };
+      };
+      const dto = toLearnerQuestionDTO(realQuestion);
+      const output = serialized(dto);
+      const metadata = realQuestion.metadata as {
+        distractorRationales?: Record<string, string>;
+        listening: {
+          audio: { assetRef: string };
+          transcript: { text: string };
+          rights: { evidenceRef: string };
+        };
+      };
+      const answer = realQuestion.answer;
+
+      expect(dto.listeningPresentation).toMatchObject({
+        state: "READY",
+        src: metadata.listening.audio.assetRef,
+        transcript: null,
+      });
+      expect(output).not.toContain(metadata.listening.transcript.text);
+      expect(output).not.toContain(metadata.listening.rights.evidenceRef);
+      expect(output).not.toContain(String(realQuestion.explanation));
+      for (const acceptedAnswer of answer.acceptedAnswers ?? []) {
+        expect(output).not.toContain(acceptedAnswer);
+      }
+      for (const rationale of Object.values(metadata.distractorRationales ?? {})) {
+        expect(output).not.toContain(rationale);
+      }
+      for (const forbiddenKey of [
+        "acceptedAnswers",
+        "correctOptionId",
+        "distractorRationales",
+        "evidenceRef",
+        "explanation",
+      ]) {
+        expect(output).not.toContain(`\"${forbiddenKey}\"`);
+      }
+    }
   });
 
   it("fails closed for malformed Listening DTOs with an unavailable presentation and empty options", () => {

@@ -1016,15 +1016,16 @@ describe("content-pack repository audit", () => {
   it("matches the current manifests to the complete importer-selected repository set", async () => {
     const inputs = await loadRepositoryContentPacks();
     const report = auditContentPacks(inputs);
+    const repeated = auditContentPacks(await loadRepositoryContentPacks());
 
     expect(report.inventory).toEqual({
-      packs: 2,
-      splitFiles: 17,
-      problems: 101,
-      questions: 495,
-      optionQuestions: 230,
+      packs: 3,
+      splitFiles: 19,
+      problems: 103,
+      questions: 503,
+      optionQuestions: 234,
     });
-    expect(report.answerPositions).toEqual({ A: 153, B: 47, C: 18, D: 12 });
+    expect(report.answerPositions).toEqual({ A: 154, B: 48, C: 19, D: 13 });
     expect(report.findings.shortExplanations).toHaveLength(409);
     expect(report.findings.rendererIncompatibleOptions).toEqual([]);
     expect(report.findings.rendererIncompatibleOptions.every(
@@ -1087,12 +1088,92 @@ describe("content-pack repository audit", () => {
       ],
     ]);
     expect(report.byQuestionType.TRIOS_GAPPED_SENTENCES).toBe(15);
+    expect(report.byQuestionType.LISTENING_MCQ).toBe(4);
+    expect(report.byQuestionType.LISTENING_SHORT_ANSWER).toBe(4);
     expect(report.findings.triosWithoutThreeSentences).toEqual([]);
     expect(report.findings.pronunciationWithoutValidTargetSpans).toEqual([]);
+    expect(report.findings.listeningContractIssues).toEqual([]);
     expect(report.manifestMismatches).toEqual([]);
     expect(report.malformedInputs).toEqual([]);
     expect(report.normalizerWarnings).toHaveLength(0);
     expect(report.hasInventoryErrors).toBe(false);
+    expect(JSON.stringify(repeated)).toBe(JSON.stringify(report));
+
+    const listeningDirectory = path.join(
+      process.cwd(),
+      "content-packs",
+      "phase2-listening-pilot-001",
+    );
+    const listeningPayloads = await Promise.all([
+      "01-listening-mcq.json",
+      "02-listening-short-answer.json",
+    ].map(async (fileName) => JSON.parse(await fs.readFile(
+      path.join(listeningDirectory, fileName),
+      "utf8",
+    )) as {
+      problems: Array<{
+        questions: Array<{
+          answer?: { acceptedAnswers?: string[] };
+          explanation?: string;
+          metadata?: {
+            distractorRationales?: Record<string, string>;
+            listening?: {
+              transcript?: { text?: string };
+              attribution?: { displayText?: string };
+              rights?: { evidenceRef?: string };
+            };
+          };
+        }>;
+      }>;
+    }));
+    const rightsEvidence = JSON.parse(await fs.readFile(
+      path.join(listeningDirectory, "rights-evidence.json"),
+      "utf8",
+    )) as {
+      records: Array<{
+        sourcePageUrl: string;
+        sourceAudioUrl: string;
+        creditText: string;
+        thirdPartyAssessment: { notes: string };
+      }>;
+    };
+    const questions = listeningPayloads.flatMap((payload) =>
+      payload.problems.flatMap((problem) => problem.questions),
+    );
+    const privateValues = [
+      ...questions.flatMap((question) => [
+        question.metadata?.listening?.transcript?.text,
+        question.metadata?.listening?.attribution?.displayText,
+        question.metadata?.listening?.rights?.evidenceRef,
+        question.explanation,
+        ...(question.answer?.acceptedAnswers ?? []),
+        ...Object.values(question.metadata?.distractorRationales ?? {}),
+      ]),
+      ...rightsEvidence.records.flatMap((record) => [
+        record.sourcePageUrl,
+        record.sourceAudioUrl,
+        record.creditText,
+        record.thirdPartyAssessment.notes,
+      ]),
+    ].filter((value): value is string => typeof value === "string" && value.length > 0);
+    const serializedReport = JSON.stringify(report);
+    for (const privateValue of privateValues) {
+      expect(serializedReport).not.toContain(privateValue);
+    }
+    expect(collectOwnKeys(report).filter((key) => new Set([
+      ...ANSWER_BEARING_AUDIT_KEYS,
+      "transcript",
+      "explanation",
+      "sourceAudioUrl",
+      "sourcePageUrl",
+      "notes",
+      "evidenceRef",
+      "credential",
+      "credentials",
+      "provider",
+      "user",
+      "userId",
+    ]).has(key))).toEqual([]);
   });
 
   it("cannot silently omit an extra importer-selected numbered JSON file", () => {

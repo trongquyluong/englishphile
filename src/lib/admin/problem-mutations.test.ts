@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const database = vi.hoisted(() => ({ transaction: vi.fn() }));
@@ -13,6 +15,7 @@ import {
 } from "@/lib/admin/problems";
 import type { QuestionEditPayload } from "@/lib/admin/questions";
 import { ADMIN_RESOURCE_UNAVAILABLE, MAX_ADMIN_BULK_ITEMS, MAX_ADMIN_BULK_QUESTIONS } from "@/lib/admin/mutation-locks";
+import { normalizeJsonPayload } from "@/lib/import/validation";
 
 const problemPayload: ProblemEditPayload = {
   id: "problem-a",
@@ -207,6 +210,43 @@ function storedProblem(id = "problem-a", contentPackId: string | null = null) {
     questions: [storedQuestion(id === "problem-a" ? "question-a" : `question-${id}`)],
     problemTopics: [],
   };
+}
+
+function realListeningPublicationTargets() {
+  const files = ["01-listening-mcq.json", "02-listening-short-answer.json"];
+  const problems = files.flatMap((fileName) => {
+    const result = normalizeJsonPayload(JSON.parse(fs.readFileSync(path.join(
+      process.cwd(),
+      "content-packs",
+      "phase2-listening-pilot-001",
+      fileName,
+    ), "utf8")));
+    if (result.issues.length > 0 || !result.payload) {
+      throw new Error(`Real Listening publication fixture did not normalize: ${fileName}`);
+    }
+    return result.payload.problems;
+  });
+  const timestamp = new Date("2026-08-09T00:00:00Z");
+
+  return problems.map((problem) => ({
+    ...storedProblem("problem-a", "pack-a"),
+    ...problem,
+    id: "problem-a",
+    contentPackId: "pack-a",
+    contentStatus: "NEEDS_REVIEW" as const,
+    publishedAt: null,
+    reviewedAt: timestamp,
+    reviewedById: "import-admin",
+    questions: problem.questions.map((question, questionIndex) => ({
+      ...storedQuestion(`real-listening-question-${questionIndex + 1}`),
+      ...question,
+      id: `real-listening-question-${questionIndex + 1}`,
+      problemId: "problem-a",
+      contentStatus: "NEEDS_REVIEW" as const,
+      reviewedAt: timestamp,
+      reviewedById: "import-admin",
+    })),
+  }));
 }
 
 function sqlText(query: unknown) {
@@ -1016,6 +1056,49 @@ describe("problem/question atomic admin mutations (production helpers with mocke
     const accepted = await setProblemContentStatus("problem-a", "PUBLISHED", "admin-a");
     expect(accepted.ok).toBe(true);
     expect(tx.problem.updateMany).toHaveBeenCalled();
+  });
+
+  it("publishes each real Listening candidate only after a current ADMIN explicitly requests it", async () => {
+    for (const target of realListeningPublicationTargets()) {
+      let tx = transactionWith({
+        principal: {
+          id: "learner-a",
+          email: "learner@example.test",
+          role: "STUDENT",
+        },
+        targets: [target as never],
+      });
+
+      await expect(setProblemContentStatus(
+        "problem-a",
+        "PUBLISHED",
+        "learner-a",
+      )).rejects.toThrow();
+      expect(tx.problem.updateMany).not.toHaveBeenCalled();
+      expect(tx.question.updateMany).not.toHaveBeenCalled();
+
+      tx = transactionWith({
+        principal: {
+          id: "admin-a",
+          email: "admin@example.test",
+          role: "ADMIN",
+        },
+        targets: [target as never],
+      });
+      const result = await setProblemContentStatus(
+        "problem-a",
+        "PUBLISHED",
+        "admin-a",
+      );
+
+      expect(result.ok).toBe(true);
+      expect(tx.problem.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({ contentStatus: "PUBLISHED" }),
+      }));
+      expect(tx.question.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({ contentStatus: "PUBLISHED" }),
+      }));
+    }
   });
 
   it("edit-to-publish rechecks omitted LISTENING_SHORT_ANSWER row after lock", async () => {

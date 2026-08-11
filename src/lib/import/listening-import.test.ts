@@ -1,5 +1,21 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizeJsonPayload } from "./validation";
+
+const realListeningSplitFiles = [
+  "01-listening-mcq.json",
+  "02-listening-short-answer.json",
+] as const;
+
+function readRealListeningSplit(fileName: string) {
+  return JSON.parse(fs.readFileSync(path.join(
+    process.cwd(),
+    "content-packs",
+    "phase2-listening-pilot-001",
+    fileName,
+  ), "utf8"));
+}
 
 describe("Listening normalizer loops", () => {
   const validMetadata = {
@@ -31,6 +47,39 @@ describe("Listening normalizer loops", () => {
   const validSourceCollection = {
     name: "Source",
   };
+
+  it("normalizes both real Listening split files without structural warnings", () => {
+    const results = realListeningSplitFiles.map((fileName) => ({
+      fileName,
+      result: normalizeJsonPayload(readRealListeningSplit(fileName)),
+    }));
+
+    expect(results.map(({ fileName, result }) => ({
+      fileName,
+      problems: result.payload?.problems.length ?? 0,
+      questions: result.payload?.problems.reduce(
+        (total, problem) => total + problem.questions.length,
+        0,
+      ) ?? 0,
+      issues: result.issues,
+    }))).toEqual([
+      {
+        fileName: "01-listening-mcq.json",
+        problems: 1,
+        questions: 4,
+        issues: [],
+      },
+      {
+        fileName: "02-listening-short-answer.json",
+        problems: 1,
+        questions: 4,
+        issues: [],
+      },
+    ]);
+    expect(results.flatMap(({ result }) => result.payload?.problems ?? [])
+      .every((problem) => !Object.hasOwn(problem, "isDiagnosticEligible")))
+      .toBe(true);
+  });
 
   function listeningMCQPayload(metadata: unknown, options: unknown = [
     { id: "A", text: "Option A" },

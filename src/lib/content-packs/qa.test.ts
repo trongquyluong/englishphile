@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -6,6 +8,7 @@ import {
   getContentQaReport,
   getPublishableProblemIds,
 } from "@/lib/content-packs/qa";
+import { normalizeJsonPayload } from "@/lib/import/validation";
 
 const validOptions = [
   { id: "A", text: "The students" },
@@ -508,7 +511,87 @@ function storedListeningProblem(type: "LISTENING_MCQ" | "LISTENING_SHORT_ANSWER"
   };
 }
 
+function realListeningQaProblems() {
+  const files = ["01-listening-mcq.json", "02-listening-short-answer.json"];
+  const problems = files.flatMap((fileName) => {
+    const result = normalizeJsonPayload(JSON.parse(fs.readFileSync(path.join(
+      process.cwd(),
+      "content-packs",
+      "phase2-listening-pilot-001",
+      fileName,
+    ), "utf8")));
+    if (result.issues.length > 0 || !result.payload) {
+      throw new Error(`Real Listening QA fixture did not normalize: ${fileName}`);
+    }
+    return result.payload.problems;
+  });
+  const timestamp = new Date("2026-08-09T00:00:00Z");
+
+  return problems.map((problem, problemIndex) => {
+    const problemId = `real-listening-problem-${problemIndex + 1}`;
+    return {
+      ...problem,
+      id: problemId,
+      contentStatus: "NEEDS_REVIEW",
+      sourceCollection: {
+        id: `real-listening-source-${problemIndex + 1}`,
+        name: problem.sourceCollection.name,
+      },
+      problemTopics: problem.topics.map((topic, topicIndex) => ({
+        topic: {
+          id: `real-listening-topic-${problemIndex + 1}-${topicIndex + 1}`,
+          name: topic,
+          slug: `real-listening-topic-${problemIndex + 1}-${topicIndex + 1}`,
+        },
+      })),
+      questions: problem.questions.map((question, questionIndex) => ({
+        ...question,
+        id: `real-listening-question-${problemIndex + 1}-${questionIndex + 1}`,
+        problemId,
+        passage: question.passage ?? null,
+        options: question.options ?? null,
+        explanation: question.explanation ?? null,
+        rootWord: question.rootWord ?? null,
+        keyword: question.keyword ?? null,
+        targetSentence: question.targetSentence ?? null,
+        lineNumber: question.lineNumber ?? null,
+        metadata: question.metadata ?? null,
+        contentStatus: "NEEDS_REVIEW",
+        reviewedAt: null,
+        reviewedById: null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      })),
+      updatedAt: timestamp,
+    };
+  });
+}
+
 describe("persisted Listening QA", () => {
+  it("accepts both real Listening problems structurally while they remain NEEDS_REVIEW", async () => {
+    const problems = realListeningQaProblems();
+    const report = await getContentQaReport(
+      { problemIds: problems.map((problem) => problem.id) },
+      databaseProblems(problems) as never,
+    );
+
+    expect(report.summary).toMatchObject({
+      problemsChecked: 2,
+      publishableProblems: 2,
+      errors: 0,
+    });
+    expect(report.problems.map((problem) => ({
+      contentStatus: problem.contentStatus,
+      canPublish: problem.canPublish,
+      errors: problem.errors,
+    }))).toEqual([
+      { contentStatus: "NEEDS_REVIEW", canPublish: true, errors: 0 },
+      { contentStatus: "NEEDS_REVIEW", canPublish: true, errors: 0 },
+    ]);
+    expect(report.issues.filter((issue) => issue.code?.startsWith("LISTENING_")))
+      .toEqual([]);
+  });
+
   it("marks a complete LISTENING_MCQ contract publishable", async () => {
     const report = await getContentQaReport(
       {},

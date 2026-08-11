@@ -1,5 +1,8 @@
+import fs from "node:fs";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImportPlan } from "@/lib/import/types";
+import { normalizeJsonPayload } from "@/lib/import/validation";
 
 const mocks = vi.hoisted(() => ({
   normalizeJsonText: vi.fn(),
@@ -386,6 +389,59 @@ function pronunciationPlan(
   };
 }
 
+function realListeningPackPlan(): ImportPlan {
+  const files = ["01-listening-mcq.json", "02-listening-short-answer.json"];
+  const normalized = files.map((fileName) => normalizeJsonPayload(JSON.parse(
+    fs.readFileSync(path.join(
+      process.cwd(),
+      "content-packs",
+      "phase2-listening-pilot-001",
+      fileName,
+    ), "utf8"),
+  )));
+  const problems = normalized.flatMap((result) => result.payload?.problems ?? []);
+
+  if (normalized.some((result) => result.issues.length > 0) || problems.length !== 2) {
+    throw new Error("Real Listening pack fixture must normalize before import-boundary tests.");
+  }
+
+  return {
+    ok: true,
+    importType: "JSON",
+    issues: [],
+    preview: problems.map((problem) => ({
+      title: problem.title,
+      slug: problem.slug,
+      skillType: problem.skillType,
+      questionType: problem.questionType,
+      difficulty: problem.difficulty,
+      sourceName: problem.sourceCollection.name,
+      topicNames: problem.topics,
+      questionCount: problem.questions.length,
+      action: "create" as const,
+      messages: [],
+    })),
+    payload: { importType: "JSON", problems },
+    summary: {
+      sourceCollectionsToCreate: 2,
+      sourceCollectionsReused: 0,
+      topicsToCreate: 4,
+      topicsReused: 0,
+      problemsToCreate: 2,
+      questionsToCreate: 8,
+      duplicateProblemsSkipped: 0,
+      duplicateQuestionsSkipped: 0,
+      exactDuplicateQuestionsSkipped: 0,
+      highSimilarityQuestionsSkipped: 0,
+      possibleDuplicateQuestionsFlagged: 0,
+      problemsImported: 0,
+      questionsImported: 0,
+      errors: 0,
+      warnings: 0,
+    },
+  };
+}
+
 describe("immediate JSON import-publish boundary", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -402,6 +458,44 @@ describe("immediate JSON import-publish boundary", () => {
       status: receivedPlan.ok ? "IMPORTED" : "FAILED",
       contentStatus: input.contentStatus,
     }));
+  });
+
+  it("keeps the real Listening pack at NEEDS_REVIEW at the atomic executor boundary", async () => {
+    const realPlan = realListeningPackPlan();
+    mocks.normalizeJsonText.mockReturnValue({
+      payload: realPlan.payload,
+      issues: [],
+    });
+    mocks.buildImportPlan.mockResolvedValue(realPlan);
+
+    const result = await importJsonPayload(
+      "real-listening-pack-fixture",
+      "admin-a",
+    );
+
+    expect(result.status).toBe("IMPORTED");
+    expect(mocks.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ok: true,
+        payload: expect.objectContaining({
+          problems: expect.arrayContaining([
+            expect.objectContaining({ questionType: "LISTENING_MCQ" }),
+            expect.objectContaining({ questionType: "LISTENING_SHORT_ANSWER" }),
+          ]),
+        }),
+        summary: expect.objectContaining({
+          problemsToCreate: 2,
+          questionsToCreate: 8,
+          warnings: 0,
+        }),
+      }),
+      expect.objectContaining({
+        importType: "JSON",
+        contentStatus: "NEEDS_REVIEW",
+      }),
+    );
+    const executorPlan = mocks.execute.mock.calls[0]?.[0];
+    expect(JSON.stringify(executorPlan)).not.toContain("isDiagnosticEligible");
   });
 
   it("returns a publication-blocked JSON result before the atomic executor for legacy null options", async () => {
