@@ -854,6 +854,24 @@ function unavailablePresentation(): ListeningPresentationDTO {
   };
 }
 
+export function projectListeningMediaPresentation(
+  metadataValue: unknown,
+): ListeningPresentationDTO {
+  const { descriptor } = validateListeningMetadataDescriptor(metadataValue);
+  if (!descriptor) return unavailablePresentation();
+
+  return {
+    state: "READY",
+    src: descriptor.audio.assetRef,
+    mimeType: descriptor.audio.mimeType,
+    durationMs: descriptor.audio.durationMs,
+    partLabel: descriptor.partLabel,
+    attributionText: descriptor.attribution.displayText,
+    transcriptPolicy: descriptor.transcript.availabilityPolicy,
+    transcript: null,
+  };
+}
+
 export function projectListeningPresentation(
   metadataValue: unknown,
   optionsValue: unknown,
@@ -866,8 +884,8 @@ export function projectListeningPresentation(
     return null;
   }
 
-  const { descriptor } = validateListeningMetadataDescriptor(metadataValue);
-  if (!descriptor) return unavailablePresentation();
+  const presentation = projectListeningMediaPresentation(metadataValue);
+  if (!isReadyListeningPresentation(presentation)) return presentation;
 
   if (questionType === "LISTENING_MCQ") {
     const presentationOptions = validateListeningMCQAnswerContract(
@@ -885,14 +903,5 @@ export function projectListeningPresentation(
     }
   }
 
-  return {
-    state: "READY",
-    src: descriptor.audio.assetRef,
-    mimeType: descriptor.audio.mimeType,
-    durationMs: descriptor.audio.durationMs,
-    partLabel: descriptor.partLabel,
-    attributionText: descriptor.attribution.displayText,
-    transcriptPolicy: descriptor.transcript.availabilityPolicy,
-    transcript: null,
-  };
+  return presentation;
 }

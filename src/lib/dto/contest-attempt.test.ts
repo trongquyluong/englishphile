@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { CONTEST_ATTEMPT_LIMITS, toLearnerContestResult, toStoredContestAttemptResult } from "@/lib/dto/contest-attempt";
+import {
+  CONTEST_ATTEMPT_LIMITS,
+  isFinalizedContestAttemptForResult,
+  toLearnerContestResult,
+  toStoredContestAttemptResult,
+} from "@/lib/dto/contest-attempt";
 
 const forbiddenKeys = new Set(["correctAnswer", "acceptedAnswers", "modelAnswer", "explanation", "feedback", "options", "metadata", "answers", "answersBySection"]);
 function expectNoForbiddenFields(value: unknown) {
@@ -31,6 +36,38 @@ const source = {
 };
 
 describe("contest attempt positive storage/read mapper", () => {
+  it.each(["SUBMITTED", "LATE", "NEEDS_REVIEW"] as const)(
+    "reads an owned-page %s result only with a valid submission timestamp",
+    (status) => {
+      expect(isFinalizedContestAttemptForResult({
+        status,
+        submittedAt: new Date("2026-08-09T10:00:00.000Z"),
+        answersJson: source,
+      })).toBe(true);
+    },
+  );
+
+  it.each([
+    ["in progress", { status: "IN_PROGRESS", submittedAt: new Date(), answersJson: source }],
+    ["missing submittedAt", { status: "SUBMITTED", submittedAt: null, answersJson: source }],
+    ["invalid submittedAt", { status: "LATE", submittedAt: new Date("invalid"), answersJson: source }],
+  ])("fails closed for a finalized-page candidate that is %s", (_label, attempt) => {
+    expect(isFinalizedContestAttemptForResult(attempt)).toBe(false);
+  });
+
+  it("discards legacy standalone audio and transcript fields from a finalized result", () => {
+    const result = toLearnerContestResult({
+      ...source,
+      audioUrl: "/media/listening/legacy-v1.mp3",
+      transcript: "LEGACY_TRANSCRIPT_SENTINEL",
+      sections: [{ transcript: "NESTED_LEGACY_TRANSCRIPT_SENTINEL" }],
+    });
+
+    expect(result).not.toBeNull();
+    expect(JSON.stringify(result)).not.toContain("legacy-v1.mp3");
+    expect(JSON.stringify(result)).not.toContain("LEGACY_TRANSCRIPT_SENTINEL");
+  });
+
   it("creates the versioned learner-safe stored shape", () => {
     const stored = toStoredContestAttemptResult(source);
     expect(stored.version).toBe(1);

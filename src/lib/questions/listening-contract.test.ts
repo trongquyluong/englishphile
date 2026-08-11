@@ -4,6 +4,7 @@ import {
   validateListeningShortAnswerContract,
   validateListeningMetadata,
   projectListeningPresentation,
+  projectListeningMediaPresentation,
   projectListeningTranscriptReview,
 } from "./listening-contract";
 
@@ -519,6 +520,52 @@ describe("Listening Contract", () => {
 
       expect(projectListeningTranscriptReview({ listening })).toBeNull();
       expect(projectListeningTranscriptReview(null)).toBeNull();
+      expect(getterCalls).toBe(0);
+    });
+  });
+
+  describe("projectListeningMediaPresentation", () => {
+    it("projects a canonical standalone descriptor without question data or transcript disclosure", () => {
+      const result = projectListeningMediaPresentation(validMetadata);
+
+      expect(result).toEqual({
+        state: "READY",
+        src: "/media/listening/pilot-001/dialogue-01-v1.mp3",
+        mimeType: "audio/mpeg",
+        durationMs: 92_000,
+        partLabel: "Part 1",
+        attributionText: "Produced by Englishphile.",
+        transcriptPolicy: "AFTER_SUBMISSION",
+        transcript: null,
+      });
+      expect(JSON.stringify(result)).not.toMatch(
+        /Speaker A|correctOptionId|acceptedAnswers|evidenceRef|rights|byteLength/i,
+      );
+    });
+
+    it("fails closed for malformed, legacy-only, or accessor-backed metadata", () => {
+      const malformed = structuredClone(validMetadata);
+      malformed.listening.audio.availability = "ARCHIVED";
+      let getterCalls = 0;
+      const accessorMetadata = Object.defineProperty({}, "listening", {
+        enumerable: true,
+        get() {
+          getterCalls += 1;
+          throw new Error("must not run");
+        },
+      });
+
+      for (const metadata of [
+        malformed,
+        { audioUrl: "/media/listening/legacy-v1.mp3", transcript: "LEGACY_TRANSCRIPT" },
+        accessorMetadata,
+        null,
+      ]) {
+        expect(projectListeningMediaPresentation(metadata)).toEqual({
+          state: "UNAVAILABLE",
+          messageCode: "LISTENING_MEDIA_UNAVAILABLE",
+        });
+      }
       expect(getterCalls).toBe(0);
     });
   });

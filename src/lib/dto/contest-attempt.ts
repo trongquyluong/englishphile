@@ -22,6 +22,7 @@ const QUESTION_TYPES = new Set<QuestionType>([
   "SENTENCE_TRANSFORMATION", "ERROR_IDENTIFICATION", "READING_MCQ", "LISTENING_MCQ",
   "LISTENING_SHORT_ANSWER", "WRITING_PROMPT", "TRIOS_GAPPED_SENTENCES", "SHORT_ANSWER",
 ]);
+const FINALIZED_CONTEST_STATUSES = new Set(["SUBMITTED", "LATE", "NEEDS_REVIEW"]);
 
 export type LearnerContestQuestionResult = {
   questionId: string;
@@ -46,6 +47,12 @@ type ParseState = { resultCount: number };
 function byteLength(value: string) { return Buffer.byteLength(value, "utf8"); }
 function record(value: unknown): RecordValue | null {
   return value && typeof value === "object" && !Array.isArray(value) ? value as RecordValue : null;
+}
+function ownDataValue(value: unknown, key: string): unknown {
+  const item = record(value);
+  if (!item) return undefined;
+  const descriptor = Object.getOwnPropertyDescriptor(item, key);
+  return descriptor && Object.hasOwn(descriptor, "value") ? descriptor.value : undefined;
 }
 function boundedText(value: unknown, maxBytes: number, required = false): string | null {
   if (typeof value !== "string" || (required && value.length === 0) || byteLength(value) > maxBytes) return null;
@@ -201,5 +208,23 @@ export function toLearnerContestResult(value: unknown): LearnerContestResult | n
     return parseContestResult(value, true);
   } catch {
     return null;
+  }
+}
+
+/** Positive lifecycle gate for an already owner-scoped contest attempt. */
+export function isFinalizedContestAttemptForResult(
+  attempt: unknown,
+): boolean {
+  try {
+    const status = ownDataValue(attempt, "status");
+    const submittedAt = ownDataValue(attempt, "submittedAt");
+    return !(
+      typeof status !== "string" ||
+      !FINALIZED_CONTEST_STATUSES.has(status) ||
+      !(submittedAt instanceof Date) ||
+      !Number.isFinite(submittedAt.getTime())
+    );
+  } catch {
+    return false;
   }
 }

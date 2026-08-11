@@ -1,11 +1,18 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscriptCard";
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { contestAttemptStatusLabels } from "@/lib/labels";
 import { requireUser } from "@/lib/auth/session";
-import { findContestByIdOrSlug } from "@/lib/contests";
+import {
+  findContestByIdOrSlug,
+} from "@/lib/contests";
 import { learnerFeedbackForCorrectness } from "@/lib/dto/submission";
-import { toLearnerContestResult } from "@/lib/dto/contest-attempt";
+import {
+  isFinalizedContestAttemptForResult,
+  toLearnerContestResult,
+} from "@/lib/dto/contest-attempt";
+import { getContestListeningTranscriptReviews } from "@/lib/listening-transcript-review";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = {
@@ -26,9 +33,23 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
   const attemptId = typeof query.attempt === "string" ? query.attempt : "";
   const contest = await findContestByIdOrSlug(id);
   if (!contest || !attemptId) redirect("/contests");
-  const attempt = await prisma.contestAttempt.findFirst({ where: { id: attemptId, contestId: contest.id, userId: user.id } });
+  const attempt = await prisma.contestAttempt.findFirst({
+    where: {
+      id: attemptId,
+      contestId: contest.id,
+      userId: user.id,
+      status: { in: ["SUBMITTED", "LATE", "NEEDS_REVIEW"] },
+      submittedAt: { not: null },
+    },
+  });
   if (!attempt) redirect(`/contests/${contest.slug}`);
   const result = toLearnerContestResult(attempt.answersJson);
+  if (!isFinalizedContestAttemptForResult(attempt) || !result) redirect(`/contests/${contest.slug}`);
+  const listeningTranscripts = await getContestListeningTranscriptReviews({
+    attemptId: attempt.id,
+    contestId: contest.id,
+    userId: user.id,
+  });
 
   return (
     <div className="grid gap-6">
@@ -54,6 +75,17 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
           </div>
         </div>
       </section>
+
+      {listeningTranscripts.length ? (
+        <section aria-label="Transcript bài nghe" className="grid gap-3">
+          {listeningTranscripts.map((transcript, index) => (
+            <ListeningTranscriptCard
+              key={`${transcript.partLabel ?? "listening"}-${index}`}
+              {...transcript}
+            />
+          ))}
+        </section>
+      ) : null}
 
       <section className="surface rounded-2xl p-5">
         <h2 className="text-lg font-semibold">Breakdown theo section</h2>

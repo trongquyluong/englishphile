@@ -4,6 +4,7 @@ import type { ContestAttempt } from "@prisma/client";
 import { Clock, Eye } from "lucide-react";
 import { submitContestAction } from "@/app/contests/actions";
 import { ContestSubmitBar } from "@/components/contests/ContestSubmitBar";
+import { ListeningMediaPlayer } from "@/components/questions/ListeningMediaPlayer";
 import { ListeningQuestion } from "@/components/questions/ListeningQuestion";
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
@@ -13,6 +14,7 @@ import {
 } from "@/lib/contests";
 import { toLearnerQuestionDTO } from "@/lib/dto/learner-question";
 import { prisma } from "@/lib/prisma";
+import { projectListeningMediaPresentation } from "@/lib/questions/listening-contract";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -120,7 +122,7 @@ function QuestionAnswer({
 
 // --- Render problem-based section (backwards compatible) ---
 
-function ProblemSection({
+export function ProblemSection({
   contestProblem,
   problemIndex,
 }: {
@@ -186,7 +188,7 @@ function ProblemSection({
 
 // --- Render section-based content (standalone questions from ContestBuilder) ---
 
-function BuilderSection({
+export function BuilderSection({
   section,
   globalQuestionOffset,
 }: {
@@ -197,6 +199,7 @@ function BuilderSection({
     instructions: string | null;
     audioUrl: string | null;
     passageText: string | null;
+    metadata: unknown;
     questions: {
       id: string;
       type: string;
@@ -212,6 +215,35 @@ function BuilderSection({
   const isListening = section.skillType === "LISTENING";
   const isReading = section.skillType === "READING";
   const isSentenceTransformation = section.questions.some((q) => q.type === "SENTENCE_TRANSFORMATION");
+  const questions = (
+    <div className="mt-5 grid gap-4">
+      {section.questions.map((question, qIndex) => {
+        const options = getOptions(question.optionsJson);
+        const globalNum = globalQuestionOffset + qIndex + 1;
+        return (
+          <article key={question.id} className="rounded-2xl bg-panel-muted p-4">
+            <p className="text-sm font-semibold">Câu {globalNum}</p>
+            {question.prompt ? (
+              <QuestionAnswer
+                questionId={question.id}
+                questionType={question.type}
+                questionPrompt={question.prompt}
+                options={options}
+                rootWord={question.rootWord}
+                isSentenceTransformation={isSentenceTransformation}
+                keyword={question.keyword}
+                targetSentence={question.targetSentence}
+                inputPrefix={`sectionAnswer:${section.id}`}
+              />
+            ) : null}
+          </article>
+        );
+      })}
+      {section.questions.length === 0 && (
+        <p className="rounded-2xl bg-panel-muted p-4 text-sm text-ink-soft">Section này chưa có câu hỏi.</p>
+      )}
+    </div>
+  );
 
   return (
     <section className="surface rounded-3xl p-6">
@@ -221,15 +253,6 @@ function BuilderSection({
         {isListening ? <span className="rounded-full bg-panel-muted px-2 py-0.5 text-xs">🎧 Nghe</span> : null}
         {isReading ? <span className="rounded-full bg-panel-muted px-2 py-0.5 text-xs">📖 Đọc</span> : null}
       </div>
-
-      {/* Listening audio player */}
-      {isListening && section.audioUrl ? (
-        <div className="mt-4">
-          <audio controls className="w-full max-w-xl" src={section.audioUrl}>
-            Trình duyệt không hỗ trợ phát audio.
-          </audio>
-        </div>
-      ) : null}
 
       {/* Reading passage */}
       {isReading && section.passageText ? (
@@ -244,33 +267,13 @@ function BuilderSection({
       ) : null}
 
       {/* Questions */}
-      <div className="mt-5 grid gap-4">
-        {section.questions.map((question, qIndex) => {
-          const options = getOptions(question.optionsJson);
-          const globalNum = globalQuestionOffset + qIndex + 1;
-          return (
-            <article key={question.id} className="rounded-2xl bg-panel-muted p-4">
-              <p className="text-sm font-semibold">Câu {globalNum}</p>
-              {question.prompt ? (
-                <QuestionAnswer
-                  questionId={question.id}
-                  questionType={question.type}
-                  questionPrompt={question.prompt}
-                  options={options}
-                  rootWord={question.rootWord}
-                  isSentenceTransformation={isSentenceTransformation}
-                  keyword={question.keyword}
-                  targetSentence={question.targetSentence}
-                  inputPrefix={`sectionAnswer:${section.id}`}
-                />
-              ) : null}
-            </article>
-          );
-        })}
-        {section.questions.length === 0 && (
-          <p className="rounded-2xl bg-panel-muted p-4 text-sm text-ink-soft">Section này chưa có câu hỏi.</p>
-        )}
-      </div>
+      {isListening ? (
+        <div className="mt-4">
+          <ListeningMediaPlayer presentation={projectListeningMediaPresentation(section.metadata)}>
+            {questions}
+          </ListeningMediaPlayer>
+        </div>
+      ) : questions}
     </section>
   );
 }

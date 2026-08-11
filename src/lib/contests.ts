@@ -324,7 +324,7 @@ export type LegacyContestMutationResult =
   | { ok: true; contest: Contest }
   | LegacyContestMutationFailure;
 
-export async function createContest(data: {
+export type LegacyContestMutationInput = {
   title: string;
   slug?: string;
   description?: string | null;
@@ -337,7 +337,9 @@ export async function createContest(data: {
   sourceName?: string | null;
   rules?: string | null;
   problems: Array<{ problemId: string; section: string; orderIndex: number; points?: number | null }>;
-}, userId: string): Promise<LegacyContestMutationResult> {
+};
+
+export async function createContest(data: LegacyContestMutationInput, userId: string): Promise<LegacyContestMutationResult> {
   const slug = data.slug?.trim() || generateSlug(data.title);
   const schedule = validateLegacyContestSchedule(data);
   if (!schedule.ok) return { ok: false, kind: "validation", message: schedule.message };
@@ -374,20 +376,7 @@ export async function createContest(data: {
   });
 }
 
-export async function updateContest(contestId: string, data: {
-  title: string;
-  slug?: string;
-  description?: string | null;
-  contestType: ContestType;
-  status: ContestStatus;
-  visibility: ContestVisibility;
-  durationMinutes?: number | null;
-  startsAt?: Date | null;
-  endsAt?: Date | null;
-  sourceName?: string | null;
-  rules?: string | null;
-  problems: Array<{ problemId: string; section: string; orderIndex: number; points?: number | null }>;
-}, userId: string): Promise<LegacyContestMutationResult> {
+export async function updateContest(contestId: string, data: LegacyContestMutationInput, userId: string): Promise<LegacyContestMutationResult> {
   const slug = data.slug?.trim() || generateSlug(data.title);
   const schedule = validateLegacyContestSchedule(data);
   if (!schedule.ok) return { ok: false, kind: "validation", message: schedule.message };
