@@ -16,6 +16,7 @@ import {
   archiveContestAction,
   ValidationError,
 } from "@/app/admin/contests-builder/actions";
+import { getContestListeningFormValues } from "@/lib/admin/contest-listening";
 import { skillLabels, questionTypeLabels, contestStatusLabels } from "@/lib/labels";
 
 // --- Types ---
@@ -43,6 +44,7 @@ type SectionData = {
   audioUrl: string | null;
   transcript: string | null;
   passageText: string | null;
+  metadata: unknown;
   questions: QuestionData[];
 };
 
@@ -135,6 +137,129 @@ function parseAnswerJson(raw: unknown): string {
   const accepted = obj.acceptedAnswers ?? obj.accepted ?? obj.correctForm ?? obj.correctOptionId ?? "";
   if (Array.isArray(accepted)) return accepted.join(" / ");
   return String(accepted);
+}
+
+const listeningRightsClassifications = [
+  { value: "OWNED", label: "Tự sở hữu" },
+  { value: "COMMISSIONED", label: "Đặt sản xuất" },
+  { value: "DIRECT_PERMISSION", label: "Được cấp phép trực tiếp" },
+  { value: "CC_BY_4_0", label: "Giấy phép CC BY 4.0" },
+  { value: "CC_BY_SA_4_0", label: "Giấy phép CC BY-SA 4.0" },
+  { value: "PUBLIC_DOMAIN", label: "Phạm vi công cộng" },
+] as const;
+
+export function ContestListeningMetadataFields({
+  metadata,
+  legacyAudioUrl,
+  legacyTranscript,
+}: {
+  metadata: unknown;
+  legacyAudioUrl: string | null;
+  legacyTranscript: string | null;
+}) {
+  const values = getContestListeningFormValues(metadata);
+  const boundedLegacyAudioUrl = legacyAudioUrl && legacyAudioUrl.length <= 240 ? legacyAudioUrl : "";
+  const boundedLegacyTranscript = legacyTranscript && legacyTranscript.length <= 20_000 ? legacyTranscript : "";
+
+  return (
+    <div className="grid gap-4 rounded-xl border border-line p-4">
+      <div>
+        <p className="text-sm font-semibold">Dữ liệu Listening chuẩn</p>
+        <p className="mt-1 text-xs font-normal text-ink-soft">
+          Có thể lưu thiếu khi contest còn là bản nháp; mọi trường bắt buộc phải hợp lệ trước khi xuất bản.
+        </p>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-2">
+        <label className="grid gap-1 text-xs font-semibold">
+          Đường dẫn tệp âm thanh chuẩn
+          <input name="assetRef" defaultValue={values.assetRef} maxLength={240} placeholder="/media/listening/pilot-001/dialogue-01-v1.mp3" className="field text-sm" />
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Nhãn phần nghe
+          <input name="partLabel" defaultValue={values.partLabel} maxLength={80} placeholder="Part 1" className="field text-sm" />
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Trạng thái media
+          <select name="availability" defaultValue={values.availability} className="field text-sm">
+            <option value="">Chưa chọn</option>
+            <option value="AVAILABLE">Sẵn sàng</option>
+            <option value="UNAVAILABLE">Không sẵn sàng</option>
+            <option value="ARCHIVED">Đã lưu trữ</option>
+          </select>
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Định dạng MIME
+          <select name="mimeType" defaultValue={values.mimeType} className="field text-sm">
+            <option value="">Chưa chọn</option>
+            <option value="audio/mpeg">audio/mpeg</option>
+          </select>
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Kích thước (byte)
+          <input name="byteLength" type="number" min={1} max={15_728_640} step={1} defaultValue={values.byteLength} className="field text-sm" />
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Thời lượng (mili giây)
+          <input name="durationMs" type="number" min={5_000} max={900_000} step={1} defaultValue={values.durationMs} className="field text-sm" />
+        </label>
+      </div>
+
+      <label className="grid gap-1 text-xs font-semibold">
+        Bản chép lời chuẩn
+        <textarea name="transcriptText" defaultValue={values.transcriptText} maxLength={20_000} rows={5} className="field text-sm" />
+      </label>
+      <div className="grid gap-3 md:grid-cols-2">
+        <label className="grid gap-1 text-xs font-semibold">
+          Mã ngôn ngữ transcript
+          <input name="transcriptLanguageTag" defaultValue={values.transcriptLanguageTag} maxLength={35} placeholder="en" className="field text-sm" />
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Chính sách hiển thị transcript
+          <select name="transcriptPolicy" defaultValue={values.transcriptPolicy} className="field text-sm">
+            <option value="">Chưa chọn</option>
+            <option value="AFTER_SUBMISSION">Sau khi nộp bài</option>
+          </select>
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Ghi nguồn hiển thị
+          <input name="attributionText" defaultValue={values.attributionText} maxLength={240} className="field text-sm" />
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Phân loại quyền sử dụng
+          <select name="rightsClassification" defaultValue={values.rightsClassification} className="field text-sm">
+            <option value="">Chưa chọn</option>
+            {listeningRightsClassifications.map((classification) => (
+              <option key={classification.value} value={classification.value}>{classification.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Mã bằng chứng quyền sử dụng
+          <input name="evidenceRef" defaultValue={values.evidenceRef} maxLength={200} className="field text-sm" />
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Xử lý khi media không sẵn sàng
+          <select name="unavailableBehavior" defaultValue={values.unavailableBehavior} className="field text-sm">
+            <option value="">Chưa chọn</option>
+            <option value="BLOCK_PROBLEM">Khoá phần thi</option>
+          </select>
+        </label>
+      </div>
+
+      <div className="grid gap-3 rounded-lg bg-panel-muted p-3">
+        <p className="text-xs font-semibold text-ink-soft">Dữ liệu cũ để sửa; không phải bằng chứng xuất bản</p>
+        <label className="grid gap-1 text-xs font-semibold">
+          Đường dẫn audio cũ
+          <input name="audioUrl" defaultValue={boundedLegacyAudioUrl} maxLength={240} className="field text-sm" />
+        </label>
+        <label className="grid gap-1 text-xs font-semibold">
+          Transcript cũ (chỉ admin)
+          <textarea name="transcript" defaultValue={boundedLegacyTranscript} maxLength={20_000} rows={3} className="field text-sm" />
+        </label>
+      </div>
+    </div>
+  );
 }
 
 // --- Question Card ---
@@ -278,6 +403,8 @@ function SectionCard({ contestId, section }: { contestId: string; section: Secti
           <form action={updateSectionAction} className="grid gap-3 p-5">
             <input type="hidden" name="sectionId" value={section.id} />
             <input type="hidden" name="contestId" value={contestId} />
+            <input type="hidden" name="skillType" value={section.skillType} />
+            <input type="hidden" name="orderIndex" value={section.orderIndex} />
             <div className="grid gap-3 md:grid-cols-2">
               <label className="grid gap-1 text-xs font-semibold">
                 Tiêu đề section
@@ -294,19 +421,11 @@ function SectionCard({ contestId, section }: { contestId: string; section: Secti
             </label>
 
             {isListening && (
-              <>
-                <label className="grid gap-1 text-xs font-semibold">
-                  Đường dẫn audio
-                  <input name="audioUrl" defaultValue={section.audioUrl ?? ""} placeholder="/audio/listening/test-01.mp3" className="field text-sm" />
-                  <span className="font-normal text-ink-soft text-xs">
-                    Tạm thời nhập đường dẫn audio, ví dụ /audio/listening/test-01.mp3. Upload file nghe sẽ được bổ sung sau.
-                  </span>
-                </label>
-                <label className="grid gap-1 text-xs font-semibold">
-                  Transcript (chỉ admin)
-                  <textarea name="transcript" defaultValue={section.transcript ?? ""} rows={4} className="field text-sm" />
-                </label>
-              </>
+              <ContestListeningMetadataFields
+                metadata={section.metadata}
+                legacyAudioUrl={section.audioUrl}
+                legacyTranscript={section.transcript}
+              />
             )}
 
             {isReading && (

@@ -1,7 +1,13 @@
 import { Prisma, type ContestStatus, type QuestionType, type SkillType } from "@prisma/client";
+import { getContestListeningFormValues } from "@/lib/admin/contest-listening";
 import { ADMIN_RESOURCE_UNAVAILABLE, lockContestForAdminMutation } from "@/lib/admin/mutation-locks";
 import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
 import { prisma } from "@/lib/prisma";
+import {
+  validateListeningMCQContract,
+  validateListeningMetadata,
+  validateListeningShortAnswerContract,
+} from "@/lib/questions/listening-contract";
 
 export type ContestSectionInput = {
   title: string;
@@ -12,6 +18,7 @@ export type ContestSectionInput = {
   audioUrl?: string | null;
   transcript?: string | null;
   passageText?: string | null;
+  metadata?: Prisma.InputJsonValue | typeof Prisma.DbNull;
 };
 
 export type ContestQuestionInput = {
@@ -45,7 +52,10 @@ async function withLockedContest<T>(
 }
 
 export function createContestSection(contestId: string, input: ContestSectionInput, userId: string) {
-  return withLockedContest(contestId, userId, (tx) => tx.contestSection.create({ data: { contestId, ...input } }));
+  return withLockedContest(contestId, userId, async (tx) => {
+    if (!(await canSaveContestSectionInput(tx, contestId, input))) return null;
+    return tx.contestSection.create({ data: { contestId, ...input } });
+  });
 }
 
 export function createContestSectionWithQuestions(
@@ -55,6 +65,7 @@ export function createContestSectionWithQuestions(
   userId: string,
 ) {
   return withLockedContest(contestId, userId, async (tx) => {
+    if (!(await canSaveContestSectionInput(tx, contestId, input))) return null;
     const section = await tx.contestSection.create({ data: { contestId, ...input } });
     if (questions.length) {
       await tx.contestQuestion.createMany({
@@ -67,6 +78,7 @@ export function createContestSectionWithQuestions(
 
 export function updateContestSection(contestId: string, sectionId: string, input: ContestSectionInput, userId: string) {
   return withLockedContest(contestId, userId, async (tx) => {
+    if (!(await canSaveContestSectionInput(tx, contestId, input))) return null;
     const result = await tx.contestSection.updateMany({ where: { id: sectionId, contestId }, data: input });
     return result.count === 1 ? result : null;
   });
@@ -104,14 +116,41 @@ export function deleteContestQuestion(contestId: string, questionId: string, use
   });
 }
 
+function needsDraftListeningRepair(input: ContestSectionInput) {
+  return input.skillType === "LISTENING" && validateListeningMetadata(input.metadata).length > 0;
+}
+
+async function canSaveContestSectionInput(
+  tx: Prisma.TransactionClient,
+  contestId: string,
+  input: ContestSectionInput,
+) {
+  if (!needsDraftListeningRepair(input)) return true;
+  const contest = await tx.contest.findUnique({ where: { id: contestId }, select: { status: true } });
+  return contest?.status === "DRAFT";
+}
+
 export type ContestForPublish = Prisma.ContestGetPayload<{
   include: { sections: { include: { questions: true } } };
 }>;
 
 export type ContestValidationError = { field: string; message: string };
 
+function isOwnDataRecord(value: unknown, key: string) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const descriptor = Object.getOwnPropertyDescriptor(value, key);
+  return Boolean(
+    descriptor
+      && Object.hasOwn(descriptor, "value")
+      && descriptor.value
+      && typeof descriptor.value === "object"
+      && !Array.isArray(descriptor.value),
+  );
+}
+
 export function getContestPublishErrors(contest: ContestForPublish, now = new Date()): ContestValidationError[] {
   const errors: ContestValidationError[] = [];
+  const listeningAssets = new Map<string, string>();
   if (!contest.title.trim()) errors.push({ field: "title", message: "Tiêu đề contest không được để trống." });
   if (!contest.sections.length) errors.push({ field: "sections", message: "Contest cần có ít nhất một section." });
   if (contest.durationMinutes !== null && contest.durationMinutes !== undefined && contest.durationMinutes <= 0) {
@@ -125,20 +164,62 @@ export function getContestPublishErrors(contest: ContestForPublish, now = new Da
 
   for (const section of contest.sections) {
     const sectionErrors: string[] = [];
-    if (section.skillType === "LISTENING" && !section.audioUrl?.trim()) {
-      sectionErrors.push("Listening section cần có đường dẫn audio (audioUrl).");
+    const hasListeningQuestions = section.questions.some(
+      (question) => question.type === "LISTENING_MCQ" || question.type === "LISTENING_SHORT_ANSWER",
+    );
+    if (section.skillType === "LISTENING" || hasListeningQuestions) {
+      if (
+        !isOwnDataRecord(section.metadata, "listening")
+        && (section.audioUrl?.trim() || section.transcript?.trim())
+      ) {
+        sectionErrors.push("Dữ liệu Listening cũ không phải bằng chứng xuất bản; hãy hoàn thiện metadata chuẩn.");
+      }
+
+      const metadataIssues = validateListeningMetadata(section.metadata);
+      sectionErrors.push(...metadataIssues.map((candidate) => candidate.message));
+      if (metadataIssues.length === 0) {
+        const values = getContestListeningFormValues(section.metadata);
+        const fingerprint = JSON.stringify(values);
+        const prior = listeningAssets.get(values.assetRef);
+        if (prior !== undefined && prior !== fingerprint) {
+          sectionErrors.push("Các section dùng cùng assetRef nhưng descriptor không đồng nhất.");
+        } else {
+          listeningAssets.set(values.assetRef, fingerprint);
+        }
+      }
     }
     if (section.questions.length === 0 && section.skillType !== "WRITING") {
       sectionErrors.push(`Section "${section.title}" cần có ít nhất một câu hỏi.`);
     }
     for (let index = 0; index < section.questions.length; index += 1) {
       const question = section.questions[index];
-      if (!question.prompt?.trim()) sectionErrors.push(`Câu hỏi ${index + 1} trong "${section.title}" chưa có nội dung (prompt).`);
-      if (["MCQ", "GUIDED_CLOZE", "READING_MCQ", "LISTENING_MCQ"].includes(question.type) && !question.optionsJson) {
-        sectionErrors.push(`Câu hỏi ${index + 1} trong "${section.title}" là trắc nghiệm nhưng chưa có options.`);
-      }
-      if (["MCQ", "GUIDED_CLOZE", "READING_MCQ", "LISTENING_MCQ", "SHORT_ANSWER", "OPEN_CLOZE", "WORD_FORMATION", "LISTENING_SHORT_ANSWER"].includes(question.type) && !question.answerJson) {
-        sectionErrors.push(`Câu hỏi ${index + 1} trong "${section.title}" chưa có đáp án đúng.`);
+      if (question.type === "LISTENING_MCQ") {
+        const contract = validateListeningMCQContract(
+          question.optionsJson,
+          question.answerJson,
+          section.metadata,
+          question.prompt ?? undefined,
+        );
+        sectionErrors.push(...contract.issues
+          .filter((candidate) => !candidate.path.startsWith("metadata."))
+          .map((candidate) => `Câu hỏi ${index + 1}: ${candidate.message}`));
+      } else if (question.type === "LISTENING_SHORT_ANSWER") {
+        const contract = validateListeningShortAnswerContract(
+          question.answerJson,
+          section.metadata,
+          question.prompt ?? undefined,
+        );
+        sectionErrors.push(...contract.issues
+          .filter((candidate) => !candidate.path.startsWith("metadata."))
+          .map((candidate) => `Câu hỏi ${index + 1}: ${candidate.message}`));
+      } else {
+        if (!question.prompt?.trim()) sectionErrors.push(`Câu hỏi ${index + 1} trong "${section.title}" chưa có nội dung (prompt).`);
+        if (["MCQ", "GUIDED_CLOZE", "READING_MCQ"].includes(question.type) && !question.optionsJson) {
+          sectionErrors.push(`Câu hỏi ${index + 1} trong "${section.title}" là trắc nghiệm nhưng chưa có options.`);
+        }
+        if (["MCQ", "GUIDED_CLOZE", "READING_MCQ", "SHORT_ANSWER", "OPEN_CLOZE", "WORD_FORMATION"].includes(question.type) && !question.answerJson) {
+          sectionErrors.push(`Câu hỏi ${index + 1} trong "${section.title}" chưa có đáp án đúng.`);
+        }
       }
     }
     if (sectionErrors.length) {

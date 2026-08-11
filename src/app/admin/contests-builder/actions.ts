@@ -26,6 +26,7 @@ import {
   MAX_CONTEST_SECTION_PLACEHOLDER_QUESTIONS,
   parseContestSectionPlaceholderCount,
 } from "@/lib/admin/contest-section-placeholders";
+import { parseContestListeningMetadataFormData } from "@/lib/admin/contest-listening";
 
 // --- Helpers (shared from existing actions.ts — duplicated here for the new import flow) ---
 
@@ -506,15 +507,19 @@ export async function createSectionAction(formData: FormData) {
   const contestId = text(formData, "contestId");
   const returnTo = `/admin/contests-builder/${contestId}/edit`;
 
+  const skillType = parseSkillType(text(formData, "skillType"));
   const result = await createContestSection(contestId, {
     title: text(formData, "title") || "Section mới",
-    skillType: parseSkillType(text(formData, "skillType")),
+    skillType,
     orderIndex: numberOrNull(formData, "orderIndex") ?? 0,
     instructions: nullableText(formData, "instructions"),
     points: numberOrNull(formData, "points"),
     audioUrl: nullableText(formData, "audioUrl"),
     transcript: nullableText(formData, "transcript"),
     passageText: nullableText(formData, "passageText"),
+    ...(skillType === "LISTENING"
+      ? { metadata: parseContestListeningMetadataFormData(formData) as Prisma.InputJsonValue }
+      : {}),
   }, user.id);
   if (!result.ok) redirectBack("/admin/contests-builder", false, result.message);
 
@@ -544,7 +549,15 @@ export async function createSectionWithQuestionsAction(formData: FormData) {
 
   const result = await createContestSectionWithQuestions(
     contestId,
-    { title: text(formData, "title") || "Phần thi mới", skillType, orderIndex: numberOrNull(formData, "orderIndex") ?? 0, points: totalPoints },
+    {
+      title: text(formData, "title") || "Phần thi mới",
+      skillType,
+      orderIndex: numberOrNull(formData, "orderIndex") ?? 0,
+      points: totalPoints,
+      ...(skillType === "LISTENING"
+        ? { metadata: parseContestListeningMetadataFormData(formData) as Prisma.InputJsonValue }
+        : {}),
+    },
     Array.from({ length: questionCount }, (_, index) => ({ orderIndex: index, type: questionType, points: pointsPerQuestion })),
     user.id,
   );
@@ -566,15 +579,19 @@ export async function updateSectionAction(formData: FormData) {
   const contestId = text(formData, "contestId");
   const returnTo = `/admin/contests-builder/${contestId}/edit`;
 
+  const skillType = parseSkillType(text(formData, "skillType"));
   const result = await updateContestSection(contestId, sectionId, {
     title: text(formData, "title") || "Section không tiêu đề",
-    skillType: parseSkillType(text(formData, "skillType")),
+    skillType,
     orderIndex: numberOrNull(formData, "orderIndex") ?? 0,
     instructions: nullableText(formData, "instructions"),
     points: numberOrNull(formData, "points"),
     audioUrl: nullableText(formData, "audioUrl"),
     transcript: nullableText(formData, "transcript"),
     passageText: nullableText(formData, "passageText"),
+    ...(skillType === "LISTENING"
+      ? { metadata: parseContestListeningMetadataFormData(formData) as Prisma.InputJsonValue }
+      : {}),
   }, user.id);
   if (!result.ok) redirectBack("/admin/contests-builder", false, result.message);
 

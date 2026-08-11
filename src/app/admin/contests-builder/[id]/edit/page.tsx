@@ -56,6 +56,7 @@ export default async function ContestBuilderEditPage({ params, searchParams }: P
     audioUrl: section.audioUrl,
     transcript: section.transcript,
     passageText: section.passageText,
+    metadata: section.metadata,
     questions: section.questions.map((q) => ({
       id: q.id,
       orderIndex: q.orderIndex,

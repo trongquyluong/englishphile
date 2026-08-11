@@ -8,6 +8,7 @@ import {
   createContestQuestion,
   deleteContestQuestion,
   deleteContestSection,
+  getContestPublishErrors,
   publishContestAtomically,
   updateContestQuestion,
   updateContestSection,
@@ -24,6 +25,75 @@ function questionInput() {
     answerJson: { correctOptionId: "A" },
     points: 1,
   };
+}
+
+function listeningMetadata(assetRef = "/media/listening/pilot-001/dialogue-01-v1.mp3") {
+  return {
+    listening: {
+      version: 1,
+      partLabel: "Part 1",
+      audio: {
+        assetRef,
+        availability: "AVAILABLE",
+        mimeType: "audio/mpeg",
+        byteLength: 2_457_600,
+        durationMs: 92_000,
+      },
+      transcript: {
+        text: "Speaker A: Hello.\nSpeaker B: Hi.",
+        languageTag: "en",
+        availabilityPolicy: "AFTER_SUBMISSION",
+      },
+      attribution: { displayText: "Produced by Englishphile." },
+      rights: {
+        classification: "OWNED",
+        evidenceRef: "rights:listening/pilot-001/dialogue-01/v1",
+      },
+      unavailableBehavior: "BLOCK_PROBLEM",
+    },
+  };
+}
+
+function listeningQuestion(type: "LISTENING_MCQ" | "LISTENING_SHORT_ANSWER" = "LISTENING_MCQ") {
+  return type === "LISTENING_MCQ"
+    ? {
+        id: "question-a",
+        type,
+        prompt: "What does the speaker say?",
+        optionsJson: [
+          { id: "A", text: "Hello" },
+          { id: "B", text: "Goodbye" },
+          { id: "C", text: "Thanks" },
+        ],
+        answerJson: { correctOptionId: "A" },
+      }
+    : {
+        id: "question-a",
+        type,
+        prompt: "What word do you hear?",
+        optionsJson: null,
+        answerJson: { acceptedAnswers: ["hello"] },
+      };
+}
+
+function contestWithListening(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "contest-a",
+    title: "Listening contest",
+    startsAt: null,
+    endsAt: null,
+    durationMinutes: 120,
+    sections: [{
+      id: "section-a",
+      title: "Listening",
+      skillType: "LISTENING",
+      audioUrl: null,
+      transcript: null,
+      metadata: listeningMetadata(),
+      questions: [listeningQuestion()],
+    }],
+    ...overrides,
+  } as never;
 }
 
 function transactionWith(overrides: Record<string, unknown> = {}) {
@@ -163,5 +233,146 @@ describe("contest admin parent binding (production helpers with mocked Prisma tr
     const result = await publishContestAtomically("contest-a", "admin-a");
     expect(result.ok).toBe(false);
     expect(tx.contest.update).not.toHaveBeenCalled();
+  });
+
+  it("accepts complete canonical MCQ and short-answer Listening contracts", () => {
+    const contest = contestWithListening();
+    (contest as { sections: Array<{ questions: unknown[] }> }).sections[0].questions.push(
+      listeningQuestion("LISTENING_SHORT_ANSWER"),
+    );
+    expect(getContestPublishErrors(contest)).toEqual([]);
+  });
+
+  it.each([
+    ["version", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening, "version"); }],
+    ["assetRef", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening.audio, "assetRef"); }],
+    ["availability", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening.audio, "availability"); }],
+    ["mimeType", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening.audio, "mimeType"); }],
+    ["byteLength", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening.audio, "byteLength"); }],
+    ["durationMs", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening.audio, "durationMs"); }],
+    ["transcript text", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening.transcript, "text"); }],
+    ["language tag", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening.transcript, "languageTag"); }],
+    ["transcript policy", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening.transcript, "availabilityPolicy"); }],
+    ["attribution", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening.attribution, "displayText"); }],
+    ["rights classification", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening.rights, "classification"); }],
+    ["rights evidence", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening.rights, "evidenceRef"); }],
+    ["unavailable behavior", (metadata: ReturnType<typeof listeningMetadata>) => { Reflect.deleteProperty(metadata.listening, "unavailableBehavior"); }],
+  ])("blocks a Listening section missing required descriptor field %s", (_label, mutate) => {
+    const metadata = listeningMetadata();
+    mutate(metadata);
+    const contest = contestWithListening();
+    (contest as { sections: Array<{ metadata: unknown }> }).sections[0].metadata = metadata;
+    expect(getContestPublishErrors(contest)).not.toEqual([]);
+  });
+
+  it.each(["UNAVAILABLE", "ARCHIVED"])("blocks media availability %s", (availability) => {
+    const metadata = listeningMetadata();
+    metadata.listening.audio.availability = availability;
+    const contest = contestWithListening();
+    (contest as { sections: Array<{ metadata: unknown }> }).sections[0].metadata = metadata;
+    expect(getContestPublishErrors(contest).map((error) => error.message).join(" ")).toContain("AVAILABLE");
+  });
+
+  it("uses a fixed Vietnamese blocker for legacy-only Listening repair data", () => {
+    const contest = contestWithListening();
+    Object.assign((contest as { sections: Array<Record<string, unknown>> }).sections[0], {
+      metadata: null,
+      audioUrl: "/legacy/audio.mp3",
+      transcript: "LEGACY_TRANSCRIPT_SENTINEL",
+    });
+    const serialized = JSON.stringify(getContestPublishErrors(contest));
+    expect(serialized).toContain("Dữ liệu Listening cũ không phải bằng chứng xuất bản");
+    expect(serialized).not.toContain("LEGACY_TRANSCRIPT_SENTINEL");
+    expect(serialized).not.toContain("/legacy/audio.mp3");
+  });
+
+  it("enforces the canonical MCQ answer/options contract", () => {
+    const contest = contestWithListening();
+    const question = (contest as { sections: Array<{ questions: Array<Record<string, unknown>> }> }).sections[0].questions[0];
+    question.optionsJson = [{ id: "A", text: "Only one" }];
+    question.answerJson = { correctOptionId: "D" };
+    const messages = getContestPublishErrors(contest).map((error) => error.message).join(" ");
+    expect(messages).toContain("3 hoặc 4");
+    expect(messages).toContain("correctOptionId");
+  });
+
+  it("enforces the canonical short-answer accepted-answer contract", () => {
+    const contest = contestWithListening();
+    (contest as { sections: Array<{ questions: unknown[] }> }).sections[0].questions = [{
+      ...listeningQuestion("LISTENING_SHORT_ANSWER"),
+      answerJson: { accepted: ["legacy alias"] },
+    }];
+    expect(getContestPublishErrors(contest).map((error) => error.message).join(" ")).toContain("acceptedAnswers");
+  });
+
+  it("blocks conflicting canonical descriptors that reuse one assetRef", () => {
+    const conflicting = listeningMetadata();
+    conflicting.listening.transcript.text = "A different transcript for the same bytes.";
+    const contest = contestWithListening();
+    (contest as { sections: Array<Record<string, unknown>> }).sections.push({
+      id: "section-b",
+      title: "Listening B",
+      skillType: "LISTENING",
+      audioUrl: null,
+      transcript: null,
+      metadata: conflicting,
+      questions: [{ ...listeningQuestion(), id: "question-b" }],
+    });
+    expect(getContestPublishErrors(contest).map((error) => error.message).join(" ")).toContain(
+      "cùng assetRef nhưng descriptor không đồng nhất",
+    );
+  });
+
+  it("preserves the existing shallow validation behavior for non-Listening contests", () => {
+    const contest = contestWithListening();
+    Object.assign((contest as { sections: Array<Record<string, unknown>> }).sections[0], {
+      title: "Reading",
+      skillType: "READING",
+      metadata: null,
+      questions: [{ id: "question-a", type: "MCQ", prompt: "Prompt", optionsJson: [{ id: "A" }], answerJson: { correctOptionId: "A" } }],
+    });
+    expect(getContestPublishErrors(contest)).toEqual([]);
+  });
+
+  it("fails closed when a Listening question is placed in a differently labelled section", () => {
+    const contest = contestWithListening();
+    Object.assign((contest as { sections: Array<Record<string, unknown>> }).sections[0], {
+      skillType: "READING",
+      metadata: null,
+    });
+    expect(getContestPublishErrors(contest).map((error) => error.message).join(" ")).toContain(
+      "metadata.listening",
+    );
+  });
+
+  it("rechecks incomplete Listening metadata after the contest lock and never activates it", async () => {
+    const tx = transactionWith();
+    const lockedSnapshot = contestWithListening();
+    (lockedSnapshot as { sections: Array<{ metadata: unknown }> }).sections[0].metadata = { listening: { version: 1 } };
+    tx.contest.findUnique.mockResolvedValue(lockedSnapshot);
+
+    const result = await publishContestAtomically("contest-a", "admin-a");
+
+    expect(result).toMatchObject({ ok: false, validationErrors: expect.any(Array) });
+    expect(tx.contest.findUnique).toHaveBeenCalledAfter(tx.$queryRaw);
+    expect(tx.contest.update).not.toHaveBeenCalled();
+  });
+
+  it("allows incomplete canonical Listening repair only while the locked contest is DRAFT", async () => {
+    const tx = transactionWith();
+    tx.contest.findUnique.mockResolvedValue({ status: "DRAFT" });
+    const input = {
+      title: "Listening",
+      skillType: "LISTENING" as const,
+      orderIndex: 0,
+      metadata: { listening: { version: 1 } },
+    };
+
+    expect((await updateContestSection("contest-a", "section-a", input, "admin-a")).ok).toBe(true);
+    tx.contest.findUnique.mockResolvedValue({ status: "LIVE" });
+    expect(await updateContestSection("contest-a", "section-a", input, "admin-a")).toEqual({
+      ok: false,
+      message: ADMIN_RESOURCE_UNAVAILABLE,
+    });
   });
 });
