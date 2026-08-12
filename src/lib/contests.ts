@@ -388,6 +388,19 @@ export async function updateContest(contestId: string, data: LegacyContestMutati
     await requireContentAdminInTransaction(tx, userId);
     const locked = await lockContestForAdminMutation(tx, contestId);
     if (!locked) return { ok: false, kind: "unavailable", message: "Tài nguyên không tồn tại hoặc không còn khả dụng." };
+    if (data.status === "LIVE" || data.status === "SCHEDULED") {
+      const standaloneSection = await tx.contestSection.findFirst({
+        where: { contestId: locked.id },
+        select: { id: true },
+      });
+      if (standaloneSection) {
+        return {
+          ok: false,
+          kind: "validation",
+          message: "Hãy xuất bản contest có section độc lập từ trình dựng contest.",
+        };
+      }
+    }
     const problemIds = data.problems.map((problem) => problem.problemId);
     const published = await shareLockPublishedProblems(tx, problemIds);
     if (published.length !== problemIds.length) {

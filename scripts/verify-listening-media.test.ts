@@ -18,6 +18,12 @@ function syntheticMp3() {
   return Buffer.concat(Array.from({ length: 220 }, () => frame));
 }
 
+function syntheticMpegLayerTwo() {
+  const frame = Buffer.alloc(417);
+  frame.set([0xff, 0xfd, 0x80, 0x64]);
+  return Buffer.concat(Array.from({ length: 220 }, () => frame));
+}
+
 async function fixture() {
   const root = await mkdtemp(path.join(tmpdir(), "englishphile-listening-"));
   roots.push(root);
@@ -29,9 +35,9 @@ async function fixture() {
   const transcript = "First line.\n\nSecond line!\n";
   const hash = (content: string | Buffer) => createHash("sha256").update(content).digest("hex");
   const record = {
-    id: "test:record-01",
-    sourcePageUrl: "https://learningenglish.voanews.com/example",
-    sourceAudioUrl: "https://learningenglish.voanews.com/audio/example.mp3",
+    id: "phase2-listening-pilot-001:voa-asset-01",
+    sourcePageUrl: "https://learningenglish.voanews.com/a/how-do-i-continue-a-conversation-in-english/5240355.html",
+    sourceAudioUrl: "https://voa-audio.voanews.eu/vle/2020/01/10/40adeb50-c35d-4eeb-b3c7-cf994ff904e3_hq.mp3?download=1",
     reusePolicyUrl: POLICY_URL,
     termsUrl: TERMS_URL,
     checkedAt: "2026-08-09",
@@ -42,7 +48,7 @@ async function fixture() {
   };
   const question = {
     type: "LISTENING_MCQ",
-    metadata: { listening: { audio: { assetRef: "/media/listening/phase2-listening-pilot-001/example-v1.mp3" }, transcript: { text: transcript }, rights: { evidenceRef: record.id } } },
+    metadata: { listening: { audio: { assetRef: "/media/listening/phase2-listening-pilot-001/example-v1.mp3" }, transcript: { text: transcript }, rights: { classification: "PUBLIC_DOMAIN", evidenceRef: record.id } } },
   };
   const packRoot = path.join(root, "content-packs", "phase2-listening-pilot-001");
   await mkdir(packRoot, { recursive: true });
@@ -68,7 +74,9 @@ async function configureFourPlusFour(
   await writeFile(path.join(root, secondPath), bytes);
   const secondRecord = {
     ...structuredClone(record),
-    id: "test:record-02",
+    id: "phase2-listening-pilot-001:voa-asset-02",
+    sourcePageUrl: "https://learningenglish.voanews.com/a/science-museum-los-angeles/666856.html",
+    sourceAudioUrl: "https://av.voanews.com/Videoroot/Archive/media/VOA_LearningEnglish/85/107/se-ed-outdoor-laboratory-17may12.Mp3?download=1",
     media: { ...record.media, repositoryPath: secondPath },
     transcript: {
       ...record.transcript,
@@ -95,6 +103,10 @@ afterEach(async () => { await Promise.all(roots.splice(0).map((root) => rm(root,
 describe("normalizeOfficialTranscript", () => {
   it("normalizes CRLF, trailing spaces, repeated blank lines, and final LF without changing punctuation", () => {
     expect(normalizeOfficialTranscript(" One.  \r\n\r\n \r\nTwo?! \r\n")).toBe(" One.\n\nTwo?!\n");
+  });
+
+  it("normalizes lone carriage returns to LF", () => {
+    expect(normalizeOfficialTranscript("First line.\r\rSecond line!\r")).toBe("First line.\n\nSecond line!\n");
   });
 });
 
@@ -164,7 +176,9 @@ describe("verifyListeningMedia", () => {
     await writeFile(path.join(root, secondPath), bytes);
     const second = {
       ...structuredClone(record),
-      id: "test:record-02",
+      id: "phase2-listening-pilot-001:voa-asset-02",
+      sourcePageUrl: "https://learningenglish.voanews.com/a/science-museum-los-angeles/666856.html",
+      sourceAudioUrl: "https://av.voanews.com/Videoroot/Archive/media/VOA_LearningEnglish/85/107/se-ed-outdoor-laboratory-17may12.Mp3?download=1",
       media: { ...record.media, repositoryPath: secondPath },
       transcript: {
         ...record.transcript,
@@ -211,9 +225,37 @@ describe("verifyListeningMedia", () => {
     ["SHA-only mismatch", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"); const value = JSON.parse(await readFile(file, "utf8")); value.records[0].media.sha256 = "c".repeat(64); await writeFile(file, JSON.stringify(value)); }],
     ["duration beyond tolerance", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.records[0].media.durationMs += 251; await writeFile(file, JSON.stringify(value)); }],
     ["invalid MP3", async (root: string) => { const media = path.join(root, RELATIVE_MEDIA_PATH); const bytes = Buffer.from("not an MP3"); await writeFile(media, bytes); const file = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"); const value = JSON.parse(await readFile(file, "utf8")); value.records[0].media.byteLength = bytes.length; value.records[0].media.sha256 = createHash("sha256").update(bytes).digest("hex"); await writeFile(file, JSON.stringify(value)); }],
+    ["MPEG Layer II content with an MP3 extension", async (root: string) => {
+      const media = path.join(root, RELATIVE_MEDIA_PATH);
+      const bytes = syntheticMpegLayerTwo();
+      await writeFile(media, bytes);
+      const parsed = await parseFile(media, { duration: true });
+      const file = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json");
+      const value = JSON.parse(await readFile(file, "utf8"));
+      value.records[0].media.byteLength = bytes.length;
+      value.records[0].media.durationMs = Math.round(parsed.format.duration! * 1_000);
+      value.records[0].media.sha256 = createHash("sha256").update(bytes).digest("hex");
+      await writeFile(file, JSON.stringify(value));
+    }],
     ["asset path mismatch", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.problems[0].questions[0].metadata.listening.audio.assetRef = "/media/listening/phase2-listening-pilot-001/other-v1.mp3"; await writeFile(file, JSON.stringify(value)); }],
     ["transcript hash mismatch", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.problems[0].questions[0].metadata.listening.transcript.text = "Different transcript.\n"; await writeFile(file, JSON.stringify(value)); }],
     ["wrong evidence reference", async (root: string) => { const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json"); const value = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8")); value.problems[0].questions[0].metadata.listening.rights.evidenceRef = "test:unknown-01"; await writeFile(file, JSON.stringify(value)); }],
+    ["joint unknown evidence ID and reference", async (root: string) => {
+      const registryFile = path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json");
+      const registry = JSON.parse(await readFile(registryFile, "utf8"));
+      registry.records[0].id = "test:unknown-01";
+      await writeFile(registryFile, JSON.stringify(registry));
+      const questionFile = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json");
+      const pack = JSON.parse(await readFile(questionFile, "utf8"));
+      pack.problems[0].questions[0].metadata.listening.rights.evidenceRef = "test:unknown-01";
+      await writeFile(questionFile, JSON.stringify(pack));
+    }],
+    ["non-public-domain question rights classification", async (root: string) => {
+      const file = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json");
+      const value = JSON.parse(await readFile(file, "utf8"));
+      value.problems[0].questions[0].metadata.listening.rights.classification = "OWNED";
+      await writeFile(file, JSON.stringify(value));
+    }],
     ["unregistered MP3", async (root: string) => writeFile(path.join(root, "public/media/listening/phase2-listening-pilot-001/orphan-v1.mp3"), syntheticMp3())],
     ["missing evidence file", async (root: string) => rm(path.join(root, "content-packs/phase2-listening-pilot-001/rights-evidence.json"))],
     ["missing question file", async (root: string) => rm(path.join(root, "content-packs/phase2-listening-pilot-001/02-listening-short-answer.json"))],

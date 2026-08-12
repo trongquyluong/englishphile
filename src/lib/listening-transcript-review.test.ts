@@ -266,7 +266,6 @@ describe("authorized Listening transcript review loaders", () => {
     expect(db.contestSection.findMany).toHaveBeenCalledWith({
       where: {
         contestId: "contest-1",
-        skillType: "LISTENING",
         OR: [{
           id: "section-1",
           questions: {

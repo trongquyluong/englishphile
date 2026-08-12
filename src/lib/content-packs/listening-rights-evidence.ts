@@ -33,6 +33,16 @@ const SHA256 = /^[a-f0-9]{64}$/;
 const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*:[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FORBIDDEN_CONTROLS = /[\x00-\x1F\x7F-\x9F]/;
 const THIRD_PARTY_AMBIGUITY = /\b(?:AP|Reuters|AFP)\b/i;
+const APPROVED_SOURCE_PAIRS: Readonly<Record<string, readonly [string, string]>> = {
+  "phase2-listening-pilot-001:voa-asset-01": [
+    "https://learningenglish.voanews.com/a/how-do-i-continue-a-conversation-in-english/5240355.html",
+    "https://voa-audio.voanews.eu/vle/2020/01/10/40adeb50-c35d-4eeb-b3c7-cf994ff904e3_hq.mp3?download=1",
+  ],
+  "phase2-listening-pilot-001:voa-asset-02": [
+    "https://learningenglish.voanews.com/a/science-museum-los-angeles/666856.html",
+    "https://av.voanews.com/Videoroot/Archive/media/VOA_LearningEnglish/85/107/se-ed-outdoor-laboratory-17may12.Mp3?download=1",
+  ],
+};
 
 function invalid(): never {
   throw new Error("Dữ liệu bằng chứng quyền Listening không hợp lệ.");
@@ -109,6 +119,8 @@ function parseRecord(value: unknown): ListeningRightsEvidenceRecord {
   const checkedAt = exactDate(own(value, "checkedAt"));
   const creditText = text(own(value, "creditText"), 240);
   if (!id || !ID.test(id) || !sourcePageUrl || !sourceAudioUrl || own(value, "reusePolicyUrl") !== REUSE_POLICY_URL || own(value, "termsUrl") !== TERMS_URL || !checkedAt || !creditText) invalid();
+  const approvedPair = APPROVED_SOURCE_PAIRS[id];
+  if (approvedPair && (sourcePageUrl !== approvedPair[0] || sourceAudioUrl !== approvedPair[1])) invalid();
 
   const assessment = own(value, "thirdPartyAssessment");
   if (!hasExactOwnFields(assessment, ["status", "notes"])) invalid();

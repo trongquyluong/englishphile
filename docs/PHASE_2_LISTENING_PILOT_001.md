@@ -49,7 +49,7 @@ A–D questions; its recorded keys are A (main purpose), B (early follow-up
 detail), C (later yes/no expansion), and D (slow/clear-speech inference).
 `02-listening-short-answer.json` is one C1 `LISTENING_SHORT_ANSWER` problem:
 parking lot (2 accepted variants), changed habitat/permanent water (5),
-nature/real-life learning (5), and participation (5). The variants are bounded
+contact with nature (3), and participation (5). The variants are bounded
 source-supported formulations for the requested information, are distinct
 under the deterministic scorer normalization, and were checked through that
 scorer. They are not a calibration or semantic-ambiguity approval. B2
@@ -83,7 +83,10 @@ Listening section is publishable only with a complete canonical descriptor and
 canonical `LISTENING_MCQ`/`LISTENING_SHORT_ANSWER` questions; the locked
 publication transaction revalidates this. There is no automatic legacy
 backfill. Question `type` is the canonical section discriminator; mismatched
-skill labels do not bypass Listening validation.
+skill labels do not bypass Listening validation or learner playback/transcript
+review. The legacy problem editor cannot activate a contest that retains
+standalone sections, and section/question mutations are limited to `DRAFT`;
+the locked canonical publisher remains the only standalone activation path.
 
 ## Post-PR20 repository-local checkpoint
 

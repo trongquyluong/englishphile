@@ -939,7 +939,9 @@ QA stays fail-closed. Repairable descriptor defects may remain in ordinary
 publication and standalone contest publication require the complete canonical
 descriptor and type-specific Listening contract. Legacy standalone
 `audioUrl`/`transcript` are repair hints, not publication evidence; no automatic
-migration/backfill exists.
+migration/backfill exists. The legacy problem editor cannot activate contests
+that contain standalone sections, and standalone section/question mutations
+are permitted only while the locked contest remains `DRAFT`.
 
 Gym practice, diagnostic, problem-backed contest, and standalone contest share
 the player descriptor. Transcript text is post-completion-only: the server-only

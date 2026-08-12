@@ -21,6 +21,10 @@ const QUESTION_FILES = [
   `${PACK_DIRECTORY}/01-listening-mcq.json`,
   `${PACK_DIRECTORY}/02-listening-short-answer.json`,
 ] as const;
+const APPROVED_EVIDENCE_IDS = new Set([
+  "phase2-listening-pilot-001:voa-asset-01",
+  "phase2-listening-pilot-001:voa-asset-02",
+]);
 
 function invalid(): never {
   throw new Error("Dữ liệu xác minh Listening không hợp lệ.");
@@ -38,7 +42,7 @@ function sha256(value: Buffer | string) {
 
 export function normalizeOfficialTranscript(text: string): string {
   return text
-    .replace(/\r\n/g, "\n")
+    .replace(/\r\n?/g, "\n")
     .split("\n")
     .map((line) => line.replace(/[ \t]+$/g, ""))
     .join("\n")
@@ -69,9 +73,16 @@ function questionReferences(value: unknown): Array<{ evidenceRef: string; assetR
       const transcript = own(listening, "transcript");
       const rights = own(listening, "rights");
       const evidenceRef = own(rights, "evidenceRef");
+      const classification = own(rights, "classification");
       const assetRef = own(audio, "assetRef");
       const text = own(transcript, "text");
-      if (typeof evidenceRef !== "string" || typeof assetRef !== "string" || typeof text !== "string") invalid();
+      if (
+        typeof evidenceRef !== "string" ||
+        !APPROVED_EVIDENCE_IDS.has(evidenceRef) ||
+        classification !== "PUBLIC_DOMAIN" ||
+        typeof assetRef !== "string" ||
+        typeof text !== "string"
+      ) invalid();
       references.push({ evidenceRef, assetRef, transcript: text });
     }
   }
@@ -132,6 +143,7 @@ async function readTranscriptArtifact(rootDir: string, record: ListeningRightsEv
 
 export async function verifyListeningMedia(rootDir: string): Promise<VerifiedListeningAsset[]> {
   const evidence = parseListeningRightsEvidence(parseJson(await readRequired(rootDir, EVIDENCE_FILE)));
+  if (evidence.records.some((record) => !APPROVED_EVIDENCE_IDS.has(record.id))) invalid();
   const references = (await Promise.all(QUESTION_FILES.map(async (file) => questionReferences(parseJson(await readRequired(rootDir, file)))))).flat();
   const recordsById = new Map(evidence.records.map((record) => [record.id, record]));
   const transcriptsById = new Map<string, string>();
@@ -166,7 +178,12 @@ export async function verifyListeningMedia(rootDir: string): Promise<VerifiedLis
       return invalid();
     }
     const durationMs = Math.round((metadata.format.duration ?? Number.NaN) * 1_000);
-    if (!metadata.format.container?.includes("MPEG") || !Number.isSafeInteger(durationMs) || Math.abs(durationMs - record.media.durationMs) > 250) invalid();
+    if (
+      !metadata.format.container?.includes("MPEG") ||
+      !metadata.format.codec?.endsWith("Layer 3") ||
+      !Number.isSafeInteger(durationMs) ||
+      Math.abs(durationMs - record.media.durationMs) > 250
+    ) invalid();
     verified.push({ repositoryPath: record.media.repositoryPath, byteLength: bytes.byteLength, durationMs: record.media.durationMs, sha256: record.media.sha256 });
   }
   const mediaDirectory = containedPath(rootDir, "public/media/listening/phase2-listening-pilot-001");

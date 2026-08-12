@@ -5,7 +5,7 @@ import { selectImportFiles } from "./file-selection";
 const file = (fileName: string) => ({ fileName, content: "{}" });
 
 describe("content-pack import file selection", () => {
-  it("excludes reserved Listening evidence and transcript artifacts while selecting the PR20 split files", () => {
+  it("excludes only the exact PR20 rights registry without reserving historical JSON suffixes globally", () => {
     const result = selectImportFiles([
       file("rights-evidence.json"),
       file("01-listening-mcq.evidence.json"),
@@ -17,7 +17,9 @@ describe("content-pack import file selection", () => {
     ]);
 
     expect(result.selected.map((entry) => entry.fileName)).toEqual([
+      "01-listening-mcq.evidence.json",
       "01-listening-mcq.json",
+      "01-listening-mcq.transcript.json",
       "02-listening-short-answer.json",
     ]);
     expect(result.ignoredFiles).toEqual([]);

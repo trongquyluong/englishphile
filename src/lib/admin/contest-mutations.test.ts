@@ -5,6 +5,8 @@ const database = vi.hoisted(() => ({ transaction: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: database.transaction } }));
 
 import {
+  createContestSection,
+  createContestSectionWithQuestions,
   createContestQuestion,
   deleteContestQuestion,
   deleteContestSection,
@@ -110,17 +112,19 @@ function transactionWith(overrides: Record<string, unknown> = {}) {
         : resourceRows;
     }),
     contestSection: {
+      create: vi.fn().mockResolvedValue({ id: "section-a" }),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
       findFirst: vi.fn().mockResolvedValue({ id: "section-a" }),
     },
     contestQuestion: {
       create: vi.fn().mockResolvedValue({ id: "question-a" }),
+      createMany: vi.fn().mockResolvedValue({ count: 0 }),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     contest: {
-      findUnique: vi.fn(),
+      findUnique: vi.fn().mockResolvedValue({ status: "DRAFT" }),
       update: vi.fn().mockResolvedValue({ id: "contest-a" }),
     },
     ...overrides,
@@ -233,6 +237,32 @@ describe("contest admin parent binding (production helpers with mocked Prisma tr
     const result = await publishContestAtomically("contest-a", "admin-a");
     expect(result.ok).toBe(false);
     expect(tx.contest.update).not.toHaveBeenCalled();
+  });
+
+  it("rejects every standalone child mutation after the contest leaves DRAFT", async () => {
+    const tx = transactionWith();
+    tx.contest.findUnique.mockResolvedValue({ status: "LIVE" });
+    const sectionInput = { title: "Section", skillType: "READING" as const, orderIndex: 0 };
+
+    const results = await Promise.all([
+      createContestSection("contest-a", sectionInput, "admin-a"),
+      createContestSectionWithQuestions("contest-a", sectionInput, [], "admin-a"),
+      updateContestSection("contest-a", "section-a", sectionInput, "admin-a"),
+      deleteContestSection("contest-a", "section-a", "admin-a"),
+      createContestQuestion("contest-a", "section-a", questionInput(), "admin-a"),
+      updateContestQuestion("contest-a", "question-a", questionInput(), "admin-a"),
+      deleteContestQuestion("contest-a", "question-a", "admin-a"),
+    ]);
+
+    expect(results).toEqual(Array.from({ length: 7 }, () => ({
+      ok: false,
+      message: "Chỉ có thể sửa section và câu hỏi khi contest ở trạng thái bản nháp.",
+    })));
+    expect(tx.contestSection.updateMany).not.toHaveBeenCalled();
+    expect(tx.contestSection.deleteMany).not.toHaveBeenCalled();
+    expect(tx.contestQuestion.create).not.toHaveBeenCalled();
+    expect(tx.contestQuestion.updateMany).not.toHaveBeenCalled();
+    expect(tx.contestQuestion.deleteMany).not.toHaveBeenCalled();
   });
 
   it("accepts complete canonical MCQ and short-answer Listening contracts", () => {
@@ -425,7 +455,7 @@ describe("contest admin parent binding (production helpers with mocked Prisma tr
     tx.contest.findUnique.mockResolvedValue({ status: "LIVE" });
     expect(await updateContestSection("contest-a", "section-a", input, "admin-a")).toEqual({
       ok: false,
-      message: ADMIN_RESOURCE_UNAVAILABLE,
+      message: "Chỉ có thể sửa section và câu hỏi khi contest ở trạng thái bản nháp.",
     });
   });
 });

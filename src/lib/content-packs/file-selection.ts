@@ -33,9 +33,7 @@ function safeParseManifest(content: string): ContentPackManifest | null {
 
 function isDedicatedEvidenceOrTranscriptArtifact(fileName: string) {
   const lower = fileName.toLowerCase();
-  return lower === "rights-evidence.json" ||
-    lower.endsWith(".evidence.json") ||
-    lower.endsWith(".transcript.json");
+  return lower === "rights-evidence.json";
 }
 
 function compareFileNames(left: ContentPackInputFile, right: ContentPackInputFile) {

@@ -125,19 +125,17 @@
           "type": "LISTENING_SHORT_ANSWER",
           "skillType": "LISTENING",
           "difficulty": "C1",
-          "prompt": "Bài nghe nêu lợi ích nào của khu trưng bày đối với trẻ em thành phố?",
+          "prompt": "Ngoài các bài học khoa học, bài nghe nêu lợi ích nào của khu trưng bày đối với trẻ em thành phố?",
           "passage": null,
           "options": null,
           "answer": {
             "acceptedAnswers": [
               "rare contact with nature",
               "contact with nature",
-              "contact with nature they rarely get",
-              "real-life understanding of plants and food",
-              "real-life answers about plants and food"
+              "contact with nature they rarely get"
             ]
           },
-          "explanation": "Khu trưng bày tạo cơ hội tiếp xúc thiên nhiên mà trẻ em thành phố hiếm khi có, đồng thời giúp các em hiểu trực tiếp cây trồng và nguồn gốc thực phẩm.",
+          "explanation": "Ngay sau cụm “ngoài các bài học khoa học”, bài nghe nêu lợi ích là cơ hội tiếp xúc với thiên nhiên mà trẻ em thành phố hiếm khi có.",
           "rootWord": null,
           "keyword": null,
           "targetSentence": null,

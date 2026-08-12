@@ -51,9 +51,28 @@ async function withLockedContest<T>(
 }
 
 export function createContestSection(contestId: string, input: ContestSectionInput, userId: string) {
-  return withLockedContest(contestId, userId, async (tx) => {
+  return withLockedDraftContest(contestId, userId, async (tx) => {
     if (!(await canSaveContestSectionInput(tx, contestId, input))) return null;
     return tx.contestSection.create({ data: { contestId, ...input } });
+  });
+}
+
+const DRAFT_CONTEST_MUTATION_REQUIRED = "Chỉ có thể sửa section và câu hỏi khi contest ở trạng thái bản nháp.";
+
+async function withLockedDraftContest<T>(
+  contestId: string,
+  userId: string,
+  operation: (tx: Prisma.TransactionClient) => Promise<T | null>,
+): Promise<ContestMutationResult<T>> {
+  return prisma.$transaction(async (tx) => {
+    await requireContentAdminInTransaction(tx, userId);
+    const contest = await lockContestForAdminMutation(tx, contestId);
+    if (!contest) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
+    const state = await tx.contest.findUnique({ where: { id: contest.id }, select: { status: true } });
+    if (state?.status !== "DRAFT") return { ok: false, message: DRAFT_CONTEST_MUTATION_REQUIRED };
+    const value = await operation(tx);
+    if (value === null) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
+    return { ok: true, contestId: contest.id, value };
   });
 }
 
@@ -63,7 +82,7 @@ export function createContestSectionWithQuestions(
   questions: Array<Omit<ContestQuestionInput, "optionsJson" | "answerJson">>,
   userId: string,
 ) {
-  return withLockedContest(contestId, userId, async (tx) => {
+  return withLockedDraftContest(contestId, userId, async (tx) => {
     if (!(await canSaveContestSectionInput(tx, contestId, input))) return null;
     const section = await tx.contestSection.create({ data: { contestId, ...input } });
     if (questions.length) {
@@ -76,7 +95,7 @@ export function createContestSectionWithQuestions(
 }
 
 export function updateContestSection(contestId: string, sectionId: string, input: ContestSectionInput, userId: string) {
-  return withLockedContest(contestId, userId, async (tx) => {
+  return withLockedDraftContest(contestId, userId, async (tx) => {
     if (!(await canSaveContestSectionInput(tx, contestId, input))) return null;
     const result = await tx.contestSection.updateMany({ where: { id: sectionId, contestId }, data: input });
     return result.count === 1 ? result : null;
@@ -84,14 +103,14 @@ export function updateContestSection(contestId: string, sectionId: string, input
 }
 
 export function deleteContestSection(contestId: string, sectionId: string, userId: string) {
-  return withLockedContest(contestId, userId, async (tx) => {
+  return withLockedDraftContest(contestId, userId, async (tx) => {
     const result = await tx.contestSection.deleteMany({ where: { id: sectionId, contestId } });
     return result.count === 1 ? result : null;
   });
 }
 
 export function createContestQuestion(contestId: string, sectionId: string, input: ContestQuestionInput, userId: string) {
-  return withLockedContest(contestId, userId, async (tx) => {
+  return withLockedDraftContest(contestId, userId, async (tx) => {
     const section = await tx.contestSection.findFirst({ where: { id: sectionId, contestId }, select: { id: true } });
     if (!section) return null;
     return tx.contestQuestion.create({ data: { sectionId: section.id, ...input } });
@@ -99,7 +118,7 @@ export function createContestQuestion(contestId: string, sectionId: string, inpu
 }
 
 export function updateContestQuestion(contestId: string, questionId: string, input: ContestQuestionInput, userId: string) {
-  return withLockedContest(contestId, userId, async (tx) => {
+  return withLockedDraftContest(contestId, userId, async (tx) => {
     const result = await tx.contestQuestion.updateMany({
       where: { id: questionId, section: { contestId } },
       data: input,
@@ -109,7 +128,7 @@ export function updateContestQuestion(contestId: string, questionId: string, inp
 }
 
 export function deleteContestQuestion(contestId: string, questionId: string, userId: string) {
-  return withLockedContest(contestId, userId, async (tx) => {
+  return withLockedDraftContest(contestId, userId, async (tx) => {
     const result = await tx.contestQuestion.deleteMany({ where: { id: questionId, section: { contestId } } });
     return result.count === 1 ? result : null;
   });

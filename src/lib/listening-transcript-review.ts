@@ -274,7 +274,6 @@ function orderedContestSections(
     if (
       !id ||
       ownDataValue(row, "contestId") !== contestId ||
-      ownDataValue(row, "skillType") !== "LISTENING" ||
       !questions
     ) continue;
     const recordedIds = recordedBySection.get(id);
@@ -326,7 +325,6 @@ function contestSectionQuery(references: readonly RecordedReference[], contestId
   return {
     where: {
       contestId,
-      skillType: "LISTENING",
       OR: groups.map(({ parentId, ids }) => ({
         id: parentId,
         questions: {

@@ -243,8 +243,6 @@ describe("Phase 2 PR20 real Listening pilot content", () => {
         "rare contact with nature",
         "contact with nature",
         "contact with nature they rarely get",
-        "real-life understanding of plants and food",
-        "real-life answers about plants and food",
       ],
       [
         "visitors can be part of the experience",
@@ -255,6 +253,9 @@ describe("Phase 2 PR20 real Listening pilot content", () => {
       ],
     ];
     expect(shortProblem.questions.map(acceptedAnswers)).toEqual(expectedVariants);
+    expect(shortProblem.questions[2].prompt).toBe(
+      "Ngoài các bài học khoa học, bài nghe nêu lợi ích nào của khu trưng bày đối với trẻ em thành phố?",
+    );
     shortProblem.questions.forEach((question) => {
       const variants = acceptedAnswers(question);
       expect(variants.length).toBeGreaterThanOrEqual(1);

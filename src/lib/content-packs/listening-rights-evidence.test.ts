@@ -85,7 +85,7 @@ describe("parseListeningRightsEvidence", () => {
   });
 
   it("accepts only one lowercase kebab namespace and member within the existing maximum length", () => {
-    for (const id of ["a:b", "phase2-listening-pilot-001:voa-asset-01", `${"a".repeat(249)}:${"b".repeat(250)}`]) {
+    for (const id of ["a:b", `${"a".repeat(249)}:${"b".repeat(250)}`]) {
       const input = validEvidence();
       input.records[0].id = id;
       expect(parseListeningRightsEvidence(input).records[0].id).toBe(id);
@@ -185,6 +185,17 @@ describe("parseListeningRightsEvidence", () => {
       mutate(input.records[0] as unknown as MutableRecord);
       expect(() => parseListeningRightsEvidence(input)).toThrow(/không hợp lệ/i);
     }
+  });
+
+  it("binds each stable pilot evidence ID to its approved source page and audio URL", () => {
+    const input = validEvidence();
+    input.records[0].id = "phase2-listening-pilot-001:voa-asset-01";
+    input.records[0].sourcePageUrl = "https://learningenglish.voanews.com/a/how-do-i-continue-a-conversation-in-english/5240355.html";
+    input.records[0].sourceAudioUrl = "https://voa-audio.voanews.eu/vle/2020/01/10/40adeb50-c35d-4eeb-b3c7-cf994ff904e3_hq.mp3?download=1";
+    expect(() => parseListeningRightsEvidence(input)).not.toThrow();
+
+    input.records[0].sourceAudioUrl = "https://voa-audio.voanews.eu/other-valid-looking.mp3";
+    expect(() => parseListeningRightsEvidence(input)).toThrow(/không hợp lệ/i);
   });
 
   it("rejects unsupported media and out-of-contract bounds", () => {

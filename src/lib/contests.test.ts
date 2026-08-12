@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   sharePublishedProblems: vi.fn(),
   contestCreate: vi.fn(),
   contestUpdate: vi.fn(),
+  contestSectionFindFirst: vi.fn(),
   grantDeleteMany: vi.fn(),
 }));
 
@@ -115,6 +116,7 @@ describe("contest Listening boundaries", () => {
         create: mocks.contestCreate,
         update: mocks.contestUpdate,
       },
+      contestSection: { findFirst: mocks.contestSectionFindFirst },
       contestAccessGrant: { deleteMany: mocks.grantDeleteMany },
     };
     mocks.transaction.mockImplementation((operation: (client: typeof tx) => unknown) => operation(tx));
@@ -123,6 +125,7 @@ describe("contest Listening boundaries", () => {
     mocks.sharePublishedProblems.mockResolvedValue([{ id: "problem-1" }]);
     mocks.contestCreate.mockResolvedValue({ id: "contest-1" });
     mocks.contestUpdate.mockResolvedValue({ id: "contest-1" });
+    mocks.contestSectionFindFirst.mockResolvedValue(null);
     mocks.grantDeleteMany.mockResolvedValue({ count: 0 });
   });
 
@@ -137,6 +140,30 @@ describe("contest Listening boundaries", () => {
       languageTag: "en",
       transcript: "PERSISTED_SHARED_TRANSCRIPT",
     }]);
+  });
+
+  it("uses recorded Listening question types instead of the mutable section skill label for transcript review", async () => {
+    const db = transcriptDb();
+    const standaloneMetadata = listeningMetadata("/media/listening/pilot-001/standalone-v1.mp3");
+    standaloneMetadata.listening.transcript.text = "PERSISTED_STANDALONE_TRANSCRIPT";
+    db.contestSection.findMany.mockResolvedValue([{
+      id: "section-1",
+      contestId: "contest-1",
+      skillType: "READING",
+      metadata: standaloneMetadata,
+      questions: [{ id: "section-question-1", type: "LISTENING_MCQ" }],
+    }]);
+
+    const result = await getContestListeningTranscriptReviews(
+      { attemptId: "attempt-1", contestId: "contest-1", userId: "user-1" },
+      db,
+    );
+
+    expect(result).toContainEqual({
+      partLabel: "Phần 1",
+      languageTag: "en",
+      transcript: "PERSISTED_STANDALONE_TRANSCRIPT",
+    });
   });
 
   it.each(["create", "update"] as const)(
@@ -173,6 +200,26 @@ describe("contest Listening boundaries", () => {
       expect(data).not.toHaveProperty("transcript");
       expect(data).not.toHaveProperty("metadata");
       expect(JSON.stringify(data)).not.toContain("LEGACY_TRANSCRIPT_SENTINEL");
+    },
+  );
+
+  it.each(["LIVE", "SCHEDULED"] as const)(
+    "rejects legacy status transition to %s when persisted standalone sections exist",
+    async (status) => {
+      mocks.contestSectionFindFirst.mockResolvedValue({ id: "section-1" });
+
+      const result = await updateContest("contest-1", {
+        ...legacyMutationInput,
+        status,
+        startsAt: status === "SCHEDULED" ? new Date("2099-01-01T00:00:00.000Z") : null,
+      }, "admin-1");
+
+      expect(result).toEqual({
+        ok: false,
+        kind: "validation",
+        message: "Hãy xuất bản contest có section độc lập từ trình dựng contest.",
+      });
+      expect(mocks.contestUpdate).not.toHaveBeenCalled();
     },
   );
 });

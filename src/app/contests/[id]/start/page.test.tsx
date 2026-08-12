@@ -110,6 +110,15 @@ describe("contest start Listening rendering", () => {
     expect(html).not.toContain(LEGACY_AUDIO);
   });
 
+  it("uses Listening question types as the canonical standalone playback discriminator", () => {
+    const html = renderToStaticMarkup(
+      <BuilderSection section={{ ...section, skillType: "READING" }} globalQuestionOffset={0} />,
+    );
+
+    expect(html).toContain("<audio");
+    expect(html).toContain(`<source src="${SOURCE}" type="audio/mpeg"`);
+  });
+
   it("removes standalone answer controls when the shared player enters its runtime-failure state", () => {
     hookState.failedSource = SOURCE;
     const html = renderToStaticMarkup(

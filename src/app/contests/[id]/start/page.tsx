@@ -212,7 +212,9 @@ export function BuilderSection({
   };
   globalQuestionOffset: number;
 }) {
-  const isListening = section.skillType === "LISTENING";
+  const isListening = section.questions.some(
+    (question) => question.type === "LISTENING_MCQ" || question.type === "LISTENING_SHORT_ANSWER",
+  );
   const isReading = section.skillType === "READING";
   const isSentenceTransformation = section.questions.some((q) => q.type === "SENTENCE_TRANSFORMATION");
   const questions = (

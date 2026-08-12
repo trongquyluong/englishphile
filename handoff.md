@@ -1042,7 +1042,10 @@ User accounts must sign up again on production (passwords are not exported). The
 - Gym practice, diagnostic, problem-backed contest, and standalone contest use
   the canonical descriptor/player. Transcript review is post-completion-only;
   legacy standalone `audioUrl`/`transcript` values are repair hints, cannot
-  publish, and are not auto-backfilled.
+  publish, and are not auto-backfilled. Legacy problem edits cannot activate a
+  contest with standalone sections; standalone section/question mutations are
+  restricted to `DRAFT`, leaving the locked canonical publisher as the sole
+  standalone activation path.
 - Measured local post-PR20 audit: 3 packs, 19 selected files, 103 problems,
   503 questions, 4 Listening MCQ, 4 Listening short-answer, zero Listening
   contract issues/inventory errors; two direct JSON captures were 143,677 bytes
