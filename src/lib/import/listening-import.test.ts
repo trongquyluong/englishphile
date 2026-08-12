@@ -280,7 +280,7 @@ describe("Listening normalizer loops", () => {
     it("normalizes transcript CRLF to LF without mutating caller input", () => {
       const crlfMetadata = JSON.parse(JSON.stringify(validMetadata));
       crlfMetadata.listening.transcript.text = "Line 1\r\nLine 2\r\nLine 3";
-      
+
       const result = normalizeJsonPayload({
         sourceCollection: validSourceCollection,
         problems: [
@@ -318,7 +318,7 @@ describe("Listening normalizer loops", () => {
       const legacyMetadata = JSON.parse(JSON.stringify(validMetadata));
       legacyMetadata.audioUrl = "/legacy.mp3";
       legacyMetadata.sectionType = "dialogue";
-      
+
       const result = normalizeJsonPayload({
         sourceCollection: validSourceCollection,
         problems: [
@@ -346,7 +346,7 @@ describe("Listening normalizer loops", () => {
           },
         ],
       });
-      
+
       const warnings = result.issues.filter(i => i.level === "warning");
       expect(warnings.some(i => i.code === "LISTENING_LEGACY_AUDIO_URL")).toBe(true);
       expect(warnings.some(i => i.code === "LISTENING_LEGACY_SECTION_TYPE")).toBe(true);
@@ -408,7 +408,7 @@ describe("Listening normalizer loops", () => {
       });
       expect(equalResult.payload).not.toBeNull();
       expect((equalResult.payload!.problems[0].questions[0].answer as Record<string, unknown>).acceptedAnswers).toEqual(["ans1"]);
-      
+
       // aliases conflicting (accepted takes precedence via ?? operator in normalizeAnswer)
       const conflictResult = normalizeJsonPayload({
         sourceCollection: validSourceCollection,
