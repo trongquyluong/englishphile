@@ -7,6 +7,7 @@ import { TextDecoder } from "node:util";
 import { parseFile } from "music-metadata";
 
 import { parseListeningRightsEvidence, type ListeningRightsEvidenceRecord } from "../src/lib/content-packs/listening-rights-evidence";
+import { validateListeningMetadata } from "../src/lib/questions/listening-contract";
 
 export type VerifiedListeningAsset = {
   repositoryPath: string;
@@ -58,32 +59,92 @@ function parseJson(content: string): unknown {
   }
 }
 
-function questionReferences(value: unknown): Array<{ evidenceRef: string; assetRef: string; transcript: string }> {
+type QuestionListeningReference = {
+  evidenceRef: string;
+  assetRef: string;
+  transcript: string;
+  mimeType: string;
+  byteLength: number;
+  durationMs: number;
+  attributionText: string;
+  descriptorFingerprint: string;
+};
+
+function questionReferences(value: unknown): QuestionListeningReference[] {
   const problems = own(value, "problems");
   if (!Array.isArray(problems)) invalid();
-  const references: Array<{ evidenceRef: string; assetRef: string; transcript: string }> = [];
+  const references: QuestionListeningReference[] = [];
   for (const problem of problems) {
     const questions = own(problem, "questions");
     if (!Array.isArray(questions)) invalid();
     for (const question of questions) {
       const type = own(question, "type");
       if (type !== "LISTENING_MCQ" && type !== "LISTENING_SHORT_ANSWER") invalid();
-      const listening = own(own(question, "metadata"), "listening");
+      const metadata = own(question, "metadata");
+      if (validateListeningMetadata(metadata).length > 0) invalid();
+      const listening = own(metadata, "listening");
       const audio = own(listening, "audio");
       const transcript = own(listening, "transcript");
+      const attribution = own(listening, "attribution");
       const rights = own(listening, "rights");
+      const version = own(listening, "version");
+      const rawPartLabel = own(listening, "partLabel");
       const evidenceRef = own(rights, "evidenceRef");
       const classification = own(rights, "classification");
       const assetRef = own(audio, "assetRef");
+      const availability = own(audio, "availability");
+      const mimeType = own(audio, "mimeType");
+      const byteLength = own(audio, "byteLength");
+      const durationMs = own(audio, "durationMs");
       const text = own(transcript, "text");
+      const languageTag = own(transcript, "languageTag");
+      const availabilityPolicy = own(transcript, "availabilityPolicy");
+      const rawAttributionText = own(attribution, "displayText");
+      const unavailableBehavior = own(listening, "unavailableBehavior");
       if (
+        version !== 1 ||
+        (rawPartLabel !== undefined && typeof rawPartLabel !== "string") ||
         typeof evidenceRef !== "string" ||
         !APPROVED_EVIDENCE_IDS.has(evidenceRef) ||
         classification !== "PUBLIC_DOMAIN" ||
         typeof assetRef !== "string" ||
-        typeof text !== "string"
+        availability !== "AVAILABLE" ||
+        typeof mimeType !== "string" ||
+        typeof byteLength !== "number" ||
+        typeof durationMs !== "number" ||
+        typeof text !== "string" ||
+        typeof languageTag !== "string" ||
+        availabilityPolicy !== "AFTER_SUBMISSION" ||
+        typeof rawAttributionText !== "string" ||
+        unavailableBehavior !== "BLOCK_PROBLEM"
       ) invalid();
-      references.push({ evidenceRef, assetRef, transcript: text });
+      const partLabel = rawPartLabel === undefined ? null : rawPartLabel.trim();
+      const attributionText = rawAttributionText.trim();
+      references.push({
+        evidenceRef,
+        assetRef,
+        transcript: text,
+        mimeType,
+        byteLength,
+        durationMs,
+        attributionText,
+        descriptorFingerprint: JSON.stringify([
+          version,
+          partLabel,
+          assetRef,
+          availability,
+          mimeType,
+          byteLength,
+          durationMs,
+          text,
+          languageTag,
+          availabilityPolicy,
+          attributionText,
+          classification,
+          evidenceRef,
+          unavailableBehavior,
+        ]),
+      });
     }
   }
   return references;
@@ -151,11 +212,24 @@ export async function verifyListeningMedia(rootDir: string): Promise<VerifiedLis
     transcriptsById.set(record.id, await readTranscriptArtifact(rootDir, record));
   }
   const referencedIds = new Set<string>();
+  const descriptorFingerprintsById = new Map<string, string>();
 
   for (const reference of references) {
     const record = recordsById.get(reference.evidenceRef);
     const artifact = transcriptsById.get(reference.evidenceRef);
-    if (!record || artifact === undefined || reference.assetRef !== expectedAssetRef(record) || normalizeOfficialTranscript(reference.transcript) !== artifact) invalid();
+    const priorFingerprint = descriptorFingerprintsById.get(reference.evidenceRef);
+    if (
+      !record ||
+      artifact === undefined ||
+      reference.assetRef !== expectedAssetRef(record) ||
+      reference.mimeType !== record.media.mimeType ||
+      reference.byteLength !== record.media.byteLength ||
+      reference.durationMs !== record.media.durationMs ||
+      reference.attributionText !== record.creditText ||
+      normalizeOfficialTranscript(reference.transcript) !== artifact ||
+      (priorFingerprint !== undefined && priorFingerprint !== reference.descriptorFingerprint)
+    ) invalid();
+    descriptorFingerprintsById.set(reference.evidenceRef, reference.descriptorFingerprint);
     referencedIds.add(record.id);
   }
   if (referencedIds.size !== evidence.records.length) invalid();

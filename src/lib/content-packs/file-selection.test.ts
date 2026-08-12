@@ -18,9 +18,9 @@ describe("content-pack import file selection", () => {
 
     expect(result.selected.map((entry) => entry.fileName)).toEqual([
       "01-listening-mcq.evidence.json",
-      "01-listening-mcq.json",
       "01-listening-mcq.transcript.json",
       "02-listening-short-answer.json",
+      "01-listening-mcq.json",
     ]);
     expect(result.ignoredFiles).toEqual([]);
   });
@@ -33,8 +33,8 @@ describe("content-pack import file selection", () => {
     ]);
 
     expect(result.selected.map((entry) => entry.fileName)).toEqual([
-      "01-first.json",
       "02-second.json",
+      "01-first.json",
     ]);
     expect(result.ignoredFiles).toEqual(["00-all-in-one-pack.json"]);
   });
@@ -47,14 +47,14 @@ describe("content-pack import file selection", () => {
     ]);
 
     expect(result.selected.map((entry) => entry.fileName)).toEqual([
-      "01-problems.json",
-      "evidence-notes.json",
       "transcript-notes.json",
+      "evidence-notes.json",
+      "01-problems.json",
     ]);
     expect(result.ignoredFiles).toEqual([]);
   });
 
-  it("orders selected and ignored import files deterministically", () => {
+  it("preserves caller order for selected and ignored import files", () => {
     const result = selectImportFiles([
       file("03-third.json"),
       file("00-all-in-one-pack.json"),
@@ -63,9 +63,9 @@ describe("content-pack import file selection", () => {
     ]);
 
     expect(result.selected.map((entry) => entry.fileName)).toEqual([
+      "03-third.json",
       "01-first.json",
       "02-second.json",
-      "03-third.json",
     ]);
     expect(result.ignoredFiles).toEqual(["00-all-in-one-pack.json"]);
   });

@@ -48,7 +48,27 @@ async function fixture() {
   };
   const question = {
     type: "LISTENING_MCQ",
-    metadata: { listening: { audio: { assetRef: "/media/listening/phase2-listening-pilot-001/example-v1.mp3" }, transcript: { text: transcript }, rights: { classification: "PUBLIC_DOMAIN", evidenceRef: record.id } } },
+    metadata: {
+      listening: {
+        version: 1,
+        partLabel: "Bài nghe thử",
+        audio: {
+          assetRef: "/media/listening/phase2-listening-pilot-001/example-v1.mp3",
+          availability: "AVAILABLE",
+          mimeType: "audio/mpeg",
+          byteLength: mp3.length,
+          durationMs,
+        },
+        transcript: {
+          text: transcript,
+          languageTag: "en",
+          availabilityPolicy: "AFTER_SUBMISSION",
+        },
+        attribution: { displayText: record.creditText },
+        rights: { classification: "PUBLIC_DOMAIN", evidenceRef: record.id },
+        unavailableBehavior: "BLOCK_PROBLEM",
+      },
+    },
   };
   const packRoot = path.join(root, "content-packs", "phase2-listening-pilot-001");
   await mkdir(packRoot, { recursive: true });
@@ -143,6 +163,36 @@ describe("verifyListeningMedia", () => {
     ["a conflicting transcript", (value: QuestionPackFixture) => {
       value.problems[0].questions[3].metadata.listening.transcript.text = "Conflicting transcript.\n";
     }],
+    ["a conflicting byte length", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.audio.byteLength += 1;
+    }],
+    ["a conflicting duration", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.audio.durationMs += 1;
+    }],
+    ["an unsupported MIME type", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.audio.mimeType = "audio/wav";
+    }],
+    ["an invalid media availability", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.audio.availability = "ARCHIVED";
+    }],
+    ["a conflicting part label", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.partLabel = "Bài nghe khác";
+    }],
+    ["a conflicting transcript language", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.transcript.languageTag = "en-US";
+    }],
+    ["an invalid transcript policy", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.transcript.availabilityPolicy = "ALWAYS";
+    }],
+    ["a conflicting attribution", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.attribution.displayText = "Nguồn hợp lệ nhưng xung đột.";
+    }],
+    ["an unsupported descriptor version", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.version = 2;
+    }],
+    ["an invalid unavailable behavior", (value: QuestionPackFixture) => {
+      value.problems[0].questions[3].metadata.listening.unavailableBehavior = "SHOW_PROMPT_ONLY";
+    }],
     ["an unknown canonical evidence ID", (value: QuestionPackFixture) => {
       value.problems[0].questions[3].metadata.listening.rights.evidenceRef = "test:missing-01";
     }],
@@ -205,6 +255,10 @@ describe("verifyListeningMedia", () => {
     const value = JSON.parse(await readFile(file, "utf8"));
     value.records[0].media.durationMs += 250;
     await writeFile(file, JSON.stringify(value));
+    const questionFile = path.join(root, "content-packs/phase2-listening-pilot-001/01-listening-mcq.json");
+    const pack = JSON.parse(await readFile(questionFile, "utf8"));
+    pack.problems[0].questions[0].metadata.listening.audio.durationMs = value.records[0].media.durationMs;
+    await writeFile(questionFile, JSON.stringify(pack));
     await expect(verifyListeningMedia(root)).resolves.toHaveLength(1);
   });
 

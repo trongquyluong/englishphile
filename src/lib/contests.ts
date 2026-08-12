@@ -388,12 +388,16 @@ export async function updateContest(contestId: string, data: LegacyContestMutati
     await requireContentAdminInTransaction(tx, userId);
     const locked = await lockContestForAdminMutation(tx, contestId);
     if (!locked) return { ok: false, kind: "unavailable", message: "Tài nguyên không tồn tại hoặc không còn khả dụng." };
-    if (data.status === "LIVE" || data.status === "SCHEDULED") {
-      const standaloneSection = await tx.contestSection.findFirst({
-        where: { contestId: locked.id },
-        select: { id: true },
+    const standaloneSection = await tx.contestSection.findFirst({
+      where: { contestId: locked.id },
+      select: { id: true },
+    });
+    if (standaloneSection) {
+      const persisted = await tx.contest.findUnique({
+        where: { id: locked.id },
+        select: { status: true },
       });
-      if (standaloneSection) {
+      if (persisted?.status !== "DRAFT" || data.status !== "DRAFT") {
         return {
           ok: false,
           kind: "validation",

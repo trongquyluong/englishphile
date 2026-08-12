@@ -232,14 +232,26 @@ describe("content-pack import orchestrator durability (production orchestrator w
     expect(mocks.importJson).toHaveBeenCalledTimes(callsBefore);
   });
 
-  it("canonicalizes reordered files for the internal resume primitive", async () => {
-    const repository = setupRepository();
+  it("rejects reordered files for the internal resume primitive", async () => {
+    setupRepository();
     const first = await importContentPackFiles(twoFiles, "admin-a");
-    const committedBefore = repository.batches.filter((batch) => batch.status === "IMPORTED").length;
-    const resumed = await importContentPackFiles([...twoFiles].reverse(), "admin-a", {
+    const callsBefore = mocks.importJson.mock.calls.length;
+    await expect(importContentPackFiles([...twoFiles].reverse(), "admin-a", {
       resumeContentPackId: first.contentPack.id,
-    });
-    expect(resumed.results.map((item) => item.fileName)).toEqual(["01-one.json", "02-two.json"]);
-    expect(repository.batches.filter((batch) => batch.status === "IMPORTED")).toHaveLength(committedBefore);
+    })).rejects.toMatchObject({ name: "AdminResourceUnavailableError" });
+    expect(mocks.importJson).toHaveBeenCalledTimes(callsBefore);
+  });
+
+  it("preserves caller order in durable file identities and sequential execution", async () => {
+    setupRepository();
+    const input = [...twoFiles].reverse();
+
+    const result = await importContentPackFiles(input, "admin-a");
+
+    expect(result.files.map((item) => [item.fileName, item.identity.position])).toEqual([
+      ["02-two.json", 0],
+      ["01-one.json", 1],
+    ]);
+    expect(result.results.map((item) => item.fileName)).toEqual(["02-two.json", "01-one.json"]);
   });
 });

@@ -36,16 +36,6 @@ function isDedicatedEvidenceOrTranscriptArtifact(fileName: string) {
   return lower === "rights-evidence.json";
 }
 
-function compareFileNames(left: ContentPackInputFile, right: ContentPackInputFile) {
-  const normalizedLeft = left.fileName.normalize("NFC");
-  const normalizedRight = right.fileName.normalize("NFC");
-  if (normalizedLeft < normalizedRight) return -1;
-  if (normalizedLeft > normalizedRight) return 1;
-  if (left.fileName < right.fileName) return -1;
-  if (left.fileName > right.fileName) return 1;
-  return 0;
-}
-
 export function inferContentPackImportType(fileName: string) {
   const lower = fileName.toLowerCase();
   if (lower.endsWith(".json")) return "JSON" as const;
@@ -61,7 +51,7 @@ export function selectImportFiles(files: ContentPackInputFile[]) {
     return (lower.endsWith(".json") || lower.endsWith(".csv")) &&
       lower !== "manifest.json" &&
       !isDedicatedEvidenceOrTranscriptArtifact(file.fileName);
-  }).sort(compareFileNames);
+  });
   const splitFiles = importable.filter((file) => /^\d{2}-/.test(file.fileName) && !file.fileName.startsWith("00-"));
   const hasAllInOne = importable.some((file) => file.fileName.startsWith("00-"));
   const selected = splitFiles.length > 0 && hasAllInOne ? splitFiles : importable;

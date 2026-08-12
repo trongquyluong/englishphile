@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   lockContest: vi.fn(),
   sharePublishedProblems: vi.fn(),
   contestCreate: vi.fn(),
+  contestFindUnique: vi.fn(),
   contestUpdate: vi.fn(),
   contestSectionFindFirst: vi.fn(),
   grantDeleteMany: vi.fn(),
@@ -114,6 +115,7 @@ describe("contest Listening boundaries", () => {
     const tx = {
       contest: {
         create: mocks.contestCreate,
+        findUnique: mocks.contestFindUnique,
         update: mocks.contestUpdate,
       },
       contestSection: { findFirst: mocks.contestSectionFindFirst },
@@ -124,6 +126,7 @@ describe("contest Listening boundaries", () => {
     mocks.lockContest.mockResolvedValue({ id: "contest-1" });
     mocks.sharePublishedProblems.mockResolvedValue([{ id: "problem-1" }]);
     mocks.contestCreate.mockResolvedValue({ id: "contest-1" });
+    mocks.contestFindUnique.mockResolvedValue({ status: "DRAFT" });
     mocks.contestUpdate.mockResolvedValue({ id: "contest-1" });
     mocks.contestSectionFindFirst.mockResolvedValue(null);
     mocks.grantDeleteMany.mockResolvedValue({ count: 0 });
@@ -203,7 +206,7 @@ describe("contest Listening boundaries", () => {
     },
   );
 
-  it.each(["LIVE", "SCHEDULED"] as const)(
+  it.each(["LIVE", "SCHEDULED", "ENDED", "ARCHIVED"] as const)(
     "rejects legacy status transition to %s when persisted standalone sections exist",
     async (status) => {
       mocks.contestSectionFindFirst.mockResolvedValue({ id: "section-1" });
@@ -222,4 +225,32 @@ describe("contest Listening boundaries", () => {
       expect(mocks.contestUpdate).not.toHaveBeenCalled();
     },
   );
+
+  it.each(["SCHEDULED", "LIVE", "ENDED", "ARCHIVED"] as const)(
+    "rejects a legacy edit or downgrade when the persisted standalone contest is %s",
+    async (persistedStatus) => {
+      mocks.contestSectionFindFirst.mockResolvedValue({ id: "section-1" });
+      mocks.contestFindUnique.mockResolvedValue({ status: persistedStatus });
+
+      const result = await updateContest("contest-1", legacyMutationInput, "admin-1");
+
+      expect(result).toEqual({
+        ok: false,
+        kind: "validation",
+        message: "Hãy xuất bản contest có section độc lập từ trình dựng contest.",
+      });
+      expect(mocks.sharePublishedProblems).not.toHaveBeenCalled();
+      expect(mocks.contestUpdate).not.toHaveBeenCalled();
+    },
+  );
+
+  it("preserves legacy repair while the persisted standalone contest and requested state are both DRAFT", async () => {
+    mocks.contestSectionFindFirst.mockResolvedValue({ id: "section-1" });
+    mocks.contestFindUnique.mockResolvedValue({ status: "DRAFT" });
+
+    const result = await updateContest("contest-1", legacyMutationInput, "admin-1");
+
+    expect(result).toEqual({ ok: true, contest: { id: "contest-1" } });
+    expect(mocks.contestUpdate).toHaveBeenCalledOnce();
+  });
 });
