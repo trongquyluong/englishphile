@@ -81,7 +81,8 @@ BEGIN
     SELECT "status", "sessionId", "targetQuestionId", "targetCellKey"
     INTO upload_status, upload_session_id, upload_target_question_id, upload_target_cell_key
     FROM "ListeningEvidenceUpload"
-    WHERE "id" = NEW."uploadId";
+    WHERE "id" = NEW."uploadId"
+    FOR UPDATE;
 
     IF upload_status IS DISTINCT FROM 'VERIFIED' THEN
         RAISE EXCEPTION 'Listening review evidence refs require a verified upload';
@@ -172,6 +173,41 @@ BEGIN
         RAISE EXCEPTION 'completed Listening review idempotency results cannot be deleted';
     END IF;
     RETURN OLD;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE FUNCTION "classify_listening_review_idempotency"(
+    lookup_actor_user_id TEXT,
+    lookup_idempotency_key TEXT,
+    lookup_action TEXT,
+    lookup_session_id TEXT,
+    lookup_request_digest TEXT
+)
+RETURNS TEXT AS $$
+DECLARE
+    stored_action TEXT;
+    stored_session_id TEXT;
+    stored_request_digest TEXT;
+    stored_status TEXT;
+BEGIN
+    SELECT "action", "sessionId", "requestDigest", "status"
+    INTO stored_action, stored_session_id, stored_request_digest, stored_status
+    FROM "ListeningReviewIdempotency"
+    WHERE "actorUserId" = lookup_actor_user_id
+        AND "idempotencyKey" = lookup_idempotency_key;
+
+    IF NOT FOUND THEN
+        RETURN 'IDEMPOTENCY_MISS';
+    END IF;
+
+    IF stored_status = 'COMPLETED'
+        AND stored_action = lookup_action
+        AND stored_session_id IS NOT DISTINCT FROM lookup_session_id
+        AND stored_request_digest = lookup_request_digest THEN
+        RETURN 'IDEMPOTENCY_REPLAY';
+    END IF;
+
+    RETURN 'IDEMPOTENCY_CONFLICT';
 END;
 $$ LANGUAGE plpgsql;
 

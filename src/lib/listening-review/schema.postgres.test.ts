@@ -296,6 +296,58 @@ describePostgres("Listening review PostgreSQL persistence constraints", () => {
     `, "ListeningReviewIdempotency_actorUserId_idempotencyKey_key");
   });
 
+  it("classifies idempotency replay and conflicts without exposing stored payloads", () => {
+    insertSession("classification-session-a");
+    insertSession("classification-session-b");
+    execSql(`
+      INSERT INTO "ListeningReviewIdempotency" (
+        "id", "actorUserId", "action", "sessionId", "idempotencyKey", "requestDigest", "status", "resultJson", "completedAt"
+      )
+      VALUES
+        (
+          'idempotency-classify-session', 'content-user', 'SUBMIT_REVIEW', 'classification-session-a',
+          'classify-session-key', repeat('4', 64), 'COMPLETED',
+          '{"boundedResult":"do-not-expose-session-payload"}'::jsonb, CURRENT_TIMESTAMP
+        ),
+        (
+          'idempotency-classify-null-session', 'content-user', 'CREATE_SESSION', NULL,
+          'classify-null-session-key', repeat('5', 64), 'COMPLETED',
+          '{"boundedResult":"do-not-expose-null-session-payload"}'::jsonb, CURRENT_TIMESTAMP
+        );
+    `);
+
+    expectScalar(`
+      SELECT "classify_listening_review_idempotency"(
+        'content-user', 'classify-session-key', 'SUBMIT_REVIEW', 'classification-session-a', repeat('4', 64)
+      );
+    `, "IDEMPOTENCY_REPLAY");
+    expectScalar(`
+      SELECT "classify_listening_review_idempotency"(
+        'content-user', 'classify-session-key', 'CREATE_SESSION', 'classification-session-a', repeat('4', 64)
+      );
+    `, "IDEMPOTENCY_CONFLICT");
+    expectScalar(`
+      SELECT "classify_listening_review_idempotency"(
+        'content-user', 'classify-session-key', 'SUBMIT_REVIEW', 'classification-session-b', repeat('4', 64)
+      );
+    `, "IDEMPOTENCY_CONFLICT");
+    expectScalar(`
+      SELECT "classify_listening_review_idempotency"(
+        'content-user', 'classify-session-key', 'SUBMIT_REVIEW', 'classification-session-a', repeat('6', 64)
+      );
+    `, "IDEMPOTENCY_CONFLICT");
+    expectScalar(`
+      SELECT "classify_listening_review_idempotency"(
+        'content-user', 'classify-null-session-key', 'CREATE_SESSION', NULL::text, repeat('5', 64)
+      );
+    `, "IDEMPOTENCY_REPLAY");
+    expectScalar(`
+      SELECT "classify_listening_review_idempotency"(
+        'content-user', 'classify-null-session-key', 'CREATE_SESSION', 'classification-session-a', repeat('5', 64)
+      );
+    `, "IDEMPOTENCY_CONFLICT");
+  });
+
   it("rejects oversized completed idempotency results", () => {
     expectSqlFailure(`
       INSERT INTO "ListeningReviewIdempotency" (
@@ -458,6 +510,78 @@ describePostgres("Listening review PostgreSQL persistence constraints", () => {
       SET "sessionId" = 'upload-freeze-other-session'
       WHERE "id" = 'upload-freeze';
     `, "referenced Listening review evidence uploads cannot change provenance");
+  });
+
+  it("serializes evidence ref insert against concurrent upload provenance update", async () => {
+    insertSession("serialized-provenance-session-a");
+    insertSession("serialized-provenance-session-b");
+    execSql(`
+      INSERT INTO "ListeningQuestionReview" (
+        "id", "sessionId", "questionId", "questionHash", "revision", "role", "reviewerUserId",
+        "reviewerCode", "reviewerDisplayName", "result", "checklistJson"
+      )
+      VALUES ('serialized-provenance-question', 'serialized-provenance-session-a', 'question-1', repeat('a', 64), 1, 'CONTENT_REVIEWER', 'content-user', 'R-CONTENT', 'Content Reviewer', 'PASS', '{}'::jsonb);
+      INSERT INTO "ListeningEvidenceUpload" (
+        "id", "sessionId", "targetQuestionId", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status"
+      )
+      VALUES ('serialized-provenance-upload', 'serialized-provenance-session-a', 'question-1', '/evidence/serialized.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED');
+    `);
+    const insertRefSql = `
+      BEGIN;
+      INSERT INTO "ListeningEvidenceRef" (
+        "id", "sessionId", "uploadId", "questionReviewId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
+      )
+      VALUES ('serialized-provenance-ref', 'serialized-provenance-session-a', 'serialized-provenance-upload', 'serialized-provenance-question', 'SCREENSHOT', '/evidence/serialized.png', 'image/png', 100, repeat('a', 64), 'upload-user');
+      SELECT pg_sleep(0.2);
+      COMMIT;
+    `;
+    const updateUploadSql = `
+      BEGIN;
+      SELECT pg_sleep(0.05);
+      UPDATE "ListeningEvidenceUpload"
+      SET "sessionId" = 'serialized-provenance-session-b'
+      WHERE "id" = 'serialized-provenance-upload';
+      COMMIT;
+    `;
+
+    const [insertRef, updateUpload] = await Promise.all([
+      sqlResultAsync(insertRefSql),
+      sqlResultAsync(updateUploadSql),
+    ]);
+    const statuses = [insertRef.status, updateUpload.status];
+    const combinedOutput = `${insertRef.stdout}\n${insertRef.stderr}\n${updateUpload.stdout}\n${updateUpload.stderr}`;
+
+    expect(statuses.filter((status) => status === 0)).toHaveLength(1);
+    expect(statuses.every((status) => status === 0 || status === 3)).toBe(true);
+    expect(combinedOutput).not.toMatch(/deadlock detected/i);
+    expect(combinedOutput).toMatch(/referenced Listening review evidence uploads cannot change provenance|Listening review evidence ref session must match upload session/);
+    expectScalar(`
+      SELECT COUNT(*)::text
+      FROM "ListeningEvidenceRef" ref
+      JOIN "ListeningEvidenceUpload" upload ON upload."id" = ref."uploadId"
+      LEFT JOIN "ListeningQuestionReview" question_review ON question_review."id" = ref."questionReviewId"
+      LEFT JOIN "ListeningDeliveryCheck" delivery_check ON delivery_check."id" = ref."deliveryCheckId"
+      WHERE ref."uploadId" = 'serialized-provenance-upload'
+        AND (
+          ref."sessionId" IS DISTINCT FROM upload."sessionId"
+          OR (
+            question_review."id" IS NOT NULL
+            AND (
+              ref."sessionId" IS DISTINCT FROM question_review."sessionId"
+              OR upload."targetQuestionId" IS DISTINCT FROM question_review."questionId"
+              OR upload."targetCellKey" IS NOT NULL
+            )
+          )
+          OR (
+            delivery_check."id" IS NOT NULL
+            AND (
+              ref."sessionId" IS DISTINCT FROM delivery_check."sessionId"
+              OR upload."targetCellKey" IS DISTINCT FROM delivery_check."cellKey"
+              OR upload."targetQuestionId" IS NOT NULL
+            )
+          )
+        );
+    `, "0");
   });
 
   it("rejects update/delete of submitted rows and rejects terminal session rollback", () => {

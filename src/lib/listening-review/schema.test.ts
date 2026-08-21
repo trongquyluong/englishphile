@@ -128,6 +128,10 @@ function expectSql(pattern: RegExp): void {
   expect(migrationSql).toMatch(pattern);
 }
 
+function sqlFunction(name: string): string {
+  return new RegExp(`CREATE FUNCTION "${name}"\\([\\s\\S]*?\\n\\$\\$ LANGUAGE plpgsql;`).exec(migrationSql)?.[0] ?? "";
+}
+
 function quotedColumns(columns: readonly string[]): string {
   return columns.map((column) => `"${column}"`).join(", ");
 }
@@ -284,9 +288,27 @@ describe("Listening review persistence static schema", () => {
     expectSql(/CREATE TRIGGER "ListeningEvidenceRef_enforce_provenance"[\s\S]*?BEFORE INSERT ON "ListeningEvidenceRef"[\s\S]*?EXECUTE FUNCTION "enforce_listening_review_evidence_ref_provenance"\(\);/);
   });
 
+  it("serializes evidence ref inserts and upload provenance updates on the upload row", () => {
+    const provenanceFunction = sqlFunction("enforce_listening_review_evidence_ref_provenance");
+    expect(provenanceFunction).toMatch(/FROM "ListeningEvidenceUpload"\s+WHERE "id" = NEW\."uploadId"\s+FOR UPDATE;/);
+    expect(provenanceFunction.indexOf('FROM "ListeningEvidenceUpload"')).toBeGreaterThanOrEqual(0);
+    expect(provenanceFunction.indexOf('FROM "ListeningEvidenceUpload"')).toBeLessThan(provenanceFunction.indexOf('FROM "ListeningQuestionReview"'));
+    expect(provenanceFunction.indexOf('FROM "ListeningEvidenceUpload"')).toBeLessThan(provenanceFunction.indexOf('FROM "ListeningDeliveryCheck"'));
+    expectSql(/CREATE TRIGGER "ListeningEvidenceUpload_reject_referenced_provenance_change"[\s\S]*?BEFORE UPDATE ON "ListeningEvidenceUpload"[\s\S]*?EXECUTE FUNCTION "reject_listening_review_referenced_upload_provenance_change"\(\);/);
+  });
+
   it("freezes referenced upload provenance after evidence ref creation", () => {
     expectSql(/CREATE FUNCTION "reject_listening_review_referenced_upload_provenance_change"\(\)[\s\S]*?referenced Listening review evidence uploads cannot change provenance/);
     expectSql(/CREATE TRIGGER "ListeningEvidenceUpload_reject_referenced_provenance_change"[\s\S]*?BEFORE UPDATE ON "ListeningEvidenceUpload"[\s\S]*?EXECUTE FUNCTION "reject_listening_review_referenced_upload_provenance_change"\(\);/);
+  });
+
+  it("classifies idempotency replay or conflict without returning stored payloads", () => {
+    const classifyFunction = sqlFunction("classify_listening_review_idempotency");
+    expect(classifyFunction).toContain("RETURNS TEXT");
+    expect(classifyFunction).toContain("IDEMPOTENCY_REPLAY");
+    expect(classifyFunction).toContain("IDEMPOTENCY_CONFLICT");
+    expect(classifyFunction).toMatch(/stored_session_id IS NOT DISTINCT FROM lookup_session_id/);
+    expect(classifyFunction).not.toContain('"resultJson"');
   });
 
   it("keeps opt-in PostgreSQL coverage on executable database behavior", () => {
@@ -294,9 +316,11 @@ describe("Listening review persistence static schema", () => {
       "reserves and completes one actor-global idempotency row",
       "rejects completed idempotency result update and delete",
       "rejects idempotency re-use for changed session or digest",
+      "classifies idempotency replay and conflicts without exposing stored payloads",
       "rejects oversized completed idempotency results",
       "rejects evidence refs for unverified uploads and mismatched provenance",
       "rejects referenced upload provenance changes",
+      "serializes evidence ref insert against concurrent upload provenance update",
     ]) {
       expect(postgresTestSource).toContain(scenarioName);
     }
