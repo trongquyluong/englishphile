@@ -16,28 +16,74 @@ export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
 export const RETENTION_STATUSES = ["ACTIVE", "PURGED"] as const;
 export type RetentionStatus = (typeof RETENTION_STATUSES)[number];
 
-export const CONTENT_CHECKLIST_KEYS = [
-  "LINGUISTICALLY_CORRECT",
-  "ANSWER_UNIQUELY_DEFENSIBLE",
-  "DISTRACTORS_OR_VARIANTS_BOUNDED",
-  "EXPLANATION_SUPPORTED_BY_AUDIO",
-  "DIFFICULTY_AND_NATURALNESS_REVIEWED",
-] as const;
-export type ContentChecklistKey = (typeof CONTENT_CHECKLIST_KEYS)[number];
+export type ContentChecklistKey =
+  | "LINGUISTICALLY_CORRECT"
+  | "ANSWER_UNIQUELY_DEFENSIBLE"
+  | "DISTRACTORS_OR_VARIANTS_BOUNDED"
+  | "EXPLANATION_SUPPORTED_BY_AUDIO"
+  | "DIFFICULTY_AND_NATURALNESS_REVIEWED";
 
-export const DELIVERY_CHECKLIST_KEYS = [
-  "USER_INITIATED_NO_AUTOPLAY",
-  "PLAYER_LABEL_ANNOUNCED",
-  "KEYBOARD_OR_TOUCH_OPERABLE",
-  "ANSWER_CONTROLS_AVAILABLE_WHEN_READY",
-  "RUNTIME_FAILURE_FAILS_CLOSED",
-  "TRANSCRIPT_HIDDEN_DURING_ATTEMPT",
-  "POST_SUBMISSION_TRANSCRIPT_BOUNDED",
-  "NO_PRIVATE_DISCLOSURE",
-] as const;
-export type DeliveryChecklistKey = (typeof DELIVERY_CHECKLIST_KEYS)[number];
+export type DeliveryChecklistKey =
+  | "USER_INITIATED_NO_AUTOPLAY"
+  | "PLAYER_LABEL_ANNOUNCED"
+  | "KEYBOARD_OR_TOUCH_OPERABLE"
+  | "ANSWER_CONTROLS_AVAILABLE_WHEN_READY"
+  | "RUNTIME_FAILURE_FAILS_CLOSED"
+  | "TRANSCRIPT_HIDDEN_DURING_ATTEMPT"
+  | "POST_SUBMISSION_TRANSCRIPT_BOUNDED"
+  | "NO_PRIVATE_DISCLOSURE";
 
 export type ReviewChecklist<K extends string> = Readonly<Partial<Record<K, boolean>>>;
+
+export type LearnerFlow = "PRACTICE" | "DIAGNOSTIC" | "CONTEST";
+export type ReviewBrowser = "CHROME" | "EDGE" | "FIREFOX" | "SAFARI";
+export type ReviewOperatingSystem = "WINDOWS" | "MACOS" | "ANDROID" | "IOS";
+export type ReviewDeviceClass = "DESKTOP" | "PHONE" | "TABLET";
+export type AssistiveTechnology = "NONE" | "NVDA" | "VOICEOVER" | "TALKBACK";
+export type ListeningAssetId =
+  | "phase2-listening-pilot-001:voa-asset-01"
+  | "phase2-listening-pilot-001:voa-asset-02";
+
+export type EffectiveDeliveryCheck = {
+  cellKey: string;
+  assetId: ListeningAssetId;
+  questionType: "LISTENING_MCQ" | "LISTENING_SHORT_ANSWER";
+  flow: LearnerFlow;
+  browser: ReviewBrowser;
+  operatingSystem: ReviewOperatingSystem;
+  deviceClass: ReviewDeviceClass;
+  environment: DeliveryEnvironment;
+  assistiveTechnology: AssistiveTechnology;
+  result: ReviewResult;
+  stale: boolean;
+};
+
+export type DeliveryRequirementCode =
+  | "ASSET_01"
+  | "ASSET_02"
+  | "LISTENING_MCQ"
+  | "LISTENING_SHORT_ANSWER"
+  | "FLOW_PRACTICE"
+  | "FLOW_DIAGNOSTIC"
+  | "FLOW_CONTEST"
+  | "BROWSER_CHROME"
+  | "BROWSER_EDGE"
+  | "BROWSER_FIREFOX"
+  | "BROWSER_SAFARI"
+  | "OS_ANDROID"
+  | "OS_IOS"
+  | "PHYSICAL_ANDROID"
+  | "PHYSICAL_IOS"
+  | "CLOUD_DEVICE"
+  | "AT_NVDA_WINDOWS"
+  | "AT_VOICEOVER_MACOS_OR_IOS"
+  | "AT_TALKBACK_ANDROID";
+
+export type DeliveryCoverageResult = {
+  complete: boolean;
+  missing: readonly DeliveryRequirementCode[];
+  satisfied: readonly DeliveryRequirementCode[];
+};
 
 export type CanonicalQuestionSnapshot = {
   questionId: string;
