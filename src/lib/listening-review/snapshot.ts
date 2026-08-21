@@ -56,8 +56,11 @@ function canonicalize(value: unknown, ancestors: Set<object>): string {
         const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
         if (!descriptor || !("value" in descriptor)) unavailable();
       }
-      if (Reflect.ownKeys(value).some((key) => key !== "length" && (!/^\d+$/.test(String(key)) || Number(key) >= value.length))) {
-        unavailable();
+      for (const key of Reflect.ownKeys(value)) {
+        if (key === "length") continue;
+        if (typeof key !== "string") unavailable();
+        const index = Number(key);
+        if (!Number.isInteger(index) || index < 0 || index >= value.length || String(index) !== key) unavailable();
       }
       const items: string[] = [];
       for (let index = 0; index < value.length; index += 1) {

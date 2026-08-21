@@ -86,6 +86,8 @@ describe("stableCanonicalJson", () => {
 
   it("rejects non-canonical JavaScript values", () => {
     const sparse = ["first", , "third"];
+    const numericLookingKey = ["first", "second"] as string[] & { "01"?: string };
+    numericLookingKey["01"] = "must-not-disappear";
     const inherited = Object.create({ inherited: true });
     inherited.own = true;
     const inheritedArray = ["only"] as string[] & { inherited?: boolean };
@@ -93,7 +95,7 @@ describe("stableCanonicalJson", () => {
     const cyclic: { self?: unknown } = {};
     cyclic.self = cyclic;
 
-    for (const value of [undefined, Number.NaN, Infinity, Symbol("x"), () => undefined, sparse, inherited, inheritedArray, cyclic]) {
+    for (const value of [undefined, Number.NaN, Infinity, Symbol("x"), () => undefined, sparse, numericLookingKey, inherited, inheritedArray, cyclic]) {
       expect(() => stableCanonicalJson(value)).toThrow(CanonicalListeningSnapshotError);
     }
   });
