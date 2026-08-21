@@ -12,10 +12,12 @@ const MIGRATION_PATH = path.join(
   "20260813010000_add_listening_review_workflow",
   "migration.sql",
 );
+const POSTGRES_TEST_PATH = path.join(process.cwd(), "src", "lib", "listening-review", "schema.postgres.test.ts");
 
 const schema = readFileSync(SCHEMA_PATH, "utf8");
 const migrationExists = existsSync(MIGRATION_PATH);
 const migrationSql = migrationExists ? readFileSync(MIGRATION_PATH, "utf8") : "";
+const postgresTestSource = readFileSync(POSTGRES_TEST_PATH, "utf8");
 
 const workflowModels = [
   "ListeningReviewSession",
@@ -264,7 +266,44 @@ describe("Listening review persistence static schema", () => {
     }
     expectSql(/CREATE TRIGGER "ListeningReviewSession_reject_terminal_state_rollback"[\s\S]*?BEFORE UPDATE ON "ListeningReviewSession"[\s\S]*?EXECUTE FUNCTION "reject_listening_review_terminal_state_rollback"\(\);/);
     expectSql(/CREATE TRIGGER "ListeningReviewSession_reject_snapshot_change"[\s\S]*?BEFORE UPDATE ON "ListeningReviewSession"[\s\S]*?EXECUTE FUNCTION "reject_listening_review_session_snapshot_change"\(\);/);
-    expectSql(/CREATE TRIGGER "ListeningEvidenceRef_require_verified_upload"[\s\S]*?BEFORE INSERT ON "ListeningEvidenceRef"[\s\S]*?EXECUTE FUNCTION "require_verified_listening_review_evidence_upload"\(\);/);
     expectSql(/CREATE TRIGGER "ListeningReviewIdempotency_reject_completed_result_change"[\s\S]*?BEFORE UPDATE ON "ListeningReviewIdempotency"[\s\S]*?EXECUTE FUNCTION "reject_listening_review_completed_idempotency_change"\(\);/);
+  });
+
+  it("protects completed idempotency rows from deletion", () => {
+    expectSql(/CREATE FUNCTION "reject_listening_review_completed_idempotency_delete"\(\)[\s\S]*?completed Listening review idempotency results cannot be deleted/);
+    expectSql(/CREATE TRIGGER "ListeningReviewIdempotency_reject_completed_delete"[\s\S]*?BEFORE DELETE ON "ListeningReviewIdempotency"[\s\S]*?EXECUTE FUNCTION "reject_listening_review_completed_idempotency_delete"\(\);/);
+  });
+
+  it("enforces evidence ref provenance across session, upload, and submitted revision targets", () => {
+    expectSql(/CREATE FUNCTION "enforce_listening_review_evidence_ref_provenance"\(\)[\s\S]*?Listening review evidence refs require a verified upload/);
+    expectSql(/CREATE FUNCTION "enforce_listening_review_evidence_ref_provenance"\(\)[\s\S]*?Listening review evidence ref session must match upload session/);
+    expectSql(/CREATE FUNCTION "enforce_listening_review_evidence_ref_provenance"\(\)[\s\S]*?Listening review evidence ref session must match question review session/);
+    expectSql(/CREATE FUNCTION "enforce_listening_review_evidence_ref_provenance"\(\)[\s\S]*?Listening review evidence upload target must match question review/);
+    expectSql(/CREATE FUNCTION "enforce_listening_review_evidence_ref_provenance"\(\)[\s\S]*?Listening review evidence ref session must match delivery check session/);
+    expectSql(/CREATE FUNCTION "enforce_listening_review_evidence_ref_provenance"\(\)[\s\S]*?Listening review evidence upload target must match delivery check/);
+    expectSql(/CREATE TRIGGER "ListeningEvidenceRef_enforce_provenance"[\s\S]*?BEFORE INSERT ON "ListeningEvidenceRef"[\s\S]*?EXECUTE FUNCTION "enforce_listening_review_evidence_ref_provenance"\(\);/);
+  });
+
+  it("freezes referenced upload provenance after evidence ref creation", () => {
+    expectSql(/CREATE FUNCTION "reject_listening_review_referenced_upload_provenance_change"\(\)[\s\S]*?referenced Listening review evidence uploads cannot change provenance/);
+    expectSql(/CREATE TRIGGER "ListeningEvidenceUpload_reject_referenced_provenance_change"[\s\S]*?BEFORE UPDATE ON "ListeningEvidenceUpload"[\s\S]*?EXECUTE FUNCTION "reject_listening_review_referenced_upload_provenance_change"\(\);/);
+  });
+
+  it("keeps opt-in PostgreSQL coverage on executable database behavior", () => {
+    for (const scenarioName of [
+      "reserves and completes one actor-global idempotency row",
+      "rejects completed idempotency result update and delete",
+      "rejects idempotency re-use for changed session or digest",
+      "rejects oversized completed idempotency results",
+      "rejects evidence refs for unverified uploads and mismatched provenance",
+      "rejects referenced upload provenance changes",
+    ]) {
+      expect(postgresTestSource).toContain(scenarioName);
+    }
+    expect(postgresTestSource).not.toMatch(/SELECT\s+CASE/);
+  });
+
+  it("keeps opt-in PostgreSQL scalar assertions executable", () => {
+    expect(postgresTestSource).toMatch(/execFileSync\("psql", \[databaseUrl, "-v", "ON_ERROR_STOP=1", "-q", "-t", "-A"\]/);
   });
 });

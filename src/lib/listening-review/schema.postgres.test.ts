@@ -33,7 +33,7 @@ function withSchema(sql: string): string {
 
 function execSql(sql: string): string {
   assertDisposableDatabase();
-  return execFileSync("psql", [databaseUrl, "-v", "ON_ERROR_STOP=1", "-q"], {
+  return execFileSync("psql", [databaseUrl, "-v", "ON_ERROR_STOP=1", "-q", "-t", "-A"], {
     cwd: process.cwd(),
     encoding: "utf8",
     input: withSchema(sql),
@@ -218,40 +218,94 @@ describePostgres("Listening review PostgreSQL persistence constraints", () => {
     `, "ListeningDeliveryCheck_sessionId_cellKey_revision_key");
   });
 
-  it("keeps idempotency keys actor-global and conflict-checkable with nullable sessions", () => {
-    insertSession("idempotency-session");
+  it("reserves and completes one actor-global idempotency row", () => {
+    execSql(`
+      INSERT INTO "ListeningReviewIdempotency" ("id", "actorUserId", "action", "sessionId", "idempotencyKey", "requestDigest")
+      VALUES ('idempotency-reserve-complete', 'content-user', 'CREATE_SESSION', NULL, 'reserve-complete-key', repeat('d', 64));
+      UPDATE "ListeningReviewIdempotency"
+      SET "status" = 'COMPLETED',
+          "resultJson" = '{"boundedResult":"replay-ok"}'::jsonb,
+          "completedAt" = CURRENT_TIMESTAMP
+      WHERE "id" = 'idempotency-reserve-complete' AND "status" = 'RESERVED';
+    `);
+
+    expectScalar(`
+      SELECT "status" || ':' || ("resultJson"->>'boundedResult')
+      FROM "ListeningReviewIdempotency"
+      WHERE "actorUserId" = 'content-user'
+        AND "idempotencyKey" = 'reserve-complete-key'
+        AND "action" = 'CREATE_SESSION'
+        AND "sessionId" IS NULL
+        AND "requestDigest" = repeat('d', 64);
+    `, "COMPLETED:replay-ok");
+    expectSqlFailure(`
+      INSERT INTO "ListeningReviewIdempotency" ("id", "actorUserId", "action", "sessionId", "idempotencyKey", "requestDigest")
+      VALUES ('idempotency-reserve-duplicate', 'content-user', 'CREATE_SESSION', NULL, 'reserve-complete-key', repeat('d', 64));
+    `, "ListeningReviewIdempotency_actorUserId_idempotencyKey_key");
+  });
+
+  it("rejects completed idempotency result update and delete", () => {
     execSql(`
       INSERT INTO "ListeningReviewIdempotency" (
         "id", "actorUserId", "action", "sessionId", "idempotencyKey", "requestDigest", "status", "resultJson", "completedAt"
       )
       VALUES (
-        'idempotency-1', 'content-user', 'CREATE_SESSION', NULL, 'same-key', repeat('d', 64),
-        'COMPLETED', '{"ok":true}'::jsonb, CURRENT_TIMESTAMP
+        'idempotency-completed-immutable', 'content-user', 'CREATE_SESSION', NULL, 'completed-immutable-key', repeat('e', 64),
+        'COMPLETED', '{"boundedResult":"replay-ok"}'::jsonb, CURRENT_TIMESTAMP
+      );
+    `);
+
+    expectSqlFailure(`
+      UPDATE "ListeningReviewIdempotency"
+      SET "resultJson" = '{"boundedResult":"changed"}'::jsonb
+      WHERE "id" = 'idempotency-completed-immutable';
+    `, "completed Listening review idempotency results cannot be changed");
+    expectSqlFailure(`
+      DELETE FROM "ListeningReviewIdempotency"
+      WHERE "id" = 'idempotency-completed-immutable';
+    `, "completed Listening review idempotency results cannot be deleted");
+  });
+
+  it("rejects idempotency re-use for changed session or digest", () => {
+    insertSession("idempotency-session-a");
+    insertSession("idempotency-session-b");
+    execSql(`
+      INSERT INTO "ListeningReviewIdempotency" (
+        "id", "actorUserId", "action", "sessionId", "idempotencyKey", "requestDigest", "status", "resultJson", "completedAt"
+      )
+      VALUES (
+        'idempotency-session-a', 'content-user', 'SUBMIT_REVIEW', 'idempotency-session-a', 'same-session-key', repeat('f', 64),
+        'COMPLETED', '{"boundedResult":"session-a"}'::jsonb, CURRENT_TIMESTAMP
+      );
+      INSERT INTO "ListeningReviewIdempotency" (
+        "id", "actorUserId", "action", "sessionId", "idempotencyKey", "requestDigest", "status", "resultJson", "completedAt"
+      )
+      VALUES (
+        'idempotency-digest-a', 'content-user', 'CREATE_SESSION', NULL, 'same-digest-key', repeat('1', 64),
+        'COMPLETED', '{"boundedResult":"digest-a"}'::jsonb, CURRENT_TIMESTAMP
       );
     `);
 
     expectSqlFailure(`
       INSERT INTO "ListeningReviewIdempotency" ("id", "actorUserId", "action", "sessionId", "idempotencyKey", "requestDigest")
-      VALUES ('idempotency-duplicate', 'content-user', 'CREATE_SESSION', NULL, 'same-key', repeat('d', 64));
+      VALUES ('idempotency-session-b', 'content-user', 'SUBMIT_REVIEW', 'idempotency-session-b', 'same-session-key', repeat('f', 64));
     `, "ListeningReviewIdempotency_actorUserId_idempotencyKey_key");
-    expectScalar(`
-      SELECT CASE
-        WHEN "action" = 'CREATE_SESSION' AND "sessionId" IS NULL AND "requestDigest" = repeat('d', 64)
-        THEN "resultJson"->>'ok'
-        ELSE 'IDEMPOTENCY_CONFLICT'
-      END
-      FROM "ListeningReviewIdempotency"
-      WHERE "actorUserId" = 'content-user' AND "idempotencyKey" = 'same-key';
-    `, "t");
-    expectScalar(`
-      SELECT CASE
-        WHEN "action" = 'SUBMIT_REVIEW' AND "sessionId" IS NULL AND "requestDigest" = repeat('e', 64)
-        THEN "resultJson"->>'ok'
-        ELSE 'IDEMPOTENCY_CONFLICT'
-      END
-      FROM "ListeningReviewIdempotency"
-      WHERE "actorUserId" = 'content-user' AND "idempotencyKey" = 'same-key';
-    `, "IDEMPOTENCY_CONFLICT");
+    expectSqlFailure(`
+      INSERT INTO "ListeningReviewIdempotency" ("id", "actorUserId", "action", "sessionId", "idempotencyKey", "requestDigest")
+      VALUES ('idempotency-digest-b', 'content-user', 'CREATE_SESSION', NULL, 'same-digest-key', repeat('2', 64));
+    `, "ListeningReviewIdempotency_actorUserId_idempotencyKey_key");
+  });
+
+  it("rejects oversized completed idempotency results", () => {
+    expectSqlFailure(`
+      INSERT INTO "ListeningReviewIdempotency" (
+        "id", "actorUserId", "action", "sessionId", "idempotencyKey", "requestDigest", "status", "resultJson", "completedAt"
+      )
+      VALUES (
+        'idempotency-oversized-result', 'content-user', 'CREATE_SESSION', NULL, 'oversized-result-key', repeat('3', 64),
+        'COMPLETED', jsonb_build_object('payload', repeat('x', 9000)), CURRENT_TIMESTAMP
+      );
+    `, "ListeningReviewIdempotency_resultJson_check");
   });
 
   it("requires evidence refs to target exactly one submitted revision", () => {
@@ -286,6 +340,124 @@ describePostgres("Listening review PostgreSQL persistence constraints", () => {
       )
       VALUES ('evidence-both', 'evidence-session', 'upload-1', 'evidence-question-review', 'evidence-delivery-check', 'SCREENSHOT', '/evidence/one.png', 'image/png', 100, repeat('1', 64), 'upload-user');
     `, "ListeningEvidenceRef_reviewTarget_check");
+  });
+
+  it("rejects evidence refs for unverified uploads and mismatched provenance", () => {
+    insertSession("provenance-session-a");
+    insertSession("provenance-session-b");
+    execSql(`
+      INSERT INTO "ListeningQuestionReview" (
+        "id", "sessionId", "questionId", "questionHash", "revision", "role", "reviewerUserId",
+        "reviewerCode", "reviewerDisplayName", "result", "checklistJson"
+      )
+      VALUES
+        ('provenance-question-a', 'provenance-session-a', 'question-1', repeat('a', 64), 1, 'CONTENT_REVIEWER', 'content-user', 'R-CONTENT', 'Content Reviewer', 'PASS', '{}'::jsonb),
+        ('provenance-question-b', 'provenance-session-b', 'question-1', repeat('b', 64), 1, 'CONTENT_REVIEWER', 'content-user', 'R-CONTENT', 'Content Reviewer', 'PASS', '{}'::jsonb);
+      INSERT INTO "ListeningDeliveryCheck" (
+        "id", "sessionId", "cellKey", "assetId", "questionType", "flow", "browser", "operatingSystem",
+        "deviceClass", "environment", "assistiveTechnology", "revision", "role", "reviewerUserId",
+        "reviewerCode", "reviewerDisplayName", "result", "checklistJson"
+      )
+      VALUES
+        ('provenance-delivery-a', 'provenance-session-a', 'cell-1', 'asset-1', 'LISTENING_MCQ', 'PRACTICE', 'CHROME', 'ANDROID', 'PHONE', 'PHYSICAL', 'TALKBACK', 1, 'DELIVERY_REVIEWER', 'delivery-user', 'R-DELIVERY', 'Delivery Reviewer', 'PASS', '{}'::jsonb),
+        ('provenance-delivery-b', 'provenance-session-b', 'cell-1', 'asset-1', 'LISTENING_MCQ', 'PRACTICE', 'CHROME', 'ANDROID', 'PHONE', 'PHYSICAL', 'TALKBACK', 1, 'DELIVERY_REVIEWER', 'delivery-user', 'R-DELIVERY', 'Delivery Reviewer', 'PASS', '{}'::jsonb);
+      INSERT INTO "ListeningEvidenceUpload" (
+        "id", "sessionId", "targetQuestionId", "targetCellKey", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status"
+      )
+      VALUES
+        ('upload-pending', 'provenance-session-a', 'question-1', NULL, '/evidence/pending.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'PENDING'),
+        ('upload-cross-session', 'provenance-session-b', 'question-1', NULL, '/evidence/cross.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED'),
+        ('upload-cross-review', 'provenance-session-a', 'question-1', NULL, '/evidence/cross-review.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED'),
+        ('upload-cross-delivery', 'provenance-session-a', NULL, 'cell-1', '/evidence/cross-delivery.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED'),
+        ('upload-wrong-question', 'provenance-session-a', 'question-2', NULL, '/evidence/wrong-question.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED'),
+        ('upload-wrong-delivery', 'provenance-session-a', NULL, 'cell-2', '/evidence/wrong-delivery.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED'),
+        ('upload-valid-question', 'provenance-session-a', 'question-1', NULL, '/evidence/valid-question.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED'),
+        ('upload-valid-delivery', 'provenance-session-a', NULL, 'cell-1', '/evidence/valid-delivery.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED');
+    `);
+
+    expectSqlFailure(`
+      INSERT INTO "ListeningEvidenceRef" (
+        "id", "sessionId", "uploadId", "questionReviewId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
+      )
+      VALUES ('evidence-pending', 'provenance-session-a', 'upload-pending', 'provenance-question-a', 'SCREENSHOT', '/evidence/pending.png', 'image/png', 100, repeat('3', 64), 'upload-user');
+    `, "Listening review evidence refs require a verified upload");
+    expectSqlFailure(`
+      INSERT INTO "ListeningEvidenceRef" (
+        "id", "sessionId", "uploadId", "questionReviewId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
+      )
+      VALUES ('evidence-cross-session', 'provenance-session-a', 'upload-cross-session', 'provenance-question-a', 'SCREENSHOT', '/evidence/cross.png', 'image/png', 100, repeat('4', 64), 'upload-user');
+    `, "Listening review evidence ref session must match upload session");
+    expectSqlFailure(`
+      INSERT INTO "ListeningEvidenceRef" (
+        "id", "sessionId", "uploadId", "questionReviewId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
+      )
+      VALUES ('evidence-cross-review', 'provenance-session-a', 'upload-cross-review', 'provenance-question-b', 'SCREENSHOT', '/evidence/cross-review.png', 'image/png', 100, repeat('5', 64), 'upload-user');
+    `, "Listening review evidence ref session must match question review session");
+    expectSqlFailure(`
+      INSERT INTO "ListeningEvidenceRef" (
+        "id", "sessionId", "uploadId", "deliveryCheckId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
+      )
+      VALUES ('evidence-cross-delivery', 'provenance-session-a', 'upload-cross-delivery', 'provenance-delivery-b', 'SCREENSHOT', '/evidence/cross-delivery.png', 'image/png', 100, repeat('0', 64), 'upload-user');
+    `, "Listening review evidence ref session must match delivery check session");
+    expectSqlFailure(`
+      INSERT INTO "ListeningEvidenceRef" (
+        "id", "sessionId", "uploadId", "questionReviewId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
+      )
+      VALUES ('evidence-wrong-question', 'provenance-session-a', 'upload-wrong-question', 'provenance-question-a', 'SCREENSHOT', '/evidence/wrong-question.png', 'image/png', 100, repeat('6', 64), 'upload-user');
+    `, "Listening review evidence upload target must match question review");
+    expectSqlFailure(`
+      INSERT INTO "ListeningEvidenceRef" (
+        "id", "sessionId", "uploadId", "deliveryCheckId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
+      )
+      VALUES ('evidence-wrong-delivery', 'provenance-session-a', 'upload-wrong-delivery', 'provenance-delivery-a', 'SCREENSHOT', '/evidence/wrong-delivery.png', 'image/png', 100, repeat('7', 64), 'upload-user');
+    `, "Listening review evidence upload target must match delivery check");
+
+    execSql(`
+      INSERT INTO "ListeningEvidenceRef" (
+        "id", "sessionId", "uploadId", "questionReviewId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
+      )
+      VALUES ('evidence-valid-question', 'provenance-session-a', 'upload-valid-question', 'provenance-question-a', 'SCREENSHOT', '/evidence/valid-question.png', 'image/png', 100, repeat('8', 64), 'upload-user');
+      INSERT INTO "ListeningEvidenceRef" (
+        "id", "sessionId", "uploadId", "deliveryCheckId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
+      )
+      VALUES ('evidence-valid-delivery', 'provenance-session-a', 'upload-valid-delivery', 'provenance-delivery-a', 'SCREENSHOT', '/evidence/valid-delivery.png', 'image/png', 100, repeat('9', 64), 'upload-user');
+    `);
+  });
+
+  it("rejects referenced upload provenance changes", () => {
+    insertSession("upload-freeze-session");
+    insertSession("upload-freeze-other-session");
+    execSql(`
+      INSERT INTO "ListeningQuestionReview" (
+        "id", "sessionId", "questionId", "questionHash", "revision", "role", "reviewerUserId",
+        "reviewerCode", "reviewerDisplayName", "result", "checklistJson"
+      )
+      VALUES ('upload-freeze-question', 'upload-freeze-session', 'question-1', repeat('a', 64), 1, 'CONTENT_REVIEWER', 'content-user', 'R-CONTENT', 'Content Reviewer', 'PASS', '{}'::jsonb);
+      INSERT INTO "ListeningEvidenceUpload" (
+        "id", "sessionId", "targetQuestionId", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status"
+      )
+      VALUES ('upload-freeze', 'upload-freeze-session', 'question-1', '/evidence/freeze.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED');
+      INSERT INTO "ListeningEvidenceRef" (
+        "id", "sessionId", "uploadId", "questionReviewId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
+      )
+      VALUES ('evidence-freeze', 'upload-freeze-session', 'upload-freeze', 'upload-freeze-question', 'SCREENSHOT', '/evidence/freeze.png', 'image/png', 100, repeat('a', 64), 'upload-user');
+    `);
+
+    expectSqlFailure(`
+      UPDATE "ListeningEvidenceUpload"
+      SET "status" = 'ORPHANED'
+      WHERE "id" = 'upload-freeze';
+    `, "referenced Listening review evidence uploads cannot change provenance");
+    expectSqlFailure(`
+      UPDATE "ListeningEvidenceUpload"
+      SET "targetQuestionId" = 'question-2'
+      WHERE "id" = 'upload-freeze';
+    `, "referenced Listening review evidence uploads cannot change provenance");
+    expectSqlFailure(`
+      UPDATE "ListeningEvidenceUpload"
+      SET "sessionId" = 'upload-freeze-other-session'
+      WHERE "id" = 'upload-freeze';
+    `, "referenced Listening review evidence uploads cannot change provenance");
   });
 
   it("rejects update/delete of submitted rows and rejects terminal session rollback", () => {

@@ -66,13 +66,20 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE FUNCTION "require_verified_listening_review_evidence_upload"()
+CREATE FUNCTION "enforce_listening_review_evidence_ref_provenance"()
 RETURNS TRIGGER AS $$
 DECLARE
     upload_status "ListeningEvidenceUploadStatus";
+    upload_session_id TEXT;
+    upload_target_question_id TEXT;
+    upload_target_cell_key TEXT;
+    question_review_session_id TEXT;
+    question_review_question_id TEXT;
+    delivery_check_session_id TEXT;
+    delivery_check_cell_key TEXT;
 BEGIN
-    SELECT "status"
-    INTO upload_status
+    SELECT "status", "sessionId", "targetQuestionId", "targetCellKey"
+    INTO upload_status, upload_session_id, upload_target_question_id, upload_target_cell_key
     FROM "ListeningEvidenceUpload"
     WHERE "id" = NEW."uploadId";
 
@@ -80,6 +87,61 @@ BEGIN
         RAISE EXCEPTION 'Listening review evidence refs require a verified upload';
     END IF;
 
+    IF upload_session_id IS DISTINCT FROM NEW."sessionId" THEN
+        RAISE EXCEPTION 'Listening review evidence ref session must match upload session';
+    END IF;
+
+    IF NEW."questionReviewId" IS NOT NULL THEN
+        SELECT "sessionId", "questionId"
+        INTO question_review_session_id, question_review_question_id
+        FROM "ListeningQuestionReview"
+        WHERE "id" = NEW."questionReviewId";
+
+        IF question_review_session_id IS DISTINCT FROM NEW."sessionId" THEN
+            RAISE EXCEPTION 'Listening review evidence ref session must match question review session';
+        END IF;
+
+        IF upload_target_question_id IS DISTINCT FROM question_review_question_id
+            OR upload_target_cell_key IS NOT NULL THEN
+            RAISE EXCEPTION 'Listening review evidence upload target must match question review';
+        END IF;
+    END IF;
+
+    IF NEW."deliveryCheckId" IS NOT NULL THEN
+        SELECT "sessionId", "cellKey"
+        INTO delivery_check_session_id, delivery_check_cell_key
+        FROM "ListeningDeliveryCheck"
+        WHERE "id" = NEW."deliveryCheckId";
+
+        IF delivery_check_session_id IS DISTINCT FROM NEW."sessionId" THEN
+            RAISE EXCEPTION 'Listening review evidence ref session must match delivery check session';
+        END IF;
+
+        IF upload_target_cell_key IS DISTINCT FROM delivery_check_cell_key
+            OR upload_target_question_id IS NOT NULL THEN
+            RAISE EXCEPTION 'Listening review evidence upload target must match delivery check';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE FUNCTION "reject_listening_review_referenced_upload_provenance_change"()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM "ListeningEvidenceRef"
+        WHERE "uploadId" = OLD."id"
+    ) AND (
+        NEW."sessionId" IS DISTINCT FROM OLD."sessionId"
+        OR NEW."targetQuestionId" IS DISTINCT FROM OLD."targetQuestionId"
+        OR NEW."targetCellKey" IS DISTINCT FROM OLD."targetCellKey"
+        OR NEW."status" IS DISTINCT FROM OLD."status"
+    ) THEN
+        RAISE EXCEPTION 'referenced Listening review evidence uploads cannot change provenance';
+    END IF;
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
@@ -100,6 +162,16 @@ BEGIN
         RAISE EXCEPTION 'completed Listening review idempotency results cannot be changed';
     END IF;
     RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE FUNCTION "reject_listening_review_completed_idempotency_delete"()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF OLD."status" = 'COMPLETED' THEN
+        RAISE EXCEPTION 'completed Listening review idempotency results cannot be deleted';
+    END IF;
+    RETURN OLD;
 END;
 $$ LANGUAGE plpgsql;
 
@@ -482,15 +554,20 @@ BEFORE UPDATE ON "ListeningEvidenceUpload"
 FOR EACH ROW
 EXECUTE FUNCTION "set_listening_review_updatedAt"();
 
+CREATE TRIGGER "ListeningEvidenceUpload_reject_referenced_provenance_change"
+BEFORE UPDATE ON "ListeningEvidenceUpload"
+FOR EACH ROW
+EXECUTE FUNCTION "reject_listening_review_referenced_upload_provenance_change"();
+
 CREATE TRIGGER "ListeningEvidenceRef_set_updatedAt"
 BEFORE UPDATE ON "ListeningEvidenceRef"
 FOR EACH ROW
 EXECUTE FUNCTION "set_listening_review_updatedAt"();
 
-CREATE TRIGGER "ListeningEvidenceRef_require_verified_upload"
+CREATE TRIGGER "ListeningEvidenceRef_enforce_provenance"
 BEFORE INSERT ON "ListeningEvidenceRef"
 FOR EACH ROW
-EXECUTE FUNCTION "require_verified_listening_review_evidence_upload"();
+EXECUTE FUNCTION "enforce_listening_review_evidence_ref_provenance"();
 
 CREATE TRIGGER "ListeningEvidenceRef_reject_update"
 BEFORE UPDATE ON "ListeningEvidenceRef"
@@ -511,3 +588,8 @@ CREATE TRIGGER "ListeningReviewIdempotency_reject_completed_result_change"
 BEFORE UPDATE ON "ListeningReviewIdempotency"
 FOR EACH ROW
 EXECUTE FUNCTION "reject_listening_review_completed_idempotency_change"();
+
+CREATE TRIGGER "ListeningReviewIdempotency_reject_completed_delete"
+BEFORE DELETE ON "ListeningReviewIdempotency"
+FOR EACH ROW
+EXECUTE FUNCTION "reject_listening_review_completed_idempotency_delete"();
