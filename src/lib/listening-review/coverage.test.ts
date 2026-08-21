@@ -4,18 +4,23 @@ import {
   DELIVERY_REQUIREMENTS,
   DeliveryCoverageValidationError,
   evaluateDeliveryCoverage,
+  REPRESENTATIVE_DELIVERY_CELLS,
 } from "@/lib/listening-review/coverage";
 import type { EffectiveDeliveryCheck } from "@/lib/listening-review/types";
 
 const completeChecks: readonly EffectiveDeliveryCheck[] = [
-  { cellKey: "physical-android-talkback", assetId: "phase2-listening-pilot-001:voa-asset-01", questionType: "LISTENING_MCQ", flow: "PRACTICE", browser: "CHROME", operatingSystem: "ANDROID", deviceClass: "PHONE", environment: "PHYSICAL", assistiveTechnology: "TALKBACK", result: "PASS", stale: false },
-  { cellKey: "physical-ios-voiceover", assetId: "phase2-listening-pilot-001:voa-asset-02", questionType: "LISTENING_SHORT_ANSWER", flow: "DIAGNOSTIC", browser: "EDGE", operatingSystem: "IOS", deviceClass: "PHONE", environment: "PHYSICAL", assistiveTechnology: "VOICEOVER", result: "PASS", stale: false },
-  { cellKey: "cloud-android", assetId: "phase2-listening-pilot-001:voa-asset-01", questionType: "LISTENING_MCQ", flow: "CONTEST", browser: "FIREFOX", operatingSystem: "ANDROID", deviceClass: "PHONE", environment: "CLOUD_DEVICE", assistiveTechnology: "NONE", result: "PASS", stale: false },
-  { cellKey: "physical-windows-nvda", assetId: "phase2-listening-pilot-001:voa-asset-02", questionType: "LISTENING_SHORT_ANSWER", flow: "PRACTICE", browser: "SAFARI", operatingSystem: "WINDOWS", deviceClass: "DESKTOP", environment: "PHYSICAL", assistiveTechnology: "NVDA", result: "PASS", stale: false },
+  { cellKey: "phase2-listening-pilot-001:voa-asset-01|LISTENING_MCQ|PRACTICE|CHROME|ANDROID|PHONE|PHYSICAL|TALKBACK", assetId: "phase2-listening-pilot-001:voa-asset-01", questionType: "LISTENING_MCQ", flow: "PRACTICE", browser: "CHROME", operatingSystem: "ANDROID", deviceClass: "PHONE", environment: "PHYSICAL", assistiveTechnology: "TALKBACK", result: "PASS", stale: false },
+  { cellKey: "phase2-listening-pilot-001:voa-asset-02|LISTENING_SHORT_ANSWER|DIAGNOSTIC|EDGE|IOS|PHONE|PHYSICAL|VOICEOVER", assetId: "phase2-listening-pilot-001:voa-asset-02", questionType: "LISTENING_SHORT_ANSWER", flow: "DIAGNOSTIC", browser: "EDGE", operatingSystem: "IOS", deviceClass: "PHONE", environment: "PHYSICAL", assistiveTechnology: "VOICEOVER", result: "PASS", stale: false },
+  { cellKey: "phase2-listening-pilot-001:voa-asset-01|LISTENING_MCQ|CONTEST|FIREFOX|ANDROID|PHONE|CLOUD_DEVICE|NONE", assetId: "phase2-listening-pilot-001:voa-asset-01", questionType: "LISTENING_MCQ", flow: "CONTEST", browser: "FIREFOX", operatingSystem: "ANDROID", deviceClass: "PHONE", environment: "CLOUD_DEVICE", assistiveTechnology: "NONE", result: "PASS", stale: false },
+  { cellKey: "phase2-listening-pilot-001:voa-asset-02|LISTENING_SHORT_ANSWER|PRACTICE|SAFARI|WINDOWS|DESKTOP|PHYSICAL|NVDA", assetId: "phase2-listening-pilot-001:voa-asset-02", questionType: "LISTENING_SHORT_ANSWER", flow: "PRACTICE", browser: "SAFARI", operatingSystem: "WINDOWS", deviceClass: "DESKTOP", environment: "PHYSICAL", assistiveTechnology: "NVDA", result: "PASS", stale: false },
 ];
 
 function check(overrides: Partial<EffectiveDeliveryCheck> | Record<string, unknown>): EffectiveDeliveryCheck {
-  return { ...completeChecks[0], cellKey: "adversarial", ...overrides } as EffectiveDeliveryCheck;
+  return { ...completeChecks[0], ...overrides } as EffectiveDeliveryCheck;
+}
+
+function catalogCheck(index: number): EffectiveDeliveryCheck {
+  return { ...REPRESENTATIVE_DELIVERY_CELLS[index], result: "PASS", stale: false };
 }
 
 describe("Listening delivery coverage policy", () => {
@@ -35,29 +40,27 @@ describe("Listening delivery coverage policy", () => {
   });
 
   it.each([
-    ["physical-android-talkback", ["BROWSER_CHROME", "PHYSICAL_ANDROID", "AT_TALKBACK_ANDROID"]],
-    ["physical-ios-voiceover", ["FLOW_DIAGNOSTIC", "BROWSER_EDGE", "OS_IOS", "PHYSICAL_IOS", "AT_VOICEOVER_MACOS_OR_IOS"]],
-    ["cloud-android", ["FLOW_CONTEST", "BROWSER_FIREFOX", "CLOUD_DEVICE"]],
-    ["physical-windows-nvda", ["BROWSER_SAFARI", "AT_NVDA_WINDOWS"]],
+    [completeChecks[0].cellKey, ["BROWSER_CHROME", "PHYSICAL_ANDROID", "AT_TALKBACK_ANDROID"]],
+    [completeChecks[1].cellKey, ["FLOW_DIAGNOSTIC", "BROWSER_EDGE", "OS_IOS", "PHYSICAL_IOS", "AT_VOICEOVER_MACOS_OR_IOS"]],
+    [completeChecks[2].cellKey, ["FLOW_CONTEST", "BROWSER_FIREFOX", "CLOUD_DEVICE"]],
+    [completeChecks[3].cellKey, ["BROWSER_SAFARI", "AT_NVDA_WINDOWS"]],
   ] as const)("reports the exact requirement codes after removing %s", (cellKey, missing) => {
     expect(evaluateDeliveryCoverage(completeChecks.filter((value) => value.cellKey !== cellKey)).missing).toEqual(missing);
   });
 
   it("does not treat emulated or cloud Android/iOS checks as physical-device coverage", () => {
-    for (const environment of ["EMULATED", "CLOUD_DEVICE"] as const) {
-      const android = evaluateDeliveryCoverage([check({ environment, operatingSystem: "ANDROID" })]);
-      const ios = evaluateDeliveryCoverage([check({ environment, operatingSystem: "IOS" })]);
-      expect(android.satisfied).not.toContain("PHYSICAL_ANDROID");
-      expect(ios.satisfied).not.toContain("PHYSICAL_IOS");
+    for (const [android, ios] of [[catalogCheck(4), catalogCheck(5)], [catalogCheck(2), catalogCheck(6)]]) {
+      expect(evaluateDeliveryCoverage([android]).satisfied).not.toContain("PHYSICAL_ANDROID");
+      expect(evaluateDeliveryCoverage([ios]).satisfied).not.toContain("PHYSICAL_IOS");
     }
   });
 
   it.each([
-    ["NVDA", "MACOS", "AT_NVDA_WINDOWS"],
-    ["TALKBACK", "IOS", "AT_TALKBACK_ANDROID"],
-    ["VOICEOVER", "WINDOWS", "AT_VOICEOVER_MACOS_OR_IOS"],
-  ] as const)("requires the compatible operating system for %s", (assistiveTechnology, operatingSystem, requirement) => {
-    expect(evaluateDeliveryCoverage([check({ assistiveTechnology, operatingSystem })]).satisfied).not.toContain(requirement);
+    [catalogCheck(7), "AT_NVDA_WINDOWS"],
+    [catalogCheck(8), "AT_TALKBACK_ANDROID"],
+    [catalogCheck(9), "AT_VOICEOVER_MACOS_OR_IOS"],
+  ] as const)("requires the compatible operating system for %s", (value, requirement) => {
+    expect(evaluateDeliveryCoverage([value]).satisfied).not.toContain(requirement);
   });
 
   it.each([
@@ -74,6 +77,18 @@ describe("Listening delivery coverage policy", () => {
     { flow: "HOMEWORK" },
   ])("rejects unknown delivery-cell values before evaluation", (overrides) => {
     expect(() => evaluateDeliveryCoverage([check(overrides) as EffectiveDeliveryCheck])).toThrow(DeliveryCoverageValidationError);
+  });
+
+  it.each([
+    ["a forged key", { ...completeChecks[0], cellKey: "forged" }],
+    ["a canonical key paired with a mismatched tuple", { ...completeChecks[0], browser: "EDGE" }],
+    ["an allowlisted but non-catalog tuple", {
+      ...completeChecks[0],
+      cellKey: "phase2-listening-pilot-001:voa-asset-01|LISTENING_MCQ|PRACTICE|CHROME|ANDROID|PHONE|EMULATED|TALKBACK",
+      environment: "EMULATED",
+    }],
+  ] as const)("rejects %s before coverage evaluation", (_, value) => {
+    expect(() => evaluateDeliveryCoverage([value])).toThrow(DeliveryCoverageValidationError);
   });
 
   it("deduplicates equivalent checks and keeps output ordered when input is reversed", () => {
