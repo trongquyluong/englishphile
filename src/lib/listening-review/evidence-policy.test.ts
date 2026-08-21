@@ -346,6 +346,46 @@ describe("Listening review evidence byte policy", () => {
   });
 
   it.each([
+    ["tag straddles the former prefix boundary", `${" ".repeat(4095)}<html><body>active</body></html>`],
+    ["tag begins after the former prefix boundary", `${" ".repeat(4096)}<svg onload=alert(1)></svg>`],
+    ["closed comment crosses the former boundary before a tag", `<!--${"x".repeat(4092)}--><iframe></iframe>`],
+  ] as const)("rejects active markup when %s", async (_name, value) => {
+    await rejectEvidence({
+      kind: "TEXT_LOG",
+      mimeType: "text/plain",
+      bytes: TEXT_ENCODER.encode(value),
+    });
+  });
+
+  it("fails closed on an unterminated leading HTML comment", async () => {
+    await rejectEvidence({
+      kind: "TEXT_LOG",
+      mimeType: "text/plain",
+      bytes: TEXT_ENCODER.encode(` \n<!--${"x".repeat(5000)}`),
+    });
+  });
+
+  it.each([
+    ["long-whitespace prose", `${" ".repeat(4096)}Kết quả vẫn là văn bản: 2 < 3.`],
+    ["long closed comment before prose", `<!--${"x".repeat(4092)}--> Nội dung <svg> xuất hiện sau lời dẫn.`],
+  ] as const)("accepts safe %s", async (_name, value) => {
+    await expect(verifyEvidenceStream({
+      kind: "TEXT_LOG",
+      declaredMime: "text/plain",
+      stream: streamFromBytes(TEXT_ENCODER.encode(value), 257),
+    })).resolves.toMatchObject({ mimeType: "text/plain" });
+  });
+
+  it("accepts strict JSON after whitespace longer than the former prefix", async () => {
+    const value = `${" ".repeat(4096)}{"message":"safe <html> value"}`;
+    await expect(verifyEvidenceStream({
+      kind: "STRUCTURED_LOG",
+      declaredMime: "application/json",
+      stream: streamFromBytes(TEXT_ENCODER.encode(value), 257),
+    })).resolves.toMatchObject({ mimeType: "application/json" });
+  });
+
+  it.each([
     "Kết quả so sánh: 2 < 3 và 5 > 4.",
     "Nhật ký ghi lại chuỗi <body onload> như dữ liệu, không phải tài liệu HTML.",
     "prefix <!-- comment --> <svg onload=alert(1)> remains ordinary logged prose",

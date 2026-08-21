@@ -12,7 +12,7 @@ import type {
 
 const MEBIBYTE = 1024 * 1024;
 const CONTAINER_HEADER_LIMIT = 64 * 1024;
-const ACTIVE_MARKUP_SCAN_LENGTH = 4096;
+const ACTIVE_MARKUP_BINARY_SCAN_LENGTH = 4096;
 const OPAQUE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const EVIDENCE_PATHNAME_PATTERN = /^listening-review\/([A-Za-z0-9][A-Za-z0-9_-]{0,127})\/([A-Za-z0-9][A-Za-z0-9_-]{0,127})\.(png|jpg|webp|txt|json|mp4|webm)$/;
 const PNG_SIGNATURE = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
@@ -114,22 +114,20 @@ function hasExecutableHeader(bytes: Uint8Array): boolean {
 }
 
 function hasLeadingActiveMarkup(value: string): boolean {
-  const prefix = value.slice(0, ACTIVE_MARKUP_SCAN_LENGTH);
   let position = 0;
-  while (position < prefix.length) {
-    while (position < prefix.length && /\s/.test(prefix[position])) position += 1;
-    if (!prefix.startsWith("<!--", position)) break;
-    const commentEnd = prefix.indexOf("-->", position + 4);
+  while (position < value.length) {
+    while (position < value.length && /\s/.test(value[position])) position += 1;
+    if (!value.startsWith("<!--", position)) break;
+    const commentEnd = value.indexOf("-->", position + 4);
     if (commentEnd < 0) return true;
     position = commentEnd + 3;
   }
-  if (position >= prefix.length && value.length > prefix.length) return true;
-  const normalized = prefix.slice(position).toLocaleLowerCase("en");
+  const normalized = value.slice(position, position + 64).toLocaleLowerCase("en");
   return /^<(?:!doctype\s+html(?:\s|>)|html(?:\s|>)|body(?:\s|>)|iframe(?:\s|>)|svg(?:\s|>)|script(?:\s|>)|\?xml(?:\s|\?>))/.test(normalized);
 }
 
 function hasActiveMarkup(bytes: Uint8Array): boolean {
-  const inspectedLength = Math.min(bytes.byteLength, ACTIVE_MARKUP_SCAN_LENGTH);
+  const inspectedLength = Math.min(bytes.byteLength, ACTIVE_MARKUP_BINARY_SCAN_LENGTH);
   let prefix = "";
   for (let index = 0; index < inspectedLength; index += 1) {
     const byte = bytes[index];
