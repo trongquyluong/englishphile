@@ -13,6 +13,25 @@ export type DeliveryEnvironment = (typeof DELIVERY_ENVIRONMENTS)[number];
 export const EVIDENCE_KINDS = ["SCREENSHOT", "TEXT_LOG", "STRUCTURED_LOG", "SCREEN_RECORDING"] as const;
 export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
 
+export type EvidenceMimeType =
+  | "image/png"
+  | "image/jpeg"
+  | "image/webp"
+  | "text/plain"
+  | "application/json"
+  | "video/mp4"
+  | "video/webm";
+
+export type EvidenceExtension = "png" | "jpg" | "webp" | "txt" | "json" | "mp4" | "webm";
+
+export type VerifiedEvidenceMetadata = {
+  kind: EvidenceKind;
+  mimeType: EvidenceMimeType;
+  byteLength: number;
+  sha256: string;
+  extension: EvidenceExtension;
+};
+
 export const RETENTION_STATUSES = ["ACTIVE", "PURGED"] as const;
 export type RetentionStatus = (typeof RETENTION_STATUSES)[number];
 
