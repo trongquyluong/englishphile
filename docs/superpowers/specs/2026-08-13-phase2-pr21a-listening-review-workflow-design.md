@@ -161,6 +161,13 @@ Session creation records:
 Canonicalization must be deterministic and tested. A session cannot silently
 float to later repository content.
 
+The canonical snapshot contains **exactly eight** Listening questions in the
+declared repository order. Readiness rejects a snapshot with seven, nine,
+duplicate, missing, or reordered questions. Snapshot equivalence is exact and
+covers the pack ID, pack hash, Git SHA, ordered question IDs, and the question
+hash at each ordered position; matching only a pack hash or a set of IDs is not
+sufficient.
+
 ### 5.2 Workflow service
 
 One server-only service owns:
@@ -222,7 +229,9 @@ A normalized assignment record binds one session role to:
 - assignment timestamp and assigning admin.
 
 The database and service both reject assigning the same user to both roles in
-one session.
+one session. The database has unique constraints equivalent to both
+`(sessionId, role)` and `(sessionId, reviewerUserId)`, so the latter prevents
+dual-role occupancy even under concurrent assignment transactions.
 
 ### 6.3 `QuestionReview`
 
@@ -279,6 +288,36 @@ delivery-check revision and stores:
 It does not store a public URL. Evidence bound to a submitted revision is never
 silently replaced or deleted.
 
+### 6.6 Persistence invariants
+
+Every workflow table with timestamps represents `createdAt` and `updatedAt`
+consistently in Prisma and SQL: Prisma uses `@default(now())` and `@updatedAt`
+(or one documented exact equivalent), and SQL supplies the matching
+`DEFAULT CURRENT_TIMESTAMP` plus an update-time trigger where the database
+must maintain the value. Schema and migration tests compare both layers.
+
+The migration declares every foreign-key target and action explicitly. Session
+to creator/finalizer/voider user references, assignment to session/reviewer/
+assigner references, submitted decision to session/reviewer references, upload
+to session/uploader references, evidence to its session/reviewer/upload/single
+submitted-decision target, and idempotency to actor/session references all use
+`RESTRICT`. No immutable decision or evidence relationship uses cascade
+deletion. Database triggers reject `UPDATE` and
+`DELETE` for every submitted immutable model: question reviews, delivery
+checks, and evidence references.
+
+### 6.7 Durable idempotency
+
+`ListeningReviewIdempotency` stores the authenticated actor ID, a non-empty
+action name, nullable session ID, idempotency key, SHA-256 request digest,
+bounded serialized original result, created/completed timestamps, and the
+minimal status needed to reserve/complete a mutation. A database uniqueness
+constraint equivalent to `(actorUserId, idempotencyKey)` makes the key global
+to that actor, including session creation where no session yet exists. The
+service compares the action/session/payload digest before mutable checks;
+completed matching records replay their original result, while mismatches return
+the bounded conflict.
+
 ## 7. State Machine and Append-Only Semantics
 
 Allowed session transitions:
@@ -303,8 +342,12 @@ Transition rules:
 - Any stale hash or non-pass effective decision prevents forward movement.
 - Concurrent writes use optimistic version checks and fail with a conflict;
   they never overwrite a newer revision.
-- Replayed idempotency keys return the original result and do not create a
-  duplicate decision or evidence binding.
+- Mutation order is exact: current actor/admin authorization, then idempotency
+  replay/conflict lookup, then mutable session/snapshot/version/state checks,
+  then mutation. Replay lookup never precedes current-actor authentication.
+- An identical committed replay returns its original bounded result even if
+  mutable prerequisites later changed. The same key with an altered request
+  digest returns a bounded idempotency conflict and performs no mutation.
 
 The effective decision is the newest valid submitted revision for the exact
 current hash and required role. Historical revisions remain queryable by
@@ -376,6 +419,8 @@ summaries, timestamps, and coverage labels. It excludes:
 
 Empty files, unsupported types, executable content, MIME/signature mismatch,
 oversized files, invalid hashes, and ambiguous polyglot content fail closed.
+The only accepted MIME values are `image/png`, `image/jpeg`, `image/webp`,
+`text/plain`, `application/json`, `video/mp4`, and `video/webm`.
 
 ### 9.2 Upload flow
 
@@ -405,6 +450,20 @@ Every `PASS` submission requires at least one verified upload. Evidence is
 optional for `NEEDS_CHANGES` and `BLOCKED`, but those results require a non-empty
 reviewer note. Orphan uploads are eligible for cleanup after 24 hours. Evidence
 attached to a submitted revision is immutable.
+
+### 9.3 Hostile-input parser contract
+
+All six mutation parsers produce cloned, bounded, own-data-only output and
+reject accessors without invoking them, inherited properties, throwing proxies,
+unknown keys, duplicate IDs, invalid enums, and later caller mutation. Reviewer
+codes match `^[A-Z][A-Z0-9_-]{2,31}$`. The create-session command is exactly
+`{ idempotencyKey }`; assignment is exactly `{ sessionId, role, reviewerUserId,
+reviewerCode, expectedVersion, idempotencyKey }`; transition is exactly
+`{ sessionId, action: "START" | "READY_FOR_SIGN_OFF" | "FINALIZED" | "VOID",
+expectedVersion, idempotencyKey }`; and upload intent is exactly `{ sessionId,
+targetKind, targetKey, evidenceKind, declaredMimeType, idempotencyKey }`.
+Question-review and delivery-check commands remain their separately declared
+bounded command shapes.
 
 ## 10. Delivery Coverage Contract
 
@@ -490,11 +549,46 @@ the environment label on an existing cloud or emulator record.
 - Concurrency conflicts preserve the user's draft and offer a safe reload.
 - Hostile notes and filenames render as text; no raw HTML is used.
 
+### 11.5 Atomic source and draft contract
+
+One canonical-source operation parses the same repository file bytes once and
+derives both snapshot metadata/hashes and the bounded canonical review DTO.
+Before any private decision or evidence query, the server compares the stored
+session snapshot against that atomic source. A change to answer, explanation,
+transcript, order, cardinality, question ID, or question hash returns a bounded
+discriminated `STALE` result and performs zero private queries. The view
+contract is `CURRENT`, `STALE`, or `SUMMARY_ONLY`; `STALE` and `SUMMARY_ONLY`
+never expose private review content.
+
+Server Actions never generate a fallback UUID at submit time. Each new form or
+draft creates one valid idempotency key before its first submit and preserves it
+for retries; missing or malformed keys reject before the service call. Content
+draft state (decision, checklist, note, verified upload IDs, review key, and
+upload key) is isolated per question, and the equivalent state is isolated per
+delivery cell. Changing to a different question/cell first asks about a dirty
+draft: declining preserves the exact state, while accepting creates one fresh,
+clean candidate draft with fresh keys. Selecting the same cell is a no-op;
+successful submission is the explicit clean boundary; actual field callbacks,
+not inferred render state, mark drafts dirty. Submitted history stays visible
+but immutable.
+
 ## 12. Public Registry Export
 
 The exporter accepts only a `FINALIZED` session and recomputes readiness from
 stored immutable revisions and the current canonical snapshot. It emits stable
 key and array ordering so equivalent runs are byte-identical.
+
+For a file destination, the only permitted existing canonical parent is the
+ignored local directory `<workspace>/.local/listening-review-exports`; every
+other repository directory is protected, including `.git`, `src`, `docs`,
+`content-packs`, `prisma`, `public`, and `node_modules`. The exporter resolves
+and validates that physical parent before creating a unique same-directory
+canonical temporary file with exclusive creation and mode `0600`, then runs service
+authorization/readiness/export. It writes and fsyncs that temporary file and
+commits it with atomic no-overwrite semantics. Every failure closes and removes
+the temporary file. Existing destinations are preserved; `EEXIST` and other
+filesystem errors map to bounded export errors. Stdout output remains
+deterministic and banner-free under `npm run --silent`.
 
 PR21A tests this exporter using synthetic finalized data. It must not commit a
 registry claiming that the real Listening pilot is approved. PR21B runs the
@@ -535,31 +629,49 @@ until a new session and review are completed.
 PR21A implements policy representation and testable cleanup selection. It does
 not automatically schedule or execute production deletion.
 
+The 12-month cutoff uses calendar-month subtraction with last-day clamping,
+never raw `Date#setUTCMonth`. It is evaluated at exact instants, including leap
+days and February/30-day/31-day transitions. PR21A retention tooling is dry-run
+only and must never call deletion.
+
 ## 15. Migration and Rollout
 
 - Prisma changes are additive; existing learner and content rows are untouched.
 - A real migration requires the repository's normal backup and deployment
   procedure. PR21A does not apply it to a real database.
 - The feature flag defaults to off.
-- Production returns 404 while the flag is off.
+- Production returns 404 even if the flag is accidentally enabled.
 - Local tests use the fake evidence adapter.
 - Preview may use Vercel Private Blob only after explicit store provisioning and
   environment authorization.
 - No seed, import, publication, or provider mutation is part of implementation
   verification.
+- Installing `@vercel/blob@2.8.0` may change only its intended dependency graph;
+  unrelated optional-platform selectors and Tailwind/native/WASM lock metadata
+  must be preserved, with no broad lockfile regeneration.
 
 ## 16. Verification Strategy
 
 ### 16.1 Unit tests
 
 - Deterministic canonical pack and question hashing.
+- Exact eight-question snapshot cardinality/order/equivalence checks, including
+  seven/nine/duplicate/missing/reordered rejection.
 - Hash changes create stale decisions.
 - State-transition truth table.
 - Append-only revision and effective-decision selection.
-- Separation-of-duties enforcement.
+- Database-enforced concurrent separation-of-duties, timestamp alignment,
+  explicit foreign-key actions, and immutable-row update/delete rejection.
 - Delivery coverage evaluation and missing-cell explanations.
-- Evidence MIME, signature, size, hash, and retention selection.
+- All six hostile-input parser output contracts and no-getter/no-mutation
+  behavior.
+- Evidence MIME, signature, size, hash, and retention selection, including
+  JPEG trailing payload, WebM/EBML/`Void` spoofing, valid WebP `VP8X`, MIME/
+  extension/kind disagreement, strict UTF-8, bounded streaming, and typed
+  Sharp integration without suppression.
 - Deterministic public registry serialization and non-disclosure.
+- Race-resistant no-overwrite export, cleanup, retry, and calendar-clamped
+  retention-boundary behavior.
 
 ### 16.2 Integration and security tests
 
@@ -568,6 +680,8 @@ not automatically schedule or execute production deletion.
 - Assigned-role enforcement and cross-session IDOR rejection.
 - Forged identity, role, hash, revision, state, and object pathname rejection.
 - Duplicate submission and replay idempotency.
+- Current-actor authorization before idempotency lookup; identical replay after
+  mutable prerequisite change; and altered-digest conflict.
 - Hostile upload and filename handling.
 - Private evidence download authorization and response headers.
 - Canonical-content race between form load and submit.
@@ -583,6 +697,9 @@ not automatically schedule or execute production deletion.
 - Hostile content renders as inert text.
 - Unique IDs and accessible status semantics.
 - Desktop three-pane and narrow stacked structure.
+- Real rendered form handlers and `FormData`/evidence-state behavior for all
+  workflow controls, isolated per question/delivery cell, with Vietnamese
+  labels and no circular component imports.
 
 ### 16.4 Synthetic end-to-end test
 

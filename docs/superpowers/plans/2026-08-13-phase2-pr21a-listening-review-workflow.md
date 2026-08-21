@@ -13,6 +13,7 @@
 - Canonical base is `edd163a1bfb141bf743785ceaa21760bcd295ff1`; execute in an isolated worktree created with `superpowers:using-git-worktrees`.
 - UI copy is Vietnamese; code, types, database identifiers, environment variables, and filenames are English.
 - The only real source pack is `phase2-listening-pilot-001`; no arbitrary pack upload or database-backed canonical content is allowed.
+- A canonical snapshot is exactly eight ordered Listening questions. Snapshot equivalence is the exact tuple of pack ID, pack hash, Git SHA, ordered question IDs, and ordered question hashes; seven, nine, duplicate, missing, or reordered questions fail closed.
 - PR21A uses synthetic sessions and fake evidence for completion evidence; it performs no real human review and makes no release-ready claim.
 - PR21A does not import, publish, seed, deploy, provision Vercel Blob, apply a migration to a real database, or change learner-facing routes/DTOs/playback/scoring/transcripts.
 - Every browser-initiated page, API route, server action, upload intent, evidence read, and registry export must call existing content-admin authorization before reading workflow data. The sole provider webhook exception must pass Vercel's callback signature and match a prior authorized opaque upload intent; it cannot submit a review, bind evidence, transition state, or read unrelated workflow data.
@@ -20,6 +21,7 @@
 - Content and delivery reviewers must be different current admin users; submitted decisions and attached evidence are append-only.
 - Every `PASS` review/check requires at least one verified upload ID and a complete checklist. `NEEDS_CHANGES`/`BLOCKED` require a non-empty bounded note; evidence is optional for those results.
 - Public reviewer codes match `^[A-Z][A-Z0-9_-]{2,31}$`; database user IDs and real names never enter public output.
+- The only accepted evidence MIME values are `image/png`, `image/jpeg`, `image/webp`, `text/plain`, `application/json`, `video/mp4`, and `video/webm`.
 - Private evidence bytes never transit a Next.js Function. Browser uploads use short-lived Vercel Blob client tokens with multipart enabled; the server re-reads and verifies the resulting private object before persistence.
 - Evidence limits are exact: PNG/JPEG/WebP 10 MiB, TXT/JSON 5 MiB, MP4/WebM 100 MiB.
 - Public registry output excludes database user IDs, names, notes, checklist free text, transcripts, answers, explanations, raw question metadata, private Blob pathnames/URLs, credentials, and retention internals.
@@ -81,6 +83,31 @@
 - `docs/PHASE_2_CONTENT_QA_WORKFLOW.md`, `docs/PHASE_2_PRODUCT_CONTENT_AUDIT.md`, `handoff.md` — PR21A checkpoint only; no real approval claim.
 
 Tests live beside their modules/routes/components using existing `*.test.ts` and `*.test.tsx` conventions. PostgreSQL constraint tests use an explicitly disposable database and skip unless `RUN_LISTENING_REVIEW_POSTGRES_INTEGRATION=1`.
+
+---
+
+## Pre-Task-1 plan-quality gate
+
+Before any implementation, independently re-read this plan and its linked
+spec. Record a checklist for spec coverage, placeholder scan, task
+decomposition, type/signature consistency across Tasks 1–16, exact file scope,
+executable RED/GREEN commands, no unresolved product decision, no
+history-rewrite instruction, and no instruction that can accidentally touch a
+real database or provider. Confirm exactly one `Public Registry Export` heading,
+one Task 13 heading, and one rollout paragraph per distinct policy; delete
+duplicated headings or paragraphs rather than retaining parallel wording.
+
+Run only these two-document checks:
+
+```powershell
+rg -n -i "\b(TBD|TODO|FIXME|implement later|fill in details)\b" docs/superpowers/specs/2026-08-13-phase2-pr21a-listening-review-workflow-design.md docs/superpowers/plans/2026-08-13-phase2-pr21a-listening-review-workflow.md
+rg -n "^## 12\. Public Registry Export$|^### Task 13:|^## 15\. Migration and Rollout$" docs/superpowers/specs/2026-08-13-phase2-pr21a-listening-review-workflow-design.md docs/superpowers/plans/2026-08-13-phase2-pr21a-listening-review-workflow.md
+git diff --check -- docs/superpowers/specs/2026-08-13-phase2-pr21a-listening-review-workflow-design.md docs/superpowers/plans/2026-08-13-phase2-pr21a-listening-review-workflow.md
+```
+
+Expected: no actual placeholder, one canonical heading for each required
+section, no duplicate rollout paragraph, and zero whitespace errors. Fix every
+finding before implementation or independent review.
 
 ---
 
@@ -286,6 +313,10 @@ it("reads exactly the eight PR20 questions in deterministic order", async () => 
 ```
 
 Also assert: modified question content changes only that question hash and pack hash; manifest total other than 2/8 fails; non-Listening or missing `PENDING_HUMAN_SIGN_OFF` fails; duplicate generated IDs fail; invalid/missing Git SHA fails; no input mutation.
+Also prove the canonical reader rejects a seven-question source, a nine-question
+source, duplicate IDs, one missing required ID, and the same eight source
+questions in a different order. None of those shapes may create a snapshot or
+be treated as equivalent to the accepted source.
 
 - [ ] **Step 2: Run RED**
 
@@ -518,6 +549,14 @@ expect(selectEffectiveQuestionReviews({
 
 The newest valid submitted revision for the exact current question hash wins. A later revision for a different hash is stale and does not make the current item pass. Duplicate revision numbers, gaps below 1, wrong role, missing question ID, or duplicate effective records fail closed.
 
+Add focused canonical-snapshot readiness tests that mutate exactly one element
+of an otherwise valid snapshot. Assert readiness returns `SNAPSHOT_STALE` for
+each of: seven questions, nine questions, a duplicate question ID, a missing
+question ID, and reordered questions. Assert it also rejects a pack ID, pack
+hash, Git SHA, ordered ID, or ordered question-hash mismatch individually, and
+accepts only an exact match across all five equivalence fields. These cases
+must run through `evaluateSessionReadiness()`, not only the snapshot reader.
+
 - [ ] **Step 2: Write failing transition/readiness tests**
 
 Cover every allowed and denied edge:
@@ -590,21 +629,35 @@ git commit -m "feat(review): enforce append-only Listening review state"
 
 **Interfaces:**
 - Consumes the Task 1 string unions as matching Prisma enum values.
-- Produces generated Prisma enums/models: `ListeningReviewSession`, `ListeningReviewAssignment`, `ListeningQuestionReview`, `ListeningDeliveryCheck`, `ListeningEvidenceRef`, `ListeningEvidenceUpload`.
-- Later repository code relies on compound unique keys for `(sessionId, questionId, revision)`, `(sessionId, cellKey, revision)`, `(sessionId, role)`, `(sessionId, reviewerCode)`, and idempotency keys.
+- Produces generated Prisma enums/models: `ListeningReviewSession`, `ListeningReviewAssignment`, `ListeningQuestionReview`, `ListeningDeliveryCheck`, `ListeningEvidenceRef`, `ListeningEvidenceUpload`, and `ListeningReviewIdempotency`.
+- Later repository code relies on compound unique keys for `(sessionId, questionId, revision)`, `(sessionId, cellKey, revision)`, `(sessionId, role)`, `(sessionId, reviewerUserId)`, `(sessionId, reviewerCode)`, and idempotency keys. The `(sessionId, reviewerUserId)` key is mandatory and is the database-enforced concurrent separation-of-duties control.
 
 - [ ] **Step 1: Write failing static schema tests**
 
-Read `prisma/schema.prisma` and migration SQL. Assert all expected enums, tables, foreign keys, indexes, check constraints, and the exact absence of `onDelete: Cascade` from immutable review/evidence relations. Assert no existing model or enum value is removed.
+Read `prisma/schema.prisma` and migration SQL. Assert all expected enums,
+tables, foreign keys, indexes, check constraints, and the exact absence of
+`onDelete: Cascade` from immutable review/evidence relations. For every
+workflow timestamp, assert Prisma uses `@default(now()) @updatedAt` (or the
+named exact equivalent) and the SQL uses the matching default/update trigger.
+Assert every FK target/action is explicitly present: all session, assignment,
+review, delivery, upload, and evidence parent links are `RESTRICT`; only an
+explicitly nullable historical actor link may be `SET NULL`. Assert no existing
+model or enum value is removed.
 
 - [ ] **Step 2: Write opt-in PostgreSQL constraint tests**
 
 Behind `RUN_LISTENING_REVIEW_POSTGRES_INTEGRATION=1`, use only a disposable URL from `LISTENING_REVIEW_TEST_DATABASE_URL`. Abort unless the database name contains `listening_review_test`. Apply the migration in a transaction or disposable schema and prove:
 
 - same user cannot occupy both session roles;
+- two concurrent assignments of the same user to different roles yield exactly
+  one committed assignment and one unique-constraint failure;
 - duplicate role assignment fails;
 - duplicate question/delivery revision fails;
 - duplicate idempotency key fails;
+- an actor can reserve/complete only one `ListeningReviewIdempotency` row for a
+  given key, including `CREATE_SESSION` with a null session ID; matching digest
+  replays its stored bounded result and a changed action/session/payload digest
+  returns `IDEMPOTENCY_CONFLICT`;
 - evidence cannot reference both a question review and delivery check or neither;
 - submitted rows reject update/delete using database triggers; and
 - terminal session rows reject state rollback.
@@ -637,9 +690,40 @@ Add explicit named relations on `User` for creator, assigner, reviewer, uploader
 
 - [ ] **Step 5: Add normalized models**
 
-Use scalar columns for bounded searchable fields and `Json` only for fixed structured checklists. Store `snapshotJson` on the session as an immutable copy of the eight identifiers/hashes while also storing `packHash` and `gitCommitSha` as indexed scalars. Store reviewer snapshots on every submitted decision so later user edits do not change the audit record.
+Use scalar columns for bounded searchable fields and `Json` only for fixed structured checklists. Store `snapshotJson` on the session as an immutable copy of the eight ordered identifiers/hashes while also storing `packHash` and `gitCommitSha` as indexed scalars. Store reviewer snapshots on every submitted decision so later user edits do not change the audit record. Every mutable workflow model declares `createdAt DateTime @default(now())` and `updatedAt DateTime @default(now()) @updatedAt`; immutable submitted models keep the same represented timestamps but database triggers reject later writes.
 
 `ListeningEvidenceUpload` records a server-generated upload ID, session, intended review target, object pathname, expected kind/MIME/limit, uploader, expiry, status, and verified metadata. `ListeningEvidenceRef` is created only after verification and references exactly one submitted revision.
+
+`ListeningReviewIdempotency` records `actorUserId`, non-empty `action`, nullable
+`sessionId`, `idempotencyKey`, SHA-256 `requestDigest`, bounded `resultJson`,
+reservation/completion status, `createdAt`, and `completedAt`. It has the exact
+unique key `(actorUserId, idempotencyKey)`, so a key cannot be replayed across a
+different action, session, or payload. Its completed result is immutable;
+repository operations reserve, complete, replay, or conflict without exposing
+raw stored payloads.
+
+Use this exact FK-action matrix in both Prisma relations and hand-authored SQL;
+static tests assert every row rather than relying on provider defaults:
+
+```text
+ListeningReviewAssignment.sessionId -> ListeningReviewSession.id: RESTRICT
+ListeningReviewAssignment.reviewerUserId/assignedByUserId -> User.id: RESTRICT
+ListeningQuestionReview.sessionId -> ListeningReviewSession.id: RESTRICT
+ListeningQuestionReview.reviewerUserId -> User.id: RESTRICT
+ListeningDeliveryCheck.sessionId -> ListeningReviewSession.id: RESTRICT
+ListeningDeliveryCheck.reviewerUserId -> User.id: RESTRICT
+ListeningEvidenceUpload.sessionId -> ListeningReviewSession.id: RESTRICT
+ListeningEvidenceUpload.uploaderUserId -> User.id: RESTRICT
+ListeningEvidenceRef.sessionId -> ListeningReviewSession.id: RESTRICT
+ListeningEvidenceRef.uploadId -> ListeningEvidenceUpload.id: RESTRICT
+ListeningEvidenceRef.questionReviewId -> ListeningQuestionReview.id: RESTRICT
+ListeningEvidenceRef.deliveryCheckId -> ListeningDeliveryCheck.id: RESTRICT
+ListeningEvidenceRef.uploaderUserId -> User.id: RESTRICT
+ListeningReviewSession.creatorUserId -> User.id: RESTRICT
+ListeningReviewSession.finalizedByUserId/voidedByUserId -> User.id: RESTRICT
+ListeningReviewIdempotency.actorUserId -> User.id: RESTRICT
+ListeningReviewIdempotency.sessionId -> ListeningReviewSession.id: RESTRICT
+```
 
 - [ ] **Step 6: Hand-author additive PostgreSQL DDL**
 
@@ -648,7 +732,12 @@ Include:
 - enum creation;
 - tables and foreign keys;
 - indexes and compound unique constraints;
-- check constraints for revision `>= 1`, nonnegative sizes, valid hash length, exclusive review target, and reviewer separation using a trigger/constraint function;
+- check constraints for revision `>= 1`, nonnegative sizes, valid hash length, exclusive review target, and reviewer separation using `(session_id, reviewer_user_id)` plus `(session_id, role)` unique constraints;
+- explicit `RESTRICT` foreign keys for every session/assignment/review/delivery/upload/evidence relationship (and only documented nullable historical actor links as `SET NULL`), with no `CASCADE` action;
+- `created_at DEFAULT CURRENT_TIMESTAMP`, `updated_at DEFAULT CURRENT_TIMESTAMP`, and matching update-time triggers for every mutable timestamped workflow table;
+- the `(actor_user_id, idempotency_key)` unique key, bounded action/digest/
+  result/status fields, and explicit `RESTRICT` actor/session foreign keys for
+  `ListeningReviewIdempotency`;
 - triggers preventing update/delete of submitted question reviews, delivery checks, and evidence refs; and
 - a terminal-session trigger preventing transitions out of `FINALIZED`/`VOID`.
 
@@ -685,6 +774,40 @@ git commit -m "feat(review): add Listening review persistence schema"
 - Exact command outputs are:
 
 ```ts
+export type ParsedCreateSessionCommand = {
+  idempotencyKey: string;
+};
+
+export type ParsedAssignmentCommand = {
+  sessionId: string;
+  role: ReviewRole;
+  reviewerUserId: string;
+  reviewerCode: string;
+  expectedVersion: number;
+  idempotencyKey: string;
+};
+
+export type ParsedTransitionCommand = {
+  sessionId: string;
+  action: "START" | "READY_FOR_SIGN_OFF" | "FINALIZED" | "VOID";
+  expectedVersion: number;
+  idempotencyKey: string;
+};
+
+export type AllowedEvidenceMime =
+  | "image/png" | "image/jpeg" | "image/webp"
+  | "text/plain" | "application/json"
+  | "video/mp4" | "video/webm";
+
+export type ParsedUploadIntentCommand = {
+  sessionId: string;
+  targetKind: "QUESTION" | "DELIVERY";
+  targetKey: string;
+  evidenceKind: EvidenceKind;
+  declaredMimeType: AllowedEvidenceMime;
+  idempotencyKey: string;
+};
+
 type ParsedQuestionReviewCommand = {
   sessionId: string;
   questionId: string;
@@ -718,7 +841,13 @@ type ParsedDeliveryCheckCommand = {
 
 - [ ] **Step 1: Write failing hostile-input tests**
 
-For every parser, test valid input plus blank/overlong IDs, extra keys, inherited fields, arrays where objects are expected, non-integers, invalid enums, note over 2,000 UTF-16 code units, idempotency key over 128 ASCII characters, accessor properties, proxies that throw, and caller mutation.
+For every parser, test its exact output shape plus valid input, blank/overlong
+IDs, extra keys, inherited fields, arrays where objects are expected,
+non-integers, invalid enums, duplicate IDs (including duplicate verified upload
+IDs), note over 2,000 UTF-16 code units, idempotency key over 128 ASCII
+characters, accessor properties, proxies that throw, and caller mutation.
+Assignment tests use `^[A-Z][A-Z0-9_-]{2,31}$`; upload-intent tests accept only
+the seven `AllowedEvidenceMime` values above and reject every other MIME.
 
 Representative assertion:
 
@@ -773,14 +902,27 @@ git commit -m "feat(review): validate Listening review mutation inputs"
 - Produces `ListeningReviewService` with methods:
 
 ```ts
-createSession(input: { actorUserId: string; idempotencyKey: string }): Promise<{ sessionId: string }>;
-assignReviewer(input: { actorUserId: string; sessionId: string; role: ReviewRole; reviewerUserId: string; reviewerCode: string; expectedVersion: number; idempotencyKey: string }): Promise<void>;
-startSession(input: { actorUserId: string; sessionId: string; expectedVersion: number; idempotencyKey: string }): Promise<void>;
+createSession(input: ParsedCreateSessionCommand & { actorUserId: string }): Promise<{ sessionId: string }>;
+assignReviewer(input: ParsedAssignmentCommand & { actorUserId: string }): Promise<void>;
+transitionSession(input: ParsedTransitionCommand & { actorUserId: string }): Promise<void>;
 submitQuestionReview(input: ParsedQuestionReviewCommand & { actorUserId: string }): Promise<{ revision: number }>;
 submitDeliveryCheck(input: ParsedDeliveryCheckCommand & { actorUserId: string }): Promise<{ revision: number }>;
-advanceSession(input: { actorUserId: string; sessionId: string; expectedVersion: number; intent: "READY_FOR_SIGN_OFF" | "FINALIZED" | "VOID"; idempotencyKey: string }): Promise<void>;
 exportRegistry(input: { actorUserId: string; sessionId: string }): Promise<{ bytes: Uint8Array; sha256: string }>;
 ```
+
+The repository also exposes only these idempotency operations, always inside
+the current transaction:
+
+```ts
+type StoredIdempotencyResult = { status: "COMPLETED"; requestDigest: string; resultJson: JsonValue };
+findIdempotency(tx: Prisma.TransactionClient, input: { actorUserId: string; idempotencyKey: string }): Promise<StoredIdempotencyResult | null>;
+reserveIdempotency(tx: Prisma.TransactionClient, input: { actorUserId: string; action: string; sessionId: string | null; idempotencyKey: string; requestDigest: string }): Promise<void>;
+completeIdempotency(tx: Prisma.TransactionClient, input: { actorUserId: string; idempotencyKey: string; resultJson: JsonValue }): Promise<void>;
+```
+
+`JsonValue` here is the Prisma JSON value type after a bounded service-result
+projection; it never stores raw request bodies, notes, evidence paths, tokens,
+or private canonical content.
 
 - [ ] **Step 1: Write failing repository contract tests**
 
@@ -806,8 +948,11 @@ Cover:
 - `NEEDS_CHANGES` and `BLOCKED` remain blocking;
 - delivery check physical/AT combinations validated;
 - optimistic version conflicts return `VERSION_CONFLICT`;
-- identical idempotency replay returns original outcome;
-- same key with different request digest rejects;
+- authorization occurs before every idempotency lookup;
+- an identical committed idempotency replay returns the original result after
+  a later snapshot/state/version/assignment prerequisite changes;
+- the same key with a different request digest returns only the bounded
+  idempotency conflict before mutable checks or mutation;
 - readiness and finalization rerun all pure policy inside one transaction;
 - auth revoked during transaction rejects;
 - no raw dependency error or secret sentinel is logged/returned.
@@ -835,18 +980,22 @@ code.
 
 - [ ] **Step 5: Implement service orchestration**
 
-Each mutation:
+Each mutation enters `prisma.$transaction` and uses this exact order:
 
-1. receives an already authenticated `actorUserId`;
-2. enters `prisma.$transaction`;
-3. calls `requireContentAdminInTransaction(tx, actorUserId)` first;
-4. locks the session and bounded children;
-5. refreshes the canonical repository snapshot;
-6. validates assignment, state, expected version, checklist, evidence, and idempotency;
-7. for a decision, inserts the immutable revision and converts its verified
-   uploads to `EvidenceRef` rows in the same transaction, or performs one
-   allowed transition; and
-8. returns a bounded result.
+1. receives the already authenticated `actorUserId` and calls
+   `requireContentAdminInTransaction(tx, actorUserId)`;
+2. looks up the actor-scoped idempotency record and returns its original result
+   for the same request digest, or returns bounded `IDEMPOTENCY_CONFLICT` for a
+   different digest;
+3. only for a new key, locks the session and bounded children, refreshes the
+   canonical repository snapshot, and validates assignment, state, expected
+   version, checklist, and evidence; then
+4. inserts the immutable revision and converts verified uploads to `EvidenceRef`
+   rows in the same transaction, or performs the one requested transition and
+   records the idempotency result.
+
+Never query idempotency before authenticating the current actor, and never
+re-evaluate mutable prerequisites for a matching committed replay.
 
 Use server-derived reviewer snapshot and revision number. Do not accept them from the client.
 
@@ -893,7 +1042,16 @@ The fake adapter stores bytes only in memory and exposes no URL.
 
 - [ ] **Step 1: Write failing signature/limit tests**
 
-Use small byte fixtures for PNG, JPEG, WebP, UTF-8 TXT, strict JSON, MP4 `ftyp`, and WebM EBML. Test exact MIME/signature match, UTF-8 fatal decode, no BOM/NUL for text, strict JSON, zero bytes, every limit boundary, limit+1, executable headers, HTML disguised as image, and malformed/polyglot fixtures.
+Use small byte fixtures for PNG, JPEG, WebP, UTF-8 TXT, strict JSON, MP4
+`ftyp`, and WebM EBML. Test exact MIME/signature match, UTF-8 fatal decode,
+no BOM/NUL for text, strict JSON, zero bytes, every limit boundary, limit+1,
+executable headers, HTML disguised as image, and malformed/polyglot fixtures.
+Explicitly cover JPEG polyglots and trailing payload rejection where applicable,
+WebM/EBML spoofing and malformed `Void`/container structures, and valid WebP
+`VP8X`. For every kind, reject declared MIME, generated extension, or evidence
+kind disagreement. Independently prove size overflow (limit + 1) and hash
+correctness, bounded streaming, and caller-input non-mutation. The `sharp`
+image boundary must be typed without TypeScript or ESLint suppression.
 
 - [ ] **Step 2: Write failing pathname and fake-store tests**
 
@@ -950,7 +1108,35 @@ git commit -m "feat(review): validate private Listening review evidence"
 **Interfaces:**
 - Consumes: `PrivateEvidenceStore`, evidence policy, Prisma repository, service assignments, and feature/auth boundaries.
 - Produces: `createVercelPrivateEvidenceStore()` using `@vercel/blob` 2.8.0 `get(..., { access: "private", useCache: false })` and `del`.
-- Produces: `ListeningEvidenceService.createUploadIntent()`, `.authorizeClientUpload()`, `.verifyCompletedUpload()`, `.openAuthorizedEvidence()`, and `.listRetentionCandidates()`.
+- Produces `ListeningEvidenceService` with these exact bounded operations:
+
+```ts
+type EvidenceServiceErrorCode =
+  | "EVIDENCE_UPLOAD_DENIED" | "EVIDENCE_UPLOAD_EXPIRED"
+  | "EVIDENCE_UPLOAD_INVALID" | "EVIDENCE_NOT_FOUND"
+  | "EVIDENCE_STORE_UNAVAILABLE";
+type UploadIntentResult = {
+  uploadId: string; pathname: string; clientPayload: { uploadId: string };
+  expiresAt: string; acceptedMimeType: AllowedEvidenceMime; maxBytes: number;
+};
+type IssuedBrowserUploadDto = Pick<UploadIntentResult, "uploadId" | "pathname" | "expiresAt" | "acceptedMimeType" | "maxBytes">;
+type UploadVerificationResult =
+  | { kind: "VERIFIED"; uploadId: string }
+  | { kind: "REJECTED"; code: EvidenceServiceErrorCode };
+type RetentionCandidate = { uploadId: string; action: "ORPHAN_CLEANUP" | "BINARY_PURGE"; eligibleAt: string };
+createUploadIntent(input: ParsedUploadIntentCommand & { actorUserId: string }): Promise<UploadIntentResult>;
+authorizeClientUpload(input: { actorUserId: string; uploadId: string }): Promise<UploadIntentResult>;
+verifyCompletedUpload(input: { uploadId: string; pathname: string; declaredMimeType: string; declaredByteLength: number }): Promise<UploadVerificationResult>;
+openAuthorizedEvidence(input: { actorUserId: string; evidenceId: string }): Promise<{ stream: ReadableStream<Uint8Array>; mimeType: AllowedEvidenceMime; byteLength: number } | null>;
+listRetentionCandidates(input: { now: Date }): Promise<readonly RetentionCandidate[]>;
+```
+
+All callback fields are untrusted until signature and prior-intent validation.
+The browser receives an `IssuedBrowserUploadDto` so it can pass the opaque,
+server-generated `pathname` to `upload()`; it also receives only
+`clientPayload: { uploadId }` inside the provider token payload. The pathname
+is not a Blob URL, is never public output, and a substituted pathname is
+rejected against the prior upload intent.
 
 - [ ] **Step 1: Add the exact dependency without invoking a provider**
 
@@ -961,6 +1147,12 @@ npm.cmd install --save-exact @vercel/blob@2.8.0
 ```
 
 Expected: only `package.json` and `package-lock.json` dependency metadata changes; no store is created or accessed.
+
+Immediately inspect the lockfile diff. It may add only the exact
+`@vercel/blob@2.8.0` dependency graph required by this install. The test and
+review gate must fail if unrelated optional platform selectors or Tailwind,
+native, or WASM lock metadata is removed, reordered, or regenerated. Broad
+lockfile regeneration is forbidden.
 
 - [ ] **Step 2: Write failing adapter tests with a mocked SDK**
 
@@ -992,6 +1184,8 @@ Cover:
 - orphan candidates are unbound expired uploads older than 24 hours;
 - active submitted evidence is never a deletion candidate;
 - finalized/void binary purge candidate is at least 12 months old and retains metadata with `PURGED` status.
+- lockfile assertions reject unrelated optional-platform, Tailwind/native, and
+  WASM metadata churn; only the intended `@vercel/blob@2.8.0` graph is allowed.
 
 - [ ] **Step 4: Run RED**
 
@@ -1050,7 +1244,13 @@ git commit -m "feat(review): add private Listening evidence storage"
 
 **Interfaces:**
 - Consumes: existing `requireContentAdminApi()`, `validateRequestOrigin()`, feature guard, evidence/service methods.
-- Upload route consumes/returns the official `@vercel/blob/client` `HandleUploadBody` protocol plus opaque `clientPayload` created by the UI.
+- Upload route accepts only `unknown` request JSON. Before it is passed to the
+  official `@vercel/blob/client` `handleUpload` boundary, the route extracts
+  the exact own-data application payload `clientPayload: { uploadId: string }`;
+  every provider callback field remains untrusted. Browser token success is
+  `{ kind: "TOKEN"; issuedUpload: IssuedBrowserUploadDto; token: string }`; callback success is
+  `{ kind: "CALLBACK_ACCEPTED"; uploadId: string }`; every failure is
+  `{ kind: "ERROR"; code: "UPLOAD_DENIED" | "UPLOAD_INVALID" | "UPLOAD_EXPIRED" | "UPLOAD_UNAVAILABLE" }`.
 - Download route returns verified evidence bytes only.
 - Registry route returns canonical JSON bytes only for a finalized session.
 
@@ -1120,16 +1320,30 @@ git commit -m "feat(review): protect Listening review evidence routes"
 **Files:**
 - Create: `src/lib/listening-review/view.ts`
 - Create: `src/lib/listening-review/view.test.ts`
+- Modify: `src/lib/listening-review/snapshot.ts`
 - Create: `src/app/admin/listening-review/actions.ts`
 - Create: `src/app/admin/listening-review/actions.test.ts`
 
 **Interfaces:**
-- Produces: `getListeningReviewSessionView({ actorUserId, sessionId }): Promise<ListeningReviewSessionView>` with exact allowlisted admin fields.
+- Produces: `readCanonicalListeningReviewSource(): Promise<{ snapshot: CanonicalListeningSnapshot; reviewDto: CanonicalReviewSourceDto }>` from one parse of the same canonical file bytes.
+- Produces: `getListeningReviewSessionView({ actorUserId, sessionId }): Promise<ListeningReviewSessionView>` with exact allowlisted admin fields, where `ListeningReviewSessionView` is the discriminated union `{ kind: "CURRENT"; sessionId: string; state: ReviewSessionState; audience: "CONTENT_REVIEWER" | "DELIVERY_REVIEWER"; source: ContentReviewerCanonicalSourceDto | DeliveryReviewerCanonicalSourceDto; revisions: readonly CurrentReviewRevisionDto[]; evidence: readonly EvidenceMetadataDto[] } | { kind: "STALE"; sessionId: string; reason: "CANONICAL_SOURCE_CHANGED" } | { kind: "SUMMARY_ONLY"; sessionId: string; state: ReviewSessionState }`. Task 11 Step 4 declares `ContentReviewerCanonicalSourceDto`, `DeliveryReviewerCanonicalSourceDto`, `CurrentReviewRevisionDto`, and `EvidenceMetadataDto` as finite allowlisted DTOs; the delivery source excludes answer and explanation.
 - Server Actions consume `FormData`, call feature guard then `requireAdmin()`, parse through Task 6, pass only `actorUserId` plus parsed commands (including verified upload IDs for decision submission) to services, revalidate `/admin/listening-review` paths, and redirect with bounded Vietnamese result codes.
 
 - [ ] **Step 1: Write failing view non-disclosure tests**
 
-The content reviewer view may include canonical transcript, options, answer, explanation, and safe Listening presentation because it is admin-only and necessary. It must not include database password hashes, unrelated user fields, Blob token, raw Blob URL, rights provider credentials, or arbitrary Prisma relations. Delivery reviewer view omits canonical answer and explanation because not needed for that role. Unassigned admins receive session summary only, not private evidence or review content.
+The atomic-source test spies on repository methods. It proves stored-snapshot
+comparison occurs before every private decision/evidence query, that source
+metadata and the canonical review DTO came from the same parsed bytes, and that
+an answer, explanation, transcript, order, cardinality, question-ID, or
+question-hash change returns exactly `STALE` with zero private queries. The
+content reviewer `CURRENT` view may include canonical transcript, options,
+answer, explanation, and safe Listening presentation because it is admin-only
+and necessary. It must not include database password hashes, unrelated user
+fields, Blob token, raw Blob URL, rights provider credentials, or arbitrary
+Prisma relations. Delivery reviewer `CURRENT` view omits canonical answer and
+explanation because not needed for that role. Unassigned admins receive exactly
+`SUMMARY_ONLY`, never private evidence or review content; `STALE` also contains
+no private content.
 
 - [ ] **Step 2: Write failing action-boundary tests**
 
@@ -1147,15 +1361,41 @@ Expected: FAIL because view/actions are missing.
 
 - [ ] **Step 4: Implement role-specific exact view projection**
 
-Export concrete DTO types. Reuse `projectListeningPresentation()` for safe playback fields, but obtain transcript/options/answer/explanation directly from the canonical server snapshot for the assigned content reviewer. Evidence DTO is only `{ id, kind, mimeType, byteLength, sha256, uploadedAt, retentionStatus }`; download URL is the authenticated application route, never the Blob URL.
+Export these concrete DTOs:
+
+```ts
+type ContentReviewerCanonicalSourceDto = {
+  snapshot: CanonicalListeningSnapshot;
+  questions: readonly {
+    questionId: string; questionHash: string; type: "LISTENING_MCQ" | "LISTENING_SHORT_ANSWER";
+    assetRef: string; prompt: string; transcript: string; explanation: string;
+    options: readonly { id: string; text: string }[];
+    answer: { kind: "MCQ"; correctOptionId: string } | { kind: "SHORT_ANSWER"; acceptedAnswers: readonly string[] };
+  }[];
+};
+type DeliveryReviewerCanonicalSourceDto = {
+  snapshot: CanonicalListeningSnapshot;
+  cells: readonly { cellKey: string; assetId: ListeningAssetId; questionType: "LISTENING_MCQ" | "LISTENING_SHORT_ANSWER"; flow: LearnerFlow }[];
+};
+type CurrentReviewRevisionDto = { id: string; targetKind: "QUESTION" | "DELIVERY"; targetKey: string; result: ReviewResult; submittedAt: string; stale: boolean };
+type EvidenceMetadataDto = { id: string; kind: EvidenceKind; mimeType: AllowedEvidenceMime; byteLength: number; sha256: string; uploadedAt: string; retentionStatus: RetentionStatus };
+```
+
+Reuse `projectListeningPresentation()` for safe playback fields, but obtain
+transcript/options/answer/explanation directly from the canonical server
+snapshot for the assigned content reviewer. A delivery source never contains an
+answer or explanation. Download URL is the authenticated application route,
+never the Blob URL.
 
 - [ ] **Step 5: Implement thin Server Actions**
 
-Use one helper for bounded flash redirects and one helper to generate/validate
-idempotency values. Actions include create session, assign reviewer, start,
-submit content review with verified upload IDs, submit delivery check with
-verified upload IDs, advance/finalize, and void. There is no standalone
-evidence-binding action.
+Use one helper for bounded flash redirects and one helper that validates an
+already supplied idempotency value. Server Actions never generate a fallback
+UUID during submission: malformed or missing values reject before the service
+call. Actions include create session, assign reviewer, start, submit content
+review with verified upload IDs, submit delivery check with verified upload
+IDs, advance/finalize, and void. There is no standalone evidence-binding
+action.
 
 - [ ] **Step 6: Run GREEN**
 
@@ -1187,6 +1427,10 @@ git commit -m "feat(review): expose bounded Listening review admin actions"
 **Interfaces:**
 - Consumes: Task 11 exact DTO/actions, existing `ListeningMediaPlayer`, and `@vercel/blob/client` `upload()` with `{ access: "private", multipart: kind === "SCREEN_RECORDING" }`.
 - Produces no reusable learner DTO or learner route changes.
+- Produces the complete admin workflow: session creation, both reviewer
+  assignments, start, ready-for-sign-off, finalize, void, content decisions,
+  delivery decisions, and evidence upload/verification. It never hard-codes an
+  asset, question, or delivery cell.
 
 - [ ] **Step 1: Write failing page boundary tests**
 
@@ -1209,6 +1453,23 @@ Render synthetic views and assert:
 - `PASS` disabled until checklist/evidence complete;
 - physical requirement labels cannot be edited on submitted checks; and
 - unassigned/delivery users cannot see answer/explanation/private note fields.
+- forms invoke the real rendered handlers and inspect resulting `FormData` and
+  verified-evidence state; reducer-only tests and shallow static-markup tests
+  do not satisfy this task.
+- content draft state (result, checklist, note, verified upload IDs, review
+  idempotency key, upload idempotency key) is isolated per canonical question,
+  and the exact equivalent state is isolated per delivery cell.
+- selecting the same question/cell is a no-op; selecting a new clean cell
+  creates exactly one clean candidate; dirty navigation prompts before mutation;
+  decline preserves exact original state; accept creates a fresh clean draft
+  with fresh keys only after confirmation; field callbacks mark dirty; and a
+  successful submission is the explicit clean boundary.
+- `PASS` is checklist/evidence gated; `NEEDS_CHANGES` and `BLOCKED` remain
+  submittable only with their bounded note; submitted checklist/evidence history
+  remains visible but immutable; and stale question/delivery status is visible.
+- every result, checklist, environment, evidence, and retention label is
+  Vietnamese rather than a raw enum, and component-import tests prove no
+  circular component imports.
 
 - [ ] **Step 3: Write failing evidence-panel upload tests**
 
@@ -1216,7 +1477,9 @@ Mock `upload()` and assert server-generated pathname from an upload intent is
 used, client filename is not sent as pathname, private access is requested,
 screen recording enables multipart, progress is bounded, upload completion
 triggers server verification, and failed verification does not make the upload
-ID eligible for decision submission.
+ID eligible for decision submission. Assert the rendered upload handler passes
+only `issuedUpload.pathname` to `upload()` and that any substituted pathname is
+rejected by the route/service before a provider token or upload is attempted.
 
 - [ ] **Step 4: Run RED**
 
@@ -1228,7 +1491,19 @@ Both pages call `requireListeningReviewFeature()` before `requireAdmin()`. The s
 
 - [ ] **Step 6: Implement three-pane components**
 
-Use Vietnamese copy, existing surface/field styles, native form controls, `ListeningMediaPlayer`, and plain-text rendering. Keep each panel focused; do not add editing for canonical pack content. Add `beforeunload` and internal navigation confirmation only while a draft is dirty.
+Use Vietnamese copy, existing surface/field styles, native form controls,
+`ListeningMediaPlayer`, and plain-text rendering. Keep each panel focused; do
+not add editing for canonical pack content. Add `beforeunload` and internal
+navigation confirmation only while a draft is dirty. Create idempotency keys
+once when a draft is created, preserve them through retries, and make fresh
+review/upload keys only after the user accepts dirty-draft replacement for a
+genuinely different question/cell.
+
+Render the actual controls for both assets, both question types, every learner
+flow, and every browser/OS/device/environment/assistive-technology combination
+required to satisfy all 19 delivery requirement codes. The navigator/matrix is
+data-driven from the canonical DTO and coverage contract, not a single example
+asset or fixed delivery cell.
 
 - [ ] **Step 7: Run GREEN and existing player regressions**
 
@@ -1260,12 +1535,17 @@ git commit -m "feat(review): add Listening review admin desk"
 - Create: `scripts/cleanup-listening-review-orphans.ts`
 - Create: `scripts/cleanup-listening-review-orphans.test.ts`
 - Modify: `package.json`
+- Modify: `.gitignore`
 
 **Interfaces:**
 - Export script requires `--actor-user-id` and `--session-id`, revalidates that
   actor as a current content admin inside the service transaction, writes to
-  stdout by default or an explicit path outside protected content directories,
-  and uses `ListeningReviewService.exportRegistry()`.
+  stdout by default or an explicit file inside the only permitted canonical
+  output root `<workspace>/.local/listening-review-exports`, and uses
+  `ListeningReviewService.exportRegistry()`. Add that exact output root to
+  `.gitignore`; reject every other destination and the canonical realpaths of
+  `.git`, `src`, `docs`, `content-packs`, `prisma`, `public`, and
+  `node_modules`.
 - Cleanup script defaults to `--dry-run`, reports only bounded IDs/counts, and has no destructive mode in PR21A.
 
 - [ ] **Step 1: Write failing exporter tests**
@@ -1273,11 +1553,21 @@ git commit -m "feat(review): add Listening review admin desk"
 Test missing/invalid actor/session args, non-admin actor, non-finalized session,
 stale snapshot, deterministic bytes/hash, direct JSON parse, zero stderr/banner
 when run via `npm run --silent`, and complete sentinel non-disclosure. Prove it
-never imports content or mutates session state.
+never imports content or mutates session state. For destination mode, prove a
+parent-symlink swap cannot redirect output into a protected directory;
+authorization, stale, non-finalized, and dependency failures leave neither a
+target nor temporary file; a valid immediate retry succeeds; an existing
+destination is preserved; and `EEXIST`/other filesystem errors return bounded
+export errors without overwriting output.
 
 - [ ] **Step 2: Write failing retention reporter tests**
 
-Inject times around the 24-hour and 12-month boundaries. Require deterministic candidate ordering, no active submitted evidence candidate, no path/URL/token output, and no call to `store.delete()`.
+Inject times around the 24-hour and 12-month boundaries. For the 12-month
+policy, parameterize leap day, February, a 30-day month, and a 31-day month,
+with assertions immediately before, exactly at, and immediately after each
+calendar-clamped cutoff. Require deterministic candidate ordering, no active
+submitted evidence candidate, no path/URL/token output, and no call to
+`store.delete()` or any other deletion function.
 
 - [ ] **Step 3: Run RED**
 
@@ -1292,7 +1582,19 @@ Add:
 "review:listening:retention": "tsx -r tsconfig-paths/register scripts/cleanup-listening-review-orphans.ts"
 ```
 
-The retention command prints `mode=DRY_RUN` and cannot delete in PR21A.
+The retention command prints `mode=DRY_RUN` and cannot delete in PR21A. Compute
+the 12-month cutoff through a pure calendar-month subtraction helper with
+last-day clamping; do not use `Date#setUTCMonth`.
+
+For an explicit output path, implement this race-resistant sequence exactly:
+
+1. resolve and validate the destination against protected directories;
+2. create a unique same-directory canonical temporary file with exclusive
+   creation and mode `0600`;
+3. run service authorization/readiness/export;
+4. write and fsync the temporary file;
+5. atomically commit with no-overwrite semantics; and
+6. close and remove the temporary file on every failure path.
 
 - [ ] **Step 5: Run GREEN**
 
@@ -1442,14 +1744,26 @@ git commit -m "docs(review): document Listening review workflow"
 Run:
 
 ```powershell
+$AllowedPaths = @(
+  ".env.example", ".gitignore", "package.json", "package-lock.json", "prisma/schema.prisma",
+  "prisma/migrations/20260813010000_add_listening_review_workflow",
+  "src/lib/listening-review", "src/app/api/admin/listening-review",
+  "src/app/admin/listening-review", "src/components/admin/listening-review",
+  "src/app/admin/page.tsx", "scripts/export-listening-review-registry.ts",
+  "scripts/export-listening-review-registry.test.ts", "scripts/cleanup-listening-review-orphans.ts",
+  "scripts/cleanup-listening-review-orphans.test.ts", "docs/PHASE_2_LISTENING_REVIEW_WORKFLOW.md",
+  "docs/PHASE_2_CONTENT_QA_WORKFLOW.md", "docs/PHASE_2_PRODUCT_CONTENT_AUDIT.md", "handoff.md"
+)
 git branch --show-current
 git merge-base HEAD main
-git diff --cached --name-only
-git status --short --branch
-git diff --name-only edd163a1bfb141bf743785ceaa21760bcd295ff1..HEAD
+git diff --cached --name-only -- $AllowedPaths
+git status --short --branch --untracked-files=no
+git diff --name-only edd163a1bfb141bf743785ceaa21760bcd295ff1..HEAD -- $AllowedPaths
 ```
 
-Expected: correct PR21A branch/worktree, empty index before verification work, only planned files changed, protected `walkthrough.md` untouched.
+Expected: correct PR21A branch/worktree, empty scoped index before verification
+work, only planned allowlisted files changed, protected `walkthrough.md`
+unread and unenumerated.
 
 - [ ] **Step 2: Run the complete focused matrix**
 
@@ -1480,7 +1794,8 @@ Run:
 ```powershell
 npm.cmd run prisma:generate
 npm.cmd exec prisma -- validate
-git diff --check edd163a1bfb141bf743785ceaa21760bcd295ff1..HEAD
+$AllowedPaths = @(".env.example", ".gitignore", "package.json", "package-lock.json", "prisma/schema.prisma", "prisma/migrations/20260813010000_add_listening_review_workflow", "src/lib/listening-review", "src/app/api/admin/listening-review", "src/app/admin/listening-review", "src/components/admin/listening-review", "src/app/admin/page.tsx", "scripts/export-listening-review-registry.ts", "scripts/export-listening-review-registry.test.ts", "scripts/cleanup-listening-review-orphans.ts", "scripts/cleanup-listening-review-orphans.test.ts", "docs/PHASE_2_LISTENING_REVIEW_WORKFLOW.md", "docs/PHASE_2_CONTENT_QA_WORKFLOW.md", "docs/PHASE_2_PRODUCT_CONTENT_AUDIT.md", "handoff.md")
+git diff --check edd163a1bfb141bf743785ceaa21760bcd295ff1..HEAD -- $AllowedPaths
 ```
 
 Expected: Prisma generation/validation and diff check pass. Do not run deploy/dev migration.
@@ -1518,9 +1833,19 @@ Run:
 
 ```powershell
 $Base = "edd163a1bfb141bf743785ceaa21760bcd295ff1"
+$AllowedPaths = @(
+  ".env.example", ".gitignore", "package.json", "package-lock.json", "prisma/schema.prisma",
+  "prisma/migrations/20260813010000_add_listening_review_workflow",
+  "src/lib/listening-review", "src/app/api/admin/listening-review",
+  "src/app/admin/listening-review", "src/components/admin/listening-review",
+  "src/app/admin/page.tsx", "scripts/export-listening-review-registry.ts",
+  "scripts/export-listening-review-registry.test.ts", "scripts/cleanup-listening-review-orphans.ts",
+  "scripts/cleanup-listening-review-orphans.test.ts", "docs/PHASE_2_LISTENING_REVIEW_WORKFLOW.md",
+  "docs/PHASE_2_CONTENT_QA_WORKFLOW.md", "docs/PHASE_2_PRODUCT_CONTENT_AUDIT.md", "handoff.md"
+)
 $Utf8Strict = [System.Text.UTF8Encoding]::new($false, $true)
 $TextExtensions = @(".ts", ".tsx", ".js", ".json", ".md", ".sql", ".prisma", ".example")
-$ChangedText = @(git diff --name-only --diff-filter=ACM "$Base..HEAD") | Where-Object {
+$ChangedText = @(git diff --name-only --diff-filter=ACM "$Base..HEAD" -- $AllowedPaths) | Where-Object {
   $TextExtensions -contains [IO.Path]::GetExtension($_)
 }
 foreach ($File in $ChangedText) {
@@ -1531,10 +1856,10 @@ foreach ($File in $ChangedText) {
   if ($Bytes.Length -eq 0 -or $Bytes[-1] -ne 0x0A) { throw "Missing final newline: $File" }
   if ($Text -match '(?m)[ \t]+$') { throw "Trailing whitespace: $File" }
 }
-$Added = @(git diff --unified=0 "$Base..HEAD") | Where-Object { $_ -match '^\+(?!\+\+)' }
+$Added = @(git diff --unified=0 "$Base..HEAD" -- $AllowedPaths) | Where-Object { $_ -match '^\+(?!\+\+)' }
 $Forbidden = $Added | Select-String -Pattern '\.only\b|\.skip\b|\bas any\b|:\s*any\b|<any>|eslint-disable|@ts-ignore|@ts-expect-error|console\.(log|debug)|\b(TODO|TBD|FIXME)\b|\.blob\.vercel-storage\.com|BLOB_READ_WRITE_TOKEN\s*=\s*["''][^"'']+'
 if ($Forbidden) { $Forbidden | ForEach-Object { Write-Host $_ }; throw "Added-line residue found." }
-git diff --check "$Base..HEAD"
+git diff --check "$Base..HEAD" -- $AllowedPaths
 if ($LASTEXITCODE -ne 0) { throw "Diff check failed." }
 ```
 
@@ -1542,7 +1867,12 @@ Expected: no output from the residue scan and no encoding/diff failure.
 
 - [ ] **Step 7: Request independent code review**
 
-Invoke `superpowers:requesting-code-review` over the entire base-to-HEAD range. Require explicit review of authorization order, database constraints, append-only semantics, stale hashes, Blob client-token scope, server re-verification, IDOR, disclosure, delivery matrix, feature flag, migration non-application, and protected artifacts.
+Invoke `superpowers:requesting-code-review` over only the explicit `AllowedPaths`
+from Step 1, never an unrestricted base-to-HEAD range. Require explicit review
+of authorization order, database constraints, append-only semantics, stale
+hashes, Blob client-token scope, server re-verification, IDOR, disclosure,
+delivery matrix, feature flag, migration non-application, and protected
+artifacts. The reviewer must not read or enumerate `walkthrough.md`.
 
 - [ ] **Step 8: Address findings additively**
 
