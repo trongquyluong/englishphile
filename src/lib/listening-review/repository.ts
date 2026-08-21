@@ -1,0 +1,552 @@
+import { Prisma } from "@prisma/client";
+
+import type {
+  CanonicalListeningSnapshot,
+  DeliveryEnvironment,
+  EvidenceKind,
+  ReviewResult,
+  ReviewRole,
+  ReviewSessionState,
+} from "@/lib/listening-review/types";
+
+export type StoredIdempotencyResult = {
+  status: "COMPLETED";
+  requestDigest: string;
+  resultJson: Prisma.JsonValue;
+};
+
+export type ListeningReviewSessionSummary = {
+  id: string;
+  state: ReviewSessionState;
+  version: number;
+  packId: string;
+  packHash: string;
+  gitCommitSha: string;
+  creatorUserId: string;
+  finalizedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  assignments: readonly { role: ReviewRole; reviewerCode: string }[];
+};
+
+export type LockedListeningReviewAssignment = {
+  id: string;
+  role: ReviewRole;
+  reviewerUserId: string;
+  reviewerCode: string;
+};
+
+export type LockedListeningQuestionReview = {
+  id: string;
+  questionId: string;
+  questionHash: string;
+  revision: number;
+  role: ReviewRole;
+  reviewerUserId: string;
+  reviewerCode: string;
+  result: ReviewResult;
+  checklistJson: Prisma.JsonValue;
+  note: string | null;
+  verifiedEvidenceCount: number;
+  submittedAt: Date;
+};
+
+export type LockedListeningDeliveryCheck = {
+  id: string;
+  cellKey: string;
+  assetId: string;
+  questionType: "LISTENING_MCQ" | "LISTENING_SHORT_ANSWER";
+  flow: string;
+  browser: string;
+  operatingSystem: string;
+  deviceClass: string;
+  environment: DeliveryEnvironment;
+  assistiveTechnology: string;
+  stale: boolean;
+  revision: number;
+  role: ReviewRole;
+  reviewerUserId: string;
+  reviewerCode: string;
+  result: ReviewResult;
+  checklistJson: Prisma.JsonValue;
+  note: string | null;
+  verifiedEvidenceCount: number;
+  submittedAt: Date;
+};
+
+export type LockedListeningEvidenceRef = {
+  id: string;
+  uploadId: string;
+  questionReviewId: string | null;
+  deliveryCheckId: string | null;
+};
+
+export type LockedListeningReviewSession = {
+  id: string;
+  state: ReviewSessionState;
+  version: number;
+  packId: string;
+  packHash: string;
+  gitCommitSha: string;
+  snapshotJson: Prisma.JsonValue;
+  creatorUserId: string;
+  finalizedAt: Date | null;
+  assignments: LockedListeningReviewAssignment[];
+  questionReviews: LockedListeningQuestionReview[];
+  deliveryChecks: LockedListeningDeliveryCheck[];
+  evidenceRefs: LockedListeningEvidenceRef[];
+};
+
+export type ListeningReviewUserIdentity = {
+  id: string;
+  email: string;
+  role: "STUDENT" | "ADMIN";
+  displayName: string;
+};
+
+export type VerifiedEvidenceUpload = {
+  id: string;
+  kind: EvidenceKind;
+  objectPathname: string;
+  mimeType: string;
+  byteLength: number;
+  sha256: string;
+  uploaderUserId: string;
+};
+
+type CreateQuestionReviewInput = {
+  sessionId: string;
+  questionId: string;
+  questionHash: string;
+  revision: number;
+  role: "CONTENT_REVIEWER";
+  reviewerUserId: string;
+  reviewerCode: string;
+  reviewerDisplayName: string;
+  result: ReviewResult;
+  checklistJson: Prisma.JsonValue;
+  note: string | null;
+  verifiedEvidenceCount: number;
+  submittedAt: Date;
+};
+
+type CreateDeliveryCheckInput = {
+  sessionId: string;
+  cellKey: string;
+  assetId: string;
+  questionType: "LISTENING_MCQ" | "LISTENING_SHORT_ANSWER";
+  flow: string;
+  browser: string;
+  operatingSystem: string;
+  deviceClass: string;
+  environment: DeliveryEnvironment;
+  assistiveTechnology: string;
+  stale: boolean;
+  revision: number;
+  role: "DELIVERY_REVIEWER";
+  reviewerUserId: string;
+  reviewerCode: string;
+  reviewerDisplayName: string;
+  result: ReviewResult;
+  checklistJson: Prisma.JsonValue;
+  note: string | null;
+  verifiedEvidenceCount: number;
+  submittedAt: Date;
+};
+
+export interface ListeningReviewRepository {
+  listSessions(tx: Prisma.TransactionClient): Promise<readonly ListeningReviewSessionSummary[]>;
+  findIdempotency(
+    tx: Prisma.TransactionClient,
+    input: { actorUserId: string; idempotencyKey: string },
+  ): Promise<StoredIdempotencyResult | null>;
+  reserveIdempotency(
+    tx: Prisma.TransactionClient,
+    input: {
+      actorUserId: string;
+      action: string;
+      sessionId: string | null;
+      idempotencyKey: string;
+      requestDigest: string;
+    },
+  ): Promise<void>;
+  completeIdempotency(
+    tx: Prisma.TransactionClient,
+    input: { actorUserId: string; idempotencyKey: string; resultJson: Prisma.JsonValue },
+  ): Promise<void>;
+  createSessionRecord(
+    tx: Prisma.TransactionClient,
+    input: { creatorUserId: string; snapshot: CanonicalListeningSnapshot },
+  ): Promise<{ sessionId: string }>;
+  lockSessionAggregate(
+    tx: Prisma.TransactionClient,
+    input: { sessionId: string },
+  ): Promise<LockedListeningReviewSession | null>;
+  getUserIdentity(
+    tx: Prisma.TransactionClient,
+    input: { userId: string },
+  ): Promise<ListeningReviewUserIdentity | null>;
+  upsertAssignment(
+    tx: Prisma.TransactionClient,
+    input: {
+      sessionId: string;
+      role: ReviewRole;
+      reviewerUserId: string;
+      reviewerCode: string;
+      assignedByUserId: string;
+    },
+  ): Promise<void>;
+  transitionSessionState(
+    tx: Prisma.TransactionClient,
+    input: {
+      sessionId: string;
+      state: ReviewSessionState;
+      actorUserId: string;
+      at: Date;
+    },
+  ): Promise<void>;
+  createQuestionReview(
+    tx: Prisma.TransactionClient,
+    input: CreateQuestionReviewInput,
+  ): Promise<{ reviewId: string }>;
+  createDeliveryCheck(
+    tx: Prisma.TransactionClient,
+    input: CreateDeliveryCheckInput,
+  ): Promise<{ deliveryCheckId: string }>;
+  lockVerifiedUploadsForSubmission(
+    tx: Prisma.TransactionClient,
+    input: {
+      sessionId: string;
+      actorUserId: string;
+      targetKind: "QUESTION" | "DELIVERY";
+      targetKey: string;
+      uploadIds: readonly string[];
+    },
+  ): Promise<VerifiedEvidenceUpload[]>;
+  createEvidenceRefs(
+    tx: Prisma.TransactionClient,
+    input: {
+      sessionId: string;
+      questionReviewId: string | null;
+      deliveryCheckId: string | null;
+      uploads: readonly VerifiedEvidenceUpload[];
+    },
+  ): Promise<void>;
+  incrementSessionVersion(
+    tx: Prisma.TransactionClient,
+    input: { sessionId: string },
+  ): Promise<void>;
+}
+
+type SessionLockRow = Omit<LockedListeningReviewSession, "assignments" | "questionReviews" | "deliveryChecks" | "evidenceRefs">;
+type VerifiedUploadRow = {
+  id: string;
+  verifiedKind: EvidenceKind;
+  objectPathname: string;
+  verifiedMimeType: string;
+  verifiedByteLength: number;
+  verifiedSha256: string;
+  uploaderUserId: string;
+};
+
+function iso(value: Date | null): string | null {
+  return value ? value.toISOString() : null;
+}
+
+export class PrismaListeningReviewRepository implements ListeningReviewRepository {
+  async listSessions(tx: Prisma.TransactionClient): Promise<readonly ListeningReviewSessionSummary[]> {
+    const rows = await tx.listeningReviewSession.findMany({
+      select: {
+        id: true,
+        state: true,
+        version: true,
+        packId: true,
+        packHash: true,
+        gitCommitSha: true,
+        creatorUserId: true,
+        finalizedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        assignments: {
+          select: { role: true, reviewerCode: true },
+          orderBy: [{ role: "asc" }, { id: "asc" }],
+        },
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    });
+    return rows.map((row) => ({
+      ...row,
+      finalizedAt: iso(row.finalizedAt),
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    }));
+  }
+
+  async findIdempotency(
+    tx: Prisma.TransactionClient,
+    input: { actorUserId: string; idempotencyKey: string },
+  ): Promise<StoredIdempotencyResult | null> {
+    const stored = await tx.listeningReviewIdempotency.findUnique({
+      where: { actorUserId_idempotencyKey: input },
+      select: { status: true, requestDigest: true, resultJson: true },
+    });
+    if (!stored || stored.status !== "COMPLETED" || stored.resultJson === null) return null;
+    return { status: "COMPLETED", requestDigest: stored.requestDigest, resultJson: stored.resultJson };
+  }
+
+  async reserveIdempotency(
+    tx: Prisma.TransactionClient,
+    input: {
+      actorUserId: string;
+      action: string;
+      sessionId: string | null;
+      idempotencyKey: string;
+      requestDigest: string;
+    },
+  ): Promise<void> {
+    await tx.listeningReviewIdempotency.create({ data: input });
+  }
+
+  async completeIdempotency(
+    tx: Prisma.TransactionClient,
+    input: { actorUserId: string; idempotencyKey: string; resultJson: Prisma.JsonValue },
+  ): Promise<void> {
+    await tx.listeningReviewIdempotency.update({
+      where: {
+        actorUserId_idempotencyKey: {
+          actorUserId: input.actorUserId,
+          idempotencyKey: input.idempotencyKey,
+        },
+      },
+      data: {
+        status: "COMPLETED",
+        resultJson: input.resultJson as Prisma.InputJsonValue,
+        completedAt: new Date(),
+      },
+      select: { id: true },
+    });
+  }
+
+  async createSessionRecord(
+    tx: Prisma.TransactionClient,
+    input: { creatorUserId: string; snapshot: CanonicalListeningSnapshot },
+  ): Promise<{ sessionId: string }> {
+    const row = await tx.listeningReviewSession.create({
+      data: {
+        packId: input.snapshot.packId,
+        packHash: input.snapshot.packHash,
+        gitCommitSha: input.snapshot.gitCommitSha,
+        snapshotJson: input.snapshot as unknown as Prisma.InputJsonValue,
+        creatorUserId: input.creatorUserId,
+      },
+      select: { id: true },
+    });
+    return { sessionId: row.id };
+  }
+
+  async lockSessionAggregate(
+    tx: Prisma.TransactionClient,
+    input: { sessionId: string },
+  ): Promise<LockedListeningReviewSession | null> {
+    const sessionRows = await tx.$queryRaw<SessionLockRow[]>`
+      SELECT "id", "state", "version", "packId", "packHash", "gitCommitSha",
+             "snapshotJson", "creatorUserId", "finalizedAt"
+      FROM "ListeningReviewSession"
+      WHERE "id" = ${input.sessionId}
+      FOR UPDATE
+    `;
+    const session = sessionRows[0];
+    if (!session) return null;
+
+    const assignments = await tx.$queryRaw<LockedListeningReviewAssignment[]>`
+      SELECT "id", "role", "reviewerUserId", "reviewerCode"
+      FROM "ListeningReviewAssignment"
+      WHERE "sessionId" = ${input.sessionId}
+      ORDER BY "role" ASC, "id" ASC
+      FOR UPDATE
+    `;
+    const questionReviews = await tx.$queryRaw<LockedListeningQuestionReview[]>`
+      SELECT "id", "questionId", "questionHash", "revision", "role",
+             "reviewerUserId", "reviewerCode", "result", "checklistJson", "note",
+             "verifiedEvidenceCount", "submittedAt"
+      FROM "ListeningQuestionReview"
+      WHERE "sessionId" = ${input.sessionId}
+      ORDER BY "questionId" ASC, "revision" ASC, "id" ASC
+      FOR UPDATE
+    `;
+    const deliveryChecks = await tx.$queryRaw<LockedListeningDeliveryCheck[]>`
+      SELECT "id", "cellKey", "assetId", "questionType", "flow", "browser",
+             "operatingSystem", "deviceClass", "environment", "assistiveTechnology",
+             "stale", "revision", "role", "reviewerUserId", "reviewerCode", "result",
+             "checklistJson", "note", "verifiedEvidenceCount", "submittedAt"
+      FROM "ListeningDeliveryCheck"
+      WHERE "sessionId" = ${input.sessionId}
+      ORDER BY "cellKey" ASC, "revision" ASC, "id" ASC
+      FOR UPDATE
+    `;
+    const evidenceRefs = await tx.$queryRaw<LockedListeningEvidenceRef[]>`
+      SELECT "id", "uploadId", "questionReviewId", "deliveryCheckId"
+      FROM "ListeningEvidenceRef"
+      WHERE "sessionId" = ${input.sessionId}
+      ORDER BY "uploadId" ASC, "id" ASC
+      FOR UPDATE
+    `;
+
+    return { ...session, assignments, questionReviews, deliveryChecks, evidenceRefs };
+  }
+
+  async getUserIdentity(
+    tx: Prisma.TransactionClient,
+    input: { userId: string },
+  ): Promise<ListeningReviewUserIdentity | null> {
+    return tx.user.findUnique({
+      where: { id: input.userId },
+      select: { id: true, email: true, role: true, displayName: true },
+    });
+  }
+
+  async upsertAssignment(
+    tx: Prisma.TransactionClient,
+    input: {
+      sessionId: string;
+      role: ReviewRole;
+      reviewerUserId: string;
+      reviewerCode: string;
+      assignedByUserId: string;
+    },
+  ): Promise<void> {
+    await tx.listeningReviewAssignment.upsert({
+      where: { sessionId_role: { sessionId: input.sessionId, role: input.role } },
+      create: input,
+      update: {
+        reviewerUserId: input.reviewerUserId,
+        reviewerCode: input.reviewerCode,
+        assignedByUserId: input.assignedByUserId,
+      },
+      select: { id: true },
+    });
+  }
+
+  async transitionSessionState(
+    tx: Prisma.TransactionClient,
+    input: { sessionId: string; state: ReviewSessionState; actorUserId: string; at: Date },
+  ): Promise<void> {
+    const terminal = input.state === "FINALIZED"
+      ? { finalizedAt: input.at, finalizedByUserId: input.actorUserId }
+      : input.state === "VOID"
+        ? { voidedAt: input.at, voidedByUserId: input.actorUserId }
+        : {};
+    await tx.listeningReviewSession.update({
+      where: { id: input.sessionId },
+      data: { state: input.state, version: { increment: 1 }, ...terminal },
+      select: { id: true },
+    });
+  }
+
+  async createQuestionReview(
+    tx: Prisma.TransactionClient,
+    input: CreateQuestionReviewInput,
+  ): Promise<{ reviewId: string }> {
+    const row = await tx.listeningQuestionReview.create({
+      data: { ...input, checklistJson: input.checklistJson as Prisma.InputJsonValue },
+      select: { id: true },
+    });
+    return { reviewId: row.id };
+  }
+
+  async createDeliveryCheck(
+    tx: Prisma.TransactionClient,
+    input: CreateDeliveryCheckInput,
+  ): Promise<{ deliveryCheckId: string }> {
+    const row = await tx.listeningDeliveryCheck.create({
+      data: { ...input, checklistJson: input.checklistJson as Prisma.InputJsonValue },
+      select: { id: true },
+    });
+    return { deliveryCheckId: row.id };
+  }
+
+  async lockVerifiedUploadsForSubmission(
+    tx: Prisma.TransactionClient,
+    input: {
+      sessionId: string;
+      actorUserId: string;
+      targetKind: "QUESTION" | "DELIVERY";
+      targetKey: string;
+      uploadIds: readonly string[];
+    },
+  ): Promise<VerifiedEvidenceUpload[]> {
+    if (input.uploadIds.length === 0) return [];
+    const uploadIds = [...input.uploadIds].sort((left, right) => left.localeCompare(right, "en"));
+    const targetPredicate = input.targetKind === "QUESTION"
+      ? Prisma.sql`upload."targetQuestionId" = ${input.targetKey} AND upload."targetCellKey" IS NULL`
+      : Prisma.sql`upload."targetQuestionId" IS NULL AND upload."targetCellKey" = ${input.targetKey}`;
+    const rows = await tx.$queryRaw<VerifiedUploadRow[]>`
+      SELECT upload."id", upload."verifiedKind", upload."objectPathname",
+             upload."verifiedMimeType", upload."verifiedByteLength", upload."verifiedSha256",
+             upload."uploaderUserId"
+      FROM "ListeningEvidenceUpload" AS upload
+      LEFT JOIN "ListeningEvidenceRef" AS ref ON ref."uploadId" = upload."id"
+      WHERE upload."id" IN (${Prisma.join(uploadIds)})
+        AND upload."sessionId" = ${input.sessionId}
+        AND upload."uploaderUserId" = ${input.actorUserId}
+        AND ${targetPredicate}
+        AND upload."status" = 'VERIFIED'
+        AND upload."retentionStatus" = 'ACTIVE'
+        AND upload."verifiedKind" IS NOT NULL
+        AND upload."verifiedMimeType" IS NOT NULL
+        AND upload."verifiedByteLength" IS NOT NULL
+        AND upload."verifiedSha256" IS NOT NULL
+        AND upload."verifiedAt" IS NOT NULL
+        AND upload."expiresAt" > CURRENT_TIMESTAMP
+        AND ref."id" IS NULL
+      ORDER BY upload."id" ASC
+      FOR UPDATE OF upload
+    `;
+    return rows.map((row) => ({
+      id: row.id,
+      kind: row.verifiedKind,
+      objectPathname: row.objectPathname,
+      mimeType: row.verifiedMimeType,
+      byteLength: row.verifiedByteLength,
+      sha256: row.verifiedSha256,
+      uploaderUserId: row.uploaderUserId,
+    }));
+  }
+
+  async createEvidenceRefs(
+    tx: Prisma.TransactionClient,
+    input: {
+      sessionId: string;
+      questionReviewId: string | null;
+      deliveryCheckId: string | null;
+      uploads: readonly VerifiedEvidenceUpload[];
+    },
+  ): Promise<void> {
+    if (input.uploads.length === 0) return;
+    await tx.listeningEvidenceRef.createMany({
+      data: input.uploads.map((upload) => ({
+        sessionId: input.sessionId,
+        uploadId: upload.id,
+        questionReviewId: input.questionReviewId,
+        deliveryCheckId: input.deliveryCheckId,
+        kind: upload.kind,
+        objectPathname: upload.objectPathname,
+        mimeType: upload.mimeType,
+        byteLength: upload.byteLength,
+        sha256: upload.sha256,
+        uploaderUserId: upload.uploaderUserId,
+      })),
+    });
+  }
+
+  async incrementSessionVersion(
+    tx: Prisma.TransactionClient,
+    input: { sessionId: string },
+  ): Promise<void> {
+    await tx.listeningReviewSession.update({
+      where: { id: input.sessionId },
+      data: { version: { increment: 1 } },
+      select: { id: true },
+    });
+  }
+}

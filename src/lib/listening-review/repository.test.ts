@@ -1,0 +1,257 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
+import { PrismaListeningReviewRepository } from "@/lib/listening-review/repository";
+
+function normalizedSql(call: readonly unknown[]): string {
+  const render = (strings: readonly string[], values: readonly unknown[]): string => strings.map((part, index) => {
+    const value = values[index];
+    if (value && typeof value === "object" && "strings" in value && "values" in value) {
+      return `${part}${render(
+        (value as { strings: readonly string[] }).strings,
+        (value as { values: readonly unknown[] }).values,
+      )}`;
+    }
+    return index < values.length ? `${part}?` : part;
+  }).join("");
+  const [strings, ...values] = call;
+  if (!Array.isArray(strings)) throw new Error("Expected a tagged SQL template.");
+  return render(strings, values).replace(/\s+/g, " ").trim();
+}
+
+function queryValues(call: readonly unknown[]): unknown[] {
+  const collect = (value: unknown): unknown[] => {
+    if (value && typeof value === "object" && "values" in value) {
+      return (value as { values: readonly unknown[] }).values.flatMap(collect);
+    }
+    return [value];
+  };
+  return call.slice(1).flatMap(collect);
+}
+
+function queryTransaction(responses: readonly unknown[]) {
+  const queryRaw = vi.fn();
+  for (const response of responses) queryRaw.mockResolvedValueOnce(response);
+  return { tx: { $queryRaw: queryRaw }, queryRaw };
+}
+
+describe("PrismaListeningReviewRepository", () => {
+  it("locks the current user and the complete bounded session aggregate in deterministic order", async () => {
+    const { tx, queryRaw } = queryTransaction([
+      [{ id: "admin-a", email: "admin@example.com", role: "ADMIN" }],
+      [{
+        id: "session-a",
+        state: "IN_REVIEW",
+        version: 4,
+        packId: "phase2-listening-pilot-001",
+        packHash: "a".repeat(64),
+        gitCommitSha: "b".repeat(40),
+        snapshotJson: { safe: true },
+        creatorUserId: "admin-a",
+        finalizedAt: null,
+      }],
+      [],
+      [],
+      [],
+      [],
+    ]);
+    const repository = new PrismaListeningReviewRepository();
+
+    await requireContentAdminInTransaction(tx as never, "admin-a");
+    await repository.lockSessionAggregate(tx as never, { sessionId: "session-a" });
+
+    const statements = queryRaw.mock.calls.map(normalizedSql);
+    expect(statements).toHaveLength(6);
+    expect(statements[0]).toMatch(/^SELECT "id", "email", "role" FROM "User"/);
+    expect(statements[1]).toContain('FROM "ListeningReviewSession"');
+    expect(statements[2]).toContain('FROM "ListeningReviewAssignment"');
+    expect(statements[3]).toContain('FROM "ListeningQuestionReview"');
+    expect(statements[4]).toContain('FROM "ListeningDeliveryCheck"');
+    expect(statements[5]).toContain('FROM "ListeningEvidenceRef"');
+    expect(statements.slice(1).every((statement) => !statement.includes("*"))).toBe(true);
+    expect(statements.slice(1).join(" ").toLowerCase()).not.toMatch(/\b(answer|transcript|metadata|options)\b/);
+    expect(statements[2]).toContain('ORDER BY "role" ASC, "id" ASC');
+    expect(statements[3]).toContain('ORDER BY "questionId" ASC, "revision" ASC, "id" ASC');
+    expect(statements[4]).toContain('ORDER BY "cellKey" ASC, "revision" ASC, "id" ASC');
+    expect(statements[5]).toContain('ORDER BY "uploadId" ASC, "id" ASC');
+    expect(statements.slice(1).every((statement) => statement.endsWith("FOR UPDATE"))).toBe(true);
+  });
+
+  it("projects a deterministic session list without returning Prisma models or private canonical fields", async () => {
+    const findMany = vi.fn().mockResolvedValue([{
+      id: "session-a",
+      state: "DRAFT",
+      version: 2,
+      packId: "phase2-listening-pilot-001",
+      packHash: "a".repeat(64),
+      gitCommitSha: "b".repeat(40),
+      creatorUserId: "admin-a",
+      finalizedAt: null,
+      createdAt: new Date("2026-08-21T00:00:00.000Z"),
+      updatedAt: new Date("2026-08-22T00:00:00.000Z"),
+      assignments: [{ role: "CONTENT_REVIEWER", reviewerCode: "CONTENT_01" }],
+    }]);
+    const tx = { listeningReviewSession: { findMany } };
+    const repository = new PrismaListeningReviewRepository();
+
+    const result = await repository.listSessions(tx as never);
+
+    expect(findMany).toHaveBeenCalledWith({
+      select: {
+        id: true,
+        state: true,
+        version: true,
+        packId: true,
+        packHash: true,
+        gitCommitSha: true,
+        creatorUserId: true,
+        finalizedAt: true,
+        createdAt: true,
+        updatedAt: true,
+        assignments: {
+          select: { role: true, reviewerCode: true },
+          orderBy: [{ role: "asc" }, { id: "asc" }],
+        },
+      },
+      orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    });
+    expect(result).toEqual([{
+      id: "session-a",
+      state: "DRAFT",
+      version: 2,
+      packId: "phase2-listening-pilot-001",
+      packHash: "a".repeat(64),
+      gitCommitSha: "b".repeat(40),
+      creatorUserId: "admin-a",
+      finalizedAt: null,
+      createdAt: "2026-08-21T00:00:00.000Z",
+      updatedAt: "2026-08-22T00:00:00.000Z",
+      assignments: [{ role: "CONTENT_REVIEWER", reviewerCode: "CONTENT_01" }],
+    }]);
+    expect(JSON.stringify(findMany.mock.calls[0])).not.toMatch(/answer|transcript|metadata|options/i);
+  });
+
+  it("uses only the actor compound key and the bounded completed projection for idempotency", async () => {
+    const findUnique = vi.fn()
+      .mockResolvedValueOnce({ status: "COMPLETED", requestDigest: "a".repeat(64), resultJson: { revision: 3 } })
+      .mockResolvedValueOnce({ status: "RESERVED", requestDigest: "b".repeat(64), resultJson: null });
+    const tx = { listeningReviewIdempotency: { findUnique } };
+    const repository = new PrismaListeningReviewRepository();
+
+    await expect(repository.findIdempotency(tx as never, {
+      actorUserId: "admin-a",
+      idempotencyKey: "key-a",
+    })).resolves.toEqual({ status: "COMPLETED", requestDigest: "a".repeat(64), resultJson: { revision: 3 } });
+    await expect(repository.findIdempotency(tx as never, {
+      actorUserId: "admin-a",
+      idempotencyKey: "key-b",
+    })).resolves.toBeNull();
+
+    expect(findUnique).toHaveBeenNthCalledWith(1, {
+      where: { actorUserId_idempotencyKey: { actorUserId: "admin-a", idempotencyKey: "key-a" } },
+      select: { status: true, requestDigest: true, resultJson: true },
+    });
+  });
+
+  it("reserves and completes idempotency through the supplied transaction with bounded result JSON", async () => {
+    const create = vi.fn().mockResolvedValue({ id: "idem-a" });
+    const update = vi.fn().mockResolvedValue({ id: "idem-a" });
+    const tx = { listeningReviewIdempotency: { create, update } };
+    const repository = new PrismaListeningReviewRepository();
+
+    await repository.reserveIdempotency(tx as never, {
+      actorUserId: "admin-a",
+      action: "SUBMIT_QUESTION_REVIEW",
+      sessionId: "session-a",
+      idempotencyKey: "key-a",
+      requestDigest: "a".repeat(64),
+    });
+    await repository.completeIdempotency(tx as never, {
+      actorUserId: "admin-a",
+      idempotencyKey: "key-a",
+      resultJson: { revision: 3 },
+    });
+
+    expect(create).toHaveBeenCalledWith({ data: {
+      actorUserId: "admin-a",
+      action: "SUBMIT_QUESTION_REVIEW",
+      sessionId: "session-a",
+      idempotencyKey: "key-a",
+      requestDigest: "a".repeat(64),
+    } });
+    expect(update).toHaveBeenCalledWith({
+      where: { actorUserId_idempotencyKey: { actorUserId: "admin-a", idempotencyKey: "key-a" } },
+      data: { status: "COMPLETED", resultJson: { revision: 3 }, completedAt: expect.any(Date) },
+      select: { id: true },
+    });
+  });
+
+  it("locks only exact unconsumed, unexpired verified uploads for the same actor and target", async () => {
+    const verifiedAt = new Date("2026-08-22T00:00:00.000Z");
+    const { tx, queryRaw } = queryTransaction([[{
+      id: "upload-a",
+      verifiedKind: "SCREENSHOT",
+      objectPathname: "private/evidence/a.png",
+      verifiedMimeType: "image/png",
+      verifiedByteLength: 123,
+      verifiedSha256: "a".repeat(64),
+      uploaderUserId: "admin-a",
+      verifiedAt,
+    }]]);
+    const repository = new PrismaListeningReviewRepository();
+
+    const rows = await repository.lockVerifiedUploadsForSubmission(tx as never, {
+      sessionId: "session-a",
+      actorUserId: "admin-a",
+      targetKind: "QUESTION",
+      targetKey: "question-a",
+      uploadIds: ["upload-b", "upload-a"],
+    });
+
+    const statement = normalizedSql(queryRaw.mock.calls[0]);
+    expect(statement).toContain('FROM "ListeningEvidenceUpload" AS upload');
+    expect(statement).toContain('LEFT JOIN "ListeningEvidenceRef" AS ref ON ref."uploadId" = upload."id"');
+    expect(statement).toContain('upload."sessionId" = ?');
+    expect(statement).toContain('upload."uploaderUserId" = ?');
+    expect(statement).toContain('upload."targetQuestionId" = ?');
+    expect(statement).toContain('upload."targetCellKey" IS NULL');
+    expect(statement).toContain("upload.\"status\" = 'VERIFIED'");
+    expect(statement).toContain('upload."expiresAt" > CURRENT_TIMESTAMP');
+    expect(statement).toContain('ref."id" IS NULL');
+    expect(statement).toContain('ORDER BY upload."id" ASC');
+    expect(statement).toContain("FOR UPDATE OF upload");
+    expect(queryValues(queryRaw.mock.calls[0])).toContain("upload-a");
+    expect(queryValues(queryRaw.mock.calls[0])).toContain("upload-b");
+    expect(rows).toEqual([{
+      id: "upload-a",
+      kind: "SCREENSHOT",
+      objectPathname: "private/evidence/a.png",
+      mimeType: "image/png",
+      byteLength: 123,
+      sha256: "a".repeat(64),
+      uploaderUserId: "admin-a",
+    }]);
+  });
+
+  it("uses explicit selects when reading the current reviewer identity", async () => {
+    const findUnique = vi.fn().mockResolvedValue({
+      id: "admin-a",
+      email: "admin@example.com",
+      role: "ADMIN",
+      displayName: "Admin A",
+    });
+    const tx = { user: { findUnique } };
+    const repository = new PrismaListeningReviewRepository();
+
+    await expect(repository.getUserIdentity(tx as never, { userId: "admin-a" })).resolves.toEqual({
+      id: "admin-a",
+      email: "admin@example.com",
+      role: "ADMIN",
+      displayName: "Admin A",
+    });
+    expect(findUnique).toHaveBeenCalledWith({
+      where: { id: "admin-a" },
+      select: { id: true, email: true, role: true, displayName: true },
+    });
+  });
+});
