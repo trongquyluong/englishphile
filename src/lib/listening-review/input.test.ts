@@ -208,12 +208,67 @@ describe("Listening review mutation input", () => {
   });
 
   it.each([
-    ["blank session id", () => parseAssignmentInput({ ...assignmentInput(), sessionId: "   " })],
-    ["overlong reviewer user id", () => parseAssignmentInput({ ...assignmentInput(), reviewerUserId: "u".repeat(129) })],
-    ["blank question id", () => parseQuestionReviewInput({ ...questionReviewInput(), questionId: "" })],
-    ["overlong target key", () => parseUploadIntentPayload({ ...uploadIntentInput(), targetKey: "q".repeat(257) })],
-    ["overlong cell key", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), cellKey: "c".repeat(257) })],
-  ])("rejects %s", (_, parse) => {
+    ["assignment sessionId", () => parseAssignmentInput({ ...assignmentInput(), sessionId: "   " })],
+    ["assignment reviewerUserId", () => parseAssignmentInput({ ...assignmentInput(), reviewerUserId: "   " })],
+    ["transition sessionId", () => parseTransitionInput({ ...transitionInput(), sessionId: "   " })],
+    ["question-review sessionId", () => parseQuestionReviewInput({ ...questionReviewInput(), sessionId: "   " })],
+    ["question-review questionId", () => parseQuestionReviewInput({ ...questionReviewInput(), questionId: "   " })],
+    ["question-review verifiedUploadIds entry", () => parseQuestionReviewInput({ ...questionReviewInput(), verifiedUploadIds: ["   "] })],
+    ["delivery-check sessionId", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), sessionId: "   " })],
+    ["delivery-check cellKey", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), cellKey: "   " })],
+    ["delivery-check verifiedUploadIds entry", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), verifiedUploadIds: ["   "] })],
+    ["upload-intent sessionId", () => parseUploadIntentPayload({ ...uploadIntentInput(), sessionId: "   " })],
+    ["upload-intent targetKey", () => parseUploadIntentPayload({ ...uploadIntentInput(), targetKey: "   " })],
+  ])("rejects a blank %s", (_, parse) => {
+    expect(parse).toThrow(INVALID_INPUT_MESSAGE);
+  });
+
+  it.each([
+    ["assignment sessionId", () => parseAssignmentInput({ ...assignmentInput(), sessionId: "s".repeat(129) })],
+    ["assignment reviewerUserId", () => parseAssignmentInput({ ...assignmentInput(), reviewerUserId: "u".repeat(129) })],
+    ["transition sessionId", () => parseTransitionInput({ ...transitionInput(), sessionId: "s".repeat(129) })],
+    ["question-review sessionId", () => parseQuestionReviewInput({ ...questionReviewInput(), sessionId: "s".repeat(129) })],
+    ["question-review questionId", () => parseQuestionReviewInput({ ...questionReviewInput(), questionId: "q".repeat(129) })],
+    ["question-review verifiedUploadIds entry", () => parseQuestionReviewInput({ ...questionReviewInput(), verifiedUploadIds: ["u".repeat(129)] })],
+    ["delivery-check sessionId", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), sessionId: "s".repeat(129) })],
+    ["delivery-check cellKey", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), cellKey: "c".repeat(257) })],
+    ["delivery-check verifiedUploadIds entry", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), verifiedUploadIds: ["u".repeat(129)] })],
+    ["upload-intent sessionId", () => parseUploadIntentPayload({ ...uploadIntentInput(), sessionId: "s".repeat(129) })],
+    ["upload-intent targetKey", () => parseUploadIntentPayload({ ...uploadIntentInput(), targetKey: "q".repeat(257) })],
+  ])("rejects an overlong %s", (_, parse) => {
+    expect(parse).toThrow(INVALID_INPUT_MESSAGE);
+  });
+
+  it.each([
+    ["create session", () => parseCreateSessionInput({ idempotencyKey: "" })],
+    ["assignment", () => parseAssignmentInput({ ...assignmentInput(), idempotencyKey: "" })],
+    ["transition", () => parseTransitionInput({ ...transitionInput(), idempotencyKey: "" })],
+    ["question review", () => parseQuestionReviewInput({ ...questionReviewInput(), idempotencyKey: "" })],
+    ["delivery check", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), idempotencyKey: "" })],
+    ["upload intent", () => parseUploadIntentPayload({ ...uploadIntentInput(), idempotencyKey: "" })],
+  ])("rejects a blank idempotency key for %s", (_, parse) => {
+    expect(parse).toThrow(INVALID_INPUT_MESSAGE);
+  });
+
+  it.each([
+    ["create session", () => parseCreateSessionInput({ idempotencyKey: "khóa" })],
+    ["assignment", () => parseAssignmentInput({ ...assignmentInput(), idempotencyKey: "khóa" })],
+    ["transition", () => parseTransitionInput({ ...transitionInput(), idempotencyKey: "khóa" })],
+    ["question review", () => parseQuestionReviewInput({ ...questionReviewInput(), idempotencyKey: "khóa" })],
+    ["delivery check", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), idempotencyKey: "khóa" })],
+    ["upload intent", () => parseUploadIntentPayload({ ...uploadIntentInput(), idempotencyKey: "khóa" })],
+  ])("rejects a non-ASCII idempotency key for %s", (_, parse) => {
+    expect(parse).toThrow(INVALID_INPUT_MESSAGE);
+  });
+
+  it.each([
+    ["create session", () => parseCreateSessionInput({ idempotencyKey: "a".repeat(129) })],
+    ["assignment", () => parseAssignmentInput({ ...assignmentInput(), idempotencyKey: "a".repeat(129) })],
+    ["transition", () => parseTransitionInput({ ...transitionInput(), idempotencyKey: "a".repeat(129) })],
+    ["question review", () => parseQuestionReviewInput({ ...questionReviewInput(), idempotencyKey: "a".repeat(129) })],
+    ["delivery check", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), idempotencyKey: "a".repeat(129) })],
+    ["upload intent", () => parseUploadIntentPayload({ ...uploadIntentInput(), idempotencyKey: "a".repeat(129) })],
+  ])("rejects an overlong idempotency key for %s", (_, parse) => {
     expect(parse).toThrow(INVALID_INPUT_MESSAGE);
   });
 
@@ -241,20 +296,39 @@ describe("Listening review mutation input", () => {
 
   it.each([
     ["assignment", () => parseAssignmentInput({ ...assignmentInput(), expectedVersion: 1.5 })],
-    ["transition", () => parseTransitionInput({ ...transitionInput(), expectedVersion: -1 })],
-    ["question review", () => parseQuestionReviewInput({ ...questionReviewInput(), expectedVersion: Number.NaN })],
+    ["transition", () => parseTransitionInput({ ...transitionInput(), expectedVersion: 1.5 })],
+    ["question review", () => parseQuestionReviewInput({ ...questionReviewInput(), expectedVersion: 1.5 })],
     ["delivery check", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), expectedVersion: 2.5 })],
   ])("rejects a non-integer expected version for %s", (_, parse) => {
     expect(parse).toThrow(INVALID_INPUT_MESSAGE);
   });
 
   it.each([
+    ["assignment", () => parseAssignmentInput({ ...assignmentInput(), expectedVersion: -1 })],
+    ["transition", () => parseTransitionInput({ ...transitionInput(), expectedVersion: -1 })],
+    ["question review", () => parseQuestionReviewInput({ ...questionReviewInput(), expectedVersion: -1 })],
+    ["delivery check", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), expectedVersion: -1 })],
+  ])("rejects a negative expected version for %s", (_, parse) => {
+    expect(parse).toThrow(INVALID_INPUT_MESSAGE);
+  });
+
+  it.each([
     ["assignment role", () => parseAssignmentInput({ ...assignmentInput(), role: "ADMIN" })],
     ["transition action", () => parseTransitionInput({ ...transitionInput(), action: "PUBLISH" })],
-    ["question result", () => parseQuestionReviewInput({ ...questionReviewInput(), result: "APPROVED" })],
-    ["delivery browser", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), browser: "OPERA" })],
-    ["upload evidence kind", () => parseUploadIntentPayload({ ...uploadIntentInput(), evidenceKind: "AUDIO" })],
-  ])("rejects an invalid %s", (_, parse) => {
+    ["question-review result", () => parseQuestionReviewInput({ ...questionReviewInput(), result: "APPROVED" })],
+    ["delivery-check assetId", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), assetId: "asset-3" })],
+    ["delivery-check questionType", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), questionType: "LISTENING_ESSAY" })],
+    ["delivery-check flow", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), flow: "HOMEWORK" })],
+    ["delivery-check browser", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), browser: "OPERA" })],
+    ["delivery-check operatingSystem", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), operatingSystem: "LINUX" })],
+    ["delivery-check deviceClass", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), deviceClass: "WATCH" })],
+    ["delivery-check environment", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), environment: "REMOTE" })],
+    ["delivery-check assistiveTechnology", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), assistiveTechnology: "JAWS" })],
+    ["delivery-check result", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), result: "APPROVED" })],
+    ["upload-intent targetKind", () => parseUploadIntentPayload({ ...uploadIntentInput(), targetKind: "SESSION" })],
+    ["upload-intent evidenceKind", () => parseUploadIntentPayload({ ...uploadIntentInput(), evidenceKind: "AUDIO" })],
+    ["upload-intent declaredMimeType", () => parseUploadIntentPayload({ ...uploadIntentInput(), declaredMimeType: "audio/mpeg" })],
+  ])("rejects an invalid %s enum", (_, parse) => {
     expect(parse).toThrow(INVALID_INPUT_MESSAGE);
   });
 
@@ -275,9 +349,15 @@ describe("Listening review mutation input", () => {
     expect(() => parseUploadIntentPayload({ ...uploadIntentInput(), declaredMimeType: "audio/mpeg" })).toThrow(INVALID_INPUT_MESSAGE);
   });
 
-  it("requires deduplicated verified upload IDs with PASS evidence", () => {
+  it.each([
+    ["question review", () => parseQuestionReviewInput({ ...questionReviewInput(), verifiedUploadIds: ["upload-1", "upload-1"] })],
+    ["delivery check", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), verifiedUploadIds: ["upload-1", "upload-1"] })],
+  ])("rejects duplicate verified upload IDs for %s", (_, parse) => {
+    expect(parse).toThrow(INVALID_INPUT_MESSAGE);
+  });
+
+  it("requires bounded verified upload IDs with PASS evidence", () => {
     expect(() => parseQuestionReviewInput({ ...questionReviewInput(), verifiedUploadIds: [] })).toThrow(INVALID_INPUT_MESSAGE);
-    expect(() => parseQuestionReviewInput({ ...questionReviewInput(), verifiedUploadIds: ["upload-1", "upload-1"] })).toThrow(INVALID_INPUT_MESSAGE);
     expect(() => parseDeliveryCheckInput({ ...deliveryCheckInput(), verifiedUploadIds: Array.from({ length: 9 }, (_, index) => `upload-${index}`) })).toThrow(INVALID_INPUT_MESSAGE);
   });
 
@@ -296,10 +376,11 @@ describe("Listening review mutation input", () => {
     })).toThrow(INVALID_INPUT_MESSAGE);
   });
 
-  it("rejects notes and idempotency keys beyond their bounded lengths", () => {
-    expect(() => parseQuestionReviewInput({ ...questionReviewInput(), note: "n".repeat(2001) })).toThrow(INVALID_INPUT_MESSAGE);
-    expect(() => parseDeliveryCheckInput({ ...deliveryCheckInput(), idempotencyKey: "a".repeat(129) })).toThrow(INVALID_INPUT_MESSAGE);
-    expect(() => parseCreateSessionInput({ idempotencyKey: "khóa" })).toThrow(INVALID_INPUT_MESSAGE);
+  it.each([
+    ["question review", () => parseQuestionReviewInput({ ...questionReviewInput(), note: "n".repeat(2001) })],
+    ["delivery check", () => parseDeliveryCheckInput({ ...deliveryCheckInput(), note: "n".repeat(2001) })],
+  ])("rejects an overlong note for %s", (_, parse) => {
+    expect(parse).toThrow(INVALID_INPUT_MESSAGE);
   });
 
   it("rejects a delivery tuple that is not an exact server-catalog cell", () => {
