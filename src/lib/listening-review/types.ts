@@ -1,0 +1,61 @@
+export const REVIEW_ROLES = ["CONTENT_REVIEWER", "DELIVERY_REVIEWER"] as const;
+export type ReviewRole = (typeof REVIEW_ROLES)[number];
+
+export const REVIEW_RESULTS = ["PASS", "NEEDS_CHANGES", "BLOCKED"] as const;
+export type ReviewResult = (typeof REVIEW_RESULTS)[number];
+
+export const REVIEW_SESSION_STATES = ["DRAFT", "IN_REVIEW", "READY_FOR_SIGN_OFF", "FINALIZED", "VOID"] as const;
+export type ReviewSessionState = (typeof REVIEW_SESSION_STATES)[number];
+
+export const DELIVERY_ENVIRONMENTS = ["PHYSICAL", "CLOUD_DEVICE", "EMULATED"] as const;
+export type DeliveryEnvironment = (typeof DELIVERY_ENVIRONMENTS)[number];
+
+export const EVIDENCE_KINDS = ["SCREENSHOT", "TEXT_LOG", "STRUCTURED_LOG", "SCREEN_RECORDING"] as const;
+export type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
+
+export const RETENTION_STATUSES = ["ACTIVE", "PURGED"] as const;
+export type RetentionStatus = (typeof RETENTION_STATUSES)[number];
+
+export const CONTENT_CHECKLIST_KEYS = [
+  "LINGUISTICALLY_CORRECT",
+  "ANSWER_UNIQUELY_DEFENSIBLE",
+  "DISTRACTORS_OR_VARIANTS_BOUNDED",
+  "EXPLANATION_SUPPORTED_BY_AUDIO",
+  "DIFFICULTY_AND_NATURALNESS_REVIEWED",
+] as const;
+export type ContentChecklistKey = (typeof CONTENT_CHECKLIST_KEYS)[number];
+
+export const DELIVERY_CHECKLIST_KEYS = [
+  "USER_INITIATED_NO_AUTOPLAY",
+  "PLAYER_LABEL_ANNOUNCED",
+  "KEYBOARD_OR_TOUCH_OPERABLE",
+  "ANSWER_CONTROLS_AVAILABLE_WHEN_READY",
+  "RUNTIME_FAILURE_FAILS_CLOSED",
+  "TRANSCRIPT_HIDDEN_DURING_ATTEMPT",
+  "POST_SUBMISSION_TRANSCRIPT_BOUNDED",
+  "NO_PRIVATE_DISCLOSURE",
+] as const;
+export type DeliveryChecklistKey = (typeof DELIVERY_CHECKLIST_KEYS)[number];
+
+export type ReviewChecklist<K extends string> = Readonly<Partial<Record<K, boolean>>>;
+
+export type CanonicalQuestionSnapshot = {
+  questionId: string;
+  problemSlug: string;
+  orderIndex: number;
+  type: "LISTENING_MCQ" | "LISTENING_SHORT_ANSWER";
+  assetRef: string;
+  questionHash: string;
+};
+
+export type CanonicalListeningSnapshot = {
+  contractVersion: 1;
+  packId: "phase2-listening-pilot-001";
+  gitCommitSha: string;
+  packHash: string;
+  questions: readonly CanonicalQuestionSnapshot[];
+};
+
+export type ReviewEvidenceTarget =
+  | { kind: "QUESTION"; questionId: string }
+  | { kind: "DELIVERY"; cellKey: string };
