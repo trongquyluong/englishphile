@@ -105,3 +105,70 @@ export type CanonicalListeningSnapshot = {
 export type ReviewEvidenceTarget =
   | { kind: "QUESTION"; questionId: string }
   | { kind: "DELIVERY"; cellKey: string };
+
+export type QuestionReviewRevision = {
+  questionId: string;
+  questionHash: string;
+  revision: number;
+  role: "CONTENT_REVIEWER";
+  reviewerUserId: string;
+  reviewerCode: string;
+  result: ReviewResult;
+  checklist: ReviewChecklist<ContentChecklistKey>;
+  note: string | null;
+  verifiedEvidenceCount: number;
+  submittedAt: string;
+};
+
+export type DeliveryCheckRevision = EffectiveDeliveryCheck & {
+  revision: number;
+  role: "DELIVERY_REVIEWER";
+  reviewerUserId: string;
+  reviewerCode: string;
+  checklist: ReviewChecklist<DeliveryChecklistKey>;
+  note: string | null;
+  verifiedEvidenceCount: number;
+  submittedAt: string;
+};
+
+export type ListeningReviewSession = {
+  state: ReviewSessionState;
+  version: number;
+  snapshot: CanonicalListeningSnapshot;
+  assignedContentReviewerUserId: string;
+  assignedDeliveryReviewerUserId: string;
+  questionReviewRevisions: readonly QuestionReviewRevision[];
+  deliveryCheckRevisions: readonly DeliveryCheckRevision[];
+  finalizedAt: string | null;
+};
+
+export type ListeningReviewPolicyError =
+  | "SNAPSHOT_STALE"
+  | "REVIEWERS_NOT_DISTINCT"
+  | "CONTENT_REVIEW_INCOMPLETE"
+  | "DELIVERY_COVERAGE_INCOMPLETE"
+  | "REQUIRED_EVIDENCE_MISSING"
+  | "STATE_TRANSITION_DENIED"
+  | "VERSION_CONFLICT";
+
+export type PublicListeningReviewRegistry = {
+  schemaVersion: 1;
+  packId: "phase2-listening-pilot-001";
+  gitCommitSha: string;
+  packHash: string;
+  finalizedAt: string;
+  reviewers: readonly [
+    { code: string; role: "CONTENT_REVIEWER" },
+    { code: string; role: "DELIVERY_REVIEWER" },
+  ];
+  questionReviews: readonly {
+    questionId: string;
+    questionHash: string;
+    result: "PASS";
+    submittedAt: string;
+  }[];
+  deliveryCoverage: readonly {
+    requirement: DeliveryRequirementCode;
+    result: "PASS";
+  }[];
+};
