@@ -450,10 +450,22 @@ describe("ListeningReviewService", () => {
     const repository = repositoryDouble();
     let stored: StoredIdempotencyResult | null = null;
     let reservedDigest = "";
+    let reservedAction = "";
+    let reservedSessionId: string | null = null;
     vi.mocked(repository.findIdempotency).mockImplementation(async () => stored);
-    vi.mocked(repository.reserveIdempotency).mockImplementation(async (_tx, input) => { reservedDigest = input.requestDigest; });
+    vi.mocked(repository.reserveIdempotency).mockImplementation(async (_tx, input) => {
+      reservedAction = input.action;
+      reservedSessionId = input.sessionId;
+      reservedDigest = input.requestDigest;
+    });
     vi.mocked(repository.completeIdempotency).mockImplementation(async (_tx, input) => {
-      stored = { status: "COMPLETED", requestDigest: reservedDigest, resultJson: input.resultJson };
+      stored = {
+        status: "COMPLETED",
+        action: reservedAction,
+        sessionId: reservedSessionId,
+        requestDigest: reservedDigest,
+        resultJson: input.resultJson,
+      };
     });
     const context = serviceWith(repository);
 
@@ -477,10 +489,22 @@ describe("ListeningReviewService", () => {
     const repository = repositoryDouble();
     let stored: StoredIdempotencyResult | null = null;
     let reservedDigest = "";
+    let reservedAction = "";
+    let reservedSessionId: string | null = null;
     vi.mocked(repository.findIdempotency).mockImplementation(async () => stored);
-    vi.mocked(repository.reserveIdempotency).mockImplementation(async (_tx, input) => { reservedDigest = input.requestDigest; });
+    vi.mocked(repository.reserveIdempotency).mockImplementation(async (_tx, input) => {
+      reservedAction = input.action;
+      reservedSessionId = input.sessionId;
+      reservedDigest = input.requestDigest;
+    });
     vi.mocked(repository.completeIdempotency).mockImplementation(async (_tx, input) => {
-      stored = { status: "COMPLETED", requestDigest: reservedDigest, resultJson: input.resultJson };
+      stored = {
+        status: "COMPLETED",
+        action: reservedAction,
+        sessionId: reservedSessionId,
+        requestDigest: reservedDigest,
+        resultJson: input.resultJson,
+      };
     });
     const context = serviceWith(repository);
 
@@ -488,6 +512,65 @@ describe("ListeningReviewService", () => {
     const locksBeforeConflict = vi.mocked(repository.lockSessionAggregate).mock.calls.length;
     await expectCode(context.service.submitQuestionReview(questionCommand({ expectedVersion: 999 })), "IDEMPOTENCY_CONFLICT");
     expect(repository.lockSessionAggregate).toHaveBeenCalledTimes(locksBeforeConflict);
+  });
+
+  it.each([
+    ["stored action", (stored: StoredIdempotencyResult) => ({ ...stored, action: "SUBMIT_DELIVERY_CHECK" })],
+    ["stored non-null session", (stored: StoredIdempotencyResult) => ({ ...stored, sessionId: "another-session" })],
+    ["stored null session", (stored: StoredIdempotencyResult) => ({ ...stored, sessionId: null })],
+  ])("rejects a changed %s with the same digest before mutable checks", async (_label, changeIdentity) => {
+    const repository = repositoryDouble();
+    let stored: StoredIdempotencyResult | null = null;
+    let reservation: { action: string; sessionId: string | null; requestDigest: string } | null = null;
+    vi.mocked(repository.findIdempotency).mockImplementation(async () => stored);
+    vi.mocked(repository.reserveIdempotency).mockImplementation(async (_tx, input) => {
+      reservation = {
+        action: input.action,
+        sessionId: input.sessionId,
+        requestDigest: input.requestDigest,
+      };
+    });
+    vi.mocked(repository.completeIdempotency).mockImplementation(async (_tx, input) => {
+      if (!reservation) throw new Error("missing test reservation");
+      stored = {
+        status: "COMPLETED",
+        ...reservation,
+        resultJson: input.resultJson,
+      };
+    });
+    const context = serviceWith(repository);
+
+    await context.service.submitQuestionReview(questionCommand());
+    stored = changeIdentity(stored!);
+    const locksBeforeConflict = vi.mocked(repository.lockSessionAggregate).mock.calls.length;
+    const snapshotsBeforeConflict = context.readCanonicalSnapshot.mock.calls.length;
+
+    await expectCode(context.service.submitQuestionReview(questionCommand()), "IDEMPOTENCY_CONFLICT");
+    expect(repository.lockSessionAggregate).toHaveBeenCalledTimes(locksBeforeConflict);
+    expect(context.readCanonicalSnapshot).toHaveBeenCalledTimes(snapshotsBeforeConflict);
+  });
+
+  it("rejects stored non-null session identity for a null-session create replay with the same digest", async () => {
+    const repository = repositoryDouble();
+    let stored: StoredIdempotencyResult | null = null;
+    let reservation: { action: string; sessionId: string | null; requestDigest: string } | null = null;
+    vi.mocked(repository.findIdempotency).mockImplementation(async () => stored);
+    vi.mocked(repository.reserveIdempotency).mockImplementation(async (_tx, input) => {
+      reservation = { action: input.action, sessionId: input.sessionId, requestDigest: input.requestDigest };
+    });
+    vi.mocked(repository.completeIdempotency).mockImplementation(async (_tx, input) => {
+      if (!reservation) throw new Error("missing test reservation");
+      stored = { status: "COMPLETED", ...reservation, resultJson: input.resultJson };
+    });
+    const context = serviceWith(repository);
+    const command = { actorUserId: CREATOR_ID, idempotencyKey: "create-null-session-key" };
+
+    await expect(context.service.createSession(command)).resolves.toEqual({ sessionId: SESSION_ID });
+    stored = { ...stored!, sessionId: SESSION_ID };
+    const snapshotsBeforeConflict = context.readCanonicalSnapshot.mock.calls.length;
+
+    await expectCode(context.service.createSession(command), "IDEMPOTENCY_CONFLICT");
+    expect(context.readCanonicalSnapshot).toHaveBeenCalledTimes(snapshotsBeforeConflict);
   });
 
   it("lets only the creator start and reruns readiness policy for ready and final transitions", async () => {

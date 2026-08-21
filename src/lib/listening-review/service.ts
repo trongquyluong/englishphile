@@ -313,7 +313,11 @@ export class ListeningReviewService {
       idempotencyKey: input.idempotencyKey,
     });
     if (!stored) return { replay: false, requestDigest: digest };
-    if (stored.requestDigest !== digest) fail("IDEMPOTENCY_CONFLICT");
+    if (stored.action !== input.action
+      || stored.sessionId !== input.sessionId
+      || stored.requestDigest !== digest) {
+      fail("IDEMPOTENCY_CONFLICT");
+    }
     return { replay: true, stored };
   }
 

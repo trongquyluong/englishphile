@@ -131,17 +131,35 @@ describe("PrismaListeningReviewRepository", () => {
     expect(JSON.stringify(findMany.mock.calls[0])).not.toMatch(/answer|transcript|metadata|options/i);
   });
 
-  it("uses only the actor compound key and the bounded completed projection for idempotency", async () => {
+  it("uses the actor compound key and projects the complete bounded idempotency identity", async () => {
     const findUnique = vi.fn()
-      .mockResolvedValueOnce({ status: "COMPLETED", requestDigest: "a".repeat(64), resultJson: { revision: 3 } })
-      .mockResolvedValueOnce({ status: "RESERVED", requestDigest: "b".repeat(64), resultJson: null });
+      .mockResolvedValueOnce({
+        status: "COMPLETED",
+        action: "SUBMIT_QUESTION_REVIEW",
+        sessionId: "session-a",
+        requestDigest: "a".repeat(64),
+        resultJson: { revision: 3 },
+      })
+      .mockResolvedValueOnce({
+        status: "RESERVED",
+        action: "CREATE_SESSION",
+        sessionId: null,
+        requestDigest: "b".repeat(64),
+        resultJson: null,
+      });
     const tx = { listeningReviewIdempotency: { findUnique } };
     const repository = new PrismaListeningReviewRepository();
 
     await expect(repository.findIdempotency(tx as never, {
       actorUserId: "admin-a",
       idempotencyKey: "key-a",
-    })).resolves.toEqual({ status: "COMPLETED", requestDigest: "a".repeat(64), resultJson: { revision: 3 } });
+    })).resolves.toEqual({
+      status: "COMPLETED",
+      action: "SUBMIT_QUESTION_REVIEW",
+      sessionId: "session-a",
+      requestDigest: "a".repeat(64),
+      resultJson: { revision: 3 },
+    });
     await expect(repository.findIdempotency(tx as never, {
       actorUserId: "admin-a",
       idempotencyKey: "key-b",
@@ -149,8 +167,34 @@ describe("PrismaListeningReviewRepository", () => {
 
     expect(findUnique).toHaveBeenNthCalledWith(1, {
       where: { actorUserId_idempotencyKey: { actorUserId: "admin-a", idempotencyKey: "key-a" } },
-      select: { status: true, requestDigest: true, resultJson: true },
+      select: {
+        status: true,
+        action: true,
+        sessionId: true,
+        requestDigest: true,
+        resultJson: true,
+      },
     });
+  });
+
+  it.each([
+    ["blank action", { action: "", sessionId: "session-a" }],
+    ["over-bound action", { action: "A".repeat(81), sessionId: "session-a" }],
+    ["blank non-null session", { action: "CREATE_SESSION", sessionId: "" }],
+    ["over-bound non-null session", { action: "CREATE_SESSION", sessionId: "S".repeat(129) }],
+  ])("rejects a completed row with %s instead of exposing an ambiguous replay identity", async (_label, identity) => {
+    const findUnique = vi.fn().mockResolvedValue({
+      status: "COMPLETED",
+      ...identity,
+      requestDigest: "a".repeat(64),
+      resultJson: { ok: true },
+    });
+    const repository = new PrismaListeningReviewRepository();
+
+    await expect(repository.findIdempotency({ listeningReviewIdempotency: { findUnique } } as never, {
+      actorUserId: "admin-a",
+      idempotencyKey: "key-a",
+    })).rejects.toThrow("Invalid stored Listening review idempotency identity.");
   });
 
   it("reserves and completes idempotency through the supplied transaction with bounded result JSON", async () => {

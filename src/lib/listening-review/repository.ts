@@ -11,9 +11,21 @@ import type {
 
 export type StoredIdempotencyResult = {
   status: "COMPLETED";
+  action: string;
+  sessionId: string | null;
   requestDigest: string;
   resultJson: Prisma.JsonValue;
 };
+
+const MAX_IDEMPOTENCY_ACTION_LENGTH = 80;
+const MAX_IDEMPOTENCY_SESSION_ID_LENGTH = 128;
+
+export class ListeningReviewRepositoryDataError extends Error {
+  constructor() {
+    super("Invalid stored Listening review idempotency identity.");
+    this.name = "ListeningReviewRepositoryDataError";
+  }
+}
 
 export type ListeningReviewSessionSummary = {
   id: string;
@@ -288,10 +300,32 @@ export class PrismaListeningReviewRepository implements ListeningReviewRepositor
   ): Promise<StoredIdempotencyResult | null> {
     const stored = await tx.listeningReviewIdempotency.findUnique({
       where: { actorUserId_idempotencyKey: input },
-      select: { status: true, requestDigest: true, resultJson: true },
+      select: {
+        status: true,
+        action: true,
+        sessionId: true,
+        requestDigest: true,
+        resultJson: true,
+      },
     });
     if (!stored || stored.status !== "COMPLETED" || stored.resultJson === null) return null;
-    return { status: "COMPLETED", requestDigest: stored.requestDigest, resultJson: stored.resultJson };
+    if (typeof stored.action !== "string"
+      || stored.action.trim().length === 0
+      || stored.action.length > MAX_IDEMPOTENCY_ACTION_LENGTH
+      || (stored.sessionId !== null && (
+        typeof stored.sessionId !== "string"
+        || stored.sessionId.trim().length === 0
+        || stored.sessionId.length > MAX_IDEMPOTENCY_SESSION_ID_LENGTH
+      ))) {
+      throw new ListeningReviewRepositoryDataError();
+    }
+    return {
+      status: "COMPLETED",
+      action: stored.action,
+      sessionId: stored.sessionId,
+      requestDigest: stored.requestDigest,
+      resultJson: stored.resultJson,
+    };
   }
 
   async reserveIdempotency(
