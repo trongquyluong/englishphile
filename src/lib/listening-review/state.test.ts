@@ -4,6 +4,7 @@ import { DELIVERY_REQUIREMENTS, REPRESENTATIVE_DELIVERY_CELLS } from "@/lib/list
 import {
   assertSessionTransition,
   evaluateSessionReadiness,
+  ListeningReviewStateError,
   projectPublicReviewRegistry,
   selectEffectiveDeliveryChecks,
   selectEffectiveQuestionReviews,
@@ -93,7 +94,9 @@ function createSession(
     version: 4,
     snapshot,
     assignedContentReviewerUserId: "content-user",
+    assignedContentReviewerCode: "R-CONTENT",
     assignedDeliveryReviewerUserId: "delivery-user",
+    assignedDeliveryReviewerCode: "R-DELIVERY",
     questionReviewRevisions: createQuestionRevisions(snapshot),
     deliveryCheckRevisions: createDeliveryRevisions(),
     finalizedAt: "2026-08-22T01:00:00.000Z",
@@ -200,6 +203,47 @@ describe("Listening review readiness and transitions", () => {
       .toEqual({ ok: true, nextState: "FINALIZED" });
   });
 
+  it.each([
+    ["an unassigned content identity", "IN_REVIEW", "READY_FOR_SIGN_OFF", {
+      questionReviewRevisions: createQuestionRevisions(createSnapshot()).map((revision, index) => index === 0 ? { ...revision, reviewerUserId: "unassigned-content-user" } : revision),
+    }, "CONTENT_REVIEW_INCOMPLETE"],
+    ["a mixed content reviewer code", "IN_REVIEW", "READY_FOR_SIGN_OFF", {
+      questionReviewRevisions: createQuestionRevisions(createSnapshot()).map((revision, index) => index === 0 ? { ...revision, reviewerCode: "R-OTHER-CONTENT" } : revision),
+    }, "CONTENT_REVIEW_INCOMPLETE"],
+    ["an unassigned delivery identity", "READY_FOR_SIGN_OFF", "FINALIZED", {
+      deliveryCheckRevisions: createDeliveryRevisions().map((revision, index) => index === 0 ? { ...revision, reviewerUserId: "unassigned-delivery-user" } : revision),
+    }, "DELIVERY_COVERAGE_INCOMPLETE"],
+    ["a mixed delivery reviewer code", "READY_FOR_SIGN_OFF", "FINALIZED", {
+      deliveryCheckRevisions: createDeliveryRevisions().map((revision, index) => index === 0 ? { ...revision, reviewerCode: "R-OTHER-DELIVERY" } : revision),
+    }, "DELIVERY_COVERAGE_INCOMPLETE"],
+  ] as const)("rejects %s during %s to %s", (_, from, to, overrides, code) => {
+    expect(transition(createSession(from, overrides), to))
+      .toEqual({ ok: false, code });
+  });
+
+  it("rejects cross-role reviewer overlap and only accepts the two assigned reviewer identities", () => {
+    const exactSession = createSession("IN_REVIEW");
+    const crossRoleSession = createSession("IN_REVIEW", {
+      questionReviewRevisions: createQuestionRevisions(createSnapshot()).map((revision, index) => index === 0 ? {
+        ...revision,
+        reviewerUserId: "delivery-user",
+        reviewerCode: "R-DELIVERY",
+      } : revision),
+    });
+
+    expect(readiness(exactSession)).toEqual({ ok: true });
+    expect(transition(crossRoleSession, "READY_FOR_SIGN_OFF"))
+      .toEqual({ ok: false, code: "REVIEWERS_NOT_DISTINCT" });
+  });
+
+  it.each([
+    ["a missing content reviewer code", { assignedContentReviewerCode: "" }],
+    ["a missing delivery reviewer identity", { assignedDeliveryReviewerUserId: "" }],
+  ])("fails closed for %s", (_, overrides) => {
+    expect(readiness(createSession("IN_REVIEW", overrides)))
+      .toEqual({ ok: false, code: "REVIEWERS_NOT_DISTINCT" });
+  });
+
   it.each(["DRAFT", "IN_REVIEW", "READY_FOR_SIGN_OFF"] as const)("allows %s to become VOID only through an authorized service call", (state) => {
     expect(transition(createSession(state), "VOID", undefined, 4, true)).toEqual({ ok: true, nextState: "VOID" });
     expect(transition(createSession(state), "VOID")).toEqual({ ok: false, code: "STATE_TRANSITION_DENIED" });
@@ -228,6 +272,31 @@ describe("Listening review readiness and transitions", () => {
 });
 
 describe("public Listening review registry", () => {
+  it.each([
+    ["an unassigned reviewer identity", (revision: ReturnType<typeof createQuestionRevisions>[number]) => ({
+      ...revision,
+      reviewerUserId: "unassigned-content-user",
+    })],
+    ["a mixed reviewer code", (revision: ReturnType<typeof createQuestionRevisions>[number]) => ({
+      ...revision,
+      reviewerCode: "R-OTHER-CONTENT",
+    })],
+  ])("rejects %s before projection", (_, mutateRevision) => {
+    const session = createSession("FINALIZED", {
+      questionReviewRevisions: createQuestionRevisions(createSnapshot()).map((revision, index) => index === 0 ? mutateRevision(revision) : revision),
+    });
+
+    let projectionError: unknown;
+    try {
+      projectPublicReviewRegistry({ session, currentSnapshot: structuredClone(session.snapshot) });
+    } catch (error) {
+      projectionError = error;
+    }
+
+    expect(projectionError).toBeInstanceOf(ListeningReviewStateError);
+    expect(projectionError).toMatchObject({ code: "CONTENT_REVIEW_INCOMPLETE" });
+  });
+
   it("is deterministic and excludes all private review and delivery data", () => {
     const session = createSession("FINALIZED");
     const sentinels = [
@@ -237,17 +306,20 @@ describe("public Listening review registry", () => {
     ];
     const privateSession = {
       ...session,
-      questionReviewRevisions: session.questionReviewRevisions.map((revision, index) => index === 0 ? {
+      assignedContentReviewerUserId: sentinels[0],
+      questionReviewRevisions: session.questionReviewRevisions.map((revision, index) => ({
         ...revision,
         reviewerUserId: sentinels[0],
-        realName: sentinels[1],
-        note: sentinels[2],
-        transcript: sentinels[3],
-        answer: sentinels[4],
-        explanation: sentinels[5],
-        objectPathname: sentinels[6],
-        retentionStatus: sentinels[8],
-      } : revision),
+        ...(index === 0 ? {
+          realName: sentinels[1],
+          note: sentinels[2],
+          transcript: sentinels[3],
+          answer: sentinels[4],
+          explanation: sentinels[5],
+          objectPathname: sentinels[6],
+          retentionStatus: sentinels[8],
+        } : {}),
+      })),
       deliveryCheckRevisions: session.deliveryCheckRevisions.map((revision, index) => index === 0 ? {
         ...revision,
         providerUrl: sentinels[7],

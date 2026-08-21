@@ -136,7 +136,9 @@ export type ListeningReviewSession = {
   version: number;
   snapshot: CanonicalListeningSnapshot;
   assignedContentReviewerUserId: string;
+  assignedContentReviewerCode: string;
   assignedDeliveryReviewerUserId: string;
+  assignedDeliveryReviewerCode: string;
   questionReviewRevisions: readonly QuestionReviewRevision[];
   deliveryCheckRevisions: readonly DeliveryCheckRevision[];
   finalizedAt: string | null;

@@ -33,8 +33,10 @@ type SessionValues = Readonly<{
   state: ReviewSessionState;
   version: number;
   snapshot: unknown;
-  assignedContentReviewerUserId: string;
-  assignedDeliveryReviewerUserId: string;
+  assignedContentReviewerUserId: string | null;
+  assignedContentReviewerCode: string | null;
+  assignedDeliveryReviewerUserId: string | null;
+  assignedDeliveryReviewerCode: string | null;
   questionReviewRevisions: readonly unknown[];
   deliveryCheckRevisions: readonly unknown[];
   finalizedAt: string | null;
@@ -132,13 +134,14 @@ function readSession(value: unknown): SessionValues | null {
   const state = readDataProperty(record, "state");
   const version = readDataProperty(record, "version");
   const assignedContentReviewerUserId = readString(record, "assignedContentReviewerUserId");
+  const assignedContentReviewerCode = readString(record, "assignedContentReviewerCode");
   const assignedDeliveryReviewerUserId = readString(record, "assignedDeliveryReviewerUserId");
+  const assignedDeliveryReviewerCode = readString(record, "assignedDeliveryReviewerCode");
   const questionReviewRevisions = readArray(readDataProperty(record, "questionReviewRevisions"));
   const deliveryCheckRevisions = readArray(readDataProperty(record, "deliveryCheckRevisions"));
   const finalizedAt = readDataProperty(record, "finalizedAt");
   if (!SESSION_STATES.has(state as ReviewSessionState)
     || !Number.isInteger(version) || (version as number) < 0
-    || !assignedContentReviewerUserId || !assignedDeliveryReviewerUserId
     || !questionReviewRevisions || !deliveryCheckRevisions
     || (finalizedAt !== null && (typeof finalizedAt !== "string" || finalizedAt.length === 0))) {
     return null;
@@ -149,7 +152,9 @@ function readSession(value: unknown): SessionValues | null {
     version: version as number,
     snapshot: readDataProperty(record, "snapshot"),
     assignedContentReviewerUserId,
+    assignedContentReviewerCode,
     assignedDeliveryReviewerUserId,
+    assignedDeliveryReviewerCode,
     questionReviewRevisions,
     deliveryCheckRevisions,
     finalizedAt: finalizedAt as string | null,
@@ -306,7 +311,30 @@ function currentSnapshotFor(session: SessionValues, currentSnapshot: unknown): {
 }
 
 function reviewersAreDistinct(session: SessionValues): boolean {
-  return session.assignedContentReviewerUserId !== session.assignedDeliveryReviewerUserId;
+  return Boolean(
+    session.assignedContentReviewerUserId
+    && session.assignedContentReviewerCode
+    && session.assignedDeliveryReviewerUserId
+    && session.assignedDeliveryReviewerCode
+    && session.assignedContentReviewerUserId !== session.assignedDeliveryReviewerUserId
+    && session.assignedContentReviewerCode !== session.assignedDeliveryReviewerCode,
+  );
+}
+
+function reviewMatchesAssignment(
+  review: { reviewerUserId: string; reviewerCode: string },
+  reviewerUserId: string | null,
+  reviewerCode: string | null,
+): boolean {
+  return review.reviewerUserId === reviewerUserId && review.reviewerCode === reviewerCode;
+}
+
+function reviewOverlapsOtherRole(
+  review: { reviewerUserId: string; reviewerCode: string },
+  reviewerUserId: string | null,
+  reviewerCode: string | null,
+): boolean {
+  return review.reviewerUserId === reviewerUserId || review.reviewerCode === reviewerCode;
 }
 
 function evaluateReadiness(session: SessionValues, currentSnapshot: unknown): SessionReadinessResult {
@@ -325,11 +353,27 @@ function evaluateReadiness(session: SessionValues, currentSnapshot: unknown): Se
   if (deliveryReviews.some((review) => review.result !== "PASS")) {
     return failure("DELIVERY_COVERAGE_INCOMPLETE");
   }
-  const contentReviewerIds = new Set(contentReviews.map((review) => review.reviewerUserId));
-  const deliveryReviewerIds = new Set(deliveryReviews.map((review) => review.reviewerUserId));
-  if ([...contentReviewerIds].some((reviewerUserId) => deliveryReviewerIds.has(reviewerUserId))) {
+  if (contentReviews.some((review) => reviewOverlapsOtherRole(
+    review,
+    session.assignedDeliveryReviewerUserId,
+    session.assignedDeliveryReviewerCode,
+  )) || deliveryReviews.some((review) => reviewOverlapsOtherRole(
+    review,
+    session.assignedContentReviewerUserId,
+    session.assignedContentReviewerCode,
+  ))) {
     return failure("REVIEWERS_NOT_DISTINCT");
   }
+  if (contentReviews.some((review) => !reviewMatchesAssignment(
+    review,
+    session.assignedContentReviewerUserId,
+    session.assignedContentReviewerCode,
+  ))) return failure("CONTENT_REVIEW_INCOMPLETE");
+  if (deliveryReviews.some((review) => !reviewMatchesAssignment(
+    review,
+    session.assignedDeliveryReviewerUserId,
+    session.assignedDeliveryReviewerCode,
+  ))) return failure("DELIVERY_COVERAGE_INCOMPLETE");
   if ([...contentReviews, ...deliveryReviews].some((review) => review.verifiedEvidenceCount < 1)) {
     return failure("REQUIRED_EVIDENCE_MISSING");
   }
@@ -383,9 +427,8 @@ export function projectPublicReviewRegistry(input: { session: unknown; currentSn
   if (!snapshots) throw new ListeningReviewStateError("SNAPSHOT_STALE");
 
   const questionReviews = selectEffectiveQuestionReviews({ snapshot: session.snapshot, revisions: session.questionReviewRevisions });
-  const deliveryChecks = selectEffectiveDeliveryChecks({ revisions: session.deliveryCheckRevisions });
-  const contentReviewerCode = questionReviews.get(snapshots.stored.questions[0].questionId)?.reviewerCode;
-  const deliveryReviewerCode = REPRESENTATIVE_DELIVERY_CELLS.map((cell) => deliveryChecks.get(cell.cellKey)).find(Boolean)?.reviewerCode;
+  const contentReviewerCode = session.assignedContentReviewerCode;
+  const deliveryReviewerCode = session.assignedDeliveryReviewerCode;
   if (!contentReviewerCode || !deliveryReviewerCode) throw new ListeningReviewStateError("STATE_TRANSITION_DENIED");
 
   const registry: PublicListeningReviewRegistry = {
