@@ -12,6 +12,7 @@ import type {
 
 const MEBIBYTE = 1024 * 1024;
 const CONTAINER_HEADER_LIMIT = 64 * 1024;
+const ACTIVE_MARKUP_SCAN_LENGTH = 4096;
 const OPAQUE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const EVIDENCE_PATHNAME_PATTERN = /^listening-review\/([A-Za-z0-9][A-Za-z0-9_-]{0,127})\/([A-Za-z0-9][A-Za-z0-9_-]{0,127})\.(png|jpg|webp|txt|json|mp4|webm)$/;
 const PNG_SIGNATURE = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
@@ -112,18 +113,29 @@ function hasExecutableHeader(bytes: Uint8Array): boolean {
   return signatures.some((signature) => hasBytesAt(bytes, 0, signature));
 }
 
+function hasLeadingActiveMarkup(value: string): boolean {
+  const prefix = value.slice(0, ACTIVE_MARKUP_SCAN_LENGTH);
+  let position = 0;
+  while (position < prefix.length) {
+    while (position < prefix.length && /\s/.test(prefix[position])) position += 1;
+    if (!prefix.startsWith("<!--", position)) break;
+    const commentEnd = prefix.indexOf("-->", position + 4);
+    if (commentEnd < 0) return true;
+    position = commentEnd + 3;
+  }
+  if (position >= prefix.length && value.length > prefix.length) return true;
+  const normalized = prefix.slice(position).toLocaleLowerCase("en");
+  return /^<(?:!doctype\s+html(?:\s|>)|html(?:\s|>)|body(?:\s|>)|iframe(?:\s|>)|svg(?:\s|>)|script(?:\s|>)|\?xml(?:\s|\?>))/.test(normalized);
+}
+
 function hasActiveMarkup(bytes: Uint8Array): boolean {
-  const inspectedLength = Math.min(bytes.byteLength, 512);
+  const inspectedLength = Math.min(bytes.byteLength, ACTIVE_MARKUP_SCAN_LENGTH);
   let prefix = "";
   for (let index = 0; index < inspectedLength; index += 1) {
     const byte = bytes[index];
     prefix += byte <= 0x7f ? String.fromCharCode(byte) : " ";
   }
-  const normalized = prefix.trimStart().toLocaleLowerCase("en");
-  return normalized.startsWith("<!doctype html")
-    || normalized.startsWith("<html")
-    || normalized.startsWith("<script")
-    || normalized.startsWith("<?xml");
+  return hasLeadingActiveMarkup(prefix);
 }
 
 function containsActiveMarkup(bytes: Uint8Array): boolean {
@@ -132,6 +144,9 @@ function containsActiveMarkup(bytes: Uint8Array): boolean {
   const normalized = value.toLocaleLowerCase("en");
   return normalized.includes("<!doctype html")
     || normalized.includes("<html")
+    || normalized.includes("<body")
+    || normalized.includes("<iframe")
+    || normalized.includes("<svg")
     || normalized.includes("<script")
     || normalized.includes("<?xml");
 }
@@ -316,13 +331,14 @@ async function validateImage(bytes: Uint8Array, mimeType: EvidenceMimeType): Pro
 
 function validateText(bytes: Uint8Array, mimeType: EvidenceMimeType): void {
   if (bytes.byteLength >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) rejectEvidence();
-  if (bytes.includes(0) || hasExecutableHeader(bytes) || hasActiveMarkup(bytes)) rejectEvidence();
+  if (bytes.includes(0) || hasExecutableHeader(bytes)) rejectEvidence();
   let text: string;
   try {
     text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
     rejectEvidence();
   }
+  if (hasLeadingActiveMarkup(text)) rejectEvidence();
   if (mimeType !== "application/json") return;
   try {
     JSON.parse(text);
@@ -333,6 +349,9 @@ function validateText(bytes: Uint8Array, mimeType: EvidenceMimeType): void {
 
 type Mp4Box = {
   type: string;
+  start: number;
+  headerLength: number;
+  payloadStart: number;
   end: number;
 };
 
@@ -353,18 +372,30 @@ function readMp4Box(bytes: Uint8Array, position: number, totalBytes: number): Mp
   if (!Number.isSafeInteger(size) || size < headerLength) rejectEvidence();
   const end = position + size;
   if (!Number.isSafeInteger(end) || end > totalBytes) rejectEvidence();
-  return { type, end };
+  return {
+    type,
+    start: position,
+    headerLength,
+    payloadStart: position + headerLength,
+    end,
+  };
 }
 
 function validateMp4(bytes: Uint8Array, totalBytes: number): void {
   const first = readMp4Box(bytes, 0, totalBytes);
-  if (first.type !== "ftyp" || first.end > 1024 || first.end > bytes.byteLength || first.end < 16 || (first.end - 8) % 4 !== 0) {
+  const ftypPayloadLength = first.end - first.payloadStart;
+  if (first.type !== "ftyp"
+    || first.start !== 0
+    || first.end > 1024
+    || first.end > bytes.byteLength
+    || ftypPayloadLength < 8
+    || (ftypPayloadLength - 8) % 4 !== 0) {
     rejectEvidence();
   }
   const knownBrands = new Set(["isom", "iso2", "iso3", "iso4", "iso5", "iso6", "mp41", "mp42", "avc1", "dash", "M4V ", "qt  ", "MSNV"]);
-  let knownBrand = false;
-  for (let offset = 8; offset + 4 <= first.end; offset += 4) {
-    if (offset === 12) continue;
+  let knownBrand = knownBrands.has(asciiAt(bytes, first.payloadStart, 4));
+  readUint32BigEndian(bytes, first.payloadStart + 4);
+  for (let offset = first.payloadStart + 8; offset + 4 <= first.end; offset += 4) {
     if (knownBrands.has(asciiAt(bytes, offset, 4))) knownBrand = true;
   }
   if (!knownBrand) rejectEvidence();
@@ -525,6 +556,14 @@ async function cancelReader(reader: ReadableStreamDefaultReader<Uint8Array>): Pr
   }
 }
 
+function acquireEvidenceReader(stream: ReadableStream<Uint8Array>): ReadableStreamDefaultReader<Uint8Array> {
+  try {
+    return stream.getReader();
+  } catch {
+    rejectEvidence();
+  }
+}
+
 export async function verifyEvidenceStream(input: {
   kind: EvidenceKind;
   declaredMime: string;
@@ -536,7 +575,7 @@ export async function verifyEvidenceStream(input: {
   const retainLimit = input.kind === "SCREEN_RECORDING" ? CONTAINER_HEADER_LIMIT : limit;
   const hash = createHash("sha256");
   const chunks: Uint8Array[] = [];
-  const reader = input.stream.getReader();
+  const reader = acquireEvidenceReader(input.stream);
   let byteLength = 0;
   let retainedLength = 0;
 
@@ -571,7 +610,8 @@ export async function verifyEvidenceStream(input: {
 
   if (byteLength < 1) rejectEvidence();
   const retainedBytes = combineChunks(chunks, retainedLength);
-  if (hasExecutableHeader(retainedBytes) || hasActiveMarkup(retainedBytes)) rejectEvidence();
+  if (hasExecutableHeader(retainedBytes)) rejectEvidence();
+  if ((input.kind === "SCREENSHOT" || input.kind === "SCREEN_RECORDING") && hasActiveMarkup(retainedBytes)) rejectEvidence();
 
   if (input.kind === "SCREENSHOT") await validateImage(retainedBytes, mimeType);
   else if (input.kind === "TEXT_LOG" || input.kind === "STRUCTURED_LOG") validateText(retainedBytes, mimeType);

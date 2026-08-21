@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   EVIDENCE_LIMIT_BYTES,
+  EvidencePolicyError,
   createEvidencePathname,
   verifyEvidenceStream,
 } from "@/lib/listening-review/evidence-policy";
@@ -53,6 +54,14 @@ function uint32LittleEndian(value: number): Uint8Array {
   return bytes;
 }
 
+function uint64BigEndian(value: number): Uint8Array {
+  if (!Number.isSafeInteger(value) || value < 0) throw new Error("64-bit fixture value is out of range.");
+  return concatenate(
+    uint32BigEndian(Math.floor(value / 2 ** 32)),
+    uint32BigEndian(value % 2 ** 32),
+  );
+}
+
 function ascii(value: string): Uint8Array {
   return Uint8Array.from([...value].map((character) => character.charCodeAt(0)));
 }
@@ -92,6 +101,29 @@ function mp4Header(totalBytes: number): Uint8Array {
   const mdatSize = totalBytes - ftyp.byteLength;
   if (mdatSize < 8) throw new Error("MP4 fixture target is too small.");
   return concatenate(ftyp, uint32BigEndian(mdatSize), ascii("mdat"));
+}
+
+function mp4Ftyp(input: {
+  extended: boolean;
+  majorBrand: string;
+  minorVersion?: number;
+  compatibleBrands?: readonly string[];
+  includeMinorVersion?: boolean;
+}): Uint8Array {
+  const payload = concatenate(
+    ascii(input.majorBrand),
+    input.includeMinorVersion === false ? new Uint8Array() : uint32BigEndian(input.minorVersion ?? 0),
+    ...(input.compatibleBrands ?? []).map(ascii),
+  );
+  const headerLength = input.extended ? 16 : 8;
+  const totalSize = headerLength + payload.byteLength;
+  return input.extended
+    ? concatenate(uint32BigEndian(1), ascii("ftyp"), uint64BigEndian(totalSize), payload)
+    : concatenate(uint32BigEndian(totalSize), ascii("ftyp"), payload);
+}
+
+function mp4WithFtyp(ftyp: Uint8Array): Uint8Array {
+  return concatenate(ftyp, uint32BigEndian(8), ascii("mdat"));
 }
 
 function ebmlSize(value: number, length = 1): Uint8Array {
@@ -301,6 +333,39 @@ describe("Listening review evidence byte policy", () => {
   });
 
   it.each([
+    "<!-- bounded comment --><html><body>active</body></html>",
+    " \r\n\t<body onload=alert(1)>active</body>",
+    "<iframe srcdoc='<script>alert(1)</script>'></iframe>",
+    "<svg onload=alert(1)></svg>",
+  ])("rejects leading active markup in a plain-text log: %s", async (value) => {
+    await rejectEvidence({
+      kind: "TEXT_LOG",
+      mimeType: "text/plain",
+      bytes: TEXT_ENCODER.encode(value),
+    });
+  });
+
+  it.each([
+    "Kết quả so sánh: 2 < 3 và 5 > 4.",
+    "Nhật ký ghi lại chuỗi <body onload> như dữ liệu, không phải tài liệu HTML.",
+    "prefix <!-- comment --> <svg onload=alert(1)> remains ordinary logged prose",
+  ])("accepts ordinary plain text containing angle brackets: %s", async (value) => {
+    await expect(verifyEvidenceStream({
+      kind: "TEXT_LOG",
+      declaredMime: "text/plain",
+      stream: streamFromBytes(TEXT_ENCODER.encode(value), 5),
+    })).resolves.toMatchObject({ mimeType: "text/plain" });
+  });
+
+  it("accepts active-markup text when it is only a JSON string value", async () => {
+    await expect(verifyEvidenceStream({
+      kind: "STRUCTURED_LOG",
+      declaredMime: "application/json",
+      stream: streamFromBytes(TEXT_ENCODER.encode('{"message":"<svg onload=alert(1)>"}')),
+    })).resolves.toMatchObject({ mimeType: "application/json" });
+  });
+
+  it.each([
     Uint8Array.of(0x4d, 0x5a, 0x90, 0),
     Uint8Array.of(0x7f, 0x45, 0x4c, 0x46),
     TEXT_ENCODER.encode("#!/bin/sh\necho unsafe"),
@@ -349,6 +414,47 @@ describe("Listening review evidence byte policy", () => {
   });
 
   it.each([
+    mp4WithFtyp(mp4Ftyp({
+      extended: false,
+      majorBrand: "isom",
+      compatibleBrands: [],
+    })),
+    mp4WithFtyp(mp4Ftyp({
+      extended: true,
+      majorBrand: "zzzz",
+      compatibleBrands: ["mp42"],
+    })),
+  ])("accepts ordinary and extended-size ftyp layouts with complete relative fields", async (bytes) => {
+    await expect(verifyEvidenceStream({
+      kind: "SCREEN_RECORDING",
+      declaredMime: "video/mp4",
+      stream: streamFromBytes(bytes, 3),
+    })).resolves.toMatchObject({ mimeType: "video/mp4", byteLength: bytes.byteLength });
+  });
+
+  it.each([
+    ["minor version impersonates a compatible brand", mp4WithFtyp(mp4Ftyp({
+      extended: true,
+      majorBrand: "zzzz",
+      minorVersion: 0x69736f6d,
+      compatibleBrands: [],
+    }))],
+    ["extended ftyp omits mandatory minor version", mp4WithFtyp(mp4Ftyp({
+      extended: true,
+      majorBrand: "isom",
+      includeMinorVersion: false,
+    }))],
+    ["ordinary ftyp has no known major or compatible brand", mp4WithFtyp(mp4Ftyp({
+      extended: false,
+      majorBrand: "zzzz",
+      compatibleBrands: ["nope"],
+    }))],
+    ["extended-size field is truncated", concatenate(uint32BigEndian(1), ascii("ftyp"), uint32BigEndian(0))],
+  ] as const)("rejects invalid ftyp layout: %s", async (_name, bytes) => {
+    await rejectEvidence({ kind: "SCREEN_RECORDING", mimeType: "video/mp4", bytes });
+  });
+
+  it.each([
     concatenate(Uint8Array.of(0x1a, 0x45, 0xdf, 0xa3, 0x84), ascii("webm")),
     webmBytes(Uint8Array.of(0xec, 0x8a, 0)),
     webmBytes(concatenate(Uint8Array.of(0xec, 0xff), ascii("webm"))),
@@ -376,6 +482,55 @@ describe("Listening review evidence byte policy", () => {
       stream: streamFromBytes(bytes, 3),
     });
     expect(bytes).toEqual(before);
+  });
+
+  it("normalizes native locked-stream reader acquisition failure", async () => {
+    const stream = streamFromBytes(TEXT_ENCODER.encode("locked stream\n"));
+    const heldReader = stream.getReader();
+    try {
+      const error = await verifyEvidenceStream({
+        kind: "TEXT_LOG",
+        declaredMime: "text/plain",
+        stream,
+      }).catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(EvidencePolicyError);
+      expect(error).toMatchObject({
+        name: "EvidencePolicyError",
+        message: "Bằng chứng duyệt không hợp lệ.",
+      });
+      expect(String(error)).not.toMatch(/locked|invalid state/i);
+    } finally {
+      await heldReader.cancel();
+      heldReader.releaseLock();
+    }
+  });
+
+  it("normalizes a hostile getReader failure without touching unrelated properties", async () => {
+    let unrelatedPropertyRead = false;
+    const hostileStream = {
+      getReader(): ReadableStreamDefaultReader<Uint8Array> {
+        throw new Error("RAW_GET_READER_SENTINEL");
+      },
+    };
+    Object.defineProperty(hostileStream, "locked", {
+      get() {
+        unrelatedPropertyRead = true;
+        throw new Error("UNRELATED_PROPERTY_SENTINEL");
+      },
+    });
+
+    const error = await verifyEvidenceStream({
+      kind: "TEXT_LOG",
+      declaredMime: "text/plain",
+      stream: hostileStream as ReadableStream<Uint8Array>,
+    }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(EvidencePolicyError);
+    expect(error).toMatchObject({
+      name: "EvidencePolicyError",
+      message: "Bằng chứng duyệt không hợp lệ.",
+    });
+    expect(String(error)).not.toContain("RAW_GET_READER_SENTINEL");
+    expect(unrelatedPropertyRead).toBe(false);
   });
 
   it("accepts each exact kind limit", async () => {
