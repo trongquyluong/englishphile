@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  calendarMonthsAgo,
+  calendarMonthsAfter,
   parseListeningReviewRetentionArgs,
   runListeningReviewRetentionDryRun,
   selectListeningReviewRetentionCandidates,
@@ -44,18 +44,17 @@ describe("Listening review retention dry-run", () => {
   });
 
   it.each([
-    ["leap day", new Date("2025-02-28T08:00:00.000Z"), new Date("2024-02-28T08:00:00.000Z")],
-    ["February", new Date("2025-02-28T08:00:00.000Z"), new Date("2024-02-28T08:00:00.000Z")],
-    ["30-day month", new Date("2025-04-30T08:00:00.000Z"), new Date("2024-04-30T08:00:00.000Z")],
-    ["31-day month", new Date("2025-03-31T08:00:00.000Z"), new Date("2024-03-31T08:00:00.000Z")],
-  ] as const)("clamps the twelve-month cutoff for %s", (_name, reference, expected) => {
-    expect(calendarMonthsAgo(reference, 12)).toEqual(expected);
-    const cutoff = calendarMonthsAgo(reference, 12);
+    ["leap day", new Date("2024-02-29T08:00:00.000Z"), new Date("2025-02-28T08:00:00.000Z")],
+    ["February", new Date("2024-02-28T08:00:00.000Z"), new Date("2025-02-28T08:00:00.000Z")],
+    ["30-day month", new Date("2024-04-30T08:00:00.000Z"), new Date("2025-04-30T08:00:00.000Z")],
+    ["31-day month", new Date("2024-03-31T08:00:00.000Z"), new Date("2025-03-31T08:00:00.000Z")],
+  ] as const)("uses a clamped twelve-month anniversary for %s", (_name, reference, expected) => {
+    expect(calendarMonthsAfter(reference, 12)).toEqual(expected);
     const selected = selectListeningReviewRetentionCandidates([
-      record({ id: "before", terminalAt: new Date(cutoff.valueOf() - 1), verifiedAt: new Date(cutoff.valueOf() - 1) }),
-      record({ id: "exact", terminalAt: cutoff, verifiedAt: cutoff }),
-      record({ id: "after", terminalAt: new Date(cutoff.valueOf() + 1), verifiedAt: new Date(cutoff.valueOf() + 1) }),
-    ], reference);
+      record({ id: "before", terminalAt: new Date(reference.valueOf() - 1), verifiedAt: new Date(reference.valueOf() - 1) }),
+      record({ id: "exact", terminalAt: reference, verifiedAt: reference }),
+      record({ id: "after", terminalAt: new Date(reference.valueOf() + 1), verifiedAt: new Date(reference.valueOf() + 1) }),
+    ], expected);
     expect(selected.terminalEvidenceIds).toEqual(["before", "exact"]);
   });
 

@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -44,6 +45,7 @@ async function run(args: readonly string[], options: {
   root?: string;
   service?: ReturnType<typeof service>;
   beforeExport?: () => Promise<void>;
+  fileSystem?: Parameters<typeof runListeningReviewRegistryExport>[1]["fileSystem"];
 } = {}) {
   const setup = options.root ? null : await workspace();
   const stdout: Uint8Array[] = [];
@@ -53,11 +55,26 @@ async function run(args: readonly string[], options: {
     service: currentService,
     stdout: { write: (bytes) => { stdout.push(new Uint8Array(bytes)); return true; } },
     beforeExport: options.beforeExport,
+    fileSystem: options.fileSystem,
   });
   return { bytes: Buffer.concat(stdout.map((bytes) => Buffer.from(bytes))), service: currentService, root: options.root ?? setup!.root };
 }
 
 describe("Listening review registry exporter", () => {
+  it.each([".git", "src", "docs", "content-packs", "prisma", "public", "node_modules"])("rejects an initial output-root junction to protected %s before temporary creation", async (protectedRoot) => {
+    const { root, exportRoot } = await workspace();
+    const protectedDirectory = join(root, protectedRoot);
+    await mkdir(protectedDirectory, { recursive: true });
+    await rm(exportRoot, { force: true, recursive: true });
+    await symlink(protectedDirectory, exportRoot, "junction");
+    const currentService = service();
+
+    await expect(run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", join(exportRoot, "registry.json")], { root, service: currentService }))
+      .rejects.toMatchObject({ code: "DESTINATION_DENIED" });
+    expect(currentService.exportRegistry).not.toHaveBeenCalled();
+    expect(await readdir(protectedDirectory)).toEqual([]);
+  });
+
   it.each([
     { args: [] },
     { args: ["--actor-user-id", "admin-1"] },
@@ -76,6 +93,26 @@ describe("Listening review registry exporter", () => {
     expect(first.bytes).toEqual(second.bytes);
     expect(createHash("sha256").update(first.bytes).digest("hex")).toBe("b5c67cd3f24d72329f34af847fd4223a61c7d3c36c11bdf6b866078d71181491");
     expect(first.service.exportRegistry).toHaveBeenCalledWith({ actorUserId: "admin-1", sessionId: "session-1" });
+  });
+
+  it("executes the exact silent package command with no banner or stderr using the test-only CLI seam", async () => {
+    const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>((resolveRun, reject) => {
+      const child = spawn("cmd.exe", ["/d", "/s", "/c", "npm.cmd run --silent review:listening:export -- --actor-user-id admin-1 --session-id session-1"], {
+        cwd: process.cwd(),
+        env: {
+          ...process.env,
+          NODE_ENV: "test",
+          LISTENING_REVIEW_EXPORT_TEST_REGISTRY: Buffer.from(registry).toString("base64"),
+        },
+      });
+      let stdout = "";
+      let stderr = "";
+      child.stdout.on("data", (chunk: Buffer) => { stdout += chunk.toString("utf8"); });
+      child.stderr.on("data", (chunk: Buffer) => { stderr += chunk.toString("utf8"); });
+      child.once("error", reject);
+      child.once("close", (code) => resolveRun({ code, stdout, stderr }));
+    });
+    expect(result).toEqual({ code: 0, stdout: Buffer.from(registry).toString("utf8"), stderr: "" });
   });
 
   it("maps authorization, stale, non-finalized, and dependency failures without disclosing sentinels", async () => {
@@ -136,5 +173,110 @@ describe("Listening review registry exporter", () => {
     const retry = await run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", output], { root });
     expect(retry.bytes).toHaveLength(0);
     await expect(readFile(join(safeRoot, "registry.json"))).resolves.toEqual(Buffer.from(registry));
+  });
+
+  it("uses a mode-0600 temporary file and rolls back a newly linked destination when temporary cleanup first fails", async () => {
+    const { root, exportRoot } = await workspace();
+    const output = join(exportRoot, "registry.json");
+    const operations: string[] = [];
+    const native = await import("node:fs/promises");
+    let temporaryPath = "";
+    let temporaryMode: number | undefined;
+    let failTemporaryUnlink = true;
+    const fileSystem = {
+      ...native,
+      open: async (...args: Parameters<typeof native.open>) => {
+        temporaryPath = args[0] as string;
+        temporaryMode = args[2] as number | undefined;
+        return native.open(...args);
+      },
+      link: async (...args: Parameters<typeof native.link>) => {
+        operations.push("link");
+        return native.link(...args);
+      },
+      unlink: async (path: Parameters<typeof native.unlink>[0]) => {
+        const value = String(path);
+        operations.push(`unlink:${value.endsWith("registry.json") ? "destination" : value === temporaryPath ? "temporary" : "other"}`);
+        if (value === temporaryPath && failTemporaryUnlink) {
+          failTemporaryUnlink = false;
+          const error = Object.assign(new Error("simulated temporary cleanup"), { code: "EIO" });
+          throw error;
+        }
+        return native.unlink(path);
+      },
+    };
+
+    await expect(run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", output], {
+      root,
+      fileSystem,
+      beforeExport: async () => {
+        expect(temporaryMode).toBe(0o600);
+      },
+    })).rejects.toMatchObject({ code: "EXPORT_UNAVAILABLE" });
+    await expect(readFile(output)).rejects.toMatchObject({ code: "ENOENT" });
+    expect((await readdir(exportRoot)).filter((name) => name.includes(".tmp-"))).toEqual([]);
+    expect(operations).toEqual(["link", "unlink:temporary", "unlink:destination", "unlink:temporary"]);
+
+    await run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", output], { root });
+    await expect(readFile(output)).resolves.toEqual(Buffer.from(registry));
+  });
+
+  it("retries a transient rollback failure before returning a bounded export error", async () => {
+    const { root, exportRoot } = await workspace();
+    const output = join(exportRoot, "rollback.json");
+    const native = await import("node:fs/promises");
+    const operations: string[] = [];
+    let temporaryPath = "";
+    let temporaryCleanupFailed = false;
+    let rollbackFailed = false;
+    const fileSystem = {
+      ...native,
+      open: async (...args: Parameters<typeof native.open>) => {
+        temporaryPath = String(args[0]);
+        return native.open(...args);
+      },
+      unlink: async (path: Parameters<typeof native.unlink>[0]) => {
+        const value = String(path);
+        const target = value.endsWith("rollback.json") ? "destination" : "temporary";
+        operations.push(target);
+        if (target === "temporary" && !temporaryCleanupFailed) {
+          temporaryCleanupFailed = true;
+          throw Object.assign(new Error("temporary cleanup"), { code: "EIO" });
+        }
+        if (target === "destination" && !rollbackFailed) {
+          rollbackFailed = true;
+          throw Object.assign(new Error("rollback cleanup"), { code: "EIO" });
+        }
+        return native.unlink(path);
+      },
+    };
+
+    await expect(run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", output], { root, fileSystem }))
+      .rejects.toMatchObject({ code: "EXPORT_UNAVAILABLE" });
+    expect(operations).toEqual(["temporary", "destination", "destination", "temporary"]);
+    await expect(readFile(output)).rejects.toMatchObject({ code: "ENOENT" });
+    expect((await readdir(exportRoot)).filter((name) => name.includes(".tmp-"))).toEqual([]);
+  });
+
+  it("maps non-EEXIST filesystem failures and cleans temporary state for each authorization/readiness failure", async () => {
+    const { root, exportRoot } = await workspace();
+    for (const [label, failure] of [["authorization", "AUTH"], ["stale", "STALE"], ["non-finalized", "FINAL"], ["dependency", "DEPENDENCY"]] as const) {
+      const output = join(exportRoot, `${label}.json`);
+      const failing = service();
+      failing.exportRegistry.mockRejectedValueOnce(new Error(failure));
+      await expect(run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", output], { root, service: failing }))
+        .rejects.toMatchObject({ code: "EXPORT_UNAVAILABLE" });
+      await expect(readFile(output)).rejects.toMatchObject({ code: "ENOENT" });
+      expect((await readdir(exportRoot)).filter((name) => name.includes(".tmp-"))).toEqual([]);
+    }
+
+    const output = join(exportRoot, "io.json");
+    const native = await import("node:fs/promises");
+    await expect(run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", output], {
+      root,
+      fileSystem: { ...native, link: async () => { throw Object.assign(new Error("simulated link"), { code: "EIO" }); } },
+    })).rejects.toMatchObject({ code: "EXPORT_UNAVAILABLE" });
+    await expect(readFile(output)).rejects.toMatchObject({ code: "ENOENT" });
+    expect((await readdir(exportRoot)).filter((name) => name.includes(".tmp-"))).toEqual([]);
   });
 });

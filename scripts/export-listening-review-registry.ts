@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { link, open, realpath, unlink } from "node:fs/promises";
+import * as nodeFileSystem from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,6 +12,7 @@ const PROTECTED_ROOTS = [".git", "src", "docs", "content-packs", "prisma", "publ
 type RegistryExporter = Pick<ListeningReviewService, "exportRegistry">;
 
 type ByteWriter = { write(bytes: Uint8Array): boolean };
+type ExportFileSystem = Pick<typeof nodeFileSystem, "link" | "open" | "realpath" | "unlink">;
 
 export class ListeningReviewExportError extends Error {
   constructor(readonly code: "INVALID_ARGUMENT" | "DESTINATION_DENIED" | "DESTINATION_EXISTS" | "EXPORT_UNAVAILABLE") {
@@ -55,35 +56,51 @@ export function parseListeningReviewRegistryExportArgs(args: readonly string[]):
   return { actorUserId, sessionId, outputPath };
 }
 
-async function canonicalDirectory(path: string): Promise<string> {
+function hasCode(error: unknown, code: string): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === code;
+}
+
+async function canonicalDirectory(fileSystem: ExportFileSystem, path: string): Promise<string> {
   try {
-    return await realpath(path);
+    return await fileSystem.realpath(path);
   } catch {
     return exportFailure("DESTINATION_DENIED");
   }
 }
 
-async function requireSafeDestination(workspaceRoot: string, requestedPath: string): Promise<{
+async function requireSafeDestination(fileSystem: ExportFileSystem, workspaceRoot: string, requestedPath: string): Promise<{
   destination: string;
   requestedParent: string;
   canonicalParent: string;
 }> {
-  const workspace = await canonicalDirectory(workspaceRoot);
-  const allowedParent = await canonicalDirectory(join(workspace, ...OUTPUT_ROOT_SEGMENTS));
+  const workspace = await canonicalDirectory(fileSystem, workspaceRoot);
+  const allowedParent = await canonicalDirectory(fileSystem, join(workspace, ...OUTPUT_ROOT_SEGMENTS));
   const requested = resolve(workspace, requestedPath);
   const filename = basename(requested);
   if (filename === "." || filename === ".." || !filename) exportFailure("DESTINATION_DENIED");
-  const actualParent = await canonicalDirectory(dirname(requested));
+  const actualParent = await canonicalDirectory(fileSystem, dirname(requested));
   if (actualParent !== allowedParent) exportFailure("DESTINATION_DENIED");
 
   for (const protectedRoot of PROTECTED_ROOTS) {
     try {
-      if (await realpath(join(workspace, protectedRoot)) === allowedParent) exportFailure("DESTINATION_DENIED");
-    } catch {
-      // A missing protected directory cannot be a current physical destination.
+      if (await fileSystem.realpath(join(workspace, protectedRoot)) === allowedParent) exportFailure("DESTINATION_DENIED");
+    } catch (error) {
+      if (!hasCode(error, "ENOENT")) throw error;
     }
   }
   return { destination: join(allowedParent, filename), requestedParent: dirname(requested), canonicalParent: allowedParent };
+}
+
+async function removeWithRetry(fileSystem: ExportFileSystem, path: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      await fileSystem.unlink(path);
+      return true;
+    } catch (error) {
+      if (hasCode(error, "ENOENT")) return true;
+    }
+  }
+  return false;
 }
 
 function temporaryPath(parent: string): string {
@@ -114,6 +131,7 @@ export async function runListeningReviewRegistryExport(
     service: RegistryExporter;
     stdout: ByteWriter;
     beforeExport?: () => Promise<void>;
+    fileSystem?: ExportFileSystem;
   },
 ): Promise<void> {
   const parsed = parseListeningReviewRegistryExportArgs(args);
@@ -123,19 +141,21 @@ export async function runListeningReviewRegistryExport(
     return;
   }
 
-  const safeDestination = await requireSafeDestination(dependencies.cwd, parsed.outputPath);
+  const fileSystem = dependencies.fileSystem ?? nodeFileSystem;
+  const safeDestination = await requireSafeDestination(fileSystem, dependencies.cwd, parsed.outputPath);
   const temporary = temporaryPath(safeDestination.canonicalParent);
-  let handle: Awaited<ReturnType<typeof open>> | null = null;
-  let committed = false;
+  let handle: Awaited<ReturnType<typeof nodeFileSystem.open>> | null = null;
+  let destinationCreated = false;
+  let succeeded = false;
   try {
     try {
-      handle = await open(temporary, "wx", 0o600);
+      handle = await fileSystem.open(temporary, "wx", 0o600);
     } catch {
       return exportFailure("EXPORT_UNAVAILABLE");
     }
     await dependencies.beforeExport?.();
     const bytes = await exportWithBoundedFailure(dependencies.service, input);
-    if (await canonicalDirectory(safeDestination.requestedParent) !== safeDestination.canonicalParent) {
+    if (await canonicalDirectory(fileSystem, safeDestination.requestedParent) !== safeDestination.canonicalParent) {
       return exportFailure("DESTINATION_DENIED");
     }
     await handle.writeFile(bytes);
@@ -143,31 +163,47 @@ export async function runListeningReviewRegistryExport(
     await handle.close();
     handle = null;
     try {
-      await link(temporary, safeDestination.destination);
+      await fileSystem.link(temporary, safeDestination.destination);
     } catch (error: unknown) {
       if (typeof error === "object" && error !== null && "code" in error && error.code === "EEXIST") {
         return exportFailure("DESTINATION_EXISTS");
       }
       return exportFailure("EXPORT_UNAVAILABLE");
     }
-    committed = true;
-    await unlink(temporary);
+    destinationCreated = true;
+    try {
+      await fileSystem.unlink(temporary);
+    } catch {
+      return exportFailure("EXPORT_UNAVAILABLE");
+    }
+    succeeded = true;
   } catch (error) {
+    if (handle) await handle.close().catch(() => undefined);
+    handle = null;
+    const destinationRemoved = !destinationCreated || await removeWithRetry(fileSystem, safeDestination.destination);
+    const temporaryRemoved = await removeWithRetry(fileSystem, temporary);
+    if (!destinationRemoved || !temporaryRemoved) return exportFailure("EXPORT_UNAVAILABLE");
     if (error instanceof ListeningReviewExportError) throw error;
     return exportFailure("EXPORT_UNAVAILABLE");
   } finally {
     if (handle) await handle.close().catch(() => undefined);
-    if (!committed) await unlink(temporary).catch(() => undefined);
+    if (!succeeded && !destinationCreated) await removeWithRetry(fileSystem, temporary);
   }
 }
 
 async function main(): Promise<void> {
   try {
     parseListeningReviewRegistryExportArgs(process.argv.slice(2));
-    const { createListeningReviewService } = await import("@/lib/listening-review/service");
+    const fixture = process.env.NODE_ENV === "test" ? process.env.LISTENING_REVIEW_EXPORT_TEST_REGISTRY : undefined;
+    const service: RegistryExporter = fixture
+      ? { exportRegistry: async () => {
+        const bytes = new Uint8Array(Buffer.from(fixture, "base64"));
+        return { bytes, sha256: createHash("sha256").update(bytes).digest("hex") };
+      } }
+      : (await import("@/lib/listening-review/service")).createListeningReviewService();
     await runListeningReviewRegistryExport(process.argv.slice(2), {
       cwd: process.cwd(),
-      service: createListeningReviewService(),
+      service,
       stdout: process.stdout,
     });
   } catch (error) {

@@ -35,9 +35,9 @@ function validDate(value: Date | null): value is Date {
   return value instanceof Date && Number.isFinite(value.valueOf());
 }
 
-export function calendarMonthsAgo(reference: Date, months: number): Date {
-  if (!validDate(reference) || !Number.isSafeInteger(months) || months < 0) throw new Error("Invalid calendar cutoff.");
-  const targetMonth = reference.getUTCFullYear() * 12 + reference.getUTCMonth() - months;
+function calendarMonthsOffset(reference: Date, months: number): Date {
+  if (!validDate(reference) || !Number.isSafeInteger(months)) throw new Error("Invalid calendar cutoff.");
+  const targetMonth = reference.getUTCFullYear() * 12 + reference.getUTCMonth() + months;
   const year = Math.floor(targetMonth / 12);
   const month = ((targetMonth % 12) + 12) % 12;
   const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
@@ -52,6 +52,16 @@ export function calendarMonthsAgo(reference: Date, months: number): Date {
   ));
 }
 
+export function calendarMonthsAfter(reference: Date, months: number): Date {
+  if (!Number.isSafeInteger(months) || months < 0) throw new Error("Invalid calendar cutoff.");
+  return calendarMonthsOffset(reference, months);
+}
+
+export function calendarMonthsAgo(reference: Date, months: number): Date {
+  if (!Number.isSafeInteger(months) || months < 0) throw new Error("Invalid calendar cutoff.");
+  return calendarMonthsOffset(reference, -months);
+}
+
 function boundedSortedIds(ids: readonly string[]): readonly string[] {
   return [...new Set(ids)].sort((left, right) => left.localeCompare(right, "en")).slice(0, MAX_REPORTED_IDS);
 }
@@ -62,7 +72,6 @@ export function selectListeningReviewRetentionCandidates(
 ): ListeningReviewRetentionSelection {
   if (!validDate(now)) throw new Error("Invalid current time.");
   const orphanCutoff = now.valueOf() - DAY_MS;
-  const terminalCutoff = calendarMonthsAgo(now, 12).valueOf();
   const orphanUploadIds: string[] = [];
   const terminalEvidenceIds: string[] = [];
   for (const record of records) {
@@ -74,7 +83,11 @@ export function selectListeningReviewRetentionCandidates(
     if (record.kind !== "EVIDENCE_REF" || !record.hasSubmittedEvidence
       || (record.sessionState !== "FINALIZED" && record.sessionState !== "VOID")
       || !validDate(record.verifiedAt) || !validDate(record.terminalAt)) continue;
-    if (Math.max(record.verifiedAt.valueOf(), record.terminalAt.valueOf()) <= terminalCutoff) terminalEvidenceIds.push(record.id);
+    const eligibleAt = calendarMonthsAfter(
+      new Date(Math.max(record.verifiedAt.valueOf(), record.terminalAt.valueOf())),
+      12,
+    );
+    if (now.valueOf() >= eligibleAt.valueOf()) terminalEvidenceIds.push(record.id);
   }
   return { orphanUploadIds: boundedSortedIds(orphanUploadIds), terminalEvidenceIds: boundedSortedIds(terminalEvidenceIds) };
 }
