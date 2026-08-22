@@ -25,7 +25,9 @@
     "audit:word-formation-roots": "tsx -r tsconfig-paths/register scripts/audit-word-formation-roots.ts",
     "fix:word-formation-roots": "tsx -r tsconfig-paths/register scripts/fix-word-formation-roots.ts",
     "import:pack": "tsx -r tsconfig-paths/register scripts/import-pack.ts",
-    "import:json": "tsx -r tsconfig-paths/register scripts/import-pack.ts"
+    "import:json": "tsx -r tsconfig-paths/register scripts/import-pack.ts",
+    "review:listening:export": "tsx -r tsconfig-paths/register scripts/export-listening-review-registry.ts",
+    "review:listening:retention": "tsx -r tsconfig-paths/register scripts/cleanup-listening-review-orphans.ts"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
