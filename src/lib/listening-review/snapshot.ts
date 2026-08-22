@@ -142,13 +142,28 @@ function validateSignOff(value: Record<string, unknown>): void {
 
 function validateManifest(manifest: unknown): Record<string, unknown> {
   if (!isRecord(manifest)) unavailable();
-  if (manifest.totalIndividualFiles !== 2 || manifest.totalProblems !== 2 || manifest.totalQuestions !== 8) unavailable();
+  if (manifest.totalIndividualFiles !== 2 || manifest.totalProblems !== 2
+    || typeof manifest.totalQuestions !== "number" || !Number.isInteger(manifest.totalQuestions) || manifest.totalQuestions < 1) unavailable();
   if (!Array.isArray(manifest.files) || manifest.files.length !== 2) unavailable();
   for (let index = 0; index < QUESTION_FILES.length; index += 1) {
     const entry = manifest.files[index];
-    if (!isRecord(entry) || entry.file !== QUESTION_FILES[index] || entry.problems !== 1 || entry.questions !== 4) unavailable();
+    if (!isRecord(entry) || entry.file !== QUESTION_FILES[index] || entry.problems !== 1
+      || typeof entry.questions !== "number" || !Number.isInteger(entry.questions) || entry.questions < 1) unavailable();
   }
   return manifest;
+}
+
+function assertManifestMatchesSource(manifest: Record<string, unknown>, fileQuestionCounts: readonly number[]): void {
+  const files = manifest.files;
+  if (!Array.isArray(files) || manifest.totalQuestions !== fileQuestionCounts.reduce((total, count) => total + count, 0)) unavailable();
+  for (let index = 0; index < fileQuestionCounts.length; index += 1) {
+    if (!isRecord(files[index]) || files[index].questions !== fileQuestionCounts[index]) unavailable();
+  }
+}
+
+function assertExpectedPilotSnapshot(snapshot: CanonicalListeningSnapshot): void {
+  if (snapshot.questions.length !== EXPECTED_QUESTION_IDS.length
+    || snapshot.questions.some((question, index) => question.questionId !== EXPECTED_QUESTION_IDS[index])) unavailable();
 }
 
 function readOptions(
@@ -189,16 +204,19 @@ function readTranscript(question: Record<string, unknown>): string {
 function canonicalQuestions(packValues: readonly unknown[]): {
   snapshotQuestions: CanonicalQuestionSnapshot[];
   reviewQuestions: CanonicalReviewQuestionDto[];
+  fileQuestionCounts: number[];
 } {
   const questions: CanonicalQuestionSnapshot[] = [];
   const reviewQuestions: CanonicalReviewQuestionDto[] = [];
+  const fileQuestionCounts: number[] = [];
   for (let fileIndex = 0; fileIndex < packValues.length; fileIndex += 1) {
     const pack = packValues[fileIndex];
     if (!isRecord(pack) || !Array.isArray(pack.problems) || pack.problems.length !== 1) unavailable();
     const problem = pack.problems[0];
     if (!isRecord(problem)) unavailable();
     validateSignOff(problem);
-    if (problem.skillType !== "LISTENING" || !Array.isArray(problem.questions) || problem.questions.length !== 4) unavailable();
+    if (problem.skillType !== "LISTENING" || !Array.isArray(problem.questions) || problem.questions.length < 1 || problem.questions.length > 8) unavailable();
+    fileQuestionCounts.push(problem.questions.length);
 
     for (const question of problem.questions) {
       if (!isRecord(question)) unavailable();
@@ -236,8 +254,8 @@ function canonicalQuestions(packValues: readonly unknown[]): {
     }
   }
 
-  if (questions.length !== EXPECTED_QUESTION_IDS.length || questions.some((question, index) => question.questionId !== EXPECTED_QUESTION_IDS[index])) unavailable();
-  return { snapshotQuestions: questions, reviewQuestions };
+  if (new Set(questions.map((question) => question.questionId)).size !== questions.length) unavailable();
+  return { snapshotQuestions: questions, reviewQuestions, fileQuestionCounts };
 }
 
 async function readJson(rootDir: string, fileName: string): Promise<unknown> {
@@ -271,7 +289,8 @@ export async function readCanonicalListeningReviewSource(
   const gitCommitSha = await resolveGitCommitSha(rootDir, options.gitCommitSha);
   const manifest = validateManifest(await readJson(rootDir, MANIFEST_FILE));
   const packValues = await Promise.all(QUESTION_FILES.map((fileName) => readJson(rootDir, fileName)));
-  const { snapshotQuestions, reviewQuestions } = canonicalQuestions(packValues);
+  const { snapshotQuestions, reviewQuestions, fileQuestionCounts } = canonicalQuestions(packValues);
+  assertManifestMatchesSource(manifest, fileQuestionCounts);
   const packHash = sha256(stableCanonicalJson({
     contractVersion: 1,
     packId: PACK_ID,
@@ -296,5 +315,7 @@ export async function readCanonicalListeningReviewSource(
 }
 
 export async function readCanonicalListeningSnapshot(options: { rootDir?: string; gitCommitSha?: string } = {}): Promise<CanonicalListeningSnapshot> {
-  return (await readCanonicalListeningReviewSource(options)).snapshot;
+  const snapshot = (await readCanonicalListeningReviewSource(options)).snapshot;
+  assertExpectedPilotSnapshot(snapshot);
+  return snapshot;
 }

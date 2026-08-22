@@ -1,16 +1,49 @@
-import { describe, expect, it, vi } from "vitest";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   getListeningReviewSessionView,
   readCanonicalListeningReviewSource,
 } from "@/lib/listening-review/view";
 
+const PACK_DIRECTORY = path.join(process.cwd(), "content-packs", "phase2-listening-pilot-001");
+const PACK_FILES = ["manifest.json", "01-listening-mcq.json", "02-listening-short-answer.json"] as const;
+const temporaryRoots: string[] = [];
+
+async function copiedPackRoot() {
+  const rootDir = await fs.mkdtemp(path.join(os.tmpdir(), "englishphile-listening-review-view-"));
+  temporaryRoots.push(rootDir);
+  const destination = path.join(rootDir, "content-packs", "phase2-listening-pilot-001");
+  await fs.mkdir(destination, { recursive: true });
+  await Promise.all(PACK_FILES.map((fileName) => fs.copyFile(path.join(PACK_DIRECTORY, fileName), path.join(destination, fileName))));
+  return rootDir;
+}
+
+async function mutatePack(rootDir: string, fileName: (typeof PACK_FILES)[number], mutate: (value: Record<string, any>) => void) {
+  const filePath = path.join(rootDir, "content-packs", "phase2-listening-pilot-001", fileName);
+  const value = JSON.parse(await fs.readFile(filePath, "utf8")) as Record<string, any>;
+  mutate(value);
+  await fs.writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+}
+
+afterEach(async () => {
+  await Promise.all(temporaryRoots.splice(0).map((rootDir) => fs.rm(rootDir, { recursive: true, force: true })));
+});
+
 describe("Listening review admin view", () => {
   it("reads the snapshot and canonical review source atomically", async () => {
     const source = await readCanonicalListeningReviewSource();
 
+    expect(source.reviewDto.snapshot).toBe(source.snapshot);
     expect(source.reviewDto.snapshot).toEqual(source.snapshot);
     expect(source.reviewDto.questions).toHaveLength(8);
+    expect(source.reviewDto.questions.map((question) => question.questionId))
+      .toEqual(source.snapshot.questions.map((question) => question.questionId));
+    expect(source.reviewDto.questions.map((question) => question.questionHash))
+      .toEqual(source.snapshot.questions.map((question) => question.questionHash));
   });
 
   it("returns stale before every private revision or evidence read", async () => {
@@ -29,6 +62,72 @@ describe("Listening review admin view", () => {
     await expect(getListeningReviewSessionView(
       { actorUserId: "admin-a", sessionId: "session-a" },
       { readCanonicalSource: async () => source, repository },
+    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", reason: "CANONICAL_SOURCE_CHANGED" });
+    expect(repository.listRevisionsForView).not.toHaveBeenCalled();
+    expect(repository.listEvidenceForView).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["answer", async (rootDir: string) => mutatePack(rootDir, "01-listening-mcq.json", (pack) => { pack.problems[0].questions[0].answer.correctOptionId = "B"; })],
+    ["explanation", async (rootDir: string) => mutatePack(rootDir, "01-listening-mcq.json", (pack) => { pack.problems[0].questions[0].explanation += " Bổ sung."; })],
+    ["transcript", async (rootDir: string) => mutatePack(rootDir, "01-listening-mcq.json", (pack) => { pack.problems[0].questions[0].metadata.listening.transcript.text += "\nMore."; })],
+    ["metadata", async (rootDir: string) => mutatePack(rootDir, "01-listening-mcq.json", (pack) => { pack.problems[0].questions[0].metadata.distractorRationales.A += " Bổ sung."; })],
+    ["order", async (rootDir: string) => mutatePack(rootDir, "01-listening-mcq.json", (pack) => { [pack.problems[0].questions[0], pack.problems[0].questions[1]] = [pack.problems[0].questions[1], pack.problems[0].questions[0]]; })],
+    ["cardinality", async (rootDir: string) => {
+      await mutatePack(rootDir, "01-listening-mcq.json", (pack) => { pack.problems[0].questions.pop(); });
+      await mutatePack(rootDir, "manifest.json", (manifest) => { manifest.totalQuestions = 7; manifest.files[0].questions = 3; });
+    }],
+    ["question ID", async (rootDir: string) => mutatePack(rootDir, "01-listening-mcq.json", (pack) => { pack.problems[0].questions[0].metadata.questionNumber = 9; })],
+  ])("returns exact STALE for a valid canonical %s change before private reads", async (_label, mutate) => {
+    const stored = await readCanonicalListeningReviewSource({ gitCommitSha: "a".repeat(40) });
+    const rootDir = await copiedPackRoot();
+    await mutate(rootDir);
+    const repository = {
+      readSessionForView: vi.fn().mockResolvedValue({
+        id: "session-a", state: "IN_REVIEW", snapshotJson: stored.snapshot,
+        assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
+      }),
+      listRevisionsForView: vi.fn(),
+      listEvidenceForView: vi.fn(),
+    };
+
+    await expect(getListeningReviewSessionView(
+      { actorUserId: "admin-a", sessionId: "session-a" },
+      { readCanonicalSource: () => readCanonicalListeningReviewSource({ rootDir, gitCommitSha: "a".repeat(40) }), repository },
+    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", reason: "CANONICAL_SOURCE_CHANGED" });
+    expect(repository.listRevisionsForView).not.toHaveBeenCalled();
+    expect(repository.listEvidenceForView).not.toHaveBeenCalled();
+  });
+
+  it("returns exact STALE when the canonical question hash changes", async () => {
+    const stored = await readCanonicalListeningReviewSource({ gitCommitSha: "a".repeat(40) });
+    const currentSnapshot = {
+      ...stored.snapshot,
+      questions: stored.snapshot.questions.map((question, index) => index === 0
+        ? { ...question, questionHash: "f".repeat(64) }
+        : question),
+    };
+    const current = {
+      snapshot: currentSnapshot,
+      reviewDto: {
+        snapshot: currentSnapshot,
+        questions: stored.reviewDto.questions.map((question, index) => index === 0
+          ? { ...question, questionHash: "f".repeat(64) }
+          : question),
+      },
+    };
+    const repository = {
+      readSessionForView: vi.fn().mockResolvedValue({
+        id: "session-a", state: "IN_REVIEW", snapshotJson: stored.snapshot,
+        assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
+      }),
+      listRevisionsForView: vi.fn(),
+      listEvidenceForView: vi.fn(),
+    };
+
+    await expect(getListeningReviewSessionView(
+      { actorUserId: "admin-a", sessionId: "session-a" },
+      { readCanonicalSource: async () => current, repository },
     )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", reason: "CANONICAL_SOURCE_CHANGED" });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();

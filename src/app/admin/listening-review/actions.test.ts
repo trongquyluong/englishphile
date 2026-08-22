@@ -20,13 +20,15 @@ vi.mock("@/lib/auth/session", () => ({ requireAdmin: mocks.requireAdmin }));
 vi.mock("@/lib/listening-review/service", () => ({
   createListeningReviewService: mocks.createService,
   ListeningReviewServiceError: class ListeningReviewServiceError extends Error {
-    code = "DEPENDENCY_FAILURE";
+    constructor(readonly code: string) { super(code); }
   },
 }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
 import {
+  advanceListeningReviewSessionAction,
+  assignListeningReviewerAction,
   createListeningReviewSessionAction,
   finalizeListeningReviewSessionAction,
   startListeningReviewSessionAction,
@@ -34,6 +36,64 @@ import {
   submitDeliveryCheckAction,
   voidListeningReviewSessionAction,
 } from "@/app/admin/listening-review/actions";
+import { ListeningReviewServiceError } from "@/lib/listening-review/service";
+import { REPRESENTATIVE_DELIVERY_CELLS } from "@/lib/listening-review/coverage";
+
+function formData(payload: object): FormData {
+  const form = new FormData();
+  form.set("payload", JSON.stringify(payload));
+  return form;
+}
+
+const contentPayload = {
+  sessionId: "session-a",
+  questionId: "question-a",
+  result: "PASS",
+  checklist: {
+    LINGUISTICALLY_CORRECT: true,
+    ANSWER_UNIQUELY_DEFENSIBLE: true,
+    DISTRACTORS_OR_VARIANTS_BOUNDED: true,
+    EXPLANATION_SUPPORTED_BY_AUDIO: true,
+    DIFFICULTY_AND_NATURALNESS_REVIEWED: true,
+  },
+  note: null,
+  verifiedUploadIds: ["upload-a"],
+  expectedVersion: 1,
+  idempotencyKey: "key-content",
+};
+
+const assignmentPayload = {
+  sessionId: "session-a",
+  role: "CONTENT_REVIEWER",
+  reviewerUserId: "admin-b",
+  reviewerCode: "CONTENT_01",
+  expectedVersion: 1,
+  idempotencyKey: "key-assignment",
+};
+
+const transitionPayload = (action: "START" | "READY_FOR_SIGN_OFF" | "FINALIZED" | "VOID") => ({
+  sessionId: "session-a", action, expectedVersion: 1, idempotencyKey: `key-${action}`,
+});
+
+const deliveryPayload = {
+  sessionId: "session-a",
+  ...REPRESENTATIVE_DELIVERY_CELLS[0],
+  result: "PASS",
+  checklist: {
+    USER_INITIATED_NO_AUTOPLAY: true,
+    PLAYER_LABEL_ANNOUNCED: true,
+    KEYBOARD_OR_TOUCH_OPERABLE: true,
+    ANSWER_CONTROLS_AVAILABLE_WHEN_READY: true,
+    RUNTIME_FAILURE_FAILS_CLOSED: true,
+    TRANSCRIPT_HIDDEN_DURING_ATTEMPT: true,
+    POST_SUBMISSION_TRANSCRIPT_BOUNDED: true,
+    NO_PRIVATE_DISCLOSURE: true,
+  },
+  note: null,
+  verifiedUploadIds: ["upload-a"],
+  expectedVersion: 1,
+  idempotencyKey: "key-delivery",
+};
 
 describe("Listening review Server Actions", () => {
   beforeEach(() => {
@@ -56,9 +116,11 @@ describe("Listening review Server Actions", () => {
 
   it.each([
     createListeningReviewSessionAction,
+    assignListeningReviewerAction,
     startListeningReviewSessionAction,
     submitContentReviewAction,
     submitDeliveryCheckAction,
+    advanceListeningReviewSessionAction,
     finalizeListeningReviewSessionAction,
     voidListeningReviewSessionAction,
   ])("runs the feature guard before authentication or FormData reads", async (action) => {
@@ -72,9 +134,11 @@ describe("Listening review Server Actions", () => {
 
   it.each([
     createListeningReviewSessionAction,
+    assignListeningReviewerAction,
     startListeningReviewSessionAction,
     submitContentReviewAction,
     submitDeliveryCheckAction,
+    advanceListeningReviewSessionAction,
     finalizeListeningReviewSessionAction,
     voidListeningReviewSessionAction,
   ])("authenticates before FormData reads", async (action) => {
@@ -86,27 +150,61 @@ describe("Listening review Server Actions", () => {
   });
 
   it("rejects a forged actor before the content-review service boundary", async () => {
-    const formData = new FormData();
-    formData.set("payload", JSON.stringify({
-      sessionId: "session-a",
-      questionId: "question-a",
-      result: "PASS",
-      checklist: {
-        LINGUISTICALLY_CORRECT: true,
-        ANSWER_UNIQUELY_DEFENSIBLE: true,
-        DISTRACTORS_OR_VARIANTS_BOUNDED: true,
-        EXPLANATION_SUPPORTED_BY_AUDIO: true,
-        DIFFICULTY_AND_NATURALNESS_REVIEWED: true,
-      },
-      note: null,
-      verifiedUploadIds: ["upload-a"],
-      expectedVersion: 1,
-      idempotencyKey: "key-a",
-      actorUserId: "forged-admin",
-    }));
+    const form = formData({ ...contentPayload, actorUserId: "forged-admin" });
 
-    await expect(submitContentReviewAction(formData)).rejects.toThrow("REDIRECT");
+    await expect(submitContentReviewAction(form)).rejects.toThrow("REDIRECT");
     expect(mocks.service.submitQuestionReview).not.toHaveBeenCalled();
     expect(mocks.redirect).toHaveBeenCalledWith(expect.stringContaining("D%E1%BB%AF%20li%E1%BB%87u%20duy%E1%BB%87t%20kh%C3%B4ng%20h%E1%BB%A3p%20l%E1%BB%87"));
+  });
+
+  it.each(["role", "questionHash", "revision"])("rejects a forged content %s before service", async (field) => {
+    const forged = { ...contentPayload, [field]: field === "role" ? "DELIVERY_REVIEWER" : "forged" };
+    await expect(submitContentReviewAction(formData(forged))).rejects.toThrow("REDIRECT");
+    expect(mocks.service.submitQuestionReview).not.toHaveBeenCalled();
+  });
+
+  it("passes only the parsed assignment and authenticated actor to the service, then revalidates its bounded paths", async () => {
+    mocks.service.assignReviewer.mockResolvedValueOnce(undefined);
+
+    await expect(assignListeningReviewerAction(formData(assignmentPayload))).rejects.toThrow("REDIRECT");
+    expect(mocks.service.assignReviewer).toHaveBeenCalledWith({ actorUserId: "admin-a", ...assignmentPayload });
+    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(1, "/admin/listening-review");
+    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(2, "/admin/listening-review/session-a");
+    expect(mocks.redirect).toHaveBeenCalledWith(expect.stringContaining(encodeURIComponent("Đã phân công người duyệt.")));
+  });
+
+  it("passes parsed content and delivery decisions with verified upload IDs only", async () => {
+    mocks.service.submitQuestionReview.mockResolvedValueOnce({ revision: 1 });
+    await expect(submitContentReviewAction(formData(contentPayload))).rejects.toThrow("REDIRECT");
+    expect(mocks.service.submitQuestionReview).toHaveBeenCalledWith({ actorUserId: "admin-a", ...contentPayload });
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin/listening-review/session-a");
+
+    mocks.revalidatePath.mockClear();
+    mocks.redirect.mockClear();
+    mocks.service.submitDeliveryCheck.mockResolvedValueOnce({ revision: 1 });
+    await expect(submitDeliveryCheckAction(formData(deliveryPayload))).rejects.toThrow("REDIRECT");
+    expect(mocks.service.submitDeliveryCheck).toHaveBeenCalledWith({ actorUserId: "admin-a", ...deliveryPayload });
+    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(1, "/admin/listening-review");
+    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(2, "/admin/listening-review/session-a");
+  });
+
+  it("does not let a forged transition action reach advance", async () => {
+    await expect(advanceListeningReviewSessionAction(formData(transitionPayload("FINALIZED")))).rejects.toThrow("REDIRECT");
+    expect(mocks.service.transitionSession).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["stale expected version", "VERSION_CONFLICT", "Phiên duyệt đã thay đổi"],
+    ["duplicate idempotency", "IDEMPOTENCY_CONFLICT", "Phiên duyệt đã thay đổi"],
+    ["cross-session ID", "SESSION_UNAVAILABLE", "Không thể xử lý yêu cầu duyệt"],
+    ["service failure", "DEPENDENCY_FAILURE", "Không thể xử lý yêu cầu duyệt"],
+  ])("maps %s to a bounded Vietnamese redirect", async (_label, code, message) => {
+    mocks.service.assignReviewer.mockRejectedValueOnce(new ListeningReviewServiceError(code as never));
+    const payload = _label === "cross-session ID" ? { ...assignmentPayload, sessionId: "other-session" } : assignmentPayload;
+
+    await expect(assignListeningReviewerAction(formData(payload))).rejects.toThrow("REDIRECT");
+    expect(mocks.service.assignReviewer).toHaveBeenCalledTimes(1);
+    expect(decodeURIComponent(String(mocks.redirect.mock.calls[0]?.[0]))).toContain(message);
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 });
