@@ -29,8 +29,8 @@ const PR22_LINE = "PR22 chỉ được staging có kiểm soát sau PR21B, migra
 function assertWorkflowContract(text: string): void {
   expectText(text, [
     EVIDENCE_MAPPING_LINE,
-    "`npm.cmd run review:listening:export -- --actor-user-id <id> --session-id <id>` ghi registry ra stdout.",
-    "`npm.cmd run review:listening:export -- --actor-user-id <id> --session-id <id> --output <tệp>` ghi ra tệp an toàn.",
+    "`npm.cmd run --silent review:listening:export -- --actor-user-id <id> --session-id <id>` ghi registry ra stdout.",
+    "`npm.cmd run --silent review:listening:export -- --actor-user-id <id> --session-id <id> --output <tệp>` ghi ra tệp an toàn.",
     "`npm.cmd run --silent review:listening:export -- --help` chỉ in hướng dẫn giới hạn.",
     "`npm.cmd run review:listening:retention` mặc định là dry-run.",
     "`npm.cmd run review:listening:retention -- --dry-run` chạy dry-run tường minh.",
@@ -42,6 +42,14 @@ function assertWorkflowContract(text: string): void {
   ]);
   for (const affirmative of ["\n8/8 câu hỏi đã được duyệt.", "\n8/8 câu hỏi đã phê duyệt.", "\nListening pilot is release ready.", "\nListening pilot release-ready.", "\nPR21A is release ready.", "\nPR21A sẵn sàng phát hành."]) {
     if (text.includes(affirmative)) throw new Error("Affirmative workflow claim is forbidden.");
+  }
+}
+
+function assertNoAffirmativeApprovalClaim(text: string): void {
+  for (const sentence of text.split(/(?<=[.!?])\s+/)) {
+    const claim = /8\/8\s+câu hỏi đã (?:được )?(?:duyệt|phê duyệt)|all eight questions approved|all 8 questions approved|Listening pilot is release ready|release readiness|sẵn sàng phát hành/i.test(sentence);
+    const negated = /\b(?:không|chưa|not|no|never)\b/i.test(sentence);
+    if (claim && !negated) throw new Error("Affirmative approval/release claim is forbidden.");
   }
 }
 
@@ -84,11 +92,24 @@ describe("Listening review documentation contract", () => {
     assertWorkflowContract(workflow);
     for (const mutated of [
       workflow.replace("`SCREENSHOT` 10 MiB", "`SCREENSHOT` 5 MiB"),
+      workflow.replace(/npm\.cmd run --silent review:listening:export/g, "npm.cmd run review:listening:export"),
       workflow.replace(PR21B_LINE, PR22_LINE),
       workflow.replace("PR21A không release-ready và không có 8/8 câu hỏi đã được duyệt.", ""),
       `${workflow}\nListening pilot is release ready.`,
       `${workflow}\n8/8 câu hỏi đã được duyệt.`,
     ]) expect(() => assertWorkflowContract(mutated)).toThrow();
+  });
+
+  it("rejects affirmative claims and accepts sentence-scoped negations in every document", () => {
+    for (const document of [workflow, qa, audit, handoff]) {
+      assertNoAffirmativeApprovalClaim(document);
+      for (const affirmative of ["8/8 câu hỏi đã được duyệt.", "8/8 câu hỏi đã phê duyệt.", "all eight questions approved.", "Listening pilot is release ready.", "release readiness is complete.", "PR21A sẵn sàng phát hành."]) {
+        expect(() => assertNoAffirmativeApprovalClaim(`${document}\n${affirmative}`)).toThrow();
+      }
+      for (const negated of ["Không đúng khi nói tất cả 8 câu hỏi đã được phê duyệt.", "Listening pilot is not release ready.", "No release readiness is claimed."]) {
+        expect(() => assertNoAffirmativeApprovalClaim(`${document}\n${negated}`)).not.toThrow();
+      }
+    }
   });
 
   it("keeps measured evidence and non-claims scoped to their owning sections", () => {
