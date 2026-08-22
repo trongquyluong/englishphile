@@ -2,13 +2,15 @@
 
 ## Phạm vi và giới hạn bằng chứng
 
-PR21A chỉ triển khai và kiểm tra **synthetic** quy trình duyệt nội bộ cho gói chuẩn `phase2-listening-pilot-001` có 8 câu hỏi. Đây không phải bằng chứng duyệt người thật, không phải kết quả thiết bị thật, và không phê duyệt tất cả 8 câu hỏi. Không có cơ sở dữ liệu thật, kho Blob, migration áp dụng, import, publication, build, deploy hay kiểm tra trình duyệt thật nào được chạy cho PR21A. Các giá trị audit PR20 vẫn là lịch sử: 3 pack, 19 file, 103 problem, 503 question, 143.677 byte và SHA-256 `f3bdc839…`; không suy ra trạng thái duyệt từ các giá trị đó.
+PR21A chỉ triển khai và kiểm tra **synthetic** quy trình duyệt nội bộ cho gói chuẩn `phase2-listening-pilot-001` có 8 câu hỏi. Đây không phải bằng chứng duyệt người thật, không phải kết quả thiết bị thật, và không phê duyệt tất cả 8 câu hỏi. Không có cơ sở dữ liệu thật, kho Blob, migration áp dụng, import, publication, deploy hay kiểm tra trình duyệt thật nào được chạy cho PR21A. Các giá trị audit PR20 vẫn là lịch sử: 3 pack, 19 file, 103 problem, 503 question, 143.677 byte và SHA-256 `f3bdc839…`; không suy ra trạng thái duyệt từ các giá trị đó.
 
-Migration cộng thêm `20260813010000_add_listening_review_workflow` đã được tạo và kiểm tra trong repository, nhưng chưa áp dụng vào cơ sở dữ liệu thật. Adapter Private Blob đã có mã nguồn, nhưng PR21A không truy cập kho Blob nào và không có kho nào được provisioned. Đây là ranh giới an toàn, không phải xác nhận cấu hình provider.
+Hai migration cộng thêm `20260813010000_add_listening_review_workflow` và `20260822102000_add_listening_evidence_ready_state` chỉ được generated/inspected trong repository, chưa áp dụng vào cơ sở dữ liệu thật. Adapter Private Blob đã có mã nguồn, nhưng PR21A không truy cập kho Blob nào và không có kho nào được provisioned. Đây là ranh giới an toàn, không phải xác nhận cấu hình provider.
+
+Ordinary local builds đã được chạy và hoàn tất trong các Task 3–4 đầu kỳ, đồng thời log thông báo generic về database-operation failed dưới environment được phát hiện. Theo ruling ràng buộc, điều đó không chứng minh tương tác DB thành công; không có ordinary build nào chạy sau khi lệnh cấm build được đặt.
 
 ## Bật tính năng, vai trò và stale
 
-`LISTENING_REVIEW_WORKFLOW_ENABLED=1` là điều kiện bật (mặc định tắt); khi cờ khác `1` thì từ chối. Kể cả có cờ, môi trường production luôn từ chối và các route review công khai trả 404. Chỉ development hoặc Vercel Preview mới đủ điều kiện mã nguồn để bật.
+`LISTENING_REVIEW_WORKFLOW_ENABLED=1` là điều kiện bật (mặc định tắt); khi cờ khác `1` thì từ chối. Trang admin và toàn bộ API Listening review đều trả 404 khi tính năng tắt hoặc ở production. Chỉ development hoặc Vercel Preview mới đủ điều kiện mã nguồn để bật.
 
 Chỉ admin hiện hành mới thao tác. Một phiên cần hai người khác nhau với hai vai trò tách biệt: `CONTENT_REVIEWER` duyệt câu hỏi và `DELIVERY_REVIEWER` duyệt phân phối. Màn hình/registry công khai không công khai tên thật; nhận dạng thao tác dùng mã reviewer và dữ liệu riêng tư chỉ ở đường admin được cấp quyền.
 
@@ -22,7 +24,7 @@ Chỉ delivery `PASS` không stale được tính. 19 mã bắt buộc theo th�
 
 Bằng chứng chấp nhận đúng MIME/kind: screenshot `image/png`, `image/jpeg`, `image/webp`; log `text/plain`; log cấu trúc `application/json`; ghi màn hình `video/mp4`, `video/webm`. Giới hạn là screenshot 10 MiB, mỗi loại log 5 MiB, và screen recording 100 MiB. Byte được kiểm tra chữ ký/container, UTF-8/JSON và active content; pathname do server tạo. Đọc private đặt `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, CSP sandbox và filename cố định.
 
-Callback provider có chữ ký chỉ ghi nhận upload đến trạng thái `READY_FOR_VERIFICATION`; nó không là phê duyệt. PATCH xác thực tách riêng, yêu cầu admin/origin hợp lệ và đọc lại Blob private để kiểm hash, MIME, size và nội dung trước `VERIFIED`. Không dùng metadata callback để phê duyệt.
+Upload bắt đầu ở `PENDING`. Callback provider có chữ ký chỉ chuyển `PENDING` → `READY_FOR_VERIFICATION`; nó không là phê duyệt. PATCH xác thực tách riêng, yêu cầu admin/origin hợp lệ và đọc lại Blob private để kiểm hash, MIME, size và nội dung trước `VERIFIED`. Không dùng metadata callback để phê duyệt.
 
 Lưu giữ hiện chỉ có báo cáo dry-run: upload chưa gắn có thể là ứng viên sau 24 giờ; evidence của phiên `FINALIZED`/`VOID` sau mốc muộn hơn giữa verified và terminal được báo cáo sau 12 tháng lịch (có chặn ngày cuối tháng). Mã PR21A không xóa Blob; metadata `PURGED` còn lại khi một quy trình được phê duyệt sau này thực hiện xóa.
 
