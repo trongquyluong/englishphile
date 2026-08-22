@@ -95,15 +95,11 @@ describe("Listening review registry exporter", () => {
     expect(first.service.exportRegistry).toHaveBeenCalledWith({ actorUserId: "admin-1", sessionId: "session-1" });
   });
 
-  it("executes the exact silent package command with no banner or stderr using the test-only CLI seam", async () => {
+  it("executes the exact silent package help command with no banner or stderr despite an inert registry environment value", async () => {
     const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>((resolveRun, reject) => {
-      const child = spawn("cmd.exe", ["/d", "/s", "/c", "npm.cmd run --silent review:listening:export -- --actor-user-id admin-1 --session-id session-1"], {
+      const child = spawn("cmd.exe", ["/d", "/s", "/c", "npm.cmd run --silent review:listening:export -- --help"], {
         cwd: process.cwd(),
-        env: {
-          ...process.env,
-          NODE_ENV: "test",
-          LISTENING_REVIEW_EXPORT_TEST_REGISTRY: Buffer.from(registry).toString("base64"),
-        },
+        env: { ...process.env, NODE_ENV: "test", LISTENING_REVIEW_EXPORT_TEST_REGISTRY: Buffer.from(registry).toString("base64") },
       });
       let stdout = "";
       let stderr = "";
@@ -112,7 +108,7 @@ describe("Listening review registry exporter", () => {
       child.once("error", reject);
       child.once("close", (code) => resolveRun({ code, stdout, stderr }));
     });
-    expect(result).toEqual({ code: 0, stdout: Buffer.from(registry).toString("utf8"), stderr: "" });
+    expect(result).toEqual({ code: 0, stdout: "Cách dùng: review:listening:export --actor-user-id <id> --session-id <id> [--output <tệp>]\n", stderr: "" });
   });
 
   it("maps authorization, stale, non-finalized, and dependency failures without disclosing sentinels", async () => {
@@ -142,6 +138,40 @@ describe("Listening review registry exporter", () => {
     await expect(run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", existing], { root }))
       .rejects.toMatchObject({ code: "DESTINATION_EXISTS" });
     await expect(readFile(existing, "utf8")).resolves.toBe("preserve");
+  });
+
+  it.each(["docs", "src", "content-packs", "prisma", "public", "node_modules"])("rejects a canonical output root nested beneath protected %s", async (protectedRoot) => {
+    const { root, exportRoot } = await workspace();
+    const nested = join(root, protectedRoot, "nested-output");
+    await mkdir(nested, { recursive: true });
+    await rm(exportRoot, { force: true, recursive: true });
+    await symlink(nested, exportRoot, "junction");
+    const currentService = service();
+
+    await expect(run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", join(exportRoot, "registry.json")], { root, service: currentService }))
+      .rejects.toMatchObject({ code: "DESTINATION_DENIED" });
+    expect(currentService.exportRegistry).not.toHaveBeenCalled();
+    expect(await readdir(nested)).toEqual([]);
+  });
+
+  it("maps a protected-root realpath access failure to a bounded error without creating a temporary file", async () => {
+    const { root, exportRoot } = await workspace();
+    const native = await import("node:fs/promises");
+    const currentService = service();
+    const failure = Object.assign(new Error("PROTECTED_REALPATH_SECRET"), { code: "EACCES" });
+    const fileSystem = {
+      ...native,
+      realpath: async (path: Parameters<typeof native.realpath>[0]) => {
+        if (String(path).endsWith("\\docs")) throw failure;
+        return native.realpath(path);
+      },
+    } as unknown as NonNullable<Parameters<typeof runListeningReviewRegistryExport>[1]["fileSystem"]>;
+
+    const error = await run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", join(exportRoot, "registry.json")], { root, service: currentService, fileSystem }).catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ code: "DESTINATION_DENIED" });
+    expect(String(error)).not.toContain("PROTECTED_REALPATH_SECRET");
+    expect(currentService.exportRegistry).not.toHaveBeenCalled();
+    expect((await readdir(exportRoot)).filter((name) => name.includes(".tmp-"))).toEqual([]);
   });
 
   it("keeps its canonical parent after a parent symlink swap and leaves no temporary file after a rejected export", async () => {
@@ -255,6 +285,36 @@ describe("Listening review registry exporter", () => {
       .rejects.toMatchObject({ code: "EXPORT_UNAVAILABLE" });
     expect(operations).toEqual(["temporary", "destination", "destination", "temporary"]);
     await expect(readFile(output)).rejects.toMatchObject({ code: "ENOENT" });
+    expect((await readdir(exportRoot)).filter((name) => name.includes(".tmp-"))).toEqual([]);
+  });
+
+  it("preserves a concurrent destination replacement while removing its own temporary file", async () => {
+    const { root, exportRoot } = await workspace();
+    const output = join(exportRoot, "replacement.json");
+    const native = await import("node:fs/promises");
+    let temporaryPath = "";
+    let replaced = false;
+    const fileSystem = {
+      ...native,
+      open: async (...args: Parameters<typeof native.open>) => {
+        temporaryPath = String(args[0]);
+        return native.open(...args);
+      },
+      unlink: async (path: Parameters<typeof native.unlink>[0]) => {
+        const value = String(path);
+        if (value === temporaryPath && !replaced) {
+          replaced = true;
+          await native.unlink(output);
+          await writeFile(output, "replacement", "utf8");
+          throw Object.assign(new Error("temporary cleanup"), { code: "EIO" });
+        }
+        return native.unlink(path);
+      },
+    };
+
+    await expect(run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", output], { root, fileSystem }))
+      .rejects.toMatchObject({ code: "EXPORT_UNAVAILABLE" });
+    await expect(readFile(output, "utf8")).resolves.toBe("replacement");
     expect((await readdir(exportRoot)).filter((name) => name.includes(".tmp-"))).toEqual([]);
   });
 

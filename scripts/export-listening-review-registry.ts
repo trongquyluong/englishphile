@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import * as nodeFileSystem from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { ListeningReviewService } from "@/lib/listening-review/service";
@@ -12,7 +12,8 @@ const PROTECTED_ROOTS = [".git", "src", "docs", "content-packs", "prisma", "publ
 type RegistryExporter = Pick<ListeningReviewService, "exportRegistry">;
 
 type ByteWriter = { write(bytes: Uint8Array): boolean };
-type ExportFileSystem = Pick<typeof nodeFileSystem, "link" | "open" | "realpath" | "unlink">;
+type ExportFileSystem = Pick<typeof nodeFileSystem, "link" | "lstat" | "open" | "realpath" | "unlink">;
+const HELP_TEXT = "Cách dùng: review:listening:export --actor-user-id <id> --session-id <id> [--output <tệp>]\n";
 
 export class ListeningReviewExportError extends Error {
   constructor(readonly code: "INVALID_ARGUMENT" | "DESTINATION_DENIED" | "DESTINATION_EXISTS" | "EXPORT_UNAVAILABLE") {
@@ -30,6 +31,10 @@ type ParsedArguments = {
   sessionId: string;
   outputPath: string | null;
 };
+
+function isHelpRequest(args: readonly string[]): boolean {
+  return args.length === 1 && args[0] === "--help";
+}
 
 export function parseListeningReviewRegistryExportArgs(args: readonly string[]): ParsedArguments {
   let actorUserId: string | null = null;
@@ -60,6 +65,12 @@ function hasCode(error: unknown, code: string): boolean {
   return typeof error === "object" && error !== null && "code" in error && error.code === code;
 }
 
+function isSameOrDescendant(candidate: string, root: string): boolean {
+  const pathFromRoot = relative(root, candidate);
+  return pathFromRoot.length === 0
+    || (!pathFromRoot.startsWith(`..${sep}`) && pathFromRoot !== ".." && !isAbsolute(pathFromRoot));
+}
+
 async function canonicalDirectory(fileSystem: ExportFileSystem, path: string): Promise<string> {
   try {
     return await fileSystem.realpath(path);
@@ -83,9 +94,10 @@ async function requireSafeDestination(fileSystem: ExportFileSystem, workspaceRoo
 
   for (const protectedRoot of PROTECTED_ROOTS) {
     try {
-      if (await fileSystem.realpath(join(workspace, protectedRoot)) === allowedParent) exportFailure("DESTINATION_DENIED");
+      const protectedPath = await fileSystem.realpath(join(workspace, protectedRoot));
+      if (isSameOrDescendant(allowedParent, protectedPath)) exportFailure("DESTINATION_DENIED");
     } catch (error) {
-      if (!hasCode(error, "ENOENT")) throw error;
+      if (!hasCode(error, "ENOENT")) exportFailure("DESTINATION_DENIED");
     }
   }
   return { destination: join(allowedParent, filename), requestedParent: dirname(requested), canonicalParent: allowedParent };
@@ -101,6 +113,31 @@ async function removeWithRetry(fileSystem: ExportFileSystem, path: string): Prom
     }
   }
   return false;
+}
+
+type FileIdentity = { device: string; inode: string };
+
+function identityOf(stats: { dev: number; ino: number }): FileIdentity | null {
+  return Number.isFinite(stats.dev) && Number.isFinite(stats.ino)
+    ? { device: String(stats.dev), inode: String(stats.ino) }
+    : null;
+}
+
+async function removeDestinationIfOwned(
+  fileSystem: ExportFileSystem,
+  destination: string,
+  temporaryIdentity: FileIdentity | null,
+): Promise<boolean> {
+  if (!temporaryIdentity) return false;
+  try {
+    const destinationIdentity = identityOf(await fileSystem.lstat(destination));
+    if (!destinationIdentity
+      || destinationIdentity.device !== temporaryIdentity.device
+      || destinationIdentity.inode !== temporaryIdentity.inode) return true;
+  } catch (error) {
+    return hasCode(error, "ENOENT");
+  }
+  return removeWithRetry(fileSystem, destination);
 }
 
 function temporaryPath(parent: string): string {
@@ -134,6 +171,10 @@ export async function runListeningReviewRegistryExport(
     fileSystem?: ExportFileSystem;
   },
 ): Promise<void> {
+  if (isHelpRequest(args)) {
+    dependencies.stdout.write(new TextEncoder().encode(HELP_TEXT));
+    return;
+  }
   const parsed = parseListeningReviewRegistryExportArgs(args);
   const input = { actorUserId: parsed.actorUserId, sessionId: parsed.sessionId };
   if (!parsed.outputPath) {
@@ -147,6 +188,7 @@ export async function runListeningReviewRegistryExport(
   let handle: Awaited<ReturnType<typeof nodeFileSystem.open>> | null = null;
   let destinationCreated = false;
   let succeeded = false;
+  let temporaryIdentity: FileIdentity | null = null;
   try {
     try {
       handle = await fileSystem.open(temporary, "wx", 0o600);
@@ -160,6 +202,8 @@ export async function runListeningReviewRegistryExport(
     }
     await handle.writeFile(bytes);
     await handle.sync();
+    temporaryIdentity = identityOf(await handle.stat());
+    if (!temporaryIdentity) return exportFailure("EXPORT_UNAVAILABLE");
     await handle.close();
     handle = null;
     try {
@@ -180,7 +224,11 @@ export async function runListeningReviewRegistryExport(
   } catch (error) {
     if (handle) await handle.close().catch(() => undefined);
     handle = null;
-    const destinationRemoved = !destinationCreated || await removeWithRetry(fileSystem, safeDestination.destination);
+    const destinationRemoved = !destinationCreated || await removeDestinationIfOwned(
+      fileSystem,
+      safeDestination.destination,
+      temporaryIdentity,
+    );
     const temporaryRemoved = await removeWithRetry(fileSystem, temporary);
     if (!destinationRemoved || !temporaryRemoved) return exportFailure("EXPORT_UNAVAILABLE");
     if (error instanceof ListeningReviewExportError) throw error;
@@ -193,15 +241,14 @@ export async function runListeningReviewRegistryExport(
 
 async function main(): Promise<void> {
   try {
-    parseListeningReviewRegistryExportArgs(process.argv.slice(2));
-    const fixture = process.env.NODE_ENV === "test" ? process.env.LISTENING_REVIEW_EXPORT_TEST_REGISTRY : undefined;
-    const service: RegistryExporter = fixture
-      ? { exportRegistry: async () => {
-        const bytes = new Uint8Array(Buffer.from(fixture, "base64"));
-        return { bytes, sha256: createHash("sha256").update(bytes).digest("hex") };
-      } }
-      : (await import("@/lib/listening-review/service")).createListeningReviewService();
-    await runListeningReviewRegistryExport(process.argv.slice(2), {
+    const args = process.argv.slice(2);
+    if (isHelpRequest(args)) {
+      process.stdout.write(HELP_TEXT);
+      return;
+    }
+    parseListeningReviewRegistryExportArgs(args);
+    const service = (await import("@/lib/listening-review/service")).createListeningReviewService();
+    await runListeningReviewRegistryExport(args, {
       cwd: process.cwd(),
       service,
       stdout: process.stdout,
