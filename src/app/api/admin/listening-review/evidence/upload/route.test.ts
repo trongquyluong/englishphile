@@ -74,6 +74,7 @@ function traceBodyRead(request: Request, calls: string[]) {
 describe("Listening evidence upload route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    boundaries.feature.mockImplementation(() => undefined);
     boundaries.authorization.mockResolvedValue({
       authorized: true,
       user: { id: "admin-1", email: "admin@example.test", role: "ADMIN" },
@@ -166,19 +167,7 @@ describe("Listening evidence upload route", () => {
     });
   });
 
-  it("does not consume a browser body while the feature or admin gate denies access", async () => {
-    boundaries.feature.mockImplementation(() => { throw new Error("disabled"); });
-    const disabled = browserRequest();
-    const disabledReads: string[] = [];
-    traceBodyRead(disabled, disabledReads);
-    const disabledResponse = await POST(disabled);
-
-    expect(disabledResponse.status).toBe(503);
-    expect(await disabledResponse.json()).toEqual({ kind: "ERROR", code: "UPLOAD_UNAVAILABLE" });
-    expect(disabledReads).toEqual([]);
-    expect(boundaries.authorization).not.toHaveBeenCalled();
-
-    boundaries.feature.mockImplementation(() => undefined);
+  it("does not consume a browser body while the admin gate denies access", async () => {
     boundaries.authorization.mockResolvedValue({ authorized: false, response: new Response(null, { status: 401 }) });
     const denied = browserRequest();
     const deniedReads: string[] = [];
@@ -189,6 +178,44 @@ describe("Listening evidence upload route", () => {
     expect(await deniedResponse.json()).toEqual({ kind: "ERROR", code: "UPLOAD_DENIED" });
     expect(deniedReads).toEqual([]);
     expect(boundaries.origin).not.toHaveBeenCalled();
+  });
+
+  it.each(["disabled", "production"])("hides %s review upload surfaces before body, auth, origin, service, or provider work", async (reason) => {
+    boundaries.feature.mockImplementation(() => { throw new Error(reason); });
+
+    const tokenRequest = browserRequest();
+    const tokenReads: string[] = [];
+    traceBodyRead(tokenRequest, tokenReads);
+    const tokenResponse = await POST(tokenRequest);
+    const patchRequest = new Request("http://integration.invalid/api/admin/listening-review/evidence/upload", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ sessionId: "session-1", uploadId: ISSUED.uploadId }),
+    });
+    const patchReads: string[] = [];
+    traceBodyRead(patchRequest, patchReads);
+    const patchResponse = await PATCH(patchRequest);
+    const callback = callbackRequest();
+    const callbackReads: string[] = [];
+    traceBodyRead(callback, callbackReads);
+    const callbackResponse = await POST(callback);
+
+    for (const response of [tokenResponse, patchResponse, callbackResponse]) {
+      expect(response.status).toBe(404);
+      const text = await response.text();
+      expect(JSON.parse(text)).toEqual({ error: "Không tìm thấy tài nguyên." });
+      expect(text).not.toContain(reason);
+      expect(text).not.toContain("UPLOAD_");
+    }
+    expect(tokenReads).toEqual([]);
+    expect(patchReads).toEqual([]);
+    expect(callbackReads).toEqual([]);
+    expect(boundaries.authorization).not.toHaveBeenCalled();
+    expect(boundaries.origin).not.toHaveBeenCalled();
+    expect(boundaries.authorizeClientUpload).not.toHaveBeenCalled();
+    expect(boundaries.verifyAuthorizedUpload).not.toHaveBeenCalled();
+    expect(boundaries.verifyCompletedUpload).not.toHaveBeenCalled();
+    expect(boundaries.handleUpload).not.toHaveBeenCalled();
   });
 
   it("rejects wrong origins and malformed or oversized browser JSON without provider access", async () => {
@@ -345,14 +372,6 @@ describe("Listening evidence upload route", () => {
       body: JSON.stringify({ sessionId: "session-1", uploadId: ISSUED.uploadId }),
     });
 
-    boundaries.feature.mockImplementation(() => { throw new Error("disabled"); });
-    const featureDenied = makeRequest();
-    const featureReads: string[] = [];
-    traceBodyRead(featureDenied, featureReads);
-    expect((await PATCH(featureDenied)).status).toBe(503);
-    expect(featureReads).toEqual([]);
-
-    boundaries.feature.mockImplementation(() => undefined);
     boundaries.authorization.mockResolvedValue({ authorized: false, response: new Response(null, { status: 403 }) });
     const authDenied = makeRequest();
     const authReads: string[] = [];

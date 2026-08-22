@@ -9,6 +9,10 @@ function privateError(status: 401 | 403 | 404 | 503) {
   return NextResponse.json({ error: status === 503 ? "Danh mục duyệt tạm thời không khả dụng." : "Không có quyền truy cập." }, { status });
 }
 
+function hiddenReviewRouteResponse() {
+  return NextResponse.json({ error: "Không tìm thấy tài nguyên." }, { status: 404 });
+}
+
 function validOpaqueId(value: unknown): value is string {
   return typeof value === "string" && value.length > 0 && value.length <= 128 && value.trim() === value;
 }
@@ -22,7 +26,7 @@ export async function GET(_request: Request, context: { params: Promise<{ sessio
   try {
     requireListeningReviewFeature();
   } catch {
-    return privateError(503);
+    return hiddenReviewRouteResponse();
   }
   const authorization = await requireContentAdminApi();
   if (!authorization.authorized) return privateError(authorization.response.status as 401 | 403);

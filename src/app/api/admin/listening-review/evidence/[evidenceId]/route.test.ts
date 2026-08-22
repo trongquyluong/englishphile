@@ -22,6 +22,7 @@ function stream() { return new ReadableStream<Uint8Array>({ start(controller) { 
 describe("Listening evidence download route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    boundaries.feature.mockImplementation(() => undefined);
     boundaries.authorization.mockResolvedValue({ authorized: true, user: { id: "admin-1", email: "admin@example.test", role: "ADMIN" } });
     boundaries.openAuthorizedEvidence.mockResolvedValue(null);
   });
@@ -35,13 +36,18 @@ describe("Listening evidence download route", () => {
     expect(boundaries.openAuthorizedEvidence).toHaveBeenNthCalledWith(1, { actorUserId: "admin-1", evidenceId: "missing" });
   });
 
-  it("does not expose a body read or private lookup before feature and admin authorization", async () => {
-    boundaries.feature.mockImplementation(() => { throw new Error("disabled"); });
+  it.each(["disabled", "production"])("hides %s review evidence before authorization or private lookup", async (reason) => {
+    boundaries.feature.mockImplementation(() => { throw new Error(reason); });
     const unavailable = await GET(new Request("http://integration.invalid"), context());
-    expect(unavailable.status).toBe(503);
+    expect(unavailable.status).toBe(404);
+    const text = await unavailable.text();
+    expect(JSON.parse(text)).toEqual({ error: "Không tìm thấy tài nguyên." });
+    expect(text).not.toContain(reason);
     expect(boundaries.authorization).not.toHaveBeenCalled();
     expect(boundaries.openAuthorizedEvidence).not.toHaveBeenCalled();
+  });
 
+  it("does not expose a private lookup before admin authorization", async () => {
     boundaries.feature.mockImplementation(() => undefined);
     boundaries.authorization.mockResolvedValue({ authorized: false, response: new Response(null, { status: 401 }) });
     const denied = await GET(new Request("http://integration.invalid"), context());

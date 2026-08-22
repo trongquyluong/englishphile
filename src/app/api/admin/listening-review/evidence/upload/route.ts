@@ -24,6 +24,10 @@ function errorResponse(code: UploadErrorCode, status: 400 | 401 | 403 | 413 | 50
   return NextResponse.json({ kind: "ERROR", code }, { status });
 }
 
+function hiddenReviewRouteResponse() {
+  return NextResponse.json({ error: "Không tìm thấy tài nguyên." }, { status: 404 });
+}
+
 function ownDataRecord(value: unknown): Record<string, unknown> | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const prototype = Object.getPrototypeOf(value);
@@ -264,7 +268,7 @@ export async function POST(request: Request) {
   try {
     requireListeningReviewFeature();
   } catch {
-    return errorResponse("UPLOAD_UNAVAILABLE", 503);
+    return hiddenReviewRouteResponse();
   }
 
   if (!request.headers.has("x-vercel-signature")) {
@@ -296,7 +300,7 @@ export async function PATCH(request: Request) {
   try {
     requireListeningReviewFeature();
   } catch {
-    return errorResponse("UPLOAD_UNAVAILABLE", 503);
+    return hiddenReviewRouteResponse();
   }
   const authorization = await requireContentAdminApi();
   if (!authorization.authorized) return errorResponse("UPLOAD_DENIED", authorization.response.status as 401 | 403);
