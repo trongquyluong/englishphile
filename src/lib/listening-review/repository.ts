@@ -51,6 +51,8 @@ export const LISTENING_REVIEW_DELIVERY_TARGET_LIMIT = REPRESENTATIVE_DELIVERY_CE
 export const LISTENING_REVIEW_MAX_RETURNED_REVISION_LIMIT = LISTENING_REVIEW_DETAIL_REVISION_LIMIT
   + Math.max(LISTENING_REVIEW_CONTENT_TARGET_LIMIT, LISTENING_REVIEW_DELIVERY_TARGET_LIMIT);
 export const LISTENING_REVIEW_EVIDENCE_PER_REVISION_LIMIT = 8;
+export const LISTENING_REVIEW_MAX_RETURNED_EVIDENCE_LIMIT = LISTENING_REVIEW_MAX_RETURNED_REVISION_LIMIT
+  * LISTENING_REVIEW_EVIDENCE_PER_REVISION_LIMIT;
 
 export type LockedListeningReviewAssignment = {
   id: string;
@@ -840,24 +842,42 @@ export function createListeningReviewViewRepository(): ListeningReviewViewReposi
       const revisionIds = boundedUniqueKeys(input.revisionIds, LISTENING_REVIEW_MAX_RETURNED_REVISION_LIMIT);
       if (revisionIds.length === 0) return { items: [], truncated: false };
       return run(async (tx) => {
-        const items: ListeningReviewViewEvidence[] = [];
-        let truncated = false;
-        for (const revisionId of revisionIds) {
-          const rows = await tx.listeningEvidenceRef.findMany({
-            where: input.targetKind === "QUESTION"
-              ? { sessionId: input.sessionId, questionReviewId: revisionId }
-              : { sessionId: input.sessionId, deliveryCheckId: revisionId },
-            select: EVIDENCE_VIEW_SELECT,
-            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-            take: LISTENING_REVIEW_EVIDENCE_PER_REVISION_LIMIT + 1,
-          });
-          if (rows.length > LISTENING_REVIEW_EVIDENCE_PER_REVISION_LIMIT) truncated = true;
-          items.push(...rows
-            .slice(0, LISTENING_REVIEW_EVIDENCE_PER_REVISION_LIMIT)
-            .map(evidenceForView)
-            .reverse());
+        const rows = await tx.listeningEvidenceRef.findMany({
+          where: input.targetKind === "QUESTION"
+            ? { sessionId: input.sessionId, questionReviewId: { in: [...revisionIds] } }
+            : { sessionId: input.sessionId, deliveryCheckId: { in: [...revisionIds] } },
+          select: EVIDENCE_VIEW_SELECT,
+          orderBy: input.targetKind === "QUESTION"
+            ? [{ questionReviewId: "asc" as const }, { createdAt: "desc" as const }, { id: "desc" as const }]
+            : [{ deliveryCheckId: "asc" as const }, { createdAt: "desc" as const }, { id: "desc" as const }],
+          take: LISTENING_REVIEW_MAX_RETURNED_EVIDENCE_LIMIT + 1,
+        });
+        if (rows.length > LISTENING_REVIEW_MAX_RETURNED_EVIDENCE_LIMIT) {
+          throw new ListeningReviewRepositoryDataError();
         }
-        return { items, truncated };
+
+        const requestedRevisionIds = new Set(revisionIds);
+        const rowsByRevisionId = new Map<string, Array<(typeof rows)[number]>>();
+        for (const row of rows) {
+          const revisionId = input.targetKind === "QUESTION" ? row.questionReviewId : row.deliveryCheckId;
+          const hasOppositeRelation = input.targetKind === "QUESTION"
+            ? row.deliveryCheckId !== null
+            : row.questionReviewId !== null;
+          if (revisionId === null || hasOppositeRelation || !requestedRevisionIds.has(revisionId)) {
+            throw new ListeningReviewRepositoryDataError();
+          }
+          const revisionRows = rowsByRevisionId.get(revisionId) ?? [];
+          if (revisionRows.length >= LISTENING_REVIEW_EVIDENCE_PER_REVISION_LIMIT) {
+            throw new ListeningReviewRepositoryDataError();
+          }
+          revisionRows.push(row);
+          rowsByRevisionId.set(revisionId, revisionRows);
+        }
+
+        const items = revisionIds.flatMap((revisionId) => (rowsByRevisionId.get(revisionId) ?? [])
+          .map(evidenceForView)
+          .reverse());
+        return { items, truncated: false };
       });
     },
   };

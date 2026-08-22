@@ -203,21 +203,60 @@ describe("PrismaListeningReviewRepository", () => {
     expect(viewPrisma.transaction).not.toHaveBeenCalled();
   });
 
-  it("caps linked evidence at eight rows for each returned revision without cross-target eviction", async () => {
+  it("loads evidence for the maximum 210 validated revision ids with one bounded set query", async () => {
     viewPrisma.transaction.mockReset();
-    const evidenceForOld = Array.from({ length: 9 }, (_, index) => ({
-      id: `old-evidence-${index}`, uploadId: `old-upload-${index}`, questionReviewId: "revision-old", deliveryCheckId: null,
-      kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12, sha256: "b".repeat(64),
-      createdAt: new Date(1_800_000_000_000 - index), retentionStatus: "ACTIVE",
+    const revisionIds = Array.from({ length: 210 }, (_, index) => `revision-${index}`);
+    const findMany = vi.fn().mockResolvedValue([]);
+    viewPrisma.transaction.mockImplementationOnce(async (callback) => callback({
+      listeningEvidenceRef: { findMany },
     }));
-    const evidenceForNew = Array.from({ length: 9 }, (_, index) => ({
-      id: `new-evidence-${index}`, uploadId: `new-upload-${index}`, questionReviewId: "revision-new", deliveryCheckId: null,
-      kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12, sha256: "c".repeat(64),
-      createdAt: new Date(1_800_000_100_000 - index), retentionStatus: "ACTIVE",
-    }));
-    const findMany = vi.fn()
-      .mockResolvedValueOnce(evidenceForOld)
-      .mockResolvedValueOnce(evidenceForNew);
+
+    const result = await createListeningReviewViewRepository().listEvidenceForView({
+      sessionId: "session-view",
+      targetKind: "QUESTION",
+      revisionIds,
+    });
+
+    const select = {
+      id: true, uploadId: true, questionReviewId: true, deliveryCheckId: true,
+      kind: true, mimeType: true, byteLength: true, sha256: true,
+      createdAt: true, retentionStatus: true,
+    };
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(findMany).toHaveBeenCalledWith({
+      where: { sessionId: "session-view", questionReviewId: { in: revisionIds } },
+      select,
+      orderBy: [{ questionReviewId: "asc" }, { createdAt: "desc" }, { id: "desc" }],
+      take: (210 * 8) + 1,
+    });
+    expect(result).toEqual({ items: [], truncated: false });
+    expect(JSON.stringify(findMany.mock.calls)).not.toMatch(/objectPathname|url|reviewerUserId|reviewerDisplayName/);
+  });
+
+  it("groups question evidence deterministically in requested revision order", async () => {
+    viewPrisma.transaction.mockReset();
+    const findMany = vi.fn().mockResolvedValue([
+      {
+        id: "old-newer", uploadId: "upload-old-newer", questionReviewId: "revision-old", deliveryCheckId: null,
+        kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12, sha256: "a".repeat(64),
+        createdAt: new Date("2026-08-22T00:01:00.000Z"), retentionStatus: "ACTIVE",
+      },
+      {
+        id: "new-newer", uploadId: "upload-new-newer", questionReviewId: "revision-new", deliveryCheckId: null,
+        kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12, sha256: "b".repeat(64),
+        createdAt: new Date("2026-08-22T00:03:00.000Z"), retentionStatus: "ACTIVE",
+      },
+      {
+        id: "old-older", uploadId: "upload-old-older", questionReviewId: "revision-old", deliveryCheckId: null,
+        kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12, sha256: "c".repeat(64),
+        createdAt: new Date("2026-08-22T00:00:00.000Z"), retentionStatus: "ACTIVE",
+      },
+      {
+        id: "new-older", uploadId: "upload-new-older", questionReviewId: "revision-new", deliveryCheckId: null,
+        kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12, sha256: "d".repeat(64),
+        createdAt: new Date("2026-08-22T00:02:00.000Z"), retentionStatus: "ACTIVE",
+      },
+    ]);
     viewPrisma.transaction.mockImplementationOnce(async (callback) => callback({
       listeningEvidenceRef: { findMany },
     }));
@@ -228,42 +267,26 @@ describe("PrismaListeningReviewRepository", () => {
       revisionIds: ["revision-old", "revision-new"],
     });
 
-    const select = {
-      id: true, uploadId: true, questionReviewId: true, deliveryCheckId: true,
-      kind: true, mimeType: true, byteLength: true, sha256: true,
-      createdAt: true, retentionStatus: true,
-    };
-    expect(findMany).toHaveBeenNthCalledWith(1, {
-      where: { sessionId: "session-view", questionReviewId: "revision-old" },
-      select,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 9,
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({
+      items: [
+        expect.objectContaining({ id: "old-older", questionReviewId: "revision-old" }),
+        expect.objectContaining({ id: "old-newer", questionReviewId: "revision-old" }),
+        expect.objectContaining({ id: "new-older", questionReviewId: "revision-new" }),
+        expect.objectContaining({ id: "new-newer", questionReviewId: "revision-new" }),
+      ],
+      truncated: false,
     });
-    expect(findMany).toHaveBeenNthCalledWith(2, {
-      where: { sessionId: "session-view", questionReviewId: "revision-new" },
-      select,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: 9,
-    });
-    expect(result.items.filter((item) => item.questionReviewId === "revision-old")).toHaveLength(8);
-    expect(result.items.filter((item) => item.questionReviewId === "revision-new")).toHaveLength(8);
-    expect(result.truncated).toBe(true);
     expect(JSON.stringify(findMany.mock.calls)).not.toMatch(/objectPathname|url|reviewerUserId|reviewerDisplayName/);
   });
 
-  it("keeps delivery evidence queries linked to each exact returned delivery revision", async () => {
+  it("uses one bounded delivery-relation query without exposing question evidence", async () => {
     viewPrisma.transaction.mockReset();
-    const findMany = vi.fn()
-      .mockResolvedValueOnce([{
-        id: "evidence-a", uploadId: "upload-a", questionReviewId: null, deliveryCheckId: "delivery-a",
-        kind: "SCREEN_RECORDING", mimeType: "video/mp4", byteLength: 12, sha256: "a".repeat(64),
-        createdAt: new Date("2026-08-22T00:00:00.000Z"), retentionStatus: "ACTIVE",
-      }])
-      .mockResolvedValueOnce([{
-        id: "evidence-b", uploadId: "upload-b", questionReviewId: null, deliveryCheckId: "delivery-b",
-        kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12, sha256: "b".repeat(64),
-        createdAt: new Date("2026-08-22T00:01:00.000Z"), retentionStatus: "ACTIVE",
-      }]);
+    const findMany = vi.fn().mockResolvedValue([{
+      id: "evidence-a", uploadId: "upload-a", questionReviewId: null, deliveryCheckId: "delivery-a",
+      kind: "SCREEN_RECORDING", mimeType: "video/mp4", byteLength: 12, sha256: "a".repeat(64),
+      createdAt: new Date("2026-08-22T00:00:00.000Z"), retentionStatus: "ACTIVE",
+    }]);
     viewPrisma.transaction.mockImplementationOnce(async (callback) => callback({
       listeningEvidenceRef: { findMany },
     }));
@@ -274,22 +297,104 @@ describe("PrismaListeningReviewRepository", () => {
       revisionIds: ["delivery-a", "delivery-b"],
     });
 
-    expect(findMany).toHaveBeenNthCalledWith(1, expect.objectContaining({
-      where: { sessionId: "session-view", deliveryCheckId: "delivery-a" },
-      take: 9,
-    }));
-    expect(findMany).toHaveBeenNthCalledWith(2, expect.objectContaining({
-      where: { sessionId: "session-view", deliveryCheckId: "delivery-b" },
-      take: 9,
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { sessionId: "session-view", deliveryCheckId: { in: ["delivery-a", "delivery-b"] } },
+      orderBy: [{ deliveryCheckId: "asc" }, { createdAt: "desc" }, { id: "desc" }],
+      take: (210 * 8) + 1,
     }));
     expect(result).toEqual({
-      items: [
-        expect.objectContaining({ id: "evidence-a", deliveryCheckId: "delivery-a" }),
-        expect.objectContaining({ id: "evidence-b", deliveryCheckId: "delivery-b" }),
-      ],
+      items: [expect.objectContaining({ id: "evidence-a", questionReviewId: null, deliveryCheckId: "delivery-a" })],
       truncated: false,
     });
-    expect(JSON.stringify(findMany.mock.calls)).not.toMatch(/objectPathname|url|reviewerUserId|reviewerDisplayName/);
+  });
+
+  it("rejects per-revision evidence overflow instead of returning a partial audit trail", async () => {
+    viewPrisma.transaction.mockReset();
+    const rows = Array.from({ length: 9 }, (_, index) => ({
+      id: `evidence-${index}`, uploadId: `upload-${index}`,
+      questionReviewId: "revision-a", deliveryCheckId: null,
+      kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12, sha256: "a".repeat(64),
+      createdAt: new Date(1_800_000_000_000 - index), retentionStatus: "ACTIVE",
+    }));
+    const findMany = vi.fn().mockResolvedValue(rows);
+    viewPrisma.transaction.mockImplementationOnce(async (callback) => callback({
+      listeningEvidenceRef: { findMany },
+    }));
+
+    await expect(createListeningReviewViewRepository().listEvidenceForView({
+      sessionId: "session-view",
+      targetKind: "QUESTION",
+      revisionIds: ["revision-a"],
+    })).rejects.toBeInstanceOf(ListeningReviewRepositoryDataError);
+    expect(findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects a corrupt evidence concentration at the absolute query cap before another group can be omitted", async () => {
+    viewPrisma.transaction.mockReset();
+    const revisionIds = Array.from({ length: 210 }, (_, index) => `revision-${index}`);
+    const rows = Array.from({ length: (210 * 8) + 1 }, (_, index) => ({
+      id: `evidence-${index}`, uploadId: `upload-${index}`,
+      questionReviewId: revisionIds[0], deliveryCheckId: null,
+      kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12, sha256: "b".repeat(64),
+      createdAt: new Date(1_800_000_000_000 - index), retentionStatus: "ACTIVE",
+    }));
+    const findMany = vi.fn().mockResolvedValueOnce(rows).mockResolvedValue([]);
+    viewPrisma.transaction.mockImplementationOnce(async (callback) => callback({
+      listeningEvidenceRef: { findMany },
+    }));
+
+    await expect(createListeningReviewViewRepository().listEvidenceForView({
+      sessionId: "session-view",
+      targetKind: "QUESTION",
+      revisionIds,
+    })).rejects.toBeInstanceOf(ListeningReviewRepositoryDataError);
+    expect(findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    {
+      targetKind: "QUESTION" as const,
+      revisionIds: ["question-revision"],
+      row: { questionReviewId: "question-revision", deliveryCheckId: "delivery-leak" },
+    },
+    {
+      targetKind: "DELIVERY" as const,
+      revisionIds: ["delivery-revision"],
+      row: { questionReviewId: "question-leak", deliveryCheckId: "delivery-revision" },
+    },
+    {
+      targetKind: "QUESTION" as const,
+      revisionIds: ["question-revision"],
+      row: { questionReviewId: "unrequested-revision", deliveryCheckId: null },
+    },
+  ])("rejects invalid $targetKind evidence linkage returned by storage", async ({ targetKind, revisionIds, row }) => {
+    viewPrisma.transaction.mockReset();
+    const findMany = vi.fn().mockResolvedValue([{
+      id: "evidence-invalid", uploadId: "upload-invalid", ...row,
+      kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12, sha256: "c".repeat(64),
+      createdAt: new Date("2026-08-22T00:00:00.000Z"), retentionStatus: "ACTIVE",
+    }]);
+    viewPrisma.transaction.mockImplementationOnce(async (callback) => callback({
+      listeningEvidenceRef: { findMany },
+    }));
+
+    await expect(createListeningReviewViewRepository().listEvidenceForView({
+      sessionId: "session-view",
+      targetKind,
+      revisionIds,
+    })).rejects.toBeInstanceOf(ListeningReviewRepositoryDataError);
+  });
+
+  it("returns an empty evidence projection without opening a transaction", async () => {
+    viewPrisma.transaction.mockReset();
+
+    await expect(createListeningReviewViewRepository().listEvidenceForView({
+      sessionId: "session-view",
+      targetKind: "QUESTION",
+      revisionIds: [],
+    })).resolves.toEqual({ items: [], truncated: false });
+    expect(viewPrisma.transaction).not.toHaveBeenCalled();
   });
 
   it("queries only delivery history for a delivery-role detail projection", async () => {
