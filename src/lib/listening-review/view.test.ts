@@ -79,6 +79,7 @@ describe("Listening review admin view", () => {
       readSessionForView: vi.fn().mockResolvedValue({
         id: "session-a",
         state: "IN_REVIEW",
+        version: 7,
         snapshotJson: { ...source.snapshot, packHash: "f".repeat(64) },
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
       }),
@@ -89,7 +90,7 @@ describe("Listening review admin view", () => {
     await expect(getListeningReviewSessionView(
       { actorUserId: "admin-a", sessionId: "session-a" },
       { readCanonicalSource: async () => source, repository },
-    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", reason: "CANONICAL_SOURCE_CHANGED" });
+    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", state: "IN_REVIEW", version: 7, reason: "CANONICAL_SOURCE_CHANGED" });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
@@ -111,7 +112,7 @@ describe("Listening review admin view", () => {
     await mutate(rootDir);
     const repository = {
       readSessionForView: vi.fn().mockResolvedValue({
-        id: "session-a", state: "IN_REVIEW", snapshotJson: stored.snapshot,
+        id: "session-a", state: "IN_REVIEW", version: 7, snapshotJson: stored.snapshot,
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
       }),
       listRevisionsForView: vi.fn(),
@@ -121,7 +122,7 @@ describe("Listening review admin view", () => {
     await expect(getListeningReviewSessionView(
       { actorUserId: "admin-a", sessionId: "session-a" },
       { readCanonicalSource: () => readCanonicalListeningReviewSource({ rootDir, gitCommitSha: "a".repeat(40) }), repository },
-    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", reason: "CANONICAL_SOURCE_CHANGED" });
+    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", state: "IN_REVIEW", version: 7, reason: "CANONICAL_SOURCE_CHANGED" });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
@@ -132,7 +133,7 @@ describe("Listening review admin view", () => {
     await mutatePack<MutableManifest>(rootDir, "manifest.json", (manifest) => { manifest.totalQuestions = 7; });
     const repository = {
       readSessionForView: vi.fn().mockResolvedValue({
-        id: "session-a", state: "IN_REVIEW", snapshotJson: stored.snapshot,
+        id: "session-a", state: "IN_REVIEW", version: 7, snapshotJson: stored.snapshot,
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
       }),
       listRevisionsForView: vi.fn(),
@@ -167,7 +168,7 @@ describe("Listening review admin view", () => {
     };
     const repository = {
       readSessionForView: vi.fn().mockResolvedValue({
-        id: "session-a", state: "IN_REVIEW", snapshotJson: stored.snapshot,
+        id: "session-a", state: "IN_REVIEW", version: 7, snapshotJson: stored.snapshot,
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
       }),
       listRevisionsForView: vi.fn(),
@@ -177,7 +178,7 @@ describe("Listening review admin view", () => {
     await expect(getListeningReviewSessionView(
       { actorUserId: "admin-a", sessionId: "session-a" },
       { readCanonicalSource: async () => current, repository },
-    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", reason: "CANONICAL_SOURCE_CHANGED" });
+    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", state: "IN_REVIEW", version: 7, reason: "CANONICAL_SOURCE_CHANGED" });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
@@ -188,6 +189,7 @@ describe("Listening review admin view", () => {
       readSessionForView: vi.fn().mockResolvedValue({
         id: "session-a",
         state: "IN_REVIEW",
+        version: 7,
         snapshotJson: source.snapshot,
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "another-admin" }],
       }),
@@ -198,7 +200,7 @@ describe("Listening review admin view", () => {
     await expect(getListeningReviewSessionView(
       { actorUserId: "admin-a", sessionId: "session-a" },
       { readCanonicalSource: async () => source, repository },
-    )).resolves.toEqual({ kind: "SUMMARY_ONLY", sessionId: "session-a", state: "IN_REVIEW" });
+    )).resolves.toEqual({ kind: "SUMMARY_ONLY", sessionId: "session-a", state: "IN_REVIEW", version: 7 });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
@@ -209,6 +211,7 @@ describe("Listening review admin view", () => {
       readSessionForView: vi.fn().mockResolvedValue({
         id: "session-a",
         state: "IN_REVIEW",
+        version: 7,
         snapshotJson: source.snapshot,
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a", passwordHash: "secret" }],
       }),
@@ -228,6 +231,7 @@ describe("Listening review admin view", () => {
       { readCanonicalSource: async () => source, repository },
     );
     expect(view.kind).toBe("CURRENT");
+    expect(view).toMatchObject({ kind: "CURRENT", version: 7 });
     expect(JSON.stringify(view)).toContain('"transcript"');
     expect(JSON.stringify(view)).toContain('"answer"');
     expect(JSON.stringify(view)).not.toMatch(/passwordHash|rawBlobUrl|objectPathname|blob-token|rawNote/);
@@ -239,6 +243,7 @@ describe("Listening review admin view", () => {
       readSessionForView: vi.fn().mockResolvedValue({
         id: "session-a",
         state: "IN_REVIEW",
+        version: 7,
         snapshotJson: source.snapshot,
         assignments: [{ role: "DELIVERY_REVIEWER", reviewerUserId: "admin-b" }],
       }),

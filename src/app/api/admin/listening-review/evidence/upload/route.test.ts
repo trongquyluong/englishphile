@@ -27,6 +27,7 @@ vi.mock("@/lib/listening-review/evidence-service", () => ({
 vi.mock("@vercel/blob/client", () => ({ handleUpload: boundaries.handleUpload }));
 
 import { PATCH, POST } from "@/app/api/admin/listening-review/evidence/upload/route";
+import { EVIDENCE_LIMIT_BYTES } from "@/lib/listening-review/evidence-policy";
 
 const ISSUED = {
   uploadId: "upload-1",
@@ -130,6 +131,41 @@ describe("Listening evidence upload route", () => {
     });
   });
 
+  it("accepts multipart only for a server-authorized screen-recording intent", async () => {
+    const recordingIntent = {
+      ...ISSUED,
+      maxBytes: EVIDENCE_LIMIT_BYTES.SCREEN_RECORDING,
+    };
+    boundaries.authorizeClientUpload.mockResolvedValue(recordingIntent);
+    boundaries.handleUpload.mockImplementation(async (options) => {
+      const tokenOptions = await options.onBeforeGenerateToken(
+        recordingIntent.pathname,
+        JSON.stringify(recordingIntent.clientPayload),
+        true,
+      );
+      expect(tokenOptions).toMatchObject({
+        allowedContentTypes: ["video/mp4"],
+        maximumSizeInBytes: EVIDENCE_LIMIT_BYTES.SCREEN_RECORDING,
+      });
+      return { type: "blob.generate-client-token", clientToken: "recording-token" };
+    });
+
+    const response = await POST(browserRequest({
+      type: "blob.generate-client-token",
+      payload: {
+        pathname: recordingIntent.pathname,
+        clientPayload: JSON.stringify(recordingIntent.clientPayload),
+        multipart: true,
+      },
+    }));
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      kind: "TOKEN",
+      token: "recording-token",
+    });
+  });
+
   it("does not consume a browser body while the feature or admin gate denies access", async () => {
     boundaries.feature.mockImplementation(() => { throw new Error("disabled"); });
     const disabled = browserRequest();
@@ -180,15 +216,29 @@ describe("Listening evidence upload route", () => {
     expect(boundaries.handleUpload).not.toHaveBeenCalled();
   });
 
-  it("rejects forged token pathname or client payload, including multipart video token requests", async () => {
+  it("rejects forged pathname, payload, and multipart for a non-recording intent before token issuance", async () => {
+    const screenshotIntent = {
+      ...ISSUED,
+      pathname: "listening-review/session-1/upload-1.png",
+      acceptedMimeType: "image/png" as const,
+      maxBytes: EVIDENCE_LIMIT_BYTES.SCREENSHOT,
+    };
+    boundaries.authorizeClientUpload.mockResolvedValue(screenshotIntent);
     boundaries.handleUpload.mockImplementation(async (options) => {
-      await expect(options.onBeforeGenerateToken("forged-pathname", JSON.stringify(ISSUED.clientPayload), false)).rejects.toThrow();
-      await expect(options.onBeforeGenerateToken(ISSUED.pathname, JSON.stringify({ uploadId: "foreign" }), false)).rejects.toThrow();
-      await expect(options.onBeforeGenerateToken(ISSUED.pathname, JSON.stringify(ISSUED.clientPayload), true)).rejects.toThrow();
+      await expect(options.onBeforeGenerateToken("forged-pathname", JSON.stringify(screenshotIntent.clientPayload), false)).rejects.toThrow();
+      await expect(options.onBeforeGenerateToken(screenshotIntent.pathname, JSON.stringify({ uploadId: "foreign" }), false)).rejects.toThrow();
+      await expect(options.onBeforeGenerateToken(screenshotIntent.pathname, JSON.stringify(screenshotIntent.clientPayload), true)).rejects.toThrow();
       throw new Error("provider-denied");
     });
 
-    const response = await POST(browserRequest());
+    const response = await POST(browserRequest({
+      type: "blob.generate-client-token",
+      payload: {
+        pathname: screenshotIntent.pathname,
+        clientPayload: JSON.stringify(screenshotIntent.clientPayload),
+        multipart: false,
+      },
+    }));
 
     expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ kind: "ERROR", code: "UPLOAD_INVALID" });

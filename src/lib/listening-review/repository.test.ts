@@ -1,7 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
+const viewPrisma = vi.hoisted(() => ({ transaction: vi.fn() }));
+
+vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: viewPrisma.transaction } }));
+
 import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
-import { PrismaListeningReviewRepository } from "@/lib/listening-review/repository";
+import {
+  createListeningReviewViewRepository,
+  PrismaListeningReviewRepository,
+} from "@/lib/listening-review/repository";
 
 function normalizedSql(call: readonly unknown[]): string {
   const render = (strings: readonly string[], values: readonly unknown[]): string => strings.map((part, index) => {
@@ -36,6 +43,37 @@ function queryTransaction(responses: readonly unknown[]) {
 }
 
 describe("PrismaListeningReviewRepository", () => {
+  it("selects the stored optimistic version in the bounded session view projection", async () => {
+    const row = {
+      id: "session-view",
+      state: "IN_REVIEW",
+      version: 7,
+      snapshotJson: { safe: true },
+      assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
+    };
+    const findUnique = vi.fn().mockResolvedValue(row);
+    viewPrisma.transaction.mockImplementationOnce(async (callback) => callback({
+      listeningReviewSession: { findUnique },
+    }));
+
+    const result = await createListeningReviewViewRepository().readSessionForView({ sessionId: row.id });
+
+    expect(findUnique).toHaveBeenCalledWith({
+      where: { id: row.id },
+      select: {
+        id: true,
+        state: true,
+        version: true,
+        snapshotJson: true,
+        assignments: {
+          select: { role: true, reviewerUserId: true },
+          orderBy: [{ role: "asc" }, { id: "asc" }],
+        },
+      },
+    });
+    expect(result).toEqual(row);
+  });
+
   it("locks the current user and the complete bounded session aggregate in deterministic order", async () => {
     const { tx, queryRaw } = queryTransaction([
       [{ id: "admin-a", email: "admin@example.com", role: "ADMIN" }],

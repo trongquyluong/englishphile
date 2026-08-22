@@ -1,0 +1,532 @@
+import fs from "node:fs";
+import path from "node:path";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { REPRESENTATIVE_DELIVERY_CELLS } from "@/lib/listening-review/coverage";
+import type { ListeningReviewSessionView } from "@/lib/listening-review/view";
+
+const hooks = vi.hoisted(() => ({
+  cursor: 0,
+  values: [] as unknown[],
+  effects: [] as Array<() => void | (() => void)>,
+  id: 0,
+}));
+
+const blobMocks = vi.hoisted(() => ({ upload: vi.fn() }));
+const actionMocks = vi.hoisted(() => ({
+  create: vi.fn(), assign: vi.fn(), start: vi.fn(), content: vi.fn(), delivery: vi.fn(),
+  advance: vi.fn(), finalize: vi.fn(), void: vi.fn(),
+}));
+
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return {
+    ...actual,
+    useId: () => `review-test-${hooks.id++}`,
+    useEffect: (effect: () => void | (() => void)) => {
+      hooks.effects.push(effect);
+      effect();
+    },
+    useState: <T,>(initial: T | (() => T)) => {
+      const index = hooks.cursor++;
+      if (!(index in hooks.values)) {
+        hooks.values[index] = typeof initial === "function" ? (initial as () => T)() : initial;
+      }
+      const setValue = (next: T | ((previous: T) => T)) => {
+        const previous = hooks.values[index] as T;
+        hooks.values[index] = typeof next === "function"
+          ? (next as (current: T) => T)(previous)
+          : next;
+      };
+      return [hooks.values[index] as T, setValue] as const;
+    },
+  };
+});
+
+vi.mock("@vercel/blob/client", () => ({ upload: blobMocks.upload }));
+vi.mock("@/app/admin/listening-review/actions", () => ({
+  createListeningReviewSessionAction: actionMocks.create,
+  assignListeningReviewerAction: actionMocks.assign,
+  startListeningReviewSessionAction: actionMocks.start,
+  submitContentReviewAction: actionMocks.content,
+  submitDeliveryCheckAction: actionMocks.delivery,
+  advanceListeningReviewSessionAction: actionMocks.advance,
+  finalizeListeningReviewSessionAction: actionMocks.finalize,
+  voidListeningReviewSessionAction: actionMocks.void,
+}));
+
+import { ListeningReviewDesk } from "@/components/admin/listening-review/ListeningReviewDesk";
+
+const HASHES = Array.from({ length: 8 }, (_, index) => `${index + 1}`.repeat(64));
+const QUESTION_IDS = [
+  "phase2-listening-pilot-001-conversation-strategies:q1",
+  "phase2-listening-pilot-001-conversation-strategies:q2",
+  "phase2-listening-pilot-001-conversation-strategies:q3",
+  "phase2-listening-pilot-001-conversation-strategies:q4",
+  "phase2-listening-pilot-001-living-science-exhibit:q1",
+  "phase2-listening-pilot-001-living-science-exhibit:q2",
+  "phase2-listening-pilot-001-living-science-exhibit:q3",
+  "phase2-listening-pilot-001-living-science-exhibit:q4",
+] as const;
+
+const SNAPSHOT = {
+  contractVersion: 1 as const,
+  packId: "phase2-listening-pilot-001" as const,
+  gitCommitSha: "a".repeat(40),
+  packHash: "b".repeat(64),
+  questions: QUESTION_IDS.map((questionId, index) => ({
+    questionId,
+    problemSlug: questionId.split(":")[0],
+    orderIndex: index,
+    type: index < 4 ? "LISTENING_MCQ" as const : "LISTENING_SHORT_ANSWER" as const,
+    assetRef: index < 4
+      ? "/media/listening/phase2-listening-pilot-001/asset-one-v1.mp3"
+      : "/media/listening/phase2-listening-pilot-001/asset-two-v1.mp3",
+    questionHash: HASHES[index],
+  })),
+};
+
+function contentView(): Extract<ListeningReviewSessionView, { kind: "CURRENT" }> {
+  return {
+    kind: "CURRENT",
+    sessionId: "session-1",
+    state: "IN_REVIEW",
+    version: 7,
+    audience: "CONTENT_REVIEWER",
+    source: {
+      snapshot: SNAPSHOT,
+      questions: SNAPSHOT.questions.map((question, index) => ({
+        questionId: question.questionId,
+        questionHash: question.questionHash,
+        type: question.type,
+        assetRef: question.assetRef,
+        prompt: index === 0 ? "Câu hỏi <img src=x onerror=alert(1)>" : `Câu hỏi ${index + 1}`,
+        transcript: `Bản chép lời ${index + 1}`,
+        explanation: index === 0 ? "Giải thích riêng không dành cho delivery" : `Giải thích ${index + 1}`,
+        options: question.type === "LISTENING_MCQ"
+          ? ["A", "B", "C", "D"].map((id) => ({ id, text: `Lựa chọn ${id}` }))
+          : [],
+        answer: question.type === "LISTENING_MCQ"
+          ? { kind: "MCQ" as const, correctOptionId: "B" }
+          : { kind: "SHORT_ANSWER" as const, acceptedAnswers: ["câu trả lời chuẩn"] },
+      })),
+    },
+    revisions: [
+      { id: "revision-1", targetKind: "QUESTION", targetKey: QUESTION_IDS[0], result: "PASS", submittedAt: "2026-08-22T01:00:00.000Z", stale: true },
+    ],
+    evidence: [
+      { id: "<img src=x onerror=alert(2)>", kind: "SCREENSHOT", mimeType: "image/png", byteLength: 1234, sha256: "c".repeat(64), uploadedAt: "2026-08-22T01:01:00.000Z", retentionStatus: "ACTIVE" },
+    ],
+  };
+}
+
+function deliveryView(): Extract<ListeningReviewSessionView, { kind: "CURRENT" }> {
+  return {
+    kind: "CURRENT",
+    sessionId: "session-1",
+    state: "IN_REVIEW",
+    version: 7,
+    audience: "DELIVERY_REVIEWER",
+    source: {
+      snapshot: SNAPSHOT,
+      cells: REPRESENTATIVE_DELIVERY_CELLS.map(({ cellKey, assetId, questionType, flow }) => ({
+        cellKey, assetId, questionType, flow,
+      })),
+    },
+    revisions: [
+      { id: "delivery-1", targetKind: "DELIVERY", targetKey: REPRESENTATIVE_DELIVERY_CELLS[0].cellKey, result: "PASS", submittedAt: "2026-08-22T01:00:00.000Z", stale: true },
+    ],
+    evidence: [],
+  };
+}
+
+type DeskProps = Parameters<typeof ListeningReviewDesk>[0];
+
+function defaultProps(view: ListeningReviewSessionView = contentView()): DeskProps {
+  return {
+    view,
+    flashMessage: null,
+    createIdempotencyKey: () => crypto.randomUUID(),
+    requestUploadIntent: vi.fn(),
+    verifyUpload: vi.fn(),
+    confirmNavigation: vi.fn(() => true),
+  };
+}
+
+function resetHooks(): void {
+  hooks.cursor = 0;
+  hooks.values.length = 0;
+  hooks.effects.length = 0;
+  hooks.id = 0;
+}
+
+function beginRender(): void {
+  hooks.cursor = 0;
+  hooks.effects.length = 0;
+  hooks.id = 0;
+}
+
+function expand(node: ReactNode): ReactNode {
+  if (!isValidElement<Record<string, unknown>>(node)) return node;
+  if (typeof node.type === "function") {
+    return expand((node.type as (props: Record<string, unknown>) => ReactNode)(node.props));
+  }
+  const children = Children.toArray(node.props.children as ReactNode).map(expand);
+  return cloneElement(node, node.props, ...children);
+}
+
+function renderHost(props: DeskProps): ReactNode {
+  beginRender();
+  return expand(ListeningReviewDesk(props));
+}
+
+function elements(
+  node: ReactNode,
+  predicate: (element: ReactElement<Record<string, unknown>>) => boolean,
+): Array<ReactElement<Record<string, unknown>>> {
+  if (!isValidElement<Record<string, unknown>>(node)) return [];
+  const current = predicate(node) ? [node] : [];
+  return [
+    ...current,
+    ...Children.toArray(node.props.children as ReactNode).flatMap((child) => elements(child, predicate)),
+  ];
+}
+
+function one(node: ReactNode, predicate: (element: ReactElement<Record<string, unknown>>) => boolean) {
+  const matches = elements(node, predicate);
+  expect(matches).toHaveLength(1);
+  return matches[0];
+}
+
+function visibleMarkup(props: DeskProps): string {
+  beginRender();
+  return renderToStaticMarkup(<ListeningReviewDesk {...props} />);
+}
+
+beforeEach(() => {
+  resetHooks();
+  vi.clearAllMocks();
+  blobMocks.upload.mockResolvedValue({ pathname: "server/path.mp4" });
+});
+
+describe("bàn duyệt Listening ba vùng", () => {
+  it("kết xuất đúng tám câu theo thứ tự, trạng thái, stale, hash và ma trận tách biệt", () => {
+    const tree = renderHost(defaultProps());
+    const questionItems = elements(tree, (element) => typeof element.props["data-question-key"] === "string");
+    expect(questionItems.map((item) => item.props["data-question-key"])).toEqual(QUESTION_IDS);
+
+    const html = visibleMarkup(defaultProps());
+    expect(html).toContain("Bản duyệt cũ");
+    expect(html).toContain(HASHES[0].slice(0, 10));
+    expect(html).toContain("Câu hỏi chuẩn");
+    expect(html).toContain("Ma trận phân phối");
+    expect(html).toContain("xl:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.65fr)_minmax(17rem,0.95fr)]");
+  });
+
+  it("dùng nhãn/mô tả ổn định, thông báo ngữ nghĩa và không tự động phát", () => {
+    const tree = renderHost(defaultProps());
+    const ids = elements(tree, (element) => typeof element.props.id === "string").map((element) => element.props.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    const html = visibleMarkup(defaultProps());
+    expect(html).toContain('role="status"');
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("Trình phát âm thanh bài nghe");
+    expect(html).not.toContain("autoplay");
+    expect(html).toContain("Kết quả duyệt câu hỏi");
+    expect(html).toContain("Ghi chú quyết định");
+  });
+
+  it("xếp ma trận hữu hạn từ DTO và hiển thị đủ 19 yêu cầu bằng tiếng Việt", () => {
+    const props = defaultProps(deliveryView());
+    const tree = renderHost(props);
+    expect(elements(tree, (element) => typeof element.props["data-delivery-key"] === "string")).toHaveLength(REPRESENTATIVE_DELIVERY_CELLS.length);
+
+    const html = visibleMarkup(props);
+    for (const label of [
+      "Tệp nghe 01", "Tệp nghe 02", "Câu hỏi trắc nghiệm nghe", "Câu trả lời ngắn nghe",
+      "Luồng luyện tập", "Luồng chẩn đoán", "Luồng contest", "Trình duyệt Chrome",
+      "Trình duyệt Edge", "Trình duyệt Firefox", "Trình duyệt Safari", "Hệ điều hành Android",
+      "Hệ điều hành iOS", "Thiết bị Android vật lý", "Thiết bị iOS vật lý", "Thiết bị đám mây",
+      "NVDA trên Windows", "VoiceOver trên macOS hoặc iOS", "TalkBack trên Android",
+    ]) expect(html).toContain(label);
+    expect(html).not.toContain(">PHYSICAL<");
+    expect(html).not.toContain(">SCREEN_RECORDING<");
+  });
+
+  it("không tiết lộ nội dung riêng cho delivery hoặc admin chưa được phân công", () => {
+    const deliveryHtml = visibleMarkup(defaultProps(deliveryView()));
+    expect(deliveryHtml).not.toContain("Giải thích riêng không dành cho delivery");
+    expect(deliveryHtml).not.toContain("câu trả lời chuẩn");
+    expect(deliveryHtml).not.toContain("Ghi chú quyết định nội dung");
+
+    resetHooks();
+    const summaryHtml = visibleMarkup(defaultProps({ kind: "SUMMARY_ONLY", sessionId: "session-1", state: "DRAFT", version: 2 }));
+    expect(summaryHtml).toContain("Bạn chưa được phân công");
+    expect(summaryHtml).not.toContain("Bản chép lời");
+    expect(summaryHtml).not.toContain("Giải thích");
+  });
+
+  it("giữ draft riêng theo câu và xác nhận trước khi thay draft bẩn", () => {
+    const keys = ["review-1", "upload-1", "review-2", "upload-2", "review-3", "upload-3"];
+    const createKey = vi.fn(() => keys.shift() ?? "unexpected-key");
+    const confirmNavigation = vi.fn(() => false);
+    const props = { ...defaultProps(), createIdempotencyKey: createKey, confirmNavigation };
+
+    let tree = renderHost(props);
+    expect(createKey).toHaveBeenCalledTimes(2);
+    const firstQuestion = one(tree, (element) => element.props["data-question-key"] === QUESTION_IDS[0]);
+    (firstQuestion.props.onClick as () => void)();
+    expect(createKey).toHaveBeenCalledTimes(2);
+
+    const secondQuestion = one(tree, (element) => element.props["data-question-key"] === QUESTION_IDS[1]);
+    (secondQuestion.props.onClick as () => void)();
+    expect(createKey).toHaveBeenCalledTimes(4);
+
+    tree = renderHost(props);
+    const note = one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[1]);
+    (note.props.onChange as (event: { target: { value: string } }) => void)({ target: { value: "Draft riêng câu 2" } });
+
+    tree = renderHost(props);
+    const thirdQuestion = one(tree, (element) => element.props["data-question-key"] === QUESTION_IDS[2]);
+    (thirdQuestion.props.onClick as () => void)();
+    expect(confirmNavigation).toHaveBeenCalledTimes(1);
+    tree = renderHost(props);
+    expect(one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[1]).props.value).toBe("Draft riêng câu 2");
+
+    confirmNavigation.mockReturnValue(true);
+    (one(tree, (element) => element.props["data-question-key"] === QUESTION_IDS[2]).props.onClick as () => void)();
+    expect(createKey).toHaveBeenCalledTimes(6);
+    tree = renderHost(props);
+    expect(one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[2]).props.value).toBe("");
+  });
+
+  it("áp dụng cùng vòng đời draft và khóa riêng cho từng ô phân phối", () => {
+    const keys = ["delivery-review-1", "delivery-upload-1", "delivery-review-2", "delivery-upload-2", "delivery-review-3", "delivery-upload-3"];
+    const createKey = vi.fn(() => keys.shift() ?? "unexpected-delivery-key");
+    const confirmNavigation = vi.fn(() => false);
+    const props = { ...defaultProps(deliveryView()), createIdempotencyKey: createKey, confirmNavigation };
+    const firstCell = REPRESENTATIVE_DELIVERY_CELLS[0].cellKey;
+    const secondCell = REPRESENTATIVE_DELIVERY_CELLS[1].cellKey;
+    const thirdCell = REPRESENTATIVE_DELIVERY_CELLS[2].cellKey;
+
+    let tree = renderHost(props);
+    expect(createKey).toHaveBeenCalledTimes(2);
+    (one(tree, (element) => element.props["data-delivery-key"] === firstCell).props.onClick as () => void)();
+    expect(createKey).toHaveBeenCalledTimes(2);
+    (one(tree, (element) => element.props["data-delivery-key"] === secondCell).props.onClick as () => void)();
+    expect(createKey).toHaveBeenCalledTimes(4);
+
+    tree = renderHost(props);
+    (one(tree, (element) => element.props["data-review-note"] === secondCell).props.onChange as (event: { target: { value: string } }) => void)({ target: { value: "Draft ô thứ hai" } });
+    tree = renderHost(props);
+    (one(tree, (element) => element.props["data-delivery-key"] === thirdCell).props.onClick as () => void)();
+    expect(confirmNavigation).toHaveBeenCalledTimes(1);
+    tree = renderHost(props);
+    expect(one(tree, (element) => element.props["data-review-note"] === secondCell).props.value).toBe("Draft ô thứ hai");
+
+    confirmNavigation.mockReturnValue(true);
+    (one(tree, (element) => element.props["data-delivery-key"] === thirdCell).props.onClick as () => void)();
+    expect(createKey).toHaveBeenCalledTimes(6);
+    tree = renderHost(props);
+    expect(one(tree, (element) => element.props["data-review-note"] === thirdCell).props.value).toBe("");
+  });
+
+  it("gắn beforeunload chỉ khi draft bẩn và submission thành công là ranh giới sạch", async () => {
+    const addEventListener = vi.fn();
+    const removeEventListener = vi.fn();
+    vi.stubGlobal("window", { addEventListener, removeEventListener, confirm: vi.fn(() => true) });
+    const submitContent = vi.fn(async () => undefined);
+    const props = { ...defaultProps(), submitContentReview: submitContent };
+
+    let tree = renderHost(props);
+    expect(addEventListener).not.toHaveBeenCalledWith("beforeunload", expect.any(Function));
+    const note = one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[0]);
+    (note.props.onChange as (event: { target: { value: string } }) => void)({ target: { value: "Cần sửa" } });
+    tree = renderHost(props);
+    expect(addEventListener).toHaveBeenCalledWith("beforeunload", expect.any(Function));
+
+    const result = one(tree, (element) => element.props["data-result-value"] === "NEEDS_CHANGES");
+    (result.props.onChange as () => void)();
+    tree = renderHost(props);
+    const form = one(tree, (element) => element.props["data-review-form"] === "QUESTION");
+    const payloadInput = one(form, (element) => element.props.name === "payload");
+    const formData = new FormData();
+    formData.set("payload", payloadInput.props.value as string);
+    await (form.props.action as (value: FormData) => Promise<void>)(formData);
+
+    expect(submitContent).toHaveBeenCalledWith(formData);
+    expect(JSON.parse(formData.get("payload") as string)).toEqual(expect.objectContaining({
+      sessionId: "session-1",
+      questionId: QUESTION_IDS[0],
+      result: "NEEDS_CHANGES",
+      note: "Cần sửa",
+      expectedVersion: 7,
+    }));
+    tree = renderHost(props);
+    expect(one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[0]).props.value).toBe("");
+    vi.unstubAllGlobals();
+  });
+
+  it("đưa đúng version lưu trữ vào mọi FormData vòng đời, phân công và quyết định", () => {
+    const parsedPayloads = (tree: ReactNode) => elements(
+      tree,
+      (element) => element.type === "input" && element.props.name === "payload",
+    ).map((input) => JSON.parse(input.props.value as string) as Record<string, unknown>);
+
+    let tree = renderHost(defaultProps({ kind: "SUMMARY_ONLY", sessionId: "session-1", state: "DRAFT", version: 9 }));
+    let payloads = parsedPayloads(tree);
+    expect(payloads.filter((payload) => "role" in payload)).toEqual([
+      expect.objectContaining({ role: "CONTENT_REVIEWER", expectedVersion: 9 }),
+      expect.objectContaining({ role: "DELIVERY_REVIEWER", expectedVersion: 9 }),
+    ]);
+    expect(payloads).toEqual(expect.arrayContaining([
+      expect.objectContaining({ action: "START", expectedVersion: 9 }),
+      expect.objectContaining({ action: "VOID", expectedVersion: 9 }),
+    ]));
+
+    resetHooks();
+    tree = renderHost(defaultProps());
+    payloads = parsedPayloads(tree);
+    expect(payloads).toEqual(expect.arrayContaining([
+      expect.objectContaining({ action: "READY_FOR_SIGN_OFF", expectedVersion: 7 }),
+      expect.objectContaining({ action: "VOID", expectedVersion: 7 }),
+      expect.objectContaining({ questionId: QUESTION_IDS[0], expectedVersion: 7 }),
+    ]));
+
+    resetHooks();
+    tree = renderHost(defaultProps(deliveryView()));
+    expect(parsedPayloads(tree)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ cellKey: REPRESENTATIVE_DELIVERY_CELLS[0].cellKey, expectedVersion: 7 }),
+    ]));
+
+    resetHooks();
+    tree = renderHost(defaultProps({ kind: "SUMMARY_ONLY", sessionId: "session-1", state: "READY_FOR_SIGN_OFF", version: 11 }));
+    expect(parsedPayloads(tree)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ action: "FINALIZED", expectedVersion: 11 }),
+      expect.objectContaining({ action: "VOID", expectedVersion: 11 }),
+    ]));
+  });
+
+  it("chặn PASS đến khi checklist và upload đã được server xác minh", async () => {
+    const requestUploadIntent = vi.fn(async () => ({
+      uploadId: "verified-upload-1",
+      pathname: "listening-review/session-1/server-issued.mp4",
+      expiresAt: "2026-08-22T02:00:00.000Z",
+      acceptedMimeType: "video/mp4" as const,
+      maxBytes: 100 * 1024 * 1024,
+    }));
+    const verifyUpload = vi.fn(async () => true);
+    const props = { ...defaultProps(), requestUploadIntent, verifyUpload };
+
+    let tree = renderHost(props);
+    (one(tree, (element) => element.props["data-result-value"] === "PASS").props.onChange as () => void)();
+    tree = renderHost(props);
+    for (const checkbox of elements(tree, (element) => typeof element.props["data-checklist-key"] === "string")) {
+      (checkbox.props.onChange as (event: { target: { checked: boolean } }) => void)({ target: { checked: true } });
+      tree = renderHost(props);
+    }
+    expect(one(tree, (element) => element.props["data-submit-review"] === true).props.disabled).toBe(true);
+
+    const kind = one(tree, (element) => element.props["data-evidence-kind"] === true);
+    (kind.props.onChange as (event: { target: { value: string } }) => void)({ target: { value: "SCREEN_RECORDING" } });
+    tree = renderHost(props);
+    const file = new File(["video"], "client-name-must-not-be-path.mp4", { type: "video/mp4" });
+    (one(tree, (element) => element.props["data-evidence-file"] === true).props.onChange as (event: { target: { files: File[] } }) => void)({ target: { files: [file] } });
+    tree = renderHost(props);
+    blobMocks.upload.mockImplementation(async (_pathname, _file, options) => {
+      options.onUploadProgress?.({ loaded: 10, total: 5, percentage: 240 });
+      return { pathname: "listening-review/session-1/server-issued.mp4" };
+    });
+    const uploadForm = one(tree, (element) => element.props["data-upload-form"] === true);
+    await (uploadForm.props.onSubmit as (event: { preventDefault: () => void }) => Promise<void>)({ preventDefault: vi.fn() });
+
+    expect(requestUploadIntent).toHaveBeenCalledWith(expect.objectContaining({
+      sessionId: "session-1",
+      targetKind: "QUESTION",
+      targetKey: QUESTION_IDS[0],
+      evidenceKind: "SCREEN_RECORDING",
+      declaredMimeType: "video/mp4",
+    }));
+    expect(blobMocks.upload).toHaveBeenCalledWith(
+      "listening-review/session-1/server-issued.mp4",
+      file,
+      expect.objectContaining({ access: "private", multipart: true }),
+    );
+    expect(blobMocks.upload.mock.calls[0][0]).not.toBe(file.name);
+    expect(verifyUpload).toHaveBeenCalledWith("session-1", "verified-upload-1");
+
+    tree = renderHost(props);
+    expect(one(tree, (element) => element.props["data-upload-progress"] === true).props.value).toBe(100);
+    expect(one(tree, (element) => element.props["data-submit-review"] === true).props.disabled).toBe(false);
+    const reviewForm = one(tree, (element) => element.props["data-review-form"] === "QUESTION");
+    const payload = JSON.parse(one(reviewForm, (element) => element.props.name === "payload").props.value as string);
+    expect(payload.verifiedUploadIds).toEqual(["verified-upload-1"]);
+  });
+
+  it("không đưa upload xác minh thất bại vào payload đủ điều kiện", async () => {
+    const props = {
+      ...defaultProps(),
+      requestUploadIntent: vi.fn(async () => ({
+        uploadId: "rejected-upload",
+        pathname: "listening-review/session-1/server-issued.png",
+        expiresAt: "2026-08-22T02:00:00.000Z",
+        acceptedMimeType: "image/png" as const,
+        maxBytes: 10 * 1024 * 1024,
+      })),
+      verifyUpload: vi.fn(async () => false),
+    };
+    let tree = renderHost(props);
+    const file = new File(["png"], "hostile<script>.png", { type: "image/png" });
+    (one(tree, (element) => element.props["data-evidence-file"] === true).props.onChange as (event: { target: { files: File[] } }) => void)({ target: { files: [file] } });
+    tree = renderHost(props);
+    await (one(tree, (element) => element.props["data-upload-form"] === true).props.onSubmit as (event: { preventDefault: () => void }) => Promise<void>)({ preventDefault: vi.fn() });
+    tree = renderHost(props);
+    const reviewForm = one(tree, (element) => element.props["data-review-form"] === "QUESTION");
+    expect(JSON.parse(one(reviewForm, (element) => element.props.name === "payload").props.value as string).verifiedUploadIds).toEqual([]);
+    expect(visibleMarkup(props)).toContain("hostile&lt;script&gt;.png");
+  });
+
+  it("loại bỏ điều khiển trả lời sau lỗi phát và giữ lịch sử đã nộp bất biến", () => {
+    const props = defaultProps();
+    let tree = renderHost(props);
+    expect(elements(tree, (element) => element.props["data-playback-answer"] === true).length).toBeGreaterThan(0);
+    const audio = one(tree, (element) => element.type === "audio");
+    (audio.props.onError as () => void)();
+    tree = renderHost(props);
+    expect(elements(tree, (element) => element.props["data-playback-answer"] === true)).toHaveLength(0);
+    expect(elements(tree, (element) => element.props["data-submitted-revision"] === true)).toHaveLength(1);
+    expect(elements(tree, (element) => element.props["data-submitted-evidence"] === true)).toHaveLength(1);
+    expect(visibleMarkup(props)).toContain("Bằng chứng đã khóa");
+  });
+
+  it("không cho sửa nhãn thiết bị vật lý của check đã nộp", () => {
+    const tree = renderHost(defaultProps(deliveryView()));
+    const history = one(tree, (element) => element.props["data-submitted-revision"] === true);
+    expect(elements(history, (element) => element.type === "select" || element.type === "input")).toHaveLength(0);
+    expect(renderToStaticMarkup(history)).toContain("Thiết bị vật lý");
+  });
+
+  it("giữ đồ thị import component một chiều, không có vòng tròn", () => {
+    const root = path.join(process.cwd(), "src", "components", "admin", "listening-review");
+    const names = ["ListeningReviewDesk", "ReviewNavigator", "ContentReviewPanel", "DeliveryReviewPanel", "EvidencePanel"];
+    const graph = new Map<string, string[]>();
+    for (const name of names) {
+      const source = fs.readFileSync(path.join(root, `${name}.tsx`), "utf8");
+      graph.set(name, names.filter((candidate) => source.includes(`listening-review/${candidate}`)));
+    }
+    const visit = (name: string, pathNames: readonly string[]): void => {
+      expect(pathNames).not.toContain(name);
+      for (const next of graph.get(name) ?? []) visit(next, [...pathNames, name]);
+    };
+    for (const name of names) visit(name, []);
+  });
+});

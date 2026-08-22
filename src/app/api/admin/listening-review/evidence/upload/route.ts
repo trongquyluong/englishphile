@@ -2,6 +2,7 @@ import { handleUpload } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 
 import { requireContentAdminApi } from "@/lib/auth/content-admin-api";
+import { EVIDENCE_LIMIT_BYTES } from "@/lib/listening-review/evidence-policy";
 import { ListeningEvidenceService } from "@/lib/listening-review/evidence-service";
 import { createVercelPrivateEvidenceStore } from "@/lib/listening-review/evidence-store.vercel";
 import { requireListeningReviewFeature } from "@/lib/listening-review/feature";
@@ -132,6 +133,11 @@ function isUploadCompletedCallback(body: unknown): boolean {
   return Boolean(record && record.type === "blob.upload-completed");
 }
 
+function issuedIntentRequiresMultipart(input: { acceptedMimeType: string; maxBytes: number }): boolean {
+  const isScreenRecordingMime = input.acceptedMimeType === "video/mp4" || input.acceptedMimeType === "video/webm";
+  return isScreenRecordingMime && input.maxBytes === EVIDENCE_LIMIT_BYTES.SCREEN_RECORDING;
+}
+
 function parseVerificationPayload(body: unknown): { sessionId: string; uploadId: string } | null {
   const record = ownDataRecord(body);
   if (!record || !exactKeys(record, ["sessionId", "uploadId"])
@@ -197,7 +203,9 @@ async function browserTokenResponse(request: Request, body: unknown, actorUserId
       body: body as never,
       onBeforeGenerateToken: async (pathname, clientPayload, multipart) => {
         const payload = parseClientPayload(clientPayload);
-        if (multipart || pathname !== issuedUpload.pathname || payload.uploadId !== issuedUpload.uploadId) {
+        if (multipart !== issuedIntentRequiresMultipart(issuedUpload)
+          || pathname !== issuedUpload.pathname
+          || payload.uploadId !== issuedUpload.uploadId) {
           throw new UploadRouteError("UPLOAD_INVALID");
         }
         return {

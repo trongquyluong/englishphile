@@ -132,6 +132,7 @@ export type VerifiedEvidenceUpload = {
 export type ListeningReviewViewSession = {
   id: string;
   state: ReviewSessionState;
+  version: number;
   snapshotJson: Prisma.JsonValue;
   assignments: readonly Pick<LockedListeningReviewAssignment, "role" | "reviewerUserId">[];
 };
@@ -635,6 +636,7 @@ export function createListeningReviewViewRepository(): ListeningReviewViewReposi
           select: {
             id: true,
             state: true,
+            version: true,
             snapshotJson: true,
             assignments: {
               select: { role: true, reviewerUserId: true },

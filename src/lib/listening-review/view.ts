@@ -63,13 +63,14 @@ export type ListeningReviewSessionView =
     kind: "CURRENT";
     sessionId: string;
     state: ReviewSessionState;
+    version: number;
     audience: "CONTENT_REVIEWER" | "DELIVERY_REVIEWER";
     source: ContentReviewerCanonicalSourceDto | DeliveryReviewerCanonicalSourceDto;
     revisions: readonly CurrentReviewRevisionDto[];
     evidence: readonly EvidenceMetadataDto[];
   }
-  | { kind: "STALE"; sessionId: string; reason: "CANONICAL_SOURCE_CHANGED" }
-  | { kind: "SUMMARY_ONLY"; sessionId: string; state: ReviewSessionState };
+  | { kind: "STALE"; sessionId: string; state: ReviewSessionState; version: number; reason: "CANONICAL_SOURCE_CHANGED" }
+  | { kind: "SUMMARY_ONLY"; sessionId: string; state: ReviewSessionState; version: number };
 
 export class ListeningReviewViewError extends Error {
   constructor() {
@@ -168,13 +169,14 @@ export async function getListeningReviewSessionView(
   const source = await readSource();
   const session = await repository.readSessionForView({ sessionId: input.sessionId });
   if (!session) throw new ListeningReviewViewError();
+  if (!Number.isSafeInteger(session.version) || session.version < 0) throw new ListeningReviewViewError();
 
   if (!exactSnapshot(session.snapshotJson, source.snapshot)) {
-    return { kind: "STALE", sessionId: session.id, reason: "CANONICAL_SOURCE_CHANGED" };
+    return { kind: "STALE", sessionId: session.id, state: session.state, version: session.version, reason: "CANONICAL_SOURCE_CHANGED" };
   }
 
   const audience = audienceFor(session, input.actorUserId);
-  if (!audience) return { kind: "SUMMARY_ONLY", sessionId: session.id, state: session.state };
+  if (!audience) return { kind: "SUMMARY_ONLY", sessionId: session.id, state: session.state, version: session.version };
 
   const [revisions, evidence] = await Promise.all([
     repository.listRevisionsForView({ sessionId: session.id }),
@@ -184,6 +186,7 @@ export async function getListeningReviewSessionView(
     kind: "CURRENT",
     sessionId: session.id,
     state: session.state,
+    version: session.version,
     audience,
     source: audience === "CONTENT_REVIEWER" ? contentSource(source.reviewDto) : deliverySource(source.snapshot),
     revisions: revisions.map(projectRevision),
