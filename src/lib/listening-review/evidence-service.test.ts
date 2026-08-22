@@ -106,10 +106,23 @@ function storedUpload(overrides: Partial<StoredEvidenceUpload> = {}): StoredEvid
     verifiedByteLength: null,
     verifiedSha256: null,
     verifiedAt: null,
+    readyDeclaredMimeType: null,
+    readyDeclaredByteLength: null,
+    readyAt: null,
     retentionStatus: "ACTIVE",
     createdAt: NOW,
     ...overrides,
   };
+}
+
+function readyUpload(overrides: Partial<StoredEvidenceUpload> = {}): StoredEvidenceUpload {
+  return storedUpload({
+    status: "READY_FOR_VERIFICATION",
+    readyDeclaredMimeType: "text/plain",
+    readyDeclaredByteLength: TEXT_BYTES.byteLength,
+    readyAt: NOW,
+    ...overrides,
+  });
 }
 
 function repositoryDouble(session = aggregate()) {
@@ -153,8 +166,30 @@ function lifecycleDouble(initialUpload: StoredEvidenceUpload | null = null) {
     lockUpload: vi.fn(async (_tx, input: { uploadId: string }) => (
       upload?.id === input.uploadId ? { ...upload } : null
     )),
-    updatePendingUpload: vi.fn(async (_tx, input) => {
-      if (!upload || upload.id !== input.uploadId || upload.status !== "PENDING") return false;
+    transitionCompletedCallback: vi.fn(async (_tx, input) => {
+      if (!upload
+        || upload.id !== input.uploadId
+        || upload.objectPathname !== input.pathname
+        || upload.expectedMimeType !== input.declaredMimeType
+        || input.declaredByteLength < 1
+        || input.declaredByteLength > upload.maxBytes) return "INVALID" as const;
+      if (upload.status === "READY_FOR_VERIFICATION"
+        && upload.readyDeclaredMimeType === input.declaredMimeType
+        && upload.readyDeclaredByteLength === input.declaredByteLength
+        && upload.readyAt !== null) return "REPLAY" as const;
+      if (upload.status !== "PENDING") return "INVALID" as const;
+      if (upload.expiresAt.valueOf() <= input.now.valueOf()) return "EXPIRED" as const;
+      upload = {
+        ...upload,
+        status: "READY_FOR_VERIFICATION",
+        readyDeclaredMimeType: input.declaredMimeType,
+        readyDeclaredByteLength: input.declaredByteLength,
+        readyAt: input.now,
+      };
+      return "READY" as const;
+    }),
+    updateUploadFromStatus: vi.fn(async (_tx, input) => {
+      if (!upload || upload.id !== input.uploadId || upload.status !== input.expectedStatus) return false;
       upload = { ...upload, ...input.changes };
       return true;
     }),
@@ -203,8 +238,19 @@ function harness(options: {
   const lifecycleState = lifecycleDouble(options.upload ?? null);
   const blob = privateStore();
   const tx = { marker: "same-transaction" };
+  let transactionTail = Promise.resolve();
   const prisma = {
-    $transaction: vi.fn(async (callback: (value: unknown) => Promise<unknown>) => callback(tx)),
+    $transaction: vi.fn(async (callback: (value: unknown) => Promise<unknown>) => {
+      const previous = transactionTail;
+      let release!: () => void;
+      transactionTail = new Promise<void>((resolve) => { release = resolve; });
+      await previous;
+      try {
+        return await callback(tx);
+      } finally {
+        release();
+      }
+    }),
   };
   const requireFeature = vi.fn(() => { events.push("feature"); });
   const authorizeAdmin = vi.fn(async (_tx, actorUserId: string) => {
@@ -212,12 +258,38 @@ function harness(options: {
     return { id: actorUserId };
   });
   vi.mocked(repository.lockSessionAggregate).mockImplementation(async () => {
-    events.push("assignment");
+    events.push("session");
     return options.session ?? aggregate();
   });
   vi.mocked(lifecycleState.lifecycle.createUpload).mockImplementation(async (_tx, input) => {
     events.push("create");
     lifecycleState.setUpload({ ...input });
+  });
+  const callbackImplementation = vi.mocked(lifecycleState.lifecycle.transitionCompletedCallback).getMockImplementation() as (
+    ...args: Parameters<ListeningEvidenceLifecycleRepository["transitionCompletedCallback"]>
+  ) => ReturnType<ListeningEvidenceLifecycleRepository["transitionCompletedCallback"]>;
+  vi.mocked(lifecycleState.lifecycle.transitionCompletedCallback).mockImplementation(async (...args) => {
+    events.push("callback-ready");
+    return callbackImplementation!(...args);
+  });
+  vi.mocked(lifecycleState.lifecycle.lockUpload).mockImplementation(async (_tx, input) => {
+    events.push("upload");
+    const upload = lifecycleState.upload;
+    return upload?.id === input.uploadId ? { ...upload } : null;
+  });
+  const updateImplementation = vi.mocked(lifecycleState.lifecycle.updateUploadFromStatus).getMockImplementation() as (
+    ...args: Parameters<ListeningEvidenceLifecycleRepository["updateUploadFromStatus"]>
+  ) => ReturnType<ListeningEvidenceLifecycleRepository["updateUploadFromStatus"]>;
+  vi.mocked(lifecycleState.lifecycle.updateUploadFromStatus).mockImplementation(async (...args) => {
+    events.push("update");
+    return updateImplementation!(...args);
+  });
+  const readImplementation = vi.mocked(blob.store.read).getMockImplementation() as (
+    ...args: Parameters<PrivateEvidenceStore["read"]>
+  ) => ReturnType<PrivateEvidenceStore["read"]>;
+  vi.mocked(blob.store.read).mockImplementation(async (...args) => {
+    events.push("blob-read");
+    return readImplementation!(...args);
   });
   const service = new ListeningEvidenceService({
     prisma: prisma as never,
@@ -240,7 +312,7 @@ describe("Listening evidence lifecycle service", () => {
 
     const result = await context.service.createUploadIntent(intent());
 
-    expect(context.events).toEqual(["feature", `auth:${CONTENT_ID}`, "assignment", "create"]);
+    expect(context.events).toEqual(["feature", `auth:${CONTENT_ID}`, "session", "create"]);
     expect(result).toEqual({
       uploadId: UPLOAD_ID,
       pathname: PATHNAME,
@@ -329,39 +401,105 @@ describe("Listening evidence lifecycle service", () => {
       declaredMimeType: "text/plain",
       declaredByteLength: TEXT_BYTES.byteLength,
     })).resolves.toEqual({ kind: "REJECTED", code: "EVIDENCE_UPLOAD_INVALID" });
+    expect(context.events).toEqual(["feature", "callback-ready"]);
+    expect(context.authorizeAdmin).not.toHaveBeenCalled();
+    expect(context.repository.lockSessionAggregate).not.toHaveBeenCalled();
     expect(context.blob.store.read).not.toHaveBeenCalled();
+    expect(context.lifecycleState.upload?.status).toBe("PENDING");
   });
 
-  it("revalidates the stored uploader and current assignment before the authenticated server reread", async () => {
-    const context = harness({
-      upload: storedUpload(),
-      session: aggregate({ assignments: [] }),
-    });
-    context.blob.objects.set(PATHNAME, { bytes: TEXT_BYTES, contentType: "text/plain" });
+  it("lets a signature-verified callback only transition its exact prior intent to READY_FOR_VERIFICATION", async () => {
+    const context = harness({ upload: storedUpload() });
 
     await expect(context.service.verifyCompletedUpload({
       uploadId: UPLOAD_ID,
       pathname: PATHNAME,
       declaredMimeType: "text/plain",
       declaredByteLength: TEXT_BYTES.byteLength,
+    })).resolves.toEqual({ kind: "READY_FOR_VERIFICATION", uploadId: UPLOAD_ID });
+
+    expect(context.events).toEqual(["feature", "callback-ready"]);
+    expect(context.lifecycleState.upload).toMatchObject({
+      status: "READY_FOR_VERIFICATION",
+      readyDeclaredMimeType: "text/plain",
+      readyDeclaredByteLength: TEXT_BYTES.byteLength,
+      readyAt: NOW,
+    });
+    expect(context.authorizeAdmin).not.toHaveBeenCalled();
+    expect(context.repository.lockSessionAggregate).not.toHaveBeenCalled();
+    expect(context.lifecycleState.lifecycle.lockUpload).not.toHaveBeenCalled();
+    expect(context.blob.store.read).not.toHaveBeenCalled();
+    expect(context.repository.createEvidenceRefs).not.toHaveBeenCalled();
+    expect(context.repository.createQuestionReview).not.toHaveBeenCalled();
+    expect(context.repository.createDeliveryCheck).not.toHaveBeenCalled();
+  });
+
+  it("replays the same exact callback without reading Blob or private assignment data", async () => {
+    const context = harness({ upload: readyUpload() });
+
+    await expect(context.service.verifyCompletedUpload({
+      uploadId: UPLOAD_ID,
+      pathname: PATHNAME,
+      declaredMimeType: "text/plain",
+      declaredByteLength: TEXT_BYTES.byteLength,
+    })).resolves.toEqual({ kind: "READY_FOR_VERIFICATION", uploadId: UPLOAD_ID });
+    expect(context.events).toEqual(["feature", "callback-ready"]);
+    expect(context.authorizeAdmin).not.toHaveBeenCalled();
+    expect(context.repository.lockSessionAggregate).not.toHaveBeenCalled();
+    expect(context.blob.store.read).not.toHaveBeenCalled();
+  });
+
+  it("rejects callback payloads with extra actor or private-context fields", async () => {
+    const context = harness({ upload: storedUpload() });
+
+    await expect(context.service.verifyCompletedUpload({
+      uploadId: UPLOAD_ID,
+      pathname: PATHNAME,
+      declaredMimeType: "text/plain",
+      declaredByteLength: TEXT_BYTES.byteLength,
+      actorUserId: CONTENT_ID,
+    } as Parameters<ListeningEvidenceService["verifyCompletedUpload"]>[0])).resolves.toEqual({
+      kind: "REJECTED",
+      code: "EVIDENCE_UPLOAD_INVALID",
+    });
+    expect(context.lifecycleState.lifecycle.transitionCompletedCallback).not.toHaveBeenCalled();
+    expect(context.authorizeAdmin).not.toHaveBeenCalled();
+    expect(context.repository.lockSessionAggregate).not.toHaveBeenCalled();
+  });
+
+  it("revalidates the authenticated actor and current exact assignment before server reread", async () => {
+    const context = harness({
+      upload: readyUpload(),
+      session: aggregate({ assignments: [] }),
+    });
+    context.blob.objects.set(PATHNAME, { bytes: TEXT_BYTES, contentType: "text/plain" });
+
+    await expect(context.service.verifyAuthorizedUpload({
+      actorUserId: CONTENT_ID,
+      sessionId: SESSION_ID,
+      uploadId: UPLOAD_ID,
     })).resolves.toEqual({ kind: "REJECTED", code: "EVIDENCE_UPLOAD_DENIED" });
     expect(context.authorizeAdmin).toHaveBeenCalledWith(context.tx, CONTENT_ID);
     expect(context.blob.store.read).not.toHaveBeenCalled();
   });
 
-  it("re-reads and verifies exact bytes, MIME, size, and SHA before recording VERIFIED", async () => {
-    const context = harness({ upload: storedUpload() });
+  it("locks actor, session, then upload in canonical order around the private reread and conditional update", async () => {
+    const context = harness({ upload: readyUpload() });
     context.blob.objects.set(PATHNAME, { bytes: TEXT_BYTES, contentType: "text/plain" });
+    context.events.length = 0;
 
-    const result = await context.service.verifyCompletedUpload({
+    const result = await context.service.verifyAuthorizedUpload({
+      actorUserId: CONTENT_ID,
+      sessionId: SESSION_ID,
       uploadId: UPLOAD_ID,
-      pathname: PATHNAME,
-      declaredMimeType: "text/plain",
-      declaredByteLength: TEXT_BYTES.byteLength,
     });
 
     expect(context.blob.store.read).toHaveBeenCalledWith({ pathname: PATHNAME, useCache: false });
     expect(result).toEqual({ kind: "VERIFIED", uploadId: UPLOAD_ID });
+    expect(context.events).toEqual([
+      "feature", `auth:${CONTENT_ID}`, "session", "upload", "blob-read",
+      `auth:${CONTENT_ID}`, "session", "upload", "update",
+    ]);
     expect(context.lifecycleState.upload).toMatchObject({
       status: "VERIFIED",
       verifiedKind: "TEXT_LOG",
@@ -375,27 +513,49 @@ describe("Listening evidence lifecycle service", () => {
     expect(context.repository.createDeliveryCheck).not.toHaveBeenCalled();
   });
 
+  it("settles concurrent authenticated verification attempts idempotently with one conditional update", async () => {
+    const context = harness({ upload: readyUpload() });
+    context.blob.objects.set(PATHNAME, { bytes: TEXT_BYTES, contentType: "text/plain" });
+    const verification = {
+      actorUserId: CONTENT_ID,
+      sessionId: SESSION_ID,
+      uploadId: UPLOAD_ID,
+    };
+
+    await expect(Promise.all([
+      context.service.verifyAuthorizedUpload(verification),
+      context.service.verifyAuthorizedUpload(verification),
+    ])).resolves.toEqual([
+      { kind: "VERIFIED", uploadId: UPLOAD_ID },
+      { kind: "VERIFIED", uploadId: UPLOAD_ID },
+    ]);
+    expect(context.lifecycleState.lifecycle.updateUploadFromStatus).toHaveBeenCalledTimes(1);
+    expect(context.lifecycleState.upload?.status).toBe("VERIFIED");
+    expect(context.repository.createEvidenceRefs).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["declared MIME", { declaredMimeType: "application/json", declaredByteLength: TEXT_BYTES.byteLength }],
-    ["declared size", { declaredMimeType: "text/plain", declaredByteLength: TEXT_BYTES.byteLength + 1 }],
+    ["declared size", { declaredMimeType: "text/plain", declaredByteLength: EVIDENCE_LIMIT_BYTES.TEXT_LOG + 1 }],
   ])("rejects a mismatched %s without trusting callback metadata", async (_label, callback) => {
     const context = harness({ upload: storedUpload() });
     context.blob.objects.set(PATHNAME, { bytes: TEXT_BYTES, contentType: "text/plain" });
 
     await expect(context.service.verifyCompletedUpload({ uploadId: UPLOAD_ID, pathname: PATHNAME, ...callback }))
       .resolves.toEqual({ kind: "REJECTED", code: "EVIDENCE_UPLOAD_INVALID" });
-    expect(context.lifecycleState.upload?.status).toBe("REJECTED");
+    expect(context.lifecycleState.upload?.status).toBe("PENDING");
+    expect(context.authorizeAdmin).not.toHaveBeenCalled();
+    expect(context.blob.store.read).not.toHaveBeenCalled();
   });
 
-  it("rejects when the server reread disagrees with callback size", async () => {
-    const context = harness({ upload: storedUpload() });
+  it("rejects when the authenticated server reread disagrees with stored callback size", async () => {
+    const context = harness({ upload: readyUpload() });
     context.blob.objects.set(PATHNAME, { bytes: new TextEncoder().encode("different bytes\n"), contentType: "text/plain" });
 
-    await expect(context.service.verifyCompletedUpload({
+    await expect(context.service.verifyAuthorizedUpload({
+      actorUserId: CONTENT_ID,
+      sessionId: SESSION_ID,
       uploadId: UPLOAD_ID,
-      pathname: PATHNAME,
-      declaredMimeType: "text/plain",
-      declaredByteLength: TEXT_BYTES.byteLength,
     })).resolves.toEqual({ kind: "REJECTED", code: "EVIDENCE_UPLOAD_INVALID" });
     expect(context.lifecycleState.upload?.status).toBe("REJECTED");
   });
@@ -408,19 +568,21 @@ describe("Listening evidence lifecycle service", () => {
       verifiedByteLength: TEXT_BYTES.byteLength,
       verifiedSha256: TEXT_SHA,
       verifiedAt: NOW,
+      readyDeclaredMimeType: "text/plain",
+      readyDeclaredByteLength: TEXT_BYTES.byteLength,
+      readyAt: NOW,
     }) });
 
-    await expect(context.service.verifyCompletedUpload({
+    await expect(context.service.verifyAuthorizedUpload({
+      actorUserId: CONTENT_ID,
+      sessionId: SESSION_ID,
       uploadId: UPLOAD_ID,
-      pathname: PATHNAME,
-      declaredMimeType: "text/plain",
-      declaredByteLength: TEXT_BYTES.byteLength,
     })).resolves.toEqual({ kind: "VERIFIED", uploadId: UPLOAD_ID });
     expect(context.blob.store.read).not.toHaveBeenCalled();
-    expect(context.lifecycleState.lifecycle.updatePendingUpload).not.toHaveBeenCalled();
+    expect(context.lifecycleState.lifecycle.updateUploadFromStatus).not.toHaveBeenCalled();
   });
 
-  it("marks an expired pending upload ORPHANED without reading Blob", async () => {
+  it("leaves an expired pending intent unchanged at the callback boundary", async () => {
     const context = harness({ upload: storedUpload({ expiresAt: new Date("2026-08-22T11:59:59.000Z") }) });
 
     await expect(context.service.verifyCompletedUpload({
@@ -429,22 +591,35 @@ describe("Listening evidence lifecycle service", () => {
       declaredMimeType: "text/plain",
       declaredByteLength: TEXT_BYTES.byteLength,
     })).resolves.toEqual({ kind: "REJECTED", code: "EVIDENCE_UPLOAD_EXPIRED" });
-    expect(context.lifecycleState.upload?.status).toBe("ORPHANED");
+    expect(context.lifecycleState.upload?.status).toBe("PENDING");
+    expect(context.authorizeAdmin).not.toHaveBeenCalled();
     expect(context.blob.store.read).not.toHaveBeenCalled();
   });
 
-  it("leaves a pending upload retryable when Blob is unavailable and creates no evidence ref", async () => {
-    const context = harness({ upload: storedUpload() });
+  it("leaves a ready upload retryable when Blob is unavailable and creates no evidence ref", async () => {
+    const context = harness({ upload: readyUpload() });
     context.blob.store.read.mockRejectedValue(new Error("provider token and URL"));
 
-    await expect(context.service.verifyCompletedUpload({
+    await expect(context.service.verifyAuthorizedUpload({
+      actorUserId: CONTENT_ID,
+      sessionId: SESSION_ID,
       uploadId: UPLOAD_ID,
-      pathname: PATHNAME,
-      declaredMimeType: "text/plain",
-      declaredByteLength: TEXT_BYTES.byteLength,
     })).resolves.toEqual({ kind: "REJECTED", code: "EVIDENCE_STORE_UNAVAILABLE" });
-    expect(context.lifecycleState.upload?.status).toBe("PENDING");
+    expect(context.lifecycleState.upload?.status).toBe("READY_FOR_VERIFICATION");
     expect(context.repository.createEvidenceRefs).not.toHaveBeenCalled();
+  });
+
+  it("never locks an upload child when the claimed parent session is unavailable", async () => {
+    const context = harness({ upload: readyUpload() });
+    vi.mocked(context.repository.lockSessionAggregate).mockResolvedValue(null);
+
+    await expect(context.service.verifyAuthorizedUpload({
+      actorUserId: CONTENT_ID,
+      sessionId: "foreign-session",
+      uploadId: UPLOAD_ID,
+    })).resolves.toEqual({ kind: "REJECTED", code: "EVIDENCE_UPLOAD_DENIED" });
+    expect(context.lifecycleState.lifecycle.lockUpload).not.toHaveBeenCalled();
+    expect(context.blob.store.read).not.toHaveBeenCalled();
   });
 
   it("denies foreign evidence IDOR before opening private bytes", async () => {
@@ -454,6 +629,12 @@ describe("Listening evidence lifecycle service", () => {
       sessionId: SESSION_ID,
       uploadId: UPLOAD_ID,
       objectPathname: PATHNAME,
+      uploadTargetKind: "QUESTION",
+      uploadTargetKey: QUESTION_ID,
+      revisionTargetKind: "QUESTION",
+      revisionTargetKey: QUESTION_ID,
+      revisionReviewerUserId: CONTENT_ID,
+      revisionRole: "CONTENT_REVIEWER",
       mimeType: "text/plain",
       byteLength: TEXT_BYTES.byteLength,
       sha256: TEXT_SHA,
@@ -475,6 +656,12 @@ describe("Listening evidence lifecycle service", () => {
       sessionId: SESSION_ID,
       uploadId: UPLOAD_ID,
       objectPathname: PATHNAME,
+      uploadTargetKind: "QUESTION",
+      uploadTargetKey: QUESTION_ID,
+      revisionTargetKind: "QUESTION",
+      revisionTargetKey: QUESTION_ID,
+      revisionReviewerUserId: CONTENT_ID,
+      revisionRole: "CONTENT_REVIEWER",
       mimeType: "text/plain",
       byteLength: TEXT_BYTES.byteLength,
       sha256: TEXT_SHA,
@@ -489,6 +676,63 @@ describe("Listening evidence lifecycle service", () => {
     expect(result && Object.keys(result).sort()).toEqual(["byteLength", "mimeType", "stream"]);
     expect(result).toMatchObject({ mimeType: "text/plain", byteLength: TEXT_BYTES.byteLength });
     expect(JSON.stringify(result)).not.toContain(PATHNAME);
+  });
+
+  it("does not let the content reviewer open delivery evidence from the same session", async () => {
+    const context = harness({ upload: storedUpload({ status: "VERIFIED" }) });
+    context.lifecycleState.setReadEvidence({
+      evidenceId: "evidence-delivery",
+      sessionId: SESSION_ID,
+      uploadId: UPLOAD_ID,
+      objectPathname: PATHNAME,
+      uploadTargetKind: "DELIVERY",
+      uploadTargetKey: DELIVERY_CELL,
+      revisionTargetKind: "DELIVERY",
+      revisionTargetKey: DELIVERY_CELL,
+      revisionReviewerUserId: DELIVERY_ID,
+      revisionRole: "DELIVERY_REVIEWER",
+      mimeType: "text/plain",
+      byteLength: TEXT_BYTES.byteLength,
+      sha256: TEXT_SHA,
+      retentionStatus: "ACTIVE",
+      uploadStatus: "VERIFIED",
+      uploadRetentionStatus: "ACTIVE",
+    });
+    context.blob.objects.set(PATHNAME, { bytes: TEXT_BYTES, contentType: "text/plain" });
+
+    await expect(context.service.openAuthorizedEvidence({
+      actorUserId: CONTENT_ID,
+      evidenceId: "evidence-delivery",
+    })).resolves.toBeNull();
+    expect(context.blob.store.read).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when an evidence revision is linked across targets", async () => {
+    const context = harness({ upload: storedUpload({ status: "VERIFIED" }) });
+    context.lifecycleState.setReadEvidence({
+      evidenceId: "evidence-cross-target",
+      sessionId: SESSION_ID,
+      uploadId: UPLOAD_ID,
+      objectPathname: PATHNAME,
+      uploadTargetKind: "QUESTION",
+      uploadTargetKey: QUESTION_ID,
+      revisionTargetKind: "DELIVERY",
+      revisionTargetKey: DELIVERY_CELL,
+      revisionReviewerUserId: CONTENT_ID,
+      revisionRole: "CONTENT_REVIEWER",
+      mimeType: "text/plain",
+      byteLength: TEXT_BYTES.byteLength,
+      sha256: TEXT_SHA,
+      retentionStatus: "ACTIVE",
+      uploadStatus: "VERIFIED",
+      uploadRetentionStatus: "ACTIVE",
+    });
+
+    await expect(context.service.openAuthorizedEvidence({
+      actorUserId: CONTENT_ID,
+      evidenceId: "evidence-cross-target",
+    })).resolves.toBeNull();
+    expect(context.blob.store.read).not.toHaveBeenCalled();
   });
 
   it("lists deterministic orphan and 12-calendar-month binary-purge candidates without deleting", async () => {
@@ -549,7 +793,7 @@ describe("Listening evidence lifecycle service", () => {
       { uploadId: "purge-calendar", action: "BINARY_PURGE", eligibleAt: "2026-08-22T12:00:00.000Z" },
     ]);
     expect(context.blob.store.delete).not.toHaveBeenCalled();
-    expect(context.lifecycleState.lifecycle.updatePendingUpload).not.toHaveBeenCalled();
+    expect(context.lifecycleState.lifecycle.updateUploadFromStatus).not.toHaveBeenCalled();
   });
 });
 

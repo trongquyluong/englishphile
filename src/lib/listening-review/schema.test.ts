@@ -12,11 +12,20 @@ const MIGRATION_PATH = path.join(
   "20260813010000_add_listening_review_workflow",
   "migration.sql",
 );
+const READY_MIGRATION_PATH = path.join(
+  process.cwd(),
+  "prisma",
+  "migrations",
+  "20260822102000_add_listening_evidence_ready_state",
+  "migration.sql",
+);
 const POSTGRES_TEST_PATH = path.join(process.cwd(), "src", "lib", "listening-review", "schema.postgres.test.ts");
 
 const schema = readFileSync(SCHEMA_PATH, "utf8");
 const migrationExists = existsSync(MIGRATION_PATH);
 const migrationSql = migrationExists ? readFileSync(MIGRATION_PATH, "utf8") : "";
+const readyMigrationExists = existsSync(READY_MIGRATION_PATH);
+const readyMigrationSql = readyMigrationExists ? readFileSync(READY_MIGRATION_PATH, "utf8") : "";
 const postgresTestSource = readFileSync(POSTGRES_TEST_PATH, "utf8");
 
 const workflowModels = [
@@ -42,7 +51,7 @@ const enums = {
   ListeningDeliveryEnvironment: ["PHYSICAL", "CLOUD_DEVICE", "EMULATED"],
   ListeningEvidenceKind: ["SCREENSHOT", "TEXT_LOG", "STRUCTURED_LOG", "SCREEN_RECORDING"],
   ListeningEvidenceRetentionStatus: ["ACTIVE", "PURGED"],
-  ListeningEvidenceUploadStatus: ["PENDING", "VERIFIED", "REJECTED", "ORPHANED"],
+  ListeningEvidenceUploadStatus: ["PENDING", "READY_FOR_VERIFICATION", "VERIFIED", "REJECTED", "ORPHANED"],
 } as const;
 
 const foreignKeys = [
@@ -158,8 +167,26 @@ describe("Listening review persistence static schema", () => {
 
     for (const [enumName, values] of Object.entries(enums)) {
       expect(schemaEnumValues(enumName)).toEqual(values);
-      expectSql(new RegExp(`CREATE TYPE "${enumName}" AS ENUM \\(${values.map((value) => `'${value}'`).join(", ")}\\);`));
+      if (enumName === "ListeningEvidenceUploadStatus") {
+        expectSql(/CREATE TYPE "ListeningEvidenceUploadStatus" AS ENUM \('PENDING', 'VERIFIED', 'REJECTED', 'ORPHANED'\);/);
+      } else {
+        expectSql(new RegExp(`CREATE TYPE "${enumName}" AS ENUM \\(${values.map((value) => `'${value}'`).join(", ")}\\);`));
+      }
     }
+  });
+
+  it("adds READY_FOR_VERIFICATION and callback metadata through one additive migration", () => {
+    expect(readyMigrationExists).toBe(true);
+    expect(readyMigrationSql).toMatch(/ALTER TYPE "ListeningEvidenceUploadStatus" ADD VALUE 'READY_FOR_VERIFICATION' AFTER 'PENDING';/);
+    expectPrismaLine("ListeningEvidenceUpload", /\breadyDeclaredMimeType\s+String\?\s+@db\.VarChar\(120\)/);
+    expectPrismaLine("ListeningEvidenceUpload", /\breadyDeclaredByteLength\s+Int\?/);
+    expectPrismaLine("ListeningEvidenceUpload", /\breadyAt\s+DateTime\?/);
+    expect(readyMigrationSql).toMatch(/ADD COLUMN "readyDeclaredMimeType" VARCHAR\(120\)/);
+    expect(readyMigrationSql).toMatch(/ADD COLUMN "readyDeclaredByteLength" INTEGER/);
+    expect(readyMigrationSql).toMatch(/ADD COLUMN "readyAt" TIMESTAMP\(3\)/);
+    expect(readyMigrationSql).toMatch(/CONSTRAINT "ListeningEvidenceUpload_readyMetadata_check"[\s\S]*?CHECK \(/);
+    expect(readyMigrationSql).toMatch(/"status"::text = 'PENDING'[\s\S]*?"readyDeclaredMimeType" IS NULL[\s\S]*?"readyDeclaredByteLength" IS NULL[\s\S]*?"readyAt" IS NULL/);
+    expect(readyMigrationSql).toMatch(/"status"::text IN \('READY_FOR_VERIFICATION', 'VERIFIED'\)[\s\S]*?"readyDeclaredMimeType" IS NOT NULL[\s\S]*?"readyDeclaredByteLength" > 0[\s\S]*?"readyAt" IS NOT NULL/);
   });
 
   it("declares every normalized workflow model and table", () => {
@@ -321,6 +348,7 @@ describe("Listening review persistence static schema", () => {
       "rejects evidence refs for unverified uploads and mismatched provenance",
       "rejects referenced upload provenance changes",
       "serializes evidence ref insert against concurrent upload provenance update",
+      "enforces callback-ready metadata before verification",
     ]) {
       expect(postgresTestSource).toContain(scenarioName);
     }

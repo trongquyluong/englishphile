@@ -11,6 +11,10 @@ const migrationSql = readFileSync(
   path.join(process.cwd(), "prisma", "migrations", "20260813010000_add_listening_review_workflow", "migration.sql"),
   "utf8",
 );
+const readyMigrationSql = readFileSync(
+  path.join(process.cwd(), "prisma", "migrations", "20260822102000_add_listening_evidence_ready_state", "migration.sql"),
+  "utf8",
+);
 
 function databaseName(url: string): string {
   try {
@@ -109,6 +113,7 @@ beforeAll(() => {
       CREATE TYPE "QuestionType" AS ENUM ('LISTENING_MCQ', 'LISTENING_SHORT_ANSWER');
       CREATE TABLE "User" ("id" TEXT NOT NULL, CONSTRAINT "User_pkey" PRIMARY KEY ("id"));
       ${migrationSql}
+      ${readyMigrationSql}
       INSERT INTO "User" ("id") VALUES
         ('creator-user'), ('assigner-user'), ('content-user'), ('delivery-user'), ('upload-user');
     `,
@@ -128,6 +133,46 @@ afterAll(() => {
 });
 
 describePostgres("Listening review PostgreSQL persistence constraints", () => {
+  it("enforces callback-ready metadata before verification", () => {
+    insertSession("ready-evidence-session");
+    execSql(`
+      INSERT INTO "ListeningEvidenceUpload" (
+        "id", "sessionId", "targetQuestionId", "objectPathname", "expectedKind", "expectedMimeType",
+        "maxBytes", "uploaderUserId", "expiresAt", "status"
+      )
+      VALUES (
+        'ready-evidence-upload', 'ready-evidence-session', 'question-1', '/evidence/ready.txt',
+        'TEXT_LOG', 'text/plain', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'PENDING'
+      );
+    `);
+
+    expectSqlFailure(`
+      UPDATE "ListeningEvidenceUpload"
+      SET "status" = 'READY_FOR_VERIFICATION'
+      WHERE "id" = 'ready-evidence-upload';
+    `, "ListeningEvidenceUpload_readyMetadata_check");
+
+    execSql(`
+      UPDATE "ListeningEvidenceUpload"
+      SET
+        "status" = 'READY_FOR_VERIFICATION',
+        "readyDeclaredMimeType" = 'text/plain',
+        "readyDeclaredByteLength" = 12,
+        "readyAt" = CURRENT_TIMESTAMP
+      WHERE "id" = 'ready-evidence-upload';
+
+      UPDATE "ListeningEvidenceUpload"
+      SET
+        "status" = 'VERIFIED',
+        "verifiedKind" = 'TEXT_LOG',
+        "verifiedMimeType" = 'text/plain',
+        "verifiedByteLength" = 12,
+        "verifiedSha256" = repeat('a', 64),
+        "verifiedAt" = CURRENT_TIMESTAMP
+      WHERE "id" = 'ready-evidence-upload';
+    `);
+  });
+
   it("keeps one user from occupying both session roles", () => {
     insertSession("role-session");
     execSql(`
@@ -375,9 +420,10 @@ describePostgres("Listening review PostgreSQL persistence constraints", () => {
       )
       VALUES ('evidence-delivery-check', 'evidence-session', 'cell-1', 'asset-1', 'LISTENING_MCQ', 'PRACTICE', 'CHROME', 'ANDROID', 'PHONE', 'PHYSICAL', 'TALKBACK', 1, 'DELIVERY_REVIEWER', 'delivery-user', 'R-DELIVERY', 'Delivery Reviewer', 'PASS', '{}'::jsonb);
       INSERT INTO "ListeningEvidenceUpload" (
-        "id", "sessionId", "targetQuestionId", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status"
+        "id", "sessionId", "targetQuestionId", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status",
+        "readyDeclaredMimeType", "readyDeclaredByteLength", "readyAt"
       )
-      VALUES ('upload-1', 'evidence-session', 'question-1', '/evidence/one.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED');
+      VALUES ('upload-1', 'evidence-session', 'question-1', '/evidence/one.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED', 'image/png', 100, CURRENT_TIMESTAMP);
     `);
 
     expectSqlFailure(`
@@ -414,17 +460,18 @@ describePostgres("Listening review PostgreSQL persistence constraints", () => {
         ('provenance-delivery-a', 'provenance-session-a', 'cell-1', 'asset-1', 'LISTENING_MCQ', 'PRACTICE', 'CHROME', 'ANDROID', 'PHONE', 'PHYSICAL', 'TALKBACK', 1, 'DELIVERY_REVIEWER', 'delivery-user', 'R-DELIVERY', 'Delivery Reviewer', 'PASS', '{}'::jsonb),
         ('provenance-delivery-b', 'provenance-session-b', 'cell-1', 'asset-1', 'LISTENING_MCQ', 'PRACTICE', 'CHROME', 'ANDROID', 'PHONE', 'PHYSICAL', 'TALKBACK', 1, 'DELIVERY_REVIEWER', 'delivery-user', 'R-DELIVERY', 'Delivery Reviewer', 'PASS', '{}'::jsonb);
       INSERT INTO "ListeningEvidenceUpload" (
-        "id", "sessionId", "targetQuestionId", "targetCellKey", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status"
+        "id", "sessionId", "targetQuestionId", "targetCellKey", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status",
+        "readyDeclaredMimeType", "readyDeclaredByteLength", "readyAt"
       )
       VALUES
-        ('upload-pending', 'provenance-session-a', 'question-1', NULL, '/evidence/pending.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'PENDING'),
-        ('upload-cross-session', 'provenance-session-b', 'question-1', NULL, '/evidence/cross.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED'),
-        ('upload-cross-review', 'provenance-session-a', 'question-1', NULL, '/evidence/cross-review.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED'),
-        ('upload-cross-delivery', 'provenance-session-a', NULL, 'cell-1', '/evidence/cross-delivery.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED'),
-        ('upload-wrong-question', 'provenance-session-a', 'question-2', NULL, '/evidence/wrong-question.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED'),
-        ('upload-wrong-delivery', 'provenance-session-a', NULL, 'cell-2', '/evidence/wrong-delivery.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED'),
-        ('upload-valid-question', 'provenance-session-a', 'question-1', NULL, '/evidence/valid-question.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED'),
-        ('upload-valid-delivery', 'provenance-session-a', NULL, 'cell-1', '/evidence/valid-delivery.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED');
+        ('upload-pending', 'provenance-session-a', 'question-1', NULL, '/evidence/pending.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'PENDING', NULL, NULL, NULL),
+        ('upload-cross-session', 'provenance-session-b', 'question-1', NULL, '/evidence/cross.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED', 'image/png', 100, CURRENT_TIMESTAMP),
+        ('upload-cross-review', 'provenance-session-a', 'question-1', NULL, '/evidence/cross-review.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED', 'image/png', 100, CURRENT_TIMESTAMP),
+        ('upload-cross-delivery', 'provenance-session-a', NULL, 'cell-1', '/evidence/cross-delivery.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED', 'image/png', 100, CURRENT_TIMESTAMP),
+        ('upload-wrong-question', 'provenance-session-a', 'question-2', NULL, '/evidence/wrong-question.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED', 'image/png', 100, CURRENT_TIMESTAMP),
+        ('upload-wrong-delivery', 'provenance-session-a', NULL, 'cell-2', '/evidence/wrong-delivery.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED', 'image/png', 100, CURRENT_TIMESTAMP),
+        ('upload-valid-question', 'provenance-session-a', 'question-1', NULL, '/evidence/valid-question.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED', 'image/png', 100, CURRENT_TIMESTAMP),
+        ('upload-valid-delivery', 'provenance-session-a', NULL, 'cell-1', '/evidence/valid-delivery.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED', 'image/png', 100, CURRENT_TIMESTAMP);
     `);
 
     expectSqlFailure(`
@@ -486,9 +533,10 @@ describePostgres("Listening review PostgreSQL persistence constraints", () => {
       )
       VALUES ('upload-freeze-question', 'upload-freeze-session', 'question-1', repeat('a', 64), 1, 'CONTENT_REVIEWER', 'content-user', 'R-CONTENT', 'Content Reviewer', 'PASS', '{}'::jsonb);
       INSERT INTO "ListeningEvidenceUpload" (
-        "id", "sessionId", "targetQuestionId", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status"
+        "id", "sessionId", "targetQuestionId", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status",
+        "readyDeclaredMimeType", "readyDeclaredByteLength", "readyAt"
       )
-      VALUES ('upload-freeze', 'upload-freeze-session', 'question-1', '/evidence/freeze.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED');
+      VALUES ('upload-freeze', 'upload-freeze-session', 'question-1', '/evidence/freeze.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED', 'image/png', 100, CURRENT_TIMESTAMP);
       INSERT INTO "ListeningEvidenceRef" (
         "id", "sessionId", "uploadId", "questionReviewId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
       )
@@ -522,9 +570,10 @@ describePostgres("Listening review PostgreSQL persistence constraints", () => {
       )
       VALUES ('serialized-provenance-question', 'serialized-provenance-session-a', 'question-1', repeat('a', 64), 1, 'CONTENT_REVIEWER', 'content-user', 'R-CONTENT', 'Content Reviewer', 'PASS', '{}'::jsonb);
       INSERT INTO "ListeningEvidenceUpload" (
-        "id", "sessionId", "targetQuestionId", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status"
+        "id", "sessionId", "targetQuestionId", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status",
+        "readyDeclaredMimeType", "readyDeclaredByteLength", "readyAt"
       )
-      VALUES ('serialized-provenance-upload', 'serialized-provenance-session-a', 'question-1', '/evidence/serialized.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED');
+      VALUES ('serialized-provenance-upload', 'serialized-provenance-session-a', 'question-1', '/evidence/serialized.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED', 'image/png', 100, CURRENT_TIMESTAMP);
     `);
     const insertRefSql = `
       BEGIN;
@@ -599,9 +648,10 @@ describePostgres("Listening review PostgreSQL persistence constraints", () => {
       )
       VALUES ('immutable-delivery-check', 'immutable-session', 'cell-1', 'asset-1', 'LISTENING_MCQ', 'PRACTICE', 'CHROME', 'ANDROID', 'PHONE', 'PHYSICAL', 'TALKBACK', 1, 'DELIVERY_REVIEWER', 'delivery-user', 'R-DELIVERY', 'Delivery Reviewer', 'PASS', '{}'::jsonb);
       INSERT INTO "ListeningEvidenceUpload" (
-        "id", "sessionId", "targetQuestionId", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status"
+        "id", "sessionId", "targetQuestionId", "objectPathname", "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt", "status",
+        "readyDeclaredMimeType", "readyDeclaredByteLength", "readyAt"
       )
-      VALUES ('immutable-upload', 'immutable-session', 'question-1', '/evidence/two.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED');
+      VALUES ('immutable-upload', 'immutable-session', 'question-1', '/evidence/two.png', 'SCREENSHOT', 'image/png', 1000, 'upload-user', CURRENT_TIMESTAMP + interval '1 hour', 'VERIFIED', 'image/png', 100, CURRENT_TIMESTAMP);
       INSERT INTO "ListeningEvidenceRef" (
         "id", "sessionId", "uploadId", "questionReviewId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
       )

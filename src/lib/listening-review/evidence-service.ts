@@ -32,6 +32,7 @@ import type {
   EvidenceKind,
   EvidenceMimeType,
   RetentionStatus,
+  ReviewRole,
   ReviewSessionState,
 } from "@/lib/listening-review/types";
 
@@ -39,7 +40,7 @@ const UPLOAD_LIFETIME_MS = 10 * 60 * 1000;
 const ORPHAN_MINIMUM_AGE_MS = 24 * 60 * 60 * 1000;
 const UPLOAD_ACTION = "CREATE_EVIDENCE_UPLOAD";
 
-type EvidenceUploadStatus = "PENDING" | "VERIFIED" | "REJECTED" | "ORPHANED";
+type EvidenceUploadStatus = "PENDING" | "READY_FOR_VERIFICATION" | "VERIFIED" | "REJECTED" | "ORPHANED";
 
 export type EvidenceServiceErrorCode =
   | "EVIDENCE_UPLOAD_DENIED"
@@ -64,6 +65,10 @@ export type IssuedBrowserUploadDto = Pick<
 
 export type UploadVerificationResult =
   | { kind: "VERIFIED"; uploadId: string }
+  | { kind: "REJECTED"; code: EvidenceServiceErrorCode };
+
+export type UploadCallbackResult =
+  | { kind: "READY_FOR_VERIFICATION"; uploadId: string }
   | { kind: "REJECTED"; code: EvidenceServiceErrorCode };
 
 export type RetentionCandidate = {
@@ -96,6 +101,9 @@ export type StoredEvidenceUpload = {
   uploaderUserId: string;
   expiresAt: Date;
   status: EvidenceUploadStatus;
+  readyDeclaredMimeType: string | null;
+  readyDeclaredByteLength: number | null;
+  readyAt: Date | null;
   verifiedKind: EvidenceKind | null;
   verifiedMimeType: string | null;
   verifiedByteLength: number | null;
@@ -110,6 +118,12 @@ export type StoredEvidenceForRead = {
   sessionId: string;
   uploadId: string;
   objectPathname: string;
+  uploadTargetKind: "QUESTION" | "DELIVERY";
+  uploadTargetKey: string;
+  revisionTargetKind: "QUESTION" | "DELIVERY";
+  revisionTargetKey: string;
+  revisionReviewerUserId: string;
+  revisionRole: ReviewRole;
   mimeType: string;
   byteLength: number;
   sha256: string;
@@ -131,7 +145,7 @@ export type RetentionLifecycleRow = {
   terminalAt: Date | null;
 };
 
-type PendingUploadChanges = {
+type UploadStatusChanges = {
   status: "VERIFIED" | "REJECTED" | "ORPHANED";
   verifiedKind?: EvidenceKind;
   verifiedMimeType?: EvidenceMimeType;
@@ -146,9 +160,23 @@ export interface ListeningEvidenceLifecycleRepository {
     tx: Prisma.TransactionClient,
     input: { uploadId: string },
   ): Promise<StoredEvidenceUpload | null>;
-  updatePendingUpload(
+  transitionCompletedCallback(
     tx: Prisma.TransactionClient,
-    input: { uploadId: string; changes: PendingUploadChanges },
+    input: {
+      uploadId: string;
+      pathname: string;
+      declaredMimeType: string;
+      declaredByteLength: number;
+      now: Date;
+    },
+  ): Promise<"READY" | "REPLAY" | "EXPIRED" | "INVALID">;
+  updateUploadFromStatus(
+    tx: Prisma.TransactionClient,
+    input: {
+      uploadId: string;
+      expectedStatus: "PENDING" | "READY_FOR_VERIFICATION";
+      changes: UploadStatusChanges;
+    },
   ): Promise<boolean>;
   findEvidenceForRead(
     tx: Prisma.TransactionClient,
@@ -188,7 +216,8 @@ export class PrismaListeningEvidenceLifecycleRepository implements ListeningEvid
     const rows = await tx.$queryRaw<LockedUploadRow[]>`
       SELECT "id", "sessionId", "targetQuestionId", "targetCellKey", "objectPathname",
              "expectedKind", "expectedMimeType", "maxBytes", "uploaderUserId", "expiresAt",
-             "status", "verifiedKind", "verifiedMimeType", "verifiedByteLength",
+             "status", "readyDeclaredMimeType", "readyDeclaredByteLength", "readyAt",
+             "verifiedKind", "verifiedMimeType", "verifiedByteLength",
              "verifiedSha256", "verifiedAt", "retentionStatus", "createdAt"
       FROM "ListeningEvidenceUpload"
       WHERE "id" = ${input.uploadId}
@@ -197,12 +226,70 @@ export class PrismaListeningEvidenceLifecycleRepository implements ListeningEvid
     return rows[0] ?? null;
   }
 
-  async updatePendingUpload(
+  async transitionCompletedCallback(
     tx: Prisma.TransactionClient,
-    input: { uploadId: string; changes: PendingUploadChanges },
+    input: {
+      uploadId: string;
+      pathname: string;
+      declaredMimeType: string;
+      declaredByteLength: number;
+      now: Date;
+    },
+  ): Promise<"READY" | "REPLAY" | "EXPIRED" | "INVALID"> {
+    const transitioned = await tx.listeningEvidenceUpload.updateMany({
+      where: {
+        id: input.uploadId,
+        objectPathname: input.pathname,
+        expectedMimeType: input.declaredMimeType,
+        maxBytes: { gte: input.declaredByteLength },
+        expiresAt: { gt: input.now },
+        status: "PENDING",
+      },
+      data: {
+        status: "READY_FOR_VERIFICATION",
+        readyDeclaredMimeType: input.declaredMimeType,
+        readyDeclaredByteLength: input.declaredByteLength,
+        readyAt: input.now,
+      },
+    });
+    if (transitioned.count === 1) return "READY";
+
+    const existing = await tx.listeningEvidenceUpload.findUnique({
+      where: { id: input.uploadId },
+      select: {
+        objectPathname: true,
+        expectedMimeType: true,
+        maxBytes: true,
+        expiresAt: true,
+        status: true,
+        readyDeclaredMimeType: true,
+        readyDeclaredByteLength: true,
+        readyAt: true,
+      },
+    });
+    if (!existing
+      || existing.objectPathname !== input.pathname
+      || existing.expectedMimeType !== input.declaredMimeType
+      || input.declaredByteLength > existing.maxBytes) return "INVALID";
+    if (existing.status === "READY_FOR_VERIFICATION"
+      && existing.readyDeclaredMimeType === input.declaredMimeType
+      && existing.readyDeclaredByteLength === input.declaredByteLength
+      && validDate(existing.readyAt as Date)) return "REPLAY";
+    return existing.status === "PENDING" && existing.expiresAt.valueOf() <= input.now.valueOf()
+      ? "EXPIRED"
+      : "INVALID";
+  }
+
+  async updateUploadFromStatus(
+    tx: Prisma.TransactionClient,
+    input: {
+      uploadId: string;
+      expectedStatus: "PENDING" | "READY_FOR_VERIFICATION";
+      changes: UploadStatusChanges;
+    },
   ): Promise<boolean> {
     const result = await tx.listeningEvidenceUpload.updateMany({
-      where: { id: input.uploadId, status: "PENDING" },
+      where: { id: input.uploadId, status: input.expectedStatus },
       data: input.changes,
     });
     return result.count === 1;
@@ -223,15 +310,63 @@ export class PrismaListeningEvidenceLifecycleRepository implements ListeningEvid
         byteLength: true,
         sha256: true,
         retentionStatus: true,
-        upload: { select: { status: true, retentionStatus: true } },
+        upload: {
+          select: {
+            status: true,
+            retentionStatus: true,
+            targetQuestionId: true,
+            targetCellKey: true,
+          },
+        },
+        questionReview: {
+          select: {
+            questionId: true,
+            reviewerUserId: true,
+            role: true,
+          },
+        },
+        deliveryCheck: {
+          select: {
+            cellKey: true,
+            reviewerUserId: true,
+            role: true,
+          },
+        },
       },
     });
     if (!row) return null;
+    const storedTarget = row.upload.targetQuestionId !== null && row.upload.targetCellKey === null
+      ? { kind: "QUESTION" as const, key: row.upload.targetQuestionId }
+      : row.upload.targetQuestionId === null && row.upload.targetCellKey !== null
+        ? { kind: "DELIVERY" as const, key: row.upload.targetCellKey }
+        : null;
+    const revisionTarget = row.questionReview !== null && row.deliveryCheck === null
+      ? {
+          kind: "QUESTION" as const,
+          key: row.questionReview.questionId,
+          reviewerUserId: row.questionReview.reviewerUserId,
+          role: row.questionReview.role,
+        }
+      : row.questionReview === null && row.deliveryCheck !== null
+        ? {
+            kind: "DELIVERY" as const,
+            key: row.deliveryCheck.cellKey,
+            reviewerUserId: row.deliveryCheck.reviewerUserId,
+            role: row.deliveryCheck.role,
+          }
+        : null;
+    if (!storedTarget || !revisionTarget) return null;
     return {
       evidenceId: row.id,
       sessionId: row.sessionId,
       uploadId: row.uploadId,
       objectPathname: row.objectPathname,
+      uploadTargetKind: storedTarget.kind,
+      uploadTargetKey: storedTarget.key,
+      revisionTargetKind: revisionTarget.kind,
+      revisionTargetKey: revisionTarget.key,
+      revisionReviewerUserId: revisionTarget.reviewerUserId,
+      revisionRole: revisionTarget.role,
       mimeType: row.mimeType,
       byteLength: row.byteLength,
       sha256: row.sha256,
@@ -303,7 +438,7 @@ function fail(code: EvidenceServiceErrorCode): never {
   throw new ListeningEvidenceServiceError(code);
 }
 
-function rejected(code: EvidenceServiceErrorCode): UploadVerificationResult {
+function rejected(code: EvidenceServiceErrorCode): { kind: "REJECTED"; code: EvidenceServiceErrorCode } {
   return { kind: "REJECTED", code };
 }
 
@@ -467,19 +602,19 @@ function requestDigest(input: ParsedUploadIntentCommand): string {
   }), "utf8").digest("hex");
 }
 
-function verifiedReplayMatches(upload: StoredEvidenceUpload, callback: {
-  pathname: string;
-  declaredMimeType: string;
-  declaredByteLength: number;
-}): boolean {
+function verifiedReplayMatches(upload: StoredEvidenceUpload): boolean {
   return upload.status === "VERIFIED"
     && upload.retentionStatus === "ACTIVE"
-    && upload.objectPathname === callback.pathname
-    && upload.expectedMimeType === callback.declaredMimeType
+    && upload.readyDeclaredMimeType === upload.expectedMimeType
+    && upload.readyDeclaredByteLength === upload.verifiedByteLength
+    && Number.isSafeInteger(upload.readyDeclaredByteLength)
+    && (upload.readyDeclaredByteLength as number) > 0
+    && validDate(upload.readyAt as Date)
     && upload.verifiedKind === upload.expectedKind
     && upload.verifiedMimeType === upload.expectedMimeType
-    && upload.verifiedByteLength === callback.declaredByteLength
-    && upload.verifiedByteLength <= upload.maxBytes
+    && Number.isSafeInteger(upload.verifiedByteLength)
+    && (upload.verifiedByteLength as number) > 0
+    && (upload.verifiedByteLength as number) <= upload.maxBytes
     && typeof upload.verifiedSha256 === "string"
     && /^[a-f0-9]{64}$/.test(upload.verifiedSha256)
     && validDate(upload.verifiedAt as Date);
@@ -602,6 +737,9 @@ export class ListeningEvidenceService {
         uploaderUserId: input.actorUserId,
         expiresAt,
         status: "PENDING",
+        readyDeclaredMimeType: null,
+        readyDeclaredByteLength: null,
+        readyAt: null,
         verifiedKind: null,
         verifiedMimeType: null,
         verifiedByteLength: null,
@@ -640,8 +778,9 @@ export class ListeningEvidenceService {
       });
       if (upload.status !== "PENDING" || upload.retentionStatus !== "ACTIVE") fail("EVIDENCE_UPLOAD_INVALID");
       if (upload.expiresAt.valueOf() <= this.now().valueOf()) {
-        await this.lifecycleRepository.updatePendingUpload(tx, {
+        await this.lifecycleRepository.updateUploadFromStatus(tx, {
           uploadId: upload.id,
+          expectedStatus: "PENDING",
           changes: { status: "ORPHANED" },
         });
         fail("EVIDENCE_UPLOAD_EXPIRED");
@@ -650,30 +789,69 @@ export class ListeningEvidenceService {
     });
   }
 
-  private async rejectPendingUpload(uploadId: string, status: "REJECTED" | "ORPHANED"): Promise<void> {
-    await this.transaction(async (tx) => {
-      await this.lifecycleRepository.updatePendingUpload(tx, { uploadId, changes: { status } });
-    });
-  }
-
   private async lockAuthorizedUploadForVerification(
     tx: Prisma.TransactionClient,
-    uploadId: string,
+    input: { actorUserId: string; sessionId: string; uploadId: string },
   ): Promise<StoredEvidenceUpload | null> {
-    const upload = await this.lifecycleRepository.lockUpload(tx, { uploadId });
+    await this.authorizeAdmin(tx, input.actorUserId);
+    const session = await this.repository.lockSessionAggregate(tx, { sessionId: input.sessionId });
+    if (!session) fail("EVIDENCE_UPLOAD_DENIED");
+    const upload = await this.lifecycleRepository.lockUpload(tx, { uploadId: input.uploadId });
     if (!upload) return null;
-    await this.authorizeAdmin(tx, upload.uploaderUserId);
+    if (upload.sessionId !== input.sessionId || upload.uploaderUserId !== input.actorUserId) {
+      fail("EVIDENCE_UPLOAD_DENIED");
+    }
     const target = uploadTarget(upload);
     if (!target) fail("EVIDENCE_UPLOAD_INVALID");
-    const session = await this.repository.lockSessionAggregate(tx, { sessionId: upload.sessionId });
-    if (!session) fail("EVIDENCE_UPLOAD_DENIED");
     requireAssignedTarget({
-      actorUserId: upload.uploaderUserId,
-      sessionId: upload.sessionId,
+      actorUserId: input.actorUserId,
+      sessionId: input.sessionId,
       ...target,
       session,
     });
     return upload;
+  }
+
+  private async settleAuthorizedReadyUpload(
+    input: { actorUserId: string; sessionId: string; uploadId: string },
+    baseline: StoredEvidenceUpload,
+    settlement: {
+      changes: UploadStatusChanges;
+      rejectedCode: EvidenceServiceErrorCode;
+    },
+  ): Promise<UploadVerificationResult> {
+    try {
+      return await this.transaction(async (tx) => {
+        const current = await this.lockAuthorizedUploadForVerification(tx, input);
+        if (!current) return rejected("EVIDENCE_NOT_FOUND");
+        if (verifiedReplayMatches(current)) return { kind: "VERIFIED", uploadId: current.id };
+        const unchanged = current.status === "READY_FOR_VERIFICATION"
+          && current.retentionStatus === "ACTIVE"
+          && current.sessionId === baseline.sessionId
+          && current.targetQuestionId === baseline.targetQuestionId
+          && current.targetCellKey === baseline.targetCellKey
+          && current.objectPathname === baseline.objectPathname
+          && current.expectedKind === baseline.expectedKind
+          && current.expectedMimeType === baseline.expectedMimeType
+          && current.maxBytes === baseline.maxBytes
+          && current.uploaderUserId === baseline.uploaderUserId
+          && current.readyDeclaredMimeType === baseline.readyDeclaredMimeType
+          && current.readyDeclaredByteLength === baseline.readyDeclaredByteLength
+          && current.readyAt?.valueOf() === baseline.readyAt?.valueOf();
+        if (!unchanged) return rejected("EVIDENCE_UPLOAD_INVALID");
+        const updated = await this.lifecycleRepository.updateUploadFromStatus(tx, {
+          uploadId: current.id,
+          expectedStatus: "READY_FOR_VERIFICATION",
+          changes: settlement.changes,
+        });
+        if (!updated) return rejected("EVIDENCE_UPLOAD_INVALID");
+        return settlement.changes.status === "VERIFIED"
+          ? { kind: "VERIFIED", uploadId: current.id }
+          : rejected(settlement.rejectedCode);
+      });
+    } catch (error) {
+      return rejected(error instanceof ListeningEvidenceServiceError ? error.code : "EVIDENCE_STORE_UNAVAILABLE");
+    }
   }
 
   async verifyCompletedUpload(input: {
@@ -681,47 +859,83 @@ export class ListeningEvidenceService {
     pathname: string;
     declaredMimeType: string;
     declaredByteLength: number;
+  }): Promise<UploadCallbackResult> {
+    try {
+      this.ensureFeature();
+    } catch (error) {
+      return rejected(error instanceof ListeningEvidenceServiceError ? error.code : "EVIDENCE_UPLOAD_DENIED");
+    }
+    const callback = ownPlainRecord(input);
+    if (!callback
+      || !exactKeys(callback, ["uploadId", "pathname", "declaredMimeType", "declaredByteLength"])
+      || typeof callback.uploadId !== "string" || callback.uploadId.length < 1
+      || typeof callback.pathname !== "string"
+      || typeof callback.declaredMimeType !== "string"
+      || !Number.isSafeInteger(callback.declaredByteLength)
+      || (callback.declaredByteLength as number) < 1) {
+      return rejected("EVIDENCE_UPLOAD_INVALID");
+    }
+
+    const now = this.now();
+    if (!validDate(now)) return rejected("EVIDENCE_UPLOAD_INVALID");
+    try {
+      const result = await this.transaction((tx) => this.lifecycleRepository.transitionCompletedCallback(tx, {
+        uploadId: callback.uploadId as string,
+        pathname: callback.pathname as string,
+        declaredMimeType: callback.declaredMimeType as string,
+        declaredByteLength: callback.declaredByteLength as number,
+        now,
+      }));
+      if (result === "READY" || result === "REPLAY") {
+        return { kind: "READY_FOR_VERIFICATION", uploadId: callback.uploadId as string };
+      }
+      return rejected(result === "EXPIRED" ? "EVIDENCE_UPLOAD_EXPIRED" : "EVIDENCE_UPLOAD_INVALID");
+    } catch (error) {
+      return rejected(error instanceof ListeningEvidenceServiceError ? error.code : "EVIDENCE_STORE_UNAVAILABLE");
+    }
+  }
+
+  async verifyAuthorizedUpload(input: {
+    actorUserId: string;
+    sessionId: string;
+    uploadId: string;
   }): Promise<UploadVerificationResult> {
     try {
       this.ensureFeature();
     } catch (error) {
       return rejected(error instanceof ListeningEvidenceServiceError ? error.code : "EVIDENCE_UPLOAD_DENIED");
     }
-    if (typeof input.uploadId !== "string" || input.uploadId.length < 1
-      || typeof input.pathname !== "string"
-      || typeof input.declaredMimeType !== "string"
-      || !Number.isSafeInteger(input.declaredByteLength)
-      || input.declaredByteLength < 1) {
+    if (typeof input.actorUserId !== "string" || input.actorUserId.length < 1
+      || typeof input.sessionId !== "string" || input.sessionId.length < 1
+      || typeof input.uploadId !== "string" || input.uploadId.length < 1) {
       return rejected("EVIDENCE_UPLOAD_INVALID");
     }
 
     let upload: StoredEvidenceUpload | null;
     try {
-      upload = await this.transaction((tx) => this.lockAuthorizedUploadForVerification(tx, input.uploadId));
+      upload = await this.transaction((tx) => this.lockAuthorizedUploadForVerification(tx, input));
     } catch (error) {
       return rejected(error instanceof ListeningEvidenceServiceError ? error.code : "EVIDENCE_STORE_UNAVAILABLE");
     }
     if (!upload) return rejected("EVIDENCE_NOT_FOUND");
-    if (verifiedReplayMatches(upload, input)) return { kind: "VERIFIED", uploadId: upload.id };
-    if (upload.status === "ORPHANED" || upload.expiresAt.valueOf() <= this.now().valueOf()) {
-      if (upload.status === "PENDING") await this.rejectPendingUpload(upload.id, "ORPHANED");
-      return rejected("EVIDENCE_UPLOAD_EXPIRED");
-    }
-    if (upload.status !== "PENDING" || upload.retentionStatus !== "ACTIVE") {
-      return rejected("EVIDENCE_UPLOAD_INVALID");
-    }
-    if (upload.objectPathname !== input.pathname
-      || upload.expectedMimeType !== input.declaredMimeType
-      || input.declaredByteLength > upload.maxBytes
-      || upload.maxBytes !== EVIDENCE_LIMIT_BYTES[upload.expectedKind]) {
-      await this.rejectPendingUpload(upload.id, "REJECTED");
-      return rejected("EVIDENCE_UPLOAD_INVALID");
-    }
+    if (verifiedReplayMatches(upload)) return { kind: "VERIFIED", uploadId: upload.id };
+    const readyMetadataValid = upload.status === "READY_FOR_VERIFICATION"
+      && upload.retentionStatus === "ACTIVE"
+      && upload.readyDeclaredMimeType === upload.expectedMimeType
+      && Number.isSafeInteger(upload.readyDeclaredByteLength)
+      && (upload.readyDeclaredByteLength as number) > 0
+      && (upload.readyDeclaredByteLength as number) <= upload.maxBytes
+      && validDate(upload.readyAt as Date)
+      && (upload.readyAt as Date).valueOf() <= upload.expiresAt.valueOf()
+      && upload.maxBytes === EVIDENCE_LIMIT_BYTES[upload.expectedKind];
+    if (!readyMetadataValid) return rejected("EVIDENCE_UPLOAD_INVALID");
     try {
       assertEvidencePathnameMatchesMime(upload.objectPathname, upload.expectedMimeType);
     } catch {
-      await this.rejectPendingUpload(upload.id, "REJECTED");
-      return rejected("EVIDENCE_UPLOAD_INVALID");
+      return this.settleAuthorizedReadyUpload(input, upload, {
+        changes: { status: "REJECTED" },
+        rejectedCode: "EVIDENCE_UPLOAD_INVALID",
+      });
     }
 
     let stored;
@@ -731,14 +945,18 @@ export class ListeningEvidenceService {
       return rejected("EVIDENCE_STORE_UNAVAILABLE");
     }
     if (!stored) {
-      await this.rejectPendingUpload(upload.id, "REJECTED");
-      return rejected("EVIDENCE_NOT_FOUND");
+      return this.settleAuthorizedReadyUpload(input, upload, {
+        changes: { status: "REJECTED" },
+        rejectedCode: "EVIDENCE_NOT_FOUND",
+      });
     }
     if (stored.contentType !== upload.expectedMimeType
-      || stored.size !== input.declaredByteLength
+      || stored.size !== upload.readyDeclaredByteLength
       || stored.size > upload.maxBytes) {
-      await this.rejectPendingUpload(upload.id, "REJECTED");
-      return rejected("EVIDENCE_UPLOAD_INVALID");
+      return this.settleAuthorizedReadyUpload(input, upload, {
+        changes: { status: "REJECTED" },
+        rejectedCode: "EVIDENCE_UPLOAD_INVALID",
+      });
     }
 
     let metadata;
@@ -750,53 +968,33 @@ export class ListeningEvidenceService {
       });
     } catch (error) {
       if (!(error instanceof EvidencePolicyError)) return rejected("EVIDENCE_STORE_UNAVAILABLE");
-      await this.rejectPendingUpload(upload.id, "REJECTED");
-      return rejected("EVIDENCE_UPLOAD_INVALID");
+      return this.settleAuthorizedReadyUpload(input, upload, {
+        changes: { status: "REJECTED" },
+        rejectedCode: "EVIDENCE_UPLOAD_INVALID",
+      });
     }
-    if (metadata.byteLength !== input.declaredByteLength
+    if (metadata.byteLength !== upload.readyDeclaredByteLength
       || metadata.mimeType !== upload.expectedMimeType
       || metadata.kind !== upload.expectedKind) {
-      await this.rejectPendingUpload(upload.id, "REJECTED");
-      return rejected("EVIDENCE_UPLOAD_INVALID");
+      return this.settleAuthorizedReadyUpload(input, upload, {
+        changes: { status: "REJECTED" },
+        rejectedCode: "EVIDENCE_UPLOAD_INVALID",
+      });
     }
 
-    try {
-      return await this.transaction(async (tx) => {
-        const current = await this.lockAuthorizedUploadForVerification(tx, upload.id);
-        if (!current) return rejected("EVIDENCE_NOT_FOUND");
-        if (verifiedReplayMatches(current, input)) return { kind: "VERIFIED", uploadId: current.id };
-        if (current.status !== "PENDING"
-          || current.objectPathname !== upload.objectPathname
-          || current.expectedMimeType !== upload.expectedMimeType
-          || current.expectedKind !== upload.expectedKind
-          || current.uploaderUserId !== upload.uploaderUserId) {
-          return rejected("EVIDENCE_UPLOAD_INVALID");
-        }
-        if (current.expiresAt.valueOf() <= this.now().valueOf()) {
-          await this.lifecycleRepository.updatePendingUpload(tx, {
-            uploadId: current.id,
-            changes: { status: "ORPHANED" },
-          });
-          return rejected("EVIDENCE_UPLOAD_EXPIRED");
-        }
-        const updated = await this.lifecycleRepository.updatePendingUpload(tx, {
-          uploadId: current.id,
-          changes: {
-            status: "VERIFIED",
-            verifiedKind: metadata.kind,
-            verifiedMimeType: metadata.mimeType,
-            verifiedByteLength: metadata.byteLength,
-            verifiedSha256: metadata.sha256,
-            verifiedAt: this.now(),
-          },
-        });
-        return updated
-          ? { kind: "VERIFIED", uploadId: current.id }
-          : rejected("EVIDENCE_UPLOAD_INVALID");
-      });
-    } catch (error) {
-      return rejected(error instanceof ListeningEvidenceServiceError ? error.code : "EVIDENCE_STORE_UNAVAILABLE");
-    }
+    const verifiedAt = this.now();
+    if (!validDate(verifiedAt)) return rejected("EVIDENCE_UPLOAD_INVALID");
+    return this.settleAuthorizedReadyUpload(input, upload, {
+      changes: {
+        status: "VERIFIED",
+        verifiedKind: metadata.kind,
+        verifiedMimeType: metadata.mimeType,
+        verifiedByteLength: metadata.byteLength,
+        verifiedSha256: metadata.sha256,
+        verifiedAt,
+      },
+      rejectedCode: "EVIDENCE_UPLOAD_INVALID",
+    });
   }
 
   async openAuthorizedEvidence(input: {
@@ -813,7 +1011,17 @@ export class ListeningEvidenceService {
       const stored = await this.lifecycleRepository.findEvidenceForRead(tx, { evidenceId: input.evidenceId });
       if (!stored) return null;
       const session = await this.repository.lockSessionAggregate(tx, { sessionId: stored.sessionId });
-      if (!session || !session.assignments.some((assignment) => assignment.reviewerUserId === input.actorUserId)) return null;
+      const expectedRole = stored.revisionTargetKind === "QUESTION"
+        ? "CONTENT_REVIEWER"
+        : "DELIVERY_REVIEWER";
+      const exactTarget = stored.uploadTargetKind === stored.revisionTargetKind
+        && stored.uploadTargetKey === stored.revisionTargetKey;
+      const exactReviewer = stored.revisionReviewerUserId === input.actorUserId
+        && stored.revisionRole === expectedRole;
+      const currentlyAssigned = session?.assignments.some((assignment) => (
+        assignment.role === expectedRole && assignment.reviewerUserId === input.actorUserId
+      )) ?? false;
+      if (!session || !exactTarget || !exactReviewer || !currentlyAssigned) return null;
       if (stored.retentionStatus !== "ACTIVE"
         || stored.uploadRetentionStatus !== "ACTIVE"
         || stored.uploadStatus !== "VERIFIED"

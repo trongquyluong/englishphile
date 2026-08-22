@@ -246,6 +246,7 @@ enum ListeningEvidenceRetentionStatus {
 
 enum ListeningEvidenceUploadStatus {
   PENDING
+  READY_FOR_VERIFICATION
   VERIFIED
   REJECTED
   ORPHANED
@@ -990,6 +991,9 @@ model ListeningEvidenceUpload {
   uploaderUserId     String
   expiresAt          DateTime
   status             ListeningEvidenceUploadStatus  @default(PENDING)
+  readyDeclaredMimeType   String?                      @db.VarChar(120)
+  readyDeclaredByteLength Int?
+  readyAt                  DateTime?
   verifiedKind       ListeningEvidenceKind?
   verifiedMimeType   String?                        @db.VarChar(120)
   verifiedByteLength Int?
