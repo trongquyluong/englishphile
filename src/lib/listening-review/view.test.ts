@@ -85,6 +85,7 @@ describe("Listening review admin view", () => {
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
       }),
       listRevisionsForView: vi.fn(),
+      listLatestRevisionsByTargetForView: vi.fn(),
       listEvidenceForView: vi.fn(),
     };
 
@@ -93,6 +94,7 @@ describe("Listening review admin view", () => {
       { readCanonicalSource: async () => source, repository },
     )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", state: "IN_REVIEW", version: 7, canManageLifecycle: false, reason: "CANONICAL_SOURCE_CHANGED" });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
+    expect(repository.listLatestRevisionsByTargetForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
 
@@ -117,6 +119,7 @@ describe("Listening review admin view", () => {
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
       }),
       listRevisionsForView: vi.fn(),
+      listLatestRevisionsByTargetForView: vi.fn(),
       listEvidenceForView: vi.fn(),
     };
 
@@ -125,6 +128,7 @@ describe("Listening review admin view", () => {
       { readCanonicalSource: () => readCanonicalListeningReviewSource({ rootDir, gitCommitSha: "a".repeat(40) }), repository },
     )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", state: "IN_REVIEW", version: 7, canManageLifecycle: false, reason: "CANONICAL_SOURCE_CHANGED" });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
+    expect(repository.listLatestRevisionsByTargetForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
 
@@ -138,6 +142,7 @@ describe("Listening review admin view", () => {
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
       }),
       listRevisionsForView: vi.fn(),
+      listLatestRevisionsByTargetForView: vi.fn(),
       listEvidenceForView: vi.fn(),
     };
 
@@ -147,6 +152,7 @@ describe("Listening review admin view", () => {
     )).rejects.toThrow("Canonical Listening snapshot is unavailable.");
     expect(repository.readSessionForView).not.toHaveBeenCalled();
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
+    expect(repository.listLatestRevisionsByTargetForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
 
@@ -173,6 +179,7 @@ describe("Listening review admin view", () => {
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
       }),
       listRevisionsForView: vi.fn(),
+      listLatestRevisionsByTargetForView: vi.fn(),
       listEvidenceForView: vi.fn(),
     };
 
@@ -181,6 +188,7 @@ describe("Listening review admin view", () => {
       { readCanonicalSource: async () => current, repository },
     )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", state: "IN_REVIEW", version: 7, canManageLifecycle: false, reason: "CANONICAL_SOURCE_CHANGED" });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
+    expect(repository.listLatestRevisionsByTargetForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
 
@@ -196,6 +204,7 @@ describe("Listening review admin view", () => {
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "another-admin" }],
       }),
       listRevisionsForView: vi.fn(),
+      listLatestRevisionsByTargetForView: vi.fn(),
       listEvidenceForView: vi.fn(),
     };
 
@@ -204,6 +213,7 @@ describe("Listening review admin view", () => {
       { readCanonicalSource: async () => source, repository },
     )).resolves.toEqual({ kind: "SUMMARY_ONLY", sessionId: "session-a", state: "IN_REVIEW", version: 7, canManageLifecycle: true });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
+    expect(repository.listLatestRevisionsByTargetForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
 
@@ -228,6 +238,7 @@ describe("Listening review admin view", () => {
         result: "BLOCKED", checklistJson: {}, note: "delivery-private-note",
         submittedAt: new Date("2026-08-22T00:00:01.000Z"), stale: false,
       }], truncated: true }),
+      listLatestRevisionsByTargetForView: vi.fn().mockResolvedValue([]),
       listEvidenceForView: vi.fn().mockResolvedValue({ items: [{
         id: "evidence-<script>", uploadId: "upload-a", questionReviewId: "revision-a", deliveryCheckId: null,
         kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12,
@@ -280,6 +291,116 @@ describe("Listening review admin view", () => {
     expect(JSON.stringify(view)).not.toMatch(/passwordHash|rawBlobUrl|objectPathname|blob-token|rawNote|delivery-private-note|delivery-evidence/);
   });
 
+  it("merges each canonical target's exact latest revision when a skewed 200-row window evicts it", async () => {
+    const source = await readCanonicalListeningReviewSource();
+    const crowdedQuestionId = source.snapshot.questions[0].questionId;
+    const evictedQuestionId = source.snapshot.questions[7].questionId;
+    const crowdedWindow = Array.from({ length: 200 }, (_, index) => ({
+      id: `crowded-${index}`,
+      targetKind: "QUESTION" as const,
+      targetKey: crowdedQuestionId,
+      result: "NEEDS_CHANGES" as const,
+      checklistJson: { LINGUISTICALLY_CORRECT: true },
+      note: `Lần sửa ${index}`,
+      submittedAt: new Date(1_800_000_000_000 + index),
+      stale: false,
+    }));
+    const latestEvicted = {
+      id: "latest-evicted-question",
+      targetKind: "QUESTION" as const,
+      targetKey: evictedQuestionId,
+      result: "BLOCKED" as const,
+      checklistJson: { LINGUISTICALLY_CORRECT: true },
+      note: "Quyết định mới nhất của câu bị đẩy khỏi cửa sổ",
+      submittedAt: new Date(1_700_000_000_000),
+      stale: true,
+    };
+    const repository = {
+      readSessionForView: vi.fn().mockResolvedValue({
+        id: "session-skewed",
+        state: "IN_REVIEW",
+        version: 7,
+        creatorUserId: "admin-a",
+        snapshotJson: source.snapshot,
+        assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
+      }),
+      listRevisionsForView: vi.fn().mockResolvedValue({ items: crowdedWindow, truncated: true }),
+      listLatestRevisionsByTargetForView: vi.fn().mockResolvedValue([
+        crowdedWindow.at(-1),
+        latestEvicted,
+      ]),
+      listEvidenceForView: vi.fn().mockResolvedValue({ items: [], truncated: false }),
+    };
+
+    const view = await getListeningReviewSessionView(
+      { actorUserId: "admin-a", sessionId: "session-skewed" },
+      { readCanonicalSource: async () => source, repository },
+    );
+
+    expect(view.kind).toBe("CURRENT");
+    if (view.kind !== "CURRENT") return;
+    expect(view.revisions).toHaveLength(201);
+    expect(view.revisions.filter((revision) => revision.id === crowdedWindow.at(-1)?.id)).toHaveLength(1);
+    expect(view.revisions.find((revision) => revision.targetKey === evictedQuestionId)).toEqual(expect.objectContaining({
+      id: "latest-evicted-question",
+      result: "BLOCKED",
+      stale: true,
+    }));
+    expect(repository.listLatestRevisionsByTargetForView).toHaveBeenCalledWith({
+      sessionId: "session-skewed",
+      targetKind: "QUESTION",
+      targetKeys: source.snapshot.questions.map((question) => question.questionId),
+    });
+    const evidenceRevisionIds = repository.listEvidenceForView.mock.calls[0]?.[0].revisionIds as string[];
+    expect(evidenceRevisionIds).toHaveLength(201);
+    expect(evidenceRevisionIds).toContain("latest-evicted-question");
+    expect(view.historyTruncated).toBe(true);
+  });
+
+  it("rejects a repository projection that exceeds eight evidence rows for one revision", async () => {
+    const source = await readCanonicalListeningReviewSource();
+    const questionId = source.snapshot.questions[0].questionId;
+    const revision = {
+      id: "revision-with-excess-evidence",
+      targetKind: "QUESTION" as const,
+      targetKey: questionId,
+      result: "NEEDS_CHANGES" as const,
+      checklistJson: { LINGUISTICALLY_CORRECT: true },
+      note: "Cần chỉnh sửa",
+      submittedAt: new Date("2026-08-22T00:00:00.000Z"),
+      stale: false,
+    };
+    const repository = {
+      readSessionForView: vi.fn().mockResolvedValue({
+        id: "session-a", state: "IN_REVIEW", version: 7, creatorUserId: "admin-a",
+        snapshotJson: source.snapshot,
+        assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
+      }),
+      listRevisionsForView: vi.fn().mockResolvedValue({ items: [revision], truncated: false }),
+      listLatestRevisionsByTargetForView: vi.fn().mockResolvedValue([revision]),
+      listEvidenceForView: vi.fn().mockResolvedValue({
+        items: Array.from({ length: 9 }, (_, index) => ({
+          id: `evidence-${index}`,
+          uploadId: `upload-${index}`,
+          questionReviewId: revision.id,
+          deliveryCheckId: null,
+          kind: "SCREENSHOT" as const,
+          mimeType: "image/png",
+          byteLength: 12,
+          sha256: "a".repeat(64),
+          uploadedAt: new Date(1_800_000_000_000 + index),
+          retentionStatus: "ACTIVE" as const,
+        })),
+        truncated: true,
+      }),
+    };
+
+    await expect(getListeningReviewSessionView(
+      { actorUserId: "admin-a", sessionId: "session-a" },
+      { readCanonicalSource: async () => source, repository },
+    )).rejects.toThrow("Không thể mở phiên duyệt Listening.");
+  });
+
   it("omits answer and explanation from the delivery reviewer source", async () => {
     const source = await readCanonicalListeningReviewSource();
     const repository = {
@@ -292,6 +413,7 @@ describe("Listening review admin view", () => {
         assignments: [{ role: "DELIVERY_REVIEWER", reviewerUserId: "admin-b" }],
       }),
       listRevisionsForView: vi.fn().mockResolvedValue({ items: [], truncated: false }),
+      listLatestRevisionsByTargetForView: vi.fn().mockResolvedValue([]),
       listEvidenceForView: vi.fn().mockResolvedValue({ items: [], truncated: false }),
     };
 

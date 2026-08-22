@@ -12,7 +12,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { REPRESENTATIVE_DELIVERY_CELLS } from "@/lib/listening-review/coverage";
 import type { ReviewDraft } from "@/components/admin/listening-review/EvidencePanel";
-import type { ListeningReviewSessionView } from "@/lib/listening-review/view";
+import { getListeningReviewSessionView, type ListeningReviewSessionView } from "@/lib/listening-review/view";
 
 const hooks = vi.hoisted(() => ({
   cursor: 0,
@@ -295,6 +295,110 @@ describe("bàn duyệt Listening ba vùng", () => {
     const html = visibleMarkup(defaultProps(freshDelivery));
     expect(html).not.toContain("Kết quả đã nộp đang cũ");
     expect(html).toContain("7/19 đã đạt");
+  });
+
+  it("giữ trạng thái và stale mới nhất của câu bị hơn 200 revision câu khác đẩy khỏi cửa sổ", async () => {
+    const canonical = contentView().source;
+    if (!("questions" in canonical)) throw new Error("Expected content source.");
+    const crowdedQuestionId = canonical.snapshot.questions[0].questionId;
+    const evictedQuestionId = canonical.snapshot.questions[7].questionId;
+    const crowdedWindow = Array.from({ length: 200 }, (_, index) => ({
+      id: `crowded-question-${index}`,
+      targetKind: "QUESTION" as const,
+      targetKey: crowdedQuestionId,
+      result: "NEEDS_CHANGES" as const,
+      checklistJson: CONTENT_CHECKLIST,
+      note: `Lần sửa đông ${index}`,
+      submittedAt: new Date(1_800_000_000_000 + index),
+      stale: false,
+    }));
+    const latestEvicted = {
+      id: "latest-evicted-question",
+      targetKind: "QUESTION" as const,
+      targetKey: evictedQuestionId,
+      result: "BLOCKED" as const,
+      checklistJson: CONTENT_CHECKLIST,
+      note: "Cần chặn câu bị đẩy khỏi lịch sử gần nhất",
+      submittedAt: new Date(1_700_000_000_000),
+      stale: true,
+    };
+    const repository = {
+      readSessionForView: vi.fn().mockResolvedValue({
+        id: "session-skewed-content", state: "IN_REVIEW", version: 7, creatorUserId: "admin-a",
+        snapshotJson: canonical.snapshot,
+        assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
+      }),
+      listRevisionsForView: vi.fn().mockResolvedValue({ items: crowdedWindow, truncated: true }),
+      listLatestRevisionsByTargetForView: vi.fn().mockResolvedValue([crowdedWindow[199], latestEvicted]),
+      listEvidenceForView: vi.fn().mockResolvedValue({ items: [], truncated: false }),
+    };
+    const view = await getListeningReviewSessionView(
+      { actorUserId: "admin-a", sessionId: "session-skewed-content" },
+      { readCanonicalSource: async () => ({ snapshot: canonical.snapshot, reviewDto: canonical }), repository },
+    );
+    expect(view.kind).toBe("CURRENT");
+    if (view.kind !== "CURRENT") return;
+
+    const props = defaultProps(view);
+    let tree = renderHost(props);
+    const evictedButton = one(tree, (element) => element.props["data-question-key"] === evictedQuestionId);
+    expect(renderToStaticMarkup(evictedButton)).toContain("Bị chặn");
+    expect(renderToStaticMarkup(evictedButton)).toContain("Bản duyệt cũ");
+    (evictedButton.props.onClick as () => void)();
+    tree = renderHost(props);
+    expect(renderToStaticMarkup(tree)).toContain("Bản duyệt cũ không còn khớp");
+  });
+
+  it("giữ latest của mọi ô để coverage đủ 19 yêu cầu dù một ô có hơn 200 revision mới hơn", async () => {
+    const canonical = contentView().source;
+    if (!("questions" in canonical)) throw new Error("Expected content source.");
+    const crowdedCell = REPRESENTATIVE_DELIVERY_CELLS[0];
+    const crowdedWindow = Array.from({ length: 200 }, (_, index) => ({
+      id: `crowded-delivery-${index}`,
+      targetKind: "DELIVERY" as const,
+      targetKey: crowdedCell.cellKey,
+      result: "PASS" as const,
+      checklistJson: DELIVERY_CHECKLIST,
+      note: null,
+      submittedAt: new Date(1_800_000_000_000 + index),
+      stale: false,
+    }));
+    const latestByCell = REPRESENTATIVE_DELIVERY_CELLS.map((cell, index) => index === 0
+      ? crowdedWindow[199]
+      : {
+        id: `latest-cell-${index}`,
+        targetKind: "DELIVERY" as const,
+        targetKey: cell.cellKey,
+        result: "PASS" as const,
+        checklistJson: DELIVERY_CHECKLIST,
+        note: null,
+        submittedAt: new Date(1_700_000_000_000 + index),
+        stale: false,
+      });
+    const repository = {
+      readSessionForView: vi.fn().mockResolvedValue({
+        id: "session-skewed-delivery", state: "IN_REVIEW", version: 7, creatorUserId: "admin-a",
+        snapshotJson: canonical.snapshot,
+        assignments: [{ role: "DELIVERY_REVIEWER", reviewerUserId: "admin-a" }],
+      }),
+      listRevisionsForView: vi.fn().mockResolvedValue({ items: crowdedWindow, truncated: true }),
+      listLatestRevisionsByTargetForView: vi.fn().mockResolvedValue(latestByCell),
+      listEvidenceForView: vi.fn().mockResolvedValue({ items: [], truncated: false }),
+    };
+    const view = await getListeningReviewSessionView(
+      { actorUserId: "admin-a", sessionId: "session-skewed-delivery" },
+      { readCanonicalSource: async () => ({ snapshot: canonical.snapshot, reviewDto: canonical }), repository },
+    );
+    expect(view.kind).toBe("CURRENT");
+    if (view.kind !== "CURRENT") return;
+
+    const html = visibleMarkup(defaultProps(view));
+    expect(html).toContain("19/19 đã đạt");
+    expect(repository.listLatestRevisionsByTargetForView).toHaveBeenCalledWith({
+      sessionId: "session-skewed-delivery",
+      targetKind: "DELIVERY",
+      targetKeys: REPRESENTATIVE_DELIVERY_CELLS.map((cell) => cell.cellKey),
+    });
   });
 
   it("thông báo rõ khi lịch sử chi tiết đã bị giới hạn nhưng bản ghi cũ vẫn tồn tại", () => {

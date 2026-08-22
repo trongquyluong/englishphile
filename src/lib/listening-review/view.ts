@@ -3,6 +3,8 @@ import { validateCompletedChecklist } from "@/lib/listening-review/checklists";
 import { ALLOWED_EVIDENCE_MIME_TYPES } from "@/lib/listening-review/input";
 import {
   createListeningReviewViewRepository,
+  LISTENING_REVIEW_DETAIL_REVISION_LIMIT,
+  LISTENING_REVIEW_EVIDENCE_PER_REVISION_LIMIT,
 } from "@/lib/listening-review/repository";
 import type {
   ListeningReviewViewEvidence,
@@ -148,6 +150,7 @@ function projectRevision(
   const linkedEvidence = evidence.filter((candidate) => revision.targetKind === "QUESTION"
     ? candidate.questionReviewId === revision.id
     : candidate.deliveryCheckId === revision.id);
+  if (linkedEvidence.length > LISTENING_REVIEW_EVIDENCE_PER_REVISION_LIMIT) throw new ListeningReviewViewError();
   return {
     id: revision.id,
     targetKind: revision.targetKind,
@@ -203,12 +206,34 @@ export async function getListeningReviewSessionView(
   if (!audience) return { kind: "SUMMARY_ONLY", sessionId: session.id, state: session.state, version: session.version, canManageLifecycle };
 
   const audienceTargetKind = audience === "CONTENT_REVIEWER" ? "QUESTION" : "DELIVERY";
-  const revisionResult = await repository.listRevisionsForView({
-    sessionId: session.id,
-    targetKind: audienceTargetKind,
-  });
-  const audienceRevisions = revisionResult.items
-    .filter((revision) => revision.targetKind === audienceTargetKind);
+  const projectedSource = audience === "CONTENT_REVIEWER" ? contentSource(source.reviewDto) : deliverySource(source.snapshot);
+  const targetKeys = audience === "CONTENT_REVIEWER"
+    ? source.snapshot.questions.map((question) => question.questionId)
+    : REPRESENTATIVE_DELIVERY_CELLS.map((cell) => cell.cellKey);
+  const [revisionResult, latestRevisions] = await Promise.all([
+    repository.listRevisionsForView({
+      sessionId: session.id,
+      targetKind: audienceTargetKind,
+    }),
+    repository.listLatestRevisionsByTargetForView({
+      sessionId: session.id,
+      targetKind: audienceTargetKind,
+      targetKeys,
+    }),
+  ]);
+  if (revisionResult.items.length > LISTENING_REVIEW_DETAIL_REVISION_LIMIT || latestRevisions.length > targetKeys.length) {
+    throw new ListeningReviewViewError();
+  }
+  const targetKeySet = new Set(targetKeys);
+  const revisionsById = new Map<string, ListeningReviewViewRevision>();
+  for (const revision of [...revisionResult.items, ...latestRevisions]) {
+    if (revision.targetKind === audienceTargetKind && targetKeySet.has(revision.targetKey)) {
+      revisionsById.set(revision.id, revision);
+    }
+  }
+  const audienceRevisions = [...revisionsById.values()].sort((left, right) => (
+    left.submittedAt.valueOf() - right.submittedAt.valueOf() || left.id.localeCompare(right.id, "en")
+  ));
   const evidenceResult = audienceRevisions.length > 0
     ? await repository.listEvidenceForView({
       sessionId: session.id,
@@ -226,7 +251,7 @@ export async function getListeningReviewSessionView(
     canManageLifecycle,
     historyTruncated: revisionResult.truncated || evidenceResult.truncated,
     audience,
-    source: audience === "CONTENT_REVIEWER" ? contentSource(source.reviewDto) : deliverySource(source.snapshot),
+    source: projectedSource,
     revisions: projectedRevisions,
   };
 }

@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/prisma";
+import { REPRESENTATIVE_DELIVERY_CELLS } from "@/lib/listening-review/coverage";
 import type {
   CanonicalListeningSnapshot,
   DeliveryEnvironment,
@@ -33,14 +34,9 @@ export type ListeningReviewSessionSummary = {
   id: string;
   state: ReviewSessionState;
   version: number;
-  packId: string;
-  packHash: string;
-  gitCommitSha: string;
   creatorUserId: string;
-  finalizedAt: string | null;
-  createdAt: string;
   updatedAt: string;
-  assignments: readonly { role: ReviewRole; reviewerCode: string }[];
+  assignments: readonly { role: ReviewRole }[];
 };
 
 export type BoundedListeningReviewRows<T> = {
@@ -50,7 +46,11 @@ export type BoundedListeningReviewRows<T> = {
 
 export const LISTENING_REVIEW_SESSION_LIST_LIMIT = 50;
 export const LISTENING_REVIEW_DETAIL_REVISION_LIMIT = 200;
-export const LISTENING_REVIEW_DETAIL_EVIDENCE_LIMIT = LISTENING_REVIEW_DETAIL_REVISION_LIMIT * 8;
+export const LISTENING_REVIEW_CONTENT_TARGET_LIMIT = 8;
+export const LISTENING_REVIEW_DELIVERY_TARGET_LIMIT = REPRESENTATIVE_DELIVERY_CELLS.length;
+export const LISTENING_REVIEW_MAX_RETURNED_REVISION_LIMIT = LISTENING_REVIEW_DETAIL_REVISION_LIMIT
+  + Math.max(LISTENING_REVIEW_CONTENT_TARGET_LIMIT, LISTENING_REVIEW_DELIVERY_TARGET_LIMIT);
+export const LISTENING_REVIEW_EVIDENCE_PER_REVISION_LIMIT = 8;
 
 export type LockedListeningReviewAssignment = {
   id: string;
@@ -177,6 +177,11 @@ export interface ListeningReviewViewRepository {
     sessionId: string;
     targetKind: "QUESTION" | "DELIVERY";
   }): Promise<BoundedListeningReviewRows<ListeningReviewViewRevision>>;
+  listLatestRevisionsByTargetForView(input: {
+    sessionId: string;
+    targetKind: "QUESTION" | "DELIVERY";
+    targetKeys: readonly string[];
+  }): Promise<readonly ListeningReviewViewRevision[]>;
   listEvidenceForView(input: {
     sessionId: string;
     targetKind: "QUESTION" | "DELIVERY";
@@ -319,10 +324,6 @@ type VerifiedUploadRow = {
   uploaderUserId: string;
 };
 
-function iso(value: Date | null): string | null {
-  return value ? value.toISOString() : null;
-}
-
 export class PrismaListeningReviewRepository implements ListeningReviewRepository {
   async listSessions(tx: Prisma.TransactionClient): Promise<BoundedListeningReviewRows<ListeningReviewSessionSummary>> {
     const rows = await tx.listeningReviewSession.findMany({
@@ -330,15 +331,10 @@ export class PrismaListeningReviewRepository implements ListeningReviewRepositor
         id: true,
         state: true,
         version: true,
-        packId: true,
-        packHash: true,
-        gitCommitSha: true,
         creatorUserId: true,
-        finalizedAt: true,
-        createdAt: true,
         updatedAt: true,
         assignments: {
-          select: { role: true, reviewerCode: true },
+          select: { role: true },
           orderBy: [{ role: "asc" }, { id: "asc" }],
         },
       },
@@ -347,10 +343,8 @@ export class PrismaListeningReviewRepository implements ListeningReviewRepositor
     });
     return {
       items: rows.slice(0, LISTENING_REVIEW_SESSION_LIST_LIMIT).map((row) => ({
-      ...row,
-      finalizedAt: iso(row.finalizedAt),
-      createdAt: row.createdAt.toISOString(),
-      updatedAt: row.updatedAt.toISOString(),
+        ...row,
+        updatedAt: row.updatedAt.toISOString(),
       })),
       truncated: rows.length > LISTENING_REVIEW_SESSION_LIST_LIMIT,
     };
@@ -647,10 +641,124 @@ export class PrismaListeningReviewRepository implements ListeningReviewRepositor
   }
 }
 
+const QUESTION_REVISION_VIEW_SELECT = {
+  id: true,
+  questionId: true,
+  questionHash: true,
+  result: true,
+  checklistJson: true,
+  note: true,
+  submittedAt: true,
+} as const;
+
+const DELIVERY_REVISION_VIEW_SELECT = {
+  id: true,
+  cellKey: true,
+  result: true,
+  checklistJson: true,
+  note: true,
+  stale: true,
+  submittedAt: true,
+} as const;
+
+const EVIDENCE_VIEW_SELECT = {
+  id: true,
+  uploadId: true,
+  questionReviewId: true,
+  deliveryCheckId: true,
+  kind: true,
+  mimeType: true,
+  byteLength: true,
+  sha256: true,
+  createdAt: true,
+  retentionStatus: true,
+} as const;
+
+function questionRevisionForView(row: {
+  id: string;
+  questionId: string;
+  result: ReviewResult;
+  checklistJson: Prisma.JsonValue;
+  note: string | null;
+  submittedAt: Date;
+}): ListeningReviewViewRevision {
+  return {
+    id: row.id,
+    targetKind: "QUESTION",
+    targetKey: row.questionId,
+    result: row.result,
+    checklistJson: row.checklistJson,
+    note: row.note,
+    submittedAt: row.submittedAt,
+    stale: false,
+  };
+}
+
+function deliveryRevisionForView(row: {
+  id: string;
+  cellKey: string;
+  result: ReviewResult;
+  checklistJson: Prisma.JsonValue;
+  note: string | null;
+  stale: boolean;
+  submittedAt: Date;
+}): ListeningReviewViewRevision {
+  return {
+    id: row.id,
+    targetKind: "DELIVERY",
+    targetKey: row.cellKey,
+    result: row.result,
+    checklistJson: row.checklistJson,
+    note: row.note,
+    submittedAt: row.submittedAt,
+    stale: row.stale,
+  };
+}
+
+function evidenceForView(row: {
+  id: string;
+  uploadId: string;
+  questionReviewId: string | null;
+  deliveryCheckId: string | null;
+  kind: EvidenceKind;
+  mimeType: string;
+  byteLength: number;
+  sha256: string;
+  createdAt: Date;
+  retentionStatus: RetentionStatus;
+}): ListeningReviewViewEvidence {
+  return {
+    id: row.id,
+    uploadId: row.uploadId,
+    questionReviewId: row.questionReviewId,
+    deliveryCheckId: row.deliveryCheckId,
+    kind: row.kind,
+    mimeType: row.mimeType,
+    byteLength: row.byteLength,
+    sha256: row.sha256,
+    uploadedAt: row.createdAt,
+    retentionStatus: row.retentionStatus,
+  };
+}
+
+function boundedUniqueKeys(values: readonly string[], limit: number): readonly string[] {
+  if (values.length > limit) throw new ListeningReviewRepositoryDataError();
+  const keys: string[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    if (typeof value !== "string" || value.length < 1 || value.length > 1_024 || seen.has(value)) {
+      throw new ListeningReviewRepositoryDataError();
+    }
+    seen.add(value);
+    keys.push(value);
+  }
+  return keys;
+}
+
 /**
  * Read-only adapter deliberately kept outside pages/actions. The first call
- * exposes only snapshot/assignment routing data; revision and evidence reads
- * are separate so callers can reject stale sources before private data exists.
+ * exposes only snapshot/assignment routing data; bounded history, latest-target,
+ * and evidence reads stay separate so callers reject stale sources first.
  */
 export function createListeningReviewViewRepository(): ListeningReviewViewRepository {
   const run = <T>(callback: (tx: Prisma.TransactionClient) => Promise<T>) => prisma.$transaction(callback);
@@ -679,86 +787,78 @@ export function createListeningReviewViewRepository(): ListeningReviewViewReposi
         if (input.targetKind === "QUESTION") {
           const rows = await tx.listeningQuestionReview.findMany({
             where: { sessionId: input.sessionId },
-            select: {
-              id: true, questionId: true, questionHash: true, result: true,
-              checklistJson: true, note: true, submittedAt: true,
-            },
+            select: QUESTION_REVISION_VIEW_SELECT,
             orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
             take: LISTENING_REVIEW_DETAIL_REVISION_LIMIT + 1,
           });
           return {
-            items: rows.slice(0, LISTENING_REVIEW_DETAIL_REVISION_LIMIT).map((row) => ({
-            id: row.id,
-            targetKind: "QUESTION" as const,
-            targetKey: row.questionId,
-            result: row.result,
-            checklistJson: row.checklistJson,
-            note: row.note,
-            submittedAt: row.submittedAt,
-            stale: false,
-            })).reverse(),
+            items: rows.slice(0, LISTENING_REVIEW_DETAIL_REVISION_LIMIT).map(questionRevisionForView).reverse(),
             truncated: rows.length > LISTENING_REVIEW_DETAIL_REVISION_LIMIT,
           };
         }
         const rows = await tx.listeningDeliveryCheck.findMany({
           where: { sessionId: input.sessionId },
-          select: {
-            id: true, cellKey: true, result: true, checklistJson: true, note: true,
-            stale: true, submittedAt: true,
-          },
+          select: DELIVERY_REVISION_VIEW_SELECT,
           orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
           take: LISTENING_REVIEW_DETAIL_REVISION_LIMIT + 1,
         });
         return {
-          items: rows.slice(0, LISTENING_REVIEW_DETAIL_REVISION_LIMIT).map((row) => ({
-            id: row.id,
-            targetKind: "DELIVERY" as const,
-            targetKey: row.cellKey,
-            result: row.result,
-            checklistJson: row.checklistJson,
-            note: row.note,
-            submittedAt: row.submittedAt,
-            stale: row.stale,
-          })).reverse(),
+          items: rows.slice(0, LISTENING_REVIEW_DETAIL_REVISION_LIMIT).map(deliveryRevisionForView).reverse(),
           truncated: rows.length > LISTENING_REVIEW_DETAIL_REVISION_LIMIT,
         };
       });
     },
+    async listLatestRevisionsByTargetForView(input) {
+      const targetLimit = input.targetKind === "QUESTION"
+        ? LISTENING_REVIEW_CONTENT_TARGET_LIMIT
+        : LISTENING_REVIEW_DELIVERY_TARGET_LIMIT;
+      const targetKeys = boundedUniqueKeys(input.targetKeys, targetLimit);
+      if (targetKeys.length === 0) return [];
+      return run(async (tx) => {
+        const latest: ListeningReviewViewRevision[] = [];
+        for (const targetKey of targetKeys) {
+          if (input.targetKind === "QUESTION") {
+            const row = await tx.listeningQuestionReview.findFirst({
+              where: { sessionId: input.sessionId, questionId: targetKey },
+              select: QUESTION_REVISION_VIEW_SELECT,
+              orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+            });
+            if (row) latest.push(questionRevisionForView(row));
+          } else {
+            const row = await tx.listeningDeliveryCheck.findFirst({
+              where: { sessionId: input.sessionId, cellKey: targetKey },
+              select: DELIVERY_REVISION_VIEW_SELECT,
+              orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+            });
+            if (row) latest.push(deliveryRevisionForView(row));
+          }
+        }
+        return latest;
+      });
+    },
     async listEvidenceForView(input) {
-      if (input.revisionIds.length === 0) return { items: [], truncated: false };
-      return run(async (tx) => tx.listeningEvidenceRef.findMany({
-        where: input.targetKind === "QUESTION"
-          ? { sessionId: input.sessionId, questionReviewId: { in: [...input.revisionIds] } }
-          : { sessionId: input.sessionId, deliveryCheckId: { in: [...input.revisionIds] } },
-        select: {
-          id: true,
-          uploadId: true,
-          questionReviewId: true,
-          deliveryCheckId: true,
-          kind: true,
-          mimeType: true,
-          byteLength: true,
-          sha256: true,
-          createdAt: true,
-          retentionStatus: true,
-        },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        take: LISTENING_REVIEW_DETAIL_EVIDENCE_LIMIT + 1,
-      }).then((rows) => ({
-        items: rows.slice(0, LISTENING_REVIEW_DETAIL_EVIDENCE_LIMIT).map((row) => ({
-        id: row.id,
-        uploadId: row.uploadId,
-        questionReviewId: row.questionReviewId,
-        deliveryCheckId: row.deliveryCheckId,
-        kind: row.kind,
-        mimeType: row.mimeType,
-        byteLength: row.byteLength,
-        sha256: row.sha256,
-        uploadedAt: row.createdAt,
-        retentionStatus: row.retentionStatus,
-        })).reverse(),
-        truncated: rows.length > LISTENING_REVIEW_DETAIL_EVIDENCE_LIMIT,
-      })));
+      const revisionIds = boundedUniqueKeys(input.revisionIds, LISTENING_REVIEW_MAX_RETURNED_REVISION_LIMIT);
+      if (revisionIds.length === 0) return { items: [], truncated: false };
+      return run(async (tx) => {
+        const items: ListeningReviewViewEvidence[] = [];
+        let truncated = false;
+        for (const revisionId of revisionIds) {
+          const rows = await tx.listeningEvidenceRef.findMany({
+            where: input.targetKind === "QUESTION"
+              ? { sessionId: input.sessionId, questionReviewId: revisionId }
+              : { sessionId: input.sessionId, deliveryCheckId: revisionId },
+            select: EVIDENCE_VIEW_SELECT,
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+            take: LISTENING_REVIEW_EVIDENCE_PER_REVISION_LIMIT + 1,
+          });
+          if (rows.length > LISTENING_REVIEW_EVIDENCE_PER_REVISION_LIMIT) truncated = true;
+          items.push(...rows
+            .slice(0, LISTENING_REVIEW_EVIDENCE_PER_REVISION_LIMIT)
+            .map(evidenceForView)
+            .reverse());
+        }
+        return { items, truncated };
+      });
     },
   };
 }
