@@ -111,6 +111,10 @@ describe("Listening review documentation contract", () => {
         expect(() => assertNoAffirmativeApprovalClaim(`${document}\n${negated}`)).not.toThrow();
       }
     }
+    expect(() => {
+      assertWorkflowContract(`${workflow}\nKhông đúng khi nói tất cả 8 câu hỏi đã được phê duyệt.`);
+      assertNoAffirmativeApprovalClaim(`${workflow}\nKhông đúng khi nói tất cả 8 câu hỏi đã được phê duyệt.`);
+    }).not.toThrow();
   });
 
   it("keeps measured evidence and non-claims scoped to their owning sections", () => {
@@ -122,11 +126,6 @@ describe("Listening review documentation contract", () => {
     expectText(qa, ["PR20 audit giữ nguyên là lịch sử"]);
     expectText(audit, ["các số PR20 ở trên vẫn là lịch sử"]);
     expectText(handoff, ["Task 14 measured only a synthetic 20/20 focused run", "PR21B", "PR22"]);
-    for (const document of [workflow, qa, audit, handoff]) {
-      expect(document).not.toMatch(/tất cả\s+8\s+câu hỏi\s+(đã )?được phê duyệt/i);
-      expect(document).not.toMatch(/Listening pilot (is )?release-ready/i);
-      expect(document).not.toMatch(/real human sign-off (is )?complete/i);
-    }
   });
 
   it("keeps each Task 15 document free of mixed line endings", () => {
