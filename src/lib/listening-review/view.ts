@@ -1,4 +1,5 @@
 import { REPRESENTATIVE_DELIVERY_CELLS } from "@/lib/listening-review/coverage";
+import { validateCompletedChecklist } from "@/lib/listening-review/checklists";
 import { ALLOWED_EVIDENCE_MIME_TYPES } from "@/lib/listening-review/input";
 import {
   createListeningReviewViewRepository,
@@ -44,12 +45,16 @@ export type CurrentReviewRevisionDto = {
   targetKind: "QUESTION" | "DELIVERY";
   targetKey: string;
   result: ReviewResult;
+  checklist: Readonly<Record<string, boolean>>;
+  note: string | null;
   submittedAt: string;
   stale: boolean;
+  evidence: readonly EvidenceMetadataDto[];
 };
 
 export type EvidenceMetadataDto = {
   id: string;
+  uploadId: string;
   kind: EvidenceKind;
   mimeType: AllowedEvidenceMime;
   byteLength: number;
@@ -64,13 +69,13 @@ export type ListeningReviewSessionView =
     sessionId: string;
     state: ReviewSessionState;
     version: number;
+    canManageLifecycle: boolean;
     audience: "CONTENT_REVIEWER" | "DELIVERY_REVIEWER";
     source: ContentReviewerCanonicalSourceDto | DeliveryReviewerCanonicalSourceDto;
     revisions: readonly CurrentReviewRevisionDto[];
-    evidence: readonly EvidenceMetadataDto[];
   }
-  | { kind: "STALE"; sessionId: string; state: ReviewSessionState; version: number; reason: "CANONICAL_SOURCE_CHANGED" }
-  | { kind: "SUMMARY_ONLY"; sessionId: string; state: ReviewSessionState; version: number };
+  | { kind: "STALE"; sessionId: string; state: ReviewSessionState; version: number; canManageLifecycle: boolean; reason: "CANONICAL_SOURCE_CHANGED" }
+  | { kind: "SUMMARY_ONLY"; sessionId: string; state: ReviewSessionState; version: number; canManageLifecycle: boolean };
 
 export class ListeningReviewViewError extends Error {
   constructor() {
@@ -128,25 +133,42 @@ function deliverySource(snapshot: CanonicalListeningSnapshot): DeliveryReviewerC
   };
 }
 
-function projectRevision(revision: ListeningReviewViewRevision): CurrentReviewRevisionDto {
+function projectRevision(
+  revision: ListeningReviewViewRevision,
+  evidence: readonly ListeningReviewViewEvidence[],
+): CurrentReviewRevisionDto {
   if (!revision.id || !revision.targetKey || !Number.isFinite(revision.submittedAt.valueOf())) throw new ListeningReviewViewError();
+  if (revision.note !== null && (typeof revision.note !== "string" || revision.note.length > 2_000)) throw new ListeningReviewViewError();
+  const checklist = validateCompletedChecklist(
+    revision.targetKind === "QUESTION" ? "CONTENT" : "DELIVERY",
+    { result: revision.result, checklist: revision.checklistJson },
+  );
+  if (!checklist.ok) throw new ListeningReviewViewError();
+  const linkedEvidence = evidence.filter((candidate) => revision.targetKind === "QUESTION"
+    ? candidate.questionReviewId === revision.id
+    : candidate.deliveryCheckId === revision.id);
   return {
     id: revision.id,
     targetKind: revision.targetKind,
     targetKey: revision.targetKey,
     result: revision.result,
+    checklist: checklist.checklist,
+    note: revision.note,
     submittedAt: revision.submittedAt.toISOString(),
     stale: revision.stale,
+    evidence: linkedEvidence.map(projectEvidence),
   };
 }
 
 function projectEvidence(evidence: ListeningReviewViewEvidence): EvidenceMetadataDto {
-  if (!ALLOWED_EVIDENCE_MIME_TYPES.includes(evidence.mimeType as AllowedEvidenceMime)
+  if (!evidence.id || !evidence.uploadId
+    || !ALLOWED_EVIDENCE_MIME_TYPES.includes(evidence.mimeType as AllowedEvidenceMime)
     || !Number.isSafeInteger(evidence.byteLength) || evidence.byteLength < 1
     || !/^[a-f0-9]{64}$/i.test(evidence.sha256)
     || !Number.isFinite(evidence.uploadedAt.valueOf())) throw new ListeningReviewViewError();
   return {
     id: evidence.id,
+    uploadId: evidence.uploadId,
     kind: evidence.kind,
     mimeType: evidence.mimeType as AllowedEvidenceMime,
     byteLength: evidence.byteLength,
@@ -171,26 +193,31 @@ export async function getListeningReviewSessionView(
   if (!session) throw new ListeningReviewViewError();
   if (!Number.isSafeInteger(session.version) || session.version < 0) throw new ListeningReviewViewError();
 
+  const canManageLifecycle = session.creatorUserId === input.actorUserId;
   if (!exactSnapshot(session.snapshotJson, source.snapshot)) {
-    return { kind: "STALE", sessionId: session.id, state: session.state, version: session.version, reason: "CANONICAL_SOURCE_CHANGED" };
+    return { kind: "STALE", sessionId: session.id, state: session.state, version: session.version, canManageLifecycle, reason: "CANONICAL_SOURCE_CHANGED" };
   }
 
   const audience = audienceFor(session, input.actorUserId);
-  if (!audience) return { kind: "SUMMARY_ONLY", sessionId: session.id, state: session.state, version: session.version };
+  if (!audience) return { kind: "SUMMARY_ONLY", sessionId: session.id, state: session.state, version: session.version, canManageLifecycle };
 
   const [revisions, evidence] = await Promise.all([
     repository.listRevisionsForView({ sessionId: session.id }),
     repository.listEvidenceForView({ sessionId: session.id }),
   ]);
+  const audienceTargetKind = audience === "CONTENT_REVIEWER" ? "QUESTION" : "DELIVERY";
+  const projectedRevisions = revisions
+    .filter((revision) => revision.targetKind === audienceTargetKind)
+    .map((revision) => projectRevision(revision, evidence));
   return {
     kind: "CURRENT",
     sessionId: session.id,
     state: session.state,
     version: session.version,
+    canManageLifecycle,
     audience,
     source: audience === "CONTENT_REVIEWER" ? contentSource(source.reviewDto) : deliverySource(source.snapshot),
-    revisions: revisions.map(projectRevision),
-    evidence: evidence.map(projectEvidence),
+    revisions: projectedRevisions,
   };
 }
 

@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 
 import { ListeningMediaPlayer } from "@/components/questions/ListeningMediaPlayer";
-import type { ReviewDraft } from "@/components/admin/listening-review/EvidencePanel";
+import { SubmittedEvidenceList, type ReviewDraft } from "@/components/admin/listening-review/EvidencePanel";
 import { CONTENT_CHECKLIST_KEYS } from "@/lib/listening-review/checklists";
 import type { CanonicalReviewQuestionDto } from "@/lib/listening-review/snapshot";
 import type { CurrentReviewRevisionDto } from "@/lib/listening-review/view";
@@ -16,9 +16,9 @@ type ContentReviewPanelProps = {
   draft: ReviewDraft;
   expectedVersion: number;
   revisions: readonly CurrentReviewRevisionDto[];
+  mutable: boolean;
   updateDraft: (updater: (current: ReviewDraft) => ReviewDraft) => void;
   submitAction: (formData: FormData) => Promise<void>;
-  onSubmitted: () => void;
 };
 
 const RESULT_LABELS: Readonly<Record<ReviewResult, string>> = {
@@ -58,15 +58,19 @@ function canSubmit(draft: ReviewDraft): boolean {
   return draft.note.trim().length > 0 && draft.note.length <= 2_000;
 }
 
+function formatSubmittedAt(value: string): string {
+  return `${new Date(value).toLocaleString("vi-VN", { timeZone: "UTC" })} UTC`;
+}
+
 export function ContentReviewPanel({
   sessionId,
   question,
   draft,
   expectedVersion,
   revisions,
+  mutable,
   updateDraft,
   submitAction,
-  onSubmitted,
 }: ContentReviewPanelProps) {
   const instanceId = useId();
   const resultDescriptionId = `${instanceId}-content-result-help`;
@@ -74,7 +78,7 @@ export function ContentReviewPanel({
   const noteDescriptionId = `${instanceId}-content-note-help`;
   const [sampleAnswer, setSampleAnswer] = useState("");
   const history = revisions.filter((revision) => revision.targetKind === "QUESTION" && revision.targetKey === question.questionId);
-  const stale = history.some((revision) => revision.stale);
+  const stale = history.at(-1)?.stale === true;
   const payload = JSON.stringify({
     sessionId,
     questionId: question.questionId,
@@ -96,11 +100,6 @@ export function ContentReviewPanel({
       checklist: { ...current.checklist, [key]: checked },
       dirty: true,
     }));
-  };
-
-  const handleSubmit = async (formData: FormData) => {
-    await submitAction(formData);
-    onSubmitted();
   };
 
   return (
@@ -126,7 +125,7 @@ export function ContentReviewPanel({
         <h3 id={`${instanceId}-canonical-heading`} className="text-sm font-semibold">Nội dung chuẩn chỉ đọc</h3>
         <p className="whitespace-pre-wrap text-sm leading-7">{question.prompt}</p>
         <ListeningMediaPlayer presentation={reviewPresentation(question)}>
-          {question.type === "LISTENING_MCQ" ? (
+          {mutable && question.type === "LISTENING_MCQ" ? (
             <fieldset className="grid gap-2">
               <legend className="text-sm font-medium">Điều khiển trả lời thử trong trình phát</legend>
               {question.options.map((option) => (
@@ -143,7 +142,7 @@ export function ContentReviewPanel({
                 </label>
               ))}
             </fieldset>
-          ) : (
+          ) : mutable ? (
             <label htmlFor={`${instanceId}-sample-answer`} className="grid gap-2 text-sm font-medium">
               Điều khiển trả lời thử trong trình phát
               <input
@@ -155,7 +154,7 @@ export function ContentReviewPanel({
                 className="field min-h-11 w-full"
               />
             </label>
-          )}
+          ) : null}
         </ListeningMediaPlayer>
         <details className="rounded-xl bg-panel-muted p-4">
           <summary className="cursor-pointer text-sm font-semibold">Bản chép lời dành cho người duyệt</summary>
@@ -167,7 +166,7 @@ export function ContentReviewPanel({
         </div>
       </section>
 
-      <form data-review-form="QUESTION" action={handleSubmit} className="mt-6 grid gap-5 border-t border-line pt-5">
+      {mutable ? <form data-review-form="QUESTION" action={submitAction} className="mt-6 grid gap-5 border-t border-line pt-5">
         <input type="hidden" name="payload" value={payload} />
         <fieldset aria-describedby={resultDescriptionId} className="grid gap-3">
           <legend className="text-sm font-semibold">Kết quả duyệt câu hỏi</legend>
@@ -229,7 +228,7 @@ export function ContentReviewPanel({
         >
           Nộp quyết định nội dung
         </button>
-      </form>
+      </form> : null}
 
       <section className="mt-6 border-t border-line pt-5" aria-labelledby={`${instanceId}-history-heading`}>
         <h3 id={`${instanceId}-history-heading`} className="text-sm font-semibold">Lịch sử đã nộp · chỉ đọc</h3>
@@ -237,9 +236,24 @@ export function ContentReviewPanel({
         <div className="mt-3 grid gap-2">
           {history.length > 0 ? history.map((revision) => (
             <div key={revision.id} data-submitted-revision className="rounded-lg bg-panel-muted p-3 text-sm">
-              <span className="font-semibold">{RESULT_LABELS[revision.result]}</span>
-              <span className="text-ink-soft"> · {new Date(revision.submittedAt).toLocaleString("vi-VN")}</span>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-semibold">{RESULT_LABELS[revision.result]}</span>
+                <span className="text-xs text-ink-soft">{formatSubmittedAt(revision.submittedAt)}</span>
+              </div>
               {revision.stale ? <span className="mt-1 block text-warning">Bản duyệt cũ</span> : null}
+              <dl className="mt-3 grid gap-2 border-t border-line pt-3 text-xs">
+                {CONTENT_CHECKLIST_KEYS.map((key) => (
+                  <div key={key} className="flex items-start justify-between gap-3">
+                    <dt className="leading-5 text-ink-soft">{CHECKLIST_LABELS[key]}</dt>
+                    <dd className="shrink-0 font-semibold">{revision.checklist[key] === true ? "Đã xác nhận" : "Chưa xác nhận"}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-3 border-t border-line pt-3">
+                <p className="text-xs font-semibold">Ghi chú đã nộp</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-ink-soft">{revision.note ?? "Không có ghi chú."}</p>
+              </div>
+              <SubmittedEvidenceList evidence={revision.evidence} />
             </div>
           )) : <p className="text-sm text-ink-soft">Câu hỏi này chưa có quyết định đã nộp.</p>}
         </div>

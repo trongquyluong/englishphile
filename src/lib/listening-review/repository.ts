@@ -133,6 +133,7 @@ export type ListeningReviewViewSession = {
   id: string;
   state: ReviewSessionState;
   version: number;
+  creatorUserId: string;
   snapshotJson: Prisma.JsonValue;
   assignments: readonly Pick<LockedListeningReviewAssignment, "role" | "reviewerUserId">[];
 };
@@ -142,12 +143,17 @@ export type ListeningReviewViewRevision = {
   targetKind: "QUESTION" | "DELIVERY";
   targetKey: string;
   result: ReviewResult;
+  checklistJson: Prisma.JsonValue;
+  note: string | null;
   submittedAt: Date;
   stale: boolean;
 };
 
 export type ListeningReviewViewEvidence = {
   id: string;
+  uploadId: string;
+  questionReviewId: string | null;
+  deliveryCheckId: string | null;
   kind: EvidenceKind;
   mimeType: string;
   byteLength: number;
@@ -637,6 +643,7 @@ export function createListeningReviewViewRepository(): ListeningReviewViewReposi
             id: true,
             state: true,
             version: true,
+            creatorUserId: true,
             snapshotJson: true,
             assignments: {
               select: { role: true, reviewerUserId: true },
@@ -652,12 +659,18 @@ export function createListeningReviewViewRepository(): ListeningReviewViewReposi
         const [questions, deliveries] = await Promise.all([
           tx.listeningQuestionReview.findMany({
             where: { sessionId: input.sessionId },
-            select: { id: true, questionId: true, questionHash: true, result: true, submittedAt: true },
+            select: {
+              id: true, questionId: true, questionHash: true, result: true,
+              checklistJson: true, note: true, submittedAt: true,
+            },
             orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
           }),
           tx.listeningDeliveryCheck.findMany({
             where: { sessionId: input.sessionId },
-            select: { id: true, cellKey: true, result: true, stale: true, submittedAt: true },
+            select: {
+              id: true, cellKey: true, result: true, checklistJson: true, note: true,
+              stale: true, submittedAt: true,
+            },
             orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
           }),
         ]);
@@ -667,6 +680,8 @@ export function createListeningReviewViewRepository(): ListeningReviewViewReposi
             targetKind: "QUESTION" as const,
             targetKey: row.questionId,
             result: row.result,
+            checklistJson: row.checklistJson,
+            note: row.note,
             submittedAt: row.submittedAt,
             stale: false,
           })),
@@ -675,6 +690,8 @@ export function createListeningReviewViewRepository(): ListeningReviewViewReposi
             targetKind: "DELIVERY" as const,
             targetKey: row.cellKey,
             result: row.result,
+            checklistJson: row.checklistJson,
+            note: row.note,
             submittedAt: row.submittedAt,
             stale: row.stale,
           })),
@@ -686,6 +703,9 @@ export function createListeningReviewViewRepository(): ListeningReviewViewReposi
         where: { sessionId: input.sessionId },
         select: {
           id: true,
+          uploadId: true,
+          questionReviewId: true,
+          deliveryCheckId: true,
           kind: true,
           mimeType: true,
           byteLength: true,
@@ -696,6 +716,9 @@ export function createListeningReviewViewRepository(): ListeningReviewViewReposi
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       }).then((rows) => rows.map((row) => ({
         id: row.id,
+        uploadId: row.uploadId,
+        questionReviewId: row.questionReviewId,
+        deliveryCheckId: row.deliveryCheckId,
         kind: row.kind,
         mimeType: row.mimeType,
         byteLength: row.byteLength,

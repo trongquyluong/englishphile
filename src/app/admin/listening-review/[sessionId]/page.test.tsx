@@ -48,7 +48,7 @@ function findElement(node: ReactNode, type: unknown): ReactElement<Record<string
   return null;
 }
 
-const SUMMARY_VIEW = { kind: "SUMMARY_ONLY", sessionId: "session-1", state: "DRAFT", version: 5 } as const;
+const SUMMARY_VIEW = { kind: "SUMMARY_ONLY", sessionId: "session-1", state: "DRAFT", version: 5, canManageLifecycle: true } as const;
 
 describe("biên trang phiên duyệt Listening", () => {
   beforeEach(() => {

@@ -43,6 +43,7 @@ type EvidencePanelProps = {
   draft: ReviewDraft;
   updateDraft: (updater: (current: ReviewDraft) => ReviewDraft) => void;
   evidence: readonly EvidenceMetadataDto[];
+  mutable: boolean;
   requestUploadIntent: (input: UploadIntentRequest) => Promise<IssuedUploadIntent>;
   verifyUpload: (sessionId: string, uploadId: string) => Promise<boolean>;
   uploadClient?: UploadClient;
@@ -87,6 +88,33 @@ function formatBytes(value: number): string {
   return `${Math.max(1, Math.round(value / 1024))} KiB`;
 }
 
+function formatUtc(value: string): string {
+  return `${new Date(value).toLocaleString("vi-VN", { timeZone: "UTC" })} UTC`;
+}
+
+export function SubmittedEvidenceList({ evidence }: { evidence: readonly EvidenceMetadataDto[] }) {
+  if (evidence.length === 0) return <p className="mt-3 text-xs text-ink-soft">Không có bằng chứng liên kết với lần nộp này.</p>;
+  return (
+    <ul className="mt-3 grid gap-2" aria-label="Bằng chứng liên kết với lần nộp">
+      {evidence.map((item) => (
+        <li key={item.id}>
+          <a
+            data-submitted-evidence
+            href={`/api/admin/listening-review/evidence/${encodeURIComponent(item.id)}`}
+            className="block rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-5"
+          >
+            <span className="block break-all font-semibold">ID bằng chứng: {item.id}</span>
+            <span className="block break-all text-ink-soft">ID tải lên: {item.uploadId}</span>
+            <span className="block text-ink-soft">{EVIDENCE_KIND_LABELS[item.kind]} · {item.mimeType} · {formatBytes(item.byteLength)}</span>
+            <span className="block break-all text-ink-soft">SHA-256: {item.sha256}</span>
+            <span className="block text-ink-soft">{RETENTION_LABELS[item.retentionStatus]} · {formatUtc(item.uploadedAt)}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export async function verifyEvidenceUpload(sessionId: string, uploadId: string): Promise<boolean> {
   try {
     const response = await fetch("/api/admin/listening-review/evidence/upload", {
@@ -111,6 +139,7 @@ export function EvidencePanel({
   draft,
   updateDraft,
   evidence,
+  mutable,
   requestUploadIntent,
   verifyUpload,
   uploadClient = upload,
@@ -199,7 +228,7 @@ export function EvidencePanel({
         Tệp đi thẳng tới kho riêng tư. Chỉ ID đã được máy chủ đọc lại và xác minh mới có thể đi cùng quyết định.
       </p>
 
-      <form data-upload-form onSubmit={handleSubmit} className="mt-5 grid gap-4">
+      {mutable ? <form data-upload-form onSubmit={handleSubmit} className="mt-5 grid gap-4">
         <label htmlFor={kindId} className="grid gap-2 text-sm font-medium">
           Loại bằng chứng
           <select
@@ -248,7 +277,7 @@ export function EvidencePanel({
         <button type="submit" disabled={!file || status === "UPLOADING"} className="min-h-11 rounded-lg bg-foreground px-4 text-sm font-semibold text-background disabled:cursor-not-allowed disabled:opacity-45">
           {status === "UPLOADING" ? "Đang tải và xác minh…" : "Tải bằng chứng riêng tư"}
         </button>
-      </form>
+      </form> : null}
 
       {status === "VERIFIED" ? (
         <p role="status" aria-live="polite" className="mt-4 rounded-lg bg-accent-soft px-3 py-2 text-sm text-accent-strong">Máy chủ đã xác minh tệp.</p>
@@ -260,18 +289,7 @@ export function EvidencePanel({
       <div className="mt-6 border-t border-line pt-5">
         <h3 className="text-sm font-semibold">Bằng chứng đã khóa</h3>
         <div className="mt-3 grid gap-3">
-          {evidence.length > 0 ? evidence.map((item) => (
-            <a
-              key={item.id}
-              data-submitted-evidence
-              href={`/api/admin/listening-review/evidence/${encodeURIComponent(item.id)}`}
-              className="rounded-lg bg-panel-muted p-3 text-xs leading-5"
-            >
-              <span className="block break-all font-semibold">{item.id}</span>
-              <span className="block text-ink-soft">{EVIDENCE_KIND_LABELS[item.kind]} · {formatBytes(item.byteLength)}</span>
-              <span className="block text-ink-soft">{RETENTION_LABELS[item.retentionStatus]} · SHA-256 {item.sha256.slice(0, 10)}…</span>
-            </a>
-          )) : <p className="text-sm text-ink-soft">Chưa có bằng chứng đã nộp trong phiên.</p>}
+          {evidence.length > 0 ? <SubmittedEvidenceList evidence={evidence} /> : <p className="text-sm text-ink-soft">Chưa có bằng chứng đã nộp trong phiên.</p>}
         </div>
       </div>
     </aside>

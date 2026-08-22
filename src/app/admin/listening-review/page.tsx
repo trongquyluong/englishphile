@@ -5,6 +5,25 @@ import { notFound } from "next/navigation";
 import { CreateReviewSessionForm } from "@/components/admin/listening-review/ListeningReviewDesk";
 import { requireAdmin } from "@/lib/auth/session";
 import { requireListeningReviewFeature } from "@/lib/listening-review/feature";
+import { createListeningReviewService } from "@/lib/listening-review/service";
+import type { ReviewRole, ReviewSessionState } from "@/lib/listening-review/types";
+
+const STATE_LABELS: Readonly<Record<ReviewSessionState, string>> = {
+  DRAFT: "Đang chuẩn bị",
+  IN_REVIEW: "Đang duyệt",
+  READY_FOR_SIGN_OFF: "Sẵn sàng ký duyệt",
+  FINALIZED: "Đã hoàn tất",
+  VOID: "Đã hủy",
+};
+
+const ROLE_LABELS: Readonly<Record<ReviewRole, string>> = {
+  CONTENT_REVIEWER: "Duyệt nội dung",
+  DELIVERY_REVIEWER: "Duyệt phân phối",
+};
+
+function formatUtc(value: string): string {
+  return `${new Date(value).toLocaleString("vi-VN", { timeZone: "UTC" })} UTC`;
+}
 
 function requireAvailableReviewDesk(): void {
   try {
@@ -16,7 +35,8 @@ function requireAvailableReviewDesk(): void {
 
 export default async function ListeningReviewPage() {
   requireAvailableReviewDesk();
-  await requireAdmin();
+  const user = await requireAdmin();
+  const sessions = await createListeningReviewService().listSessions({ actorUserId: user.id });
 
   return (
     <div className="mx-auto grid max-w-5xl gap-5">
@@ -38,6 +58,47 @@ export default async function ListeningReviewPage() {
           <p><strong>Hai vai trò độc lập</strong><br /><span className="text-ink-soft">Nội dung và phân phối.</span></p>
           <p><strong>19 yêu cầu</strong><br /><span className="text-ink-soft">Độ phủ trình duyệt, thiết bị và hỗ trợ.</span></p>
         </div>
+      </section>
+
+      <section className="surface rounded-2xl p-5 sm:p-6" aria-labelledby="review-session-list-heading">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">Dấu vết phiên duyệt</p>
+            <h2 id="review-session-list-heading" className="mt-2 text-lg font-semibold">Các phiên hiện có</h2>
+          </div>
+          <p role="status" className="text-xs font-semibold text-ink-soft">{sessions.length} phiên</p>
+        </div>
+        {sessions.length > 0 ? (
+          <ul className="divide-y divide-line">
+            {sessions.map((session) => (
+              <li key={session.sessionId} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <p className="break-all font-mono text-xs font-semibold">{session.sessionId}</p>
+                    <span className="rounded-md bg-panel-muted px-2 py-1 text-xs font-semibold">{STATE_LABELS[session.state]}</span>
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-ink-soft">
+                    Phiên bản {session.version} · Cập nhật {formatUtc(session.updatedAt)}
+                  </p>
+                  <p className="mt-1 text-xs leading-5 text-ink-soft">
+                    {session.assignedRoles.length > 0
+                      ? `Đã phân công: ${session.assignedRoles.map((role) => ROLE_LABELS[role]).join(" · ")}`
+                      : "Chưa phân công người duyệt."}
+                    {session.canManageLifecycle ? " Bạn là người tạo phiên." : ""}
+                  </p>
+                </div>
+                <Link
+                  href={`/admin/listening-review/${encodeURIComponent(session.sessionId)}`}
+                  className="inline-flex min-h-10 items-center justify-center rounded-lg bg-foreground px-3 text-sm font-semibold text-background"
+                >
+                  {session.state === "IN_REVIEW" ? "Tiếp tục duyệt" : session.state === "FINALIZED" || session.state === "VOID" ? "Mở lịch sử" : "Mở phiên"}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="py-5 text-sm leading-6 text-ink-soft">Chưa có phiên duyệt Listening. Tạo phiên đầu tiên từ nguồn chuẩn bên dưới.</p>
+        )}
       </section>
 
       <CreateReviewSessionForm initialIdempotencyKey={randomUUID()} />

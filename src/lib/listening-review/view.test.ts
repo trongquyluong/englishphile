@@ -80,6 +80,7 @@ describe("Listening review admin view", () => {
         id: "session-a",
         state: "IN_REVIEW",
         version: 7,
+        creatorUserId: "creator-admin",
         snapshotJson: { ...source.snapshot, packHash: "f".repeat(64) },
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
       }),
@@ -90,7 +91,7 @@ describe("Listening review admin view", () => {
     await expect(getListeningReviewSessionView(
       { actorUserId: "admin-a", sessionId: "session-a" },
       { readCanonicalSource: async () => source, repository },
-    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", state: "IN_REVIEW", version: 7, reason: "CANONICAL_SOURCE_CHANGED" });
+    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", state: "IN_REVIEW", version: 7, canManageLifecycle: false, reason: "CANONICAL_SOURCE_CHANGED" });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
@@ -112,7 +113,7 @@ describe("Listening review admin view", () => {
     await mutate(rootDir);
     const repository = {
       readSessionForView: vi.fn().mockResolvedValue({
-        id: "session-a", state: "IN_REVIEW", version: 7, snapshotJson: stored.snapshot,
+        id: "session-a", state: "IN_REVIEW", version: 7, creatorUserId: "creator-admin", snapshotJson: stored.snapshot,
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
       }),
       listRevisionsForView: vi.fn(),
@@ -122,7 +123,7 @@ describe("Listening review admin view", () => {
     await expect(getListeningReviewSessionView(
       { actorUserId: "admin-a", sessionId: "session-a" },
       { readCanonicalSource: () => readCanonicalListeningReviewSource({ rootDir, gitCommitSha: "a".repeat(40) }), repository },
-    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", state: "IN_REVIEW", version: 7, reason: "CANONICAL_SOURCE_CHANGED" });
+    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", state: "IN_REVIEW", version: 7, canManageLifecycle: false, reason: "CANONICAL_SOURCE_CHANGED" });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
@@ -133,7 +134,7 @@ describe("Listening review admin view", () => {
     await mutatePack<MutableManifest>(rootDir, "manifest.json", (manifest) => { manifest.totalQuestions = 7; });
     const repository = {
       readSessionForView: vi.fn().mockResolvedValue({
-        id: "session-a", state: "IN_REVIEW", version: 7, snapshotJson: stored.snapshot,
+        id: "session-a", state: "IN_REVIEW", version: 7, creatorUserId: "creator-admin", snapshotJson: stored.snapshot,
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
       }),
       listRevisionsForView: vi.fn(),
@@ -168,7 +169,7 @@ describe("Listening review admin view", () => {
     };
     const repository = {
       readSessionForView: vi.fn().mockResolvedValue({
-        id: "session-a", state: "IN_REVIEW", version: 7, snapshotJson: stored.snapshot,
+        id: "session-a", state: "IN_REVIEW", version: 7, creatorUserId: "creator-admin", snapshotJson: stored.snapshot,
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
       }),
       listRevisionsForView: vi.fn(),
@@ -178,7 +179,7 @@ describe("Listening review admin view", () => {
     await expect(getListeningReviewSessionView(
       { actorUserId: "admin-a", sessionId: "session-a" },
       { readCanonicalSource: async () => current, repository },
-    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", state: "IN_REVIEW", version: 7, reason: "CANONICAL_SOURCE_CHANGED" });
+    )).resolves.toEqual({ kind: "STALE", sessionId: "session-a", state: "IN_REVIEW", version: 7, canManageLifecycle: false, reason: "CANONICAL_SOURCE_CHANGED" });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
@@ -190,6 +191,7 @@ describe("Listening review admin view", () => {
         id: "session-a",
         state: "IN_REVIEW",
         version: 7,
+        creatorUserId: "admin-a",
         snapshotJson: source.snapshot,
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "another-admin" }],
       }),
@@ -200,7 +202,7 @@ describe("Listening review admin view", () => {
     await expect(getListeningReviewSessionView(
       { actorUserId: "admin-a", sessionId: "session-a" },
       { readCanonicalSource: async () => source, repository },
-    )).resolves.toEqual({ kind: "SUMMARY_ONLY", sessionId: "session-a", state: "IN_REVIEW", version: 7 });
+    )).resolves.toEqual({ kind: "SUMMARY_ONLY", sessionId: "session-a", state: "IN_REVIEW", version: 7, canManageLifecycle: true });
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
   });
@@ -212,17 +214,30 @@ describe("Listening review admin view", () => {
         id: "session-a",
         state: "IN_REVIEW",
         version: 7,
+        creatorUserId: "admin-a",
         snapshotJson: source.snapshot,
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a", passwordHash: "secret" }],
       }),
       listRevisionsForView: vi.fn().mockResolvedValue([{
         id: "revision-a", targetKind: "QUESTION", targetKey: source.snapshot.questions[0].questionId,
-        result: "PASS", submittedAt: new Date("2026-08-22T00:00:00.000Z"), stale: false, rawNote: "secret",
+        result: "NEEDS_CHANGES", checklistJson: { LINGUISTICALLY_CORRECT: true },
+        note: "<img src=x onerror=alert('note')>",
+        submittedAt: new Date("2026-08-22T00:00:00.000Z"), stale: false, rawNote: "secret",
+      }, {
+        id: "delivery-private", targetKind: "DELIVERY", targetKey: "private-cell",
+        result: "BLOCKED", checklistJson: {}, note: "delivery-private-note",
+        submittedAt: new Date("2026-08-22T00:00:01.000Z"), stale: false,
       }]),
       listEvidenceForView: vi.fn().mockResolvedValue([{
-        id: "evidence-a", kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12,
+        id: "evidence-<script>", uploadId: "upload-a", questionReviewId: "revision-a", deliveryCheckId: null,
+        kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12,
         sha256: "a".repeat(64), uploadedAt: new Date("2026-08-22T00:00:00.000Z"),
         retentionStatus: "ACTIVE", objectPathname: "private/blob-token", rawBlobUrl: "secret",
+      }, {
+        id: "delivery-evidence", uploadId: "upload-delivery", questionReviewId: null, deliveryCheckId: "delivery-private",
+        kind: "SCREEN_RECORDING", mimeType: "video/mp4", byteLength: 24,
+        sha256: "b".repeat(64), uploadedAt: new Date("2026-08-22T00:00:01.000Z"),
+        retentionStatus: "ACTIVE",
       }]),
     };
 
@@ -231,10 +246,31 @@ describe("Listening review admin view", () => {
       { readCanonicalSource: async () => source, repository },
     );
     expect(view.kind).toBe("CURRENT");
-    expect(view).toMatchObject({ kind: "CURRENT", version: 7 });
+    expect(view).toMatchObject({
+      kind: "CURRENT",
+      version: 7,
+      canManageLifecycle: true,
+      revisions: [{
+        id: "revision-a",
+        targetKind: "QUESTION",
+        result: "NEEDS_CHANGES",
+        checklist: { LINGUISTICALLY_CORRECT: true },
+        note: "<img src=x onerror=alert('note')>",
+        evidence: [{
+          id: "evidence-<script>",
+          uploadId: "upload-a",
+          kind: "SCREENSHOT",
+          mimeType: "image/png",
+          byteLength: 12,
+          sha256: "a".repeat(64),
+          retentionStatus: "ACTIVE",
+        }],
+      }],
+    });
+    expect(view).not.toHaveProperty("evidence");
     expect(JSON.stringify(view)).toContain('"transcript"');
     expect(JSON.stringify(view)).toContain('"answer"');
-    expect(JSON.stringify(view)).not.toMatch(/passwordHash|rawBlobUrl|objectPathname|blob-token|rawNote/);
+    expect(JSON.stringify(view)).not.toMatch(/passwordHash|rawBlobUrl|objectPathname|blob-token|rawNote|delivery-private-note|delivery-evidence/);
   });
 
   it("omits answer and explanation from the delivery reviewer source", async () => {
@@ -244,6 +280,7 @@ describe("Listening review admin view", () => {
         id: "session-a",
         state: "IN_REVIEW",
         version: 7,
+        creatorUserId: "creator-admin",
         snapshotJson: source.snapshot,
         assignments: [{ role: "DELIVERY_REVIEWER", reviewerUserId: "admin-b" }],
       }),

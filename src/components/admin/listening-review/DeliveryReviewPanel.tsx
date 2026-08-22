@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 
 import { ListeningMediaPlayer } from "@/components/questions/ListeningMediaPlayer";
-import type { ReviewDraft } from "@/components/admin/listening-review/EvidencePanel";
+import { SubmittedEvidenceList, type ReviewDraft } from "@/components/admin/listening-review/EvidencePanel";
 import { DELIVERY_CHECKLIST_KEYS } from "@/lib/listening-review/checklists";
 import { DELIVERY_REQUIREMENTS, evaluateDeliveryCoverage } from "@/lib/listening-review/coverage";
 import type { DeliveryReviewerCanonicalSourceDto, CurrentReviewRevisionDto } from "@/lib/listening-review/view";
@@ -28,9 +28,9 @@ type DeliveryReviewPanelProps = {
   draft: ReviewDraft;
   expectedVersion: number;
   revisions: readonly CurrentReviewRevisionDto[];
+  mutable: boolean;
   updateDraft: (updater: (current: ReviewDraft) => ReviewDraft) => void;
   submitAction: (formData: FormData) => Promise<void>;
-  onSubmitted: () => void;
 };
 
 type DeliveryDetails = {
@@ -133,6 +133,10 @@ function canSubmit(draft: ReviewDraft): boolean {
   return draft.note.trim().length > 0 && draft.note.length <= 2_000;
 }
 
+function formatSubmittedAt(value: string): string {
+  return `${new Date(value).toLocaleString("vi-VN", { timeZone: "UTC" })} UTC`;
+}
+
 function effectiveChecks(source: DeliveryReviewerCanonicalSourceDto, revisions: readonly CurrentReviewRevisionDto[]): EffectiveDeliveryCheck[] {
   const checks: EffectiveDeliveryCheck[] = [];
   for (const cell of source.cells) {
@@ -151,9 +155,9 @@ export function DeliveryReviewPanel({
   draft,
   expectedVersion,
   revisions,
+  mutable,
   updateDraft,
   submitAction,
-  onSubmitted,
 }: DeliveryReviewPanelProps) {
   const instanceId = useId();
   const details = parseDeliveryCell(cell.cellKey);
@@ -162,7 +166,7 @@ export function DeliveryReviewPanel({
     return <p role="alert" className="surface rounded-2xl p-5 text-sm text-danger">Ô kiểm tra phân phối không hợp lệ.</p>;
   }
   const history = revisions.filter((revision) => revision.targetKind === "DELIVERY" && revision.targetKey === cell.cellKey);
-  const stale = history.some((revision) => revision.stale);
+  const stale = history.at(-1)?.stale === true;
   const coverage = evaluateDeliveryCoverage(effectiveChecks(source, revisions));
   const payload = JSON.stringify({
     sessionId,
@@ -178,11 +182,6 @@ export function DeliveryReviewPanel({
     expectedVersion,
     idempotencyKey: draft.reviewIdempotencyKey,
   });
-
-  const handleSubmit = async (formData: FormData) => {
-    await submitAction(formData);
-    onSubmitted();
-  };
 
   return (
     <article aria-labelledby={`${instanceId}-delivery-heading`} className="surface rounded-2xl p-5 sm:p-6">
@@ -203,16 +202,16 @@ export function DeliveryReviewPanel({
 
       <div className="mt-5">
         <ListeningMediaPlayer presentation={presentationFor(cell, source)}>
-          {cell.questionType === "LISTENING_MCQ" ? (
+          {mutable && cell.questionType === "LISTENING_MCQ" ? (
             <button data-playback-answer type="button" onClick={() => setSampleAnswer("selected")} className="min-h-11 rounded-lg bg-panel-muted px-4 text-sm font-semibold">
               {sampleAnswer ? "Đã thử điều khiển chọn đáp án" : "Thử điều khiển chọn đáp án"}
             </button>
-          ) : (
+          ) : mutable ? (
             <label htmlFor={`${instanceId}-delivery-answer`} className="grid gap-2 text-sm font-medium">
               Điều khiển trả lời ngắn thử nghiệm
               <input id={`${instanceId}-delivery-answer`} data-playback-answer value={sampleAnswer} onChange={(event) => setSampleAnswer(event.target.value)} className="field min-h-11 w-full" />
             </label>
-          )}
+          ) : null}
         </ListeningMediaPlayer>
       </div>
 
@@ -231,7 +230,7 @@ export function DeliveryReviewPanel({
         </ul>
       </section>
 
-      <form data-review-form="DELIVERY" action={handleSubmit} className="mt-6 grid gap-5 border-t border-line pt-5">
+      {mutable ? <form data-review-form="DELIVERY" action={submitAction} className="mt-6 grid gap-5 border-t border-line pt-5">
         <input type="hidden" name="payload" value={payload} />
         <fieldset className="grid gap-3">
           <legend className="text-sm font-semibold">Kết quả kiểm tra phân phối</legend>
@@ -279,16 +278,31 @@ export function DeliveryReviewPanel({
         <button type="submit" data-submit-review disabled={!canSubmit(draft)} className="min-h-11 rounded-lg bg-foreground px-4 text-sm font-semibold text-background disabled:cursor-not-allowed disabled:opacity-45">
           Nộp kiểm tra phân phối
         </button>
-      </form>
+      </form> : null}
 
       <section className="mt-6 border-t border-line pt-5">
         <h3 className="text-sm font-semibold">Lịch sử đã nộp · chỉ đọc</h3>
         <div className="mt-3 grid gap-2">
           {history.length > 0 ? history.map((revision) => (
             <div key={revision.id} data-submitted-revision className="rounded-lg bg-panel-muted p-3 text-sm">
-              <span className="font-semibold">{RESULT_LABELS[revision.result]}</span>
-              <span className="text-ink-soft"> · {ENVIRONMENT_LABELS[details.environment]} · {new Date(revision.submittedAt).toLocaleString("vi-VN")}</span>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-semibold">{RESULT_LABELS[revision.result]} · {ENVIRONMENT_LABELS[details.environment]}</span>
+                <span className="text-xs text-ink-soft">{formatSubmittedAt(revision.submittedAt)}</span>
+              </div>
               {revision.stale ? <span className="mt-1 block text-warning">Kết quả cũ</span> : null}
+              <dl className="mt-3 grid gap-2 border-t border-line pt-3 text-xs">
+                {DELIVERY_CHECKLIST_KEYS.map((key) => (
+                  <div key={key} className="flex items-start justify-between gap-3">
+                    <dt className="leading-5 text-ink-soft">{CHECKLIST_LABELS[key]}</dt>
+                    <dd className="shrink-0 font-semibold">{revision.checklist[key] === true ? "Đã xác nhận" : "Chưa xác nhận"}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-3 border-t border-line pt-3">
+                <p className="text-xs font-semibold">Ghi chú đã nộp</p>
+                <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-ink-soft">{revision.note ?? "Không có ghi chú."}</p>
+              </div>
+              <SubmittedEvidenceList evidence={revision.evidence} />
             </div>
           )) : <p className="text-sm text-ink-soft">Ô này chưa có kết quả đã nộp.</p>}
         </div>

@@ -48,6 +48,7 @@ describe("PrismaListeningReviewRepository", () => {
       id: "session-view",
       state: "IN_REVIEW",
       version: 7,
+      creatorUserId: "admin-owner",
       snapshotJson: { safe: true },
       assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a" }],
     };
@@ -64,6 +65,7 @@ describe("PrismaListeningReviewRepository", () => {
         id: true,
         state: true,
         version: true,
+        creatorUserId: true,
         snapshotJson: true,
         assignments: {
           select: { role: true, reviewerUserId: true },
@@ -72,6 +74,69 @@ describe("PrismaListeningReviewRepository", () => {
       },
     });
     expect(result).toEqual(row);
+  });
+
+  it("selects only immutable revision fields and exact evidence relation IDs for the admin view", async () => {
+    const questionFindMany = vi.fn().mockResolvedValue([{
+      id: "question-revision", questionId: "question-1", questionHash: "a".repeat(64),
+      result: "NEEDS_CHANGES", checklistJson: { LINGUISTICALLY_CORRECT: true }, note: "Ghi chú",
+      submittedAt: new Date("2026-08-22T00:00:00.000Z"),
+    }]);
+    const deliveryFindMany = vi.fn().mockResolvedValue([{
+      id: "delivery-revision", cellKey: "cell-1", result: "PASS", checklistJson: {}, note: null,
+      stale: false, submittedAt: new Date("2026-08-22T00:01:00.000Z"),
+    }]);
+    const evidenceFindMany = vi.fn().mockResolvedValue([{
+      id: "evidence-1", uploadId: "upload-1", questionReviewId: "question-revision", deliveryCheckId: null,
+      kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12, sha256: "b".repeat(64),
+      createdAt: new Date("2026-08-22T00:02:00.000Z"), retentionStatus: "ACTIVE",
+    }]);
+    viewPrisma.transaction
+      .mockImplementationOnce(async (callback) => callback({
+        listeningQuestionReview: { findMany: questionFindMany },
+        listeningDeliveryCheck: { findMany: deliveryFindMany },
+      }))
+      .mockImplementationOnce(async (callback) => callback({
+        listeningEvidenceRef: { findMany: evidenceFindMany },
+      }));
+    const repository = createListeningReviewViewRepository();
+
+    const revisions = await repository.listRevisionsForView({ sessionId: "session-view" });
+    const evidence = await repository.listEvidenceForView({ sessionId: "session-view" });
+
+    expect(questionFindMany).toHaveBeenCalledWith({
+      where: { sessionId: "session-view" },
+      select: {
+        id: true, questionId: true, questionHash: true, result: true,
+        checklistJson: true, note: true, submittedAt: true,
+      },
+      orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+    });
+    expect(deliveryFindMany).toHaveBeenCalledWith({
+      where: { sessionId: "session-view" },
+      select: {
+        id: true, cellKey: true, result: true, checklistJson: true, note: true,
+        stale: true, submittedAt: true,
+      },
+      orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+    });
+    expect(evidenceFindMany).toHaveBeenCalledWith({
+      where: { sessionId: "session-view" },
+      select: {
+        id: true, uploadId: true, questionReviewId: true, deliveryCheckId: true,
+        kind: true, mimeType: true, byteLength: true, sha256: true,
+        createdAt: true, retentionStatus: true,
+      },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+    expect(revisions).toEqual([
+      expect.objectContaining({ id: "question-revision", checklistJson: { LINGUISTICALLY_CORRECT: true }, note: "Ghi chú" }),
+      expect.objectContaining({ id: "delivery-revision", checklistJson: {}, note: null }),
+    ]);
+    expect(evidence).toEqual([
+      expect.objectContaining({ id: "evidence-1", uploadId: "upload-1", questionReviewId: "question-revision", deliveryCheckId: null }),
+    ]);
+    expect(JSON.stringify([questionFindMany.mock.calls[0], deliveryFindMany.mock.calls[0], evidenceFindMany.mock.calls[0]])).not.toMatch(/objectPathname|url|reviewerUserId|reviewerDisplayName/);
   });
 
   it("locks the current user and the complete bounded session aggregate in deterministic order", async () => {

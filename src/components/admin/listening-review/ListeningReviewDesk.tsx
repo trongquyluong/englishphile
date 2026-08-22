@@ -99,7 +99,7 @@ function ActionForm({ action, payload, label, tone = "quiet" }: { action: FormAc
   );
 }
 
-function LifecyclePanel({ sessionId, state, expectedVersion }: { sessionId: string; state: ReviewSessionState; expectedVersion: number }) {
+function LifecyclePanel({ sessionId, state, expectedVersion, canManage }: { sessionId: string; state: ReviewSessionState; expectedVersion: number; canManage: boolean }) {
   const [contentUserId, setContentUserId] = useState("");
   const [contentCode, setContentCode] = useState("");
   const [deliveryUserId, setDeliveryUserId] = useState("");
@@ -122,7 +122,13 @@ function LifecyclePanel({ sessionId, state, expectedVersion }: { sessionId: stri
       </div>
       <p className="mt-3 text-xs leading-5 text-ink-soft">Phiên bản đồng bộ dùng cho thao tác này: {expectedVersion}. Xung đột sẽ giữ nguyên bản nháp và yêu cầu tải lại.</p>
 
-      {state === "DRAFT" ? (
+      {!canManage ? (
+        <p role="status" className="mt-4 rounded-xl bg-panel-muted px-4 py-3 text-sm text-ink-soft">
+          Chỉ người tạo phiên mới có thể phân công, chuyển trạng thái hoặc hủy phiên.
+        </p>
+      ) : null}
+
+      {canManage && state === "DRAFT" ? (
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <form action={assignListeningReviewerAction} className="grid gap-3 rounded-xl bg-panel-muted p-4">
             <input type="hidden" name="payload" value={JSON.stringify({ sessionId, role: "CONTENT_REVIEWER", reviewerUserId: contentUserId, reviewerCode: contentCode, expectedVersion, idempotencyKey: contentAssignmentKey })} />
@@ -141,12 +147,14 @@ function LifecyclePanel({ sessionId, state, expectedVersion }: { sessionId: stri
         </div>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-2">
-        {state === "DRAFT" ? <ActionForm action={startListeningReviewSessionAction} payload={transitionPayload(sessionId, "START", expectedVersion, startKey)} label="Bắt đầu phiên duyệt" tone="strong" /> : null}
-        {state === "IN_REVIEW" ? <ActionForm action={advanceListeningReviewSessionAction} payload={transitionPayload(sessionId, "READY_FOR_SIGN_OFF", expectedVersion, readyKey)} label="Đánh dấu sẵn sàng ký duyệt" tone="strong" /> : null}
-        {state === "READY_FOR_SIGN_OFF" ? <ActionForm action={finalizeListeningReviewSessionAction} payload={transitionPayload(sessionId, "FINALIZED", expectedVersion, finalizeKey)} label="Hoàn tất phiên duyệt" tone="strong" /> : null}
-        {state === "DRAFT" || state === "IN_REVIEW" || state === "READY_FOR_SIGN_OFF" ? <ActionForm action={voidListeningReviewSessionAction} payload={transitionPayload(sessionId, "VOID", expectedVersion, voidKey)} label="Hủy phiên duyệt" tone="danger" /> : null}
-      </div>
+      {canManage ? (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {state === "DRAFT" ? <ActionForm action={startListeningReviewSessionAction} payload={transitionPayload(sessionId, "START", expectedVersion, startKey)} label="Bắt đầu phiên duyệt" tone="strong" /> : null}
+          {state === "IN_REVIEW" ? <ActionForm action={advanceListeningReviewSessionAction} payload={transitionPayload(sessionId, "READY_FOR_SIGN_OFF", expectedVersion, readyKey)} label="Đánh dấu sẵn sàng ký duyệt" tone="strong" /> : null}
+          {state === "READY_FOR_SIGN_OFF" ? <ActionForm action={finalizeListeningReviewSessionAction} payload={transitionPayload(sessionId, "FINALIZED", expectedVersion, finalizeKey)} label="Hoàn tất phiên duyệt" tone="strong" /> : null}
+          {state === "DRAFT" || state === "IN_REVIEW" || state === "READY_FOR_SIGN_OFF" ? <ActionForm action={voidListeningReviewSessionAction} payload={transitionPayload(sessionId, "VOID", expectedVersion, voidKey)} label="Hủy phiên duyệt" tone="danger" /> : null}
+        </div>
+      ) : null}
     </section>
   );
 }
@@ -192,6 +200,7 @@ function CurrentReviewDesk({
     ? { [initialTarget]: freshDraft(createIdempotencyKey ?? createBrowserKey, initialDraftKeys) }
     : {});
   const dirty = Object.values(drafts).some((draft) => draft.dirty);
+  const mutable = view.state === "IN_REVIEW";
 
   useEffect(() => {
     if (!dirty || typeof window === "undefined") return;
@@ -213,30 +222,42 @@ function CurrentReviewDesk({
     return <p role="alert" className="surface rounded-2xl p-5 text-sm text-danger">Không thể mở bản nháp cho mục đã chọn.</p>;
   }
   const updateDraft = (updater: (current: ReviewDraft) => ReviewDraft) => {
-    setDrafts((current) => ({ ...current, [selectedTarget]: updater(current[selectedTarget] ?? freshDraft(createKey)) }));
+    setDrafts((current) => {
+      const selected = current[selectedTarget];
+      if (!selected) return current;
+      return { ...current, [selectedTarget]: updater(selected) };
+    });
   };
   const chooseTarget = (target: string) => {
     if (target === selectedTarget) return;
     const selectedDraft = drafts[selectedTarget];
     if (selectedDraft?.dirty && !(confirmNavigation ?? defaultConfirmNavigation)("Bản nháp hiện tại chưa được nộp. Thay bản nháp và chuyển mục?")) return;
-    setDrafts((current) => {
-      if (!selectedDraft?.dirty && current[target]) return current;
-      return { ...current, [target]: freshDraft(createKey) };
-    });
+    const replaceExisting = selectedDraft?.dirty === true;
+    const replacementDraft = replaceExisting || !drafts[target] ? freshDraft(createKey) : null;
+    if (replacementDraft) {
+      setDrafts((current) => !replaceExisting && current[target]
+        ? current
+        : { ...current, [target]: replacementDraft });
+    }
     setSelectedTarget(target);
-  };
-  const markSubmitted = () => {
-    setDrafts((current) => ({ ...current, [selectedTarget]: freshDraft(createKey) }));
   };
 
   const question = contentSource?.questions.find((candidate) => candidate.questionId === selectedTarget) ?? null;
   const cell = deliverySource?.cells.find((candidate) => candidate.cellKey === selectedTarget) ?? null;
+  const selectedEvidence = view.revisions
+    .filter((revision) => revision.targetKey === selectedTarget)
+    .flatMap((revision) => revision.evidence);
 
   return (
     <div className="grid gap-5">
       {flashMessage ? <p role="status" aria-live="polite" className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent-strong">{flashMessage}</p> : null}
       {flashError ? <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{flashError}</p> : null}
-      <LifecyclePanel sessionId={view.sessionId} state={view.state} expectedVersion={view.version} />
+      <LifecyclePanel sessionId={view.sessionId} state={view.state} expectedVersion={view.version} canManage={view.canManageLifecycle} />
+      {!mutable ? (
+        <p data-read-only-review role="status" className="rounded-xl bg-panel-muted px-4 py-3 text-sm leading-6 text-ink-soft">
+          Phiên đang ở trạng thái {STATE_LABELS[view.state].toLowerCase()}. Nội dung chuẩn và lịch sử vẫn hiển thị chỉ đọc; quyết định, tải bằng chứng và điều khiển trả lời thử đã được khóa.
+        </p>
+      ) : null}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.65fr)_minmax(17rem,0.95fr)]">
         <ReviewNavigator
           snapshot={view.source.snapshot}
@@ -257,9 +278,9 @@ function CurrentReviewDesk({
               draft={currentDraft}
               expectedVersion={view.version}
               revisions={view.revisions}
+              mutable={mutable}
               updateDraft={updateDraft}
               submitAction={submitContentReview ?? submitContentReviewAction}
-              onSubmitted={markSubmitted}
             />
           ) : null}
           {cell && deliverySource ? (
@@ -271,9 +292,9 @@ function CurrentReviewDesk({
               draft={currentDraft}
               expectedVersion={view.version}
               revisions={view.revisions}
+              mutable={mutable}
               updateDraft={updateDraft}
               submitAction={submitDeliveryCheck ?? submitDeliveryCheckAction}
-              onSubmitted={markSubmitted}
             />
           ) : null}
         </main>
@@ -284,7 +305,8 @@ function CurrentReviewDesk({
           targetKey={selectedTarget}
           draft={currentDraft}
           updateDraft={updateDraft}
-          evidence={view.evidence}
+          evidence={selectedEvidence}
+          mutable={mutable}
           requestUploadIntent={requestUploadIntent ?? (async () => { throw new Error("Không thể cấp quyền tải tệp."); })}
           verifyUpload={verifyUpload ?? verifyEvidenceUpload}
           uploadClient={uploadClient}
@@ -313,7 +335,7 @@ export function ListeningReviewDesk(props: ListeningReviewDeskProps) {
       <div className="grid gap-5">
         {flashMessage ? <p role="status" aria-live="polite" className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent-strong">{flashMessage}</p> : null}
         {flashError ? <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{flashError}</p> : null}
-        <LifecyclePanel sessionId={view.sessionId} state={view.state} expectedVersion={view.version} />
+        <LifecyclePanel sessionId={view.sessionId} state={view.state} expectedVersion={view.version} canManage={view.canManageLifecycle} />
         <section className="surface rounded-2xl p-6">
           <h2 className="text-lg font-semibold">Phiên duyệt được bảo vệ theo vai trò</h2>
           <p role="status" className="mt-3 text-sm leading-6 text-ink-soft">Bạn chưa được phân công duyệt nội dung hoặc duyệt phân phối, nên dữ liệu riêng của phiên không được hiển thị.</p>

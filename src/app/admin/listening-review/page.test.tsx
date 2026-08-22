@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   calls: [] as string[],
   feature: vi.fn(),
   requireAdmin: vi.fn(),
+  listSessions: vi.fn(),
   notFound: vi.fn(),
 }));
 
@@ -12,6 +13,9 @@ vi.mock("@/lib/listening-review/feature", () => ({
   requireListeningReviewFeature: mocks.feature,
 }));
 vi.mock("@/lib/auth/session", () => ({ requireAdmin: mocks.requireAdmin }));
+vi.mock("@/lib/listening-review/service", () => ({
+  createListeningReviewService: () => ({ listSessions: mocks.listSessions }),
+}));
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
 
 import ListeningReviewPage from "@/app/admin/listening-review/page";
@@ -24,6 +28,24 @@ describe("trang vào bàn duyệt Listening", () => {
     mocks.requireAdmin.mockImplementation(async () => {
       mocks.calls.push("admin");
       return { id: "admin-1", role: "ADMIN" };
+    });
+    mocks.listSessions.mockImplementation(async () => {
+      mocks.calls.push("list");
+      return [{
+        sessionId: "session-in-review",
+        state: "IN_REVIEW",
+        version: 7,
+        updatedAt: "2026-08-22T01:00:00.000Z",
+        assignedRoles: ["CONTENT_REVIEWER", "DELIVERY_REVIEWER"],
+        canManageLifecycle: true,
+      }, {
+        sessionId: "session-finalized",
+        state: "FINALIZED",
+        version: 12,
+        updatedAt: "2026-08-21T01:00:00.000Z",
+        assignedRoles: ["CONTENT_REVIEWER"],
+        canManageLifecycle: false,
+      }];
     });
     mocks.notFound.mockImplementation(() => { throw new Error("NOT_FOUND"); });
   });
@@ -39,14 +61,24 @@ describe("trang vào bàn duyệt Listening", () => {
     expect(mocks.calls).toEqual(["feature"]);
     expect(mocks.notFound).toHaveBeenCalledTimes(1);
     expect(mocks.requireAdmin).not.toHaveBeenCalled();
+    expect(mocks.listSessions).not.toHaveBeenCalled();
   });
 
-  it("chạy feature guard trước admin và kết xuất biểu mẫu tạo phiên", async () => {
+  it("chạy feature guard, admin, truy vấn hữu hạn rồi kết xuất phiên có liên kết an toàn", async () => {
     const html = renderToStaticMarkup(await ListeningReviewPage());
 
-    expect(mocks.calls).toEqual(["feature", "admin"]);
+    expect(mocks.calls).toEqual(["feature", "admin", "list"]);
+    expect(mocks.listSessions).toHaveBeenCalledWith({ actorUserId: "admin-1" });
     expect(html).toContain("Tạo phiên duyệt Listening");
     expect(html).toContain('name="payload"');
     expect(html).toContain("Bắt đầu từ đúng tám câu hỏi chuẩn");
+    expect(html).toContain("Các phiên hiện có");
+    expect(html).toContain("Đang duyệt");
+    expect(html).toContain("Đã hoàn tất");
+    expect(html).toContain('href="/admin/listening-review/session-in-review"');
+    expect(html).toContain("Tiếp tục duyệt");
+    expect(html).toContain("Mở lịch sử");
+    expect(html).not.toContain("creatorUserId");
+    expect(html).not.toContain("reviewerCode");
   });
 });

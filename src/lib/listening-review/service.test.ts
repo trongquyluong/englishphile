@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { describe, expect, it, vi } from "vitest";
 
+import { ContentAdminTransactionAuthorizationError } from "@/lib/auth/content-admin-transaction";
 import { CONTENT_CHECKLIST_KEYS, DELIVERY_CHECKLIST_KEYS } from "@/lib/listening-review/checklists";
 import { REPRESENTATIVE_DELIVERY_CELLS } from "@/lib/listening-review/coverage";
 import type {
@@ -214,6 +215,56 @@ function completeAggregate(state: "IN_REVIEW" | "READY_FOR_SIGN_OFF" | "FINALIZE
 }
 
 describe("ListeningReviewService", () => {
+  it("xác thực trong transaction rồi chiếu danh sách phiên hữu hạn không lộ trường lưu trữ riêng", async () => {
+    const calls: string[] = [];
+    const repository = repositoryDouble();
+    vi.mocked(repository.listSessions).mockImplementation(async () => {
+      calls.push("list");
+      return [{
+        id: "session-list-a",
+        state: "IN_REVIEW",
+        version: 8,
+        packId: snapshot.packId,
+        packHash: snapshot.packHash,
+        gitCommitSha: snapshot.gitCommitSha,
+        creatorUserId: CREATOR_ID,
+        finalizedAt: null,
+        createdAt: "2026-08-21T00:00:00.000Z",
+        updatedAt: "2026-08-22T00:00:00.000Z",
+        assignments: [
+          { role: "CONTENT_REVIEWER", reviewerCode: "CONTENT_PRIVATE" },
+          { role: "DELIVERY_REVIEWER", reviewerCode: "DELIVERY_PRIVATE" },
+        ],
+      }];
+    });
+    const context = serviceWith(repository, {
+      authorizeAdmin: async () => { calls.push("authorize"); return { id: CREATOR_ID }; },
+    });
+
+    const result = await context.service.listSessions({ actorUserId: CREATOR_ID });
+    expect(result).toEqual([{
+      sessionId: "session-list-a",
+      state: "IN_REVIEW",
+      version: 8,
+      updatedAt: "2026-08-22T00:00:00.000Z",
+      assignedRoles: ["CONTENT_REVIEWER", "DELIVERY_REVIEWER"],
+      canManageLifecycle: true,
+    }]);
+    expect(calls).toEqual(["authorize", "list"]);
+    expect(repository.listSessions).toHaveBeenCalledWith(context.tx);
+    expect(JSON.stringify(result)).not.toMatch(/packHash|gitCommitSha|creatorUserId|reviewerCode|PRIVATE/);
+  });
+
+  it("không truy vấn danh sách phiên khi quyền admin bị từ chối", async () => {
+    const repository = repositoryDouble();
+    const context = serviceWith(repository, {
+      authorizeAdmin: async () => { throw new ContentAdminTransactionAuthorizationError(); },
+    });
+
+    await expectCode(context.service.listSessions({ actorUserId: "student-a" }), "AUTHORIZATION_DENIED");
+    expect(repository.listSessions).not.toHaveBeenCalled();
+  });
+
   it("authorizes before idempotency and creates the fixed canonical server snapshot", async () => {
     const calls: string[] = [];
     const repository = repositoryDouble();

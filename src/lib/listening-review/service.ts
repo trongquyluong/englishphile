@@ -20,6 +20,7 @@ import type {
 import type {
   LockedListeningReviewSession,
   ListeningReviewRepository,
+  ListeningReviewSessionSummary,
   StoredIdempotencyResult,
   VerifiedEvidenceUpload,
 } from "@/lib/listening-review/repository";
@@ -40,6 +41,7 @@ import type {
   CanonicalListeningSnapshot,
   ListeningReviewPolicyError,
   ReviewSessionState,
+  ReviewRole,
 } from "@/lib/listening-review/types";
 
 const PACK_ID = "phase2-listening-pilot-001" as const;
@@ -99,6 +101,15 @@ type IdempotencyContext = {
 type IdempotencyDecision =
   | { replay: false; requestDigest: string }
   | { replay: true; stored: StoredIdempotencyResult };
+
+export type ListeningReviewSessionListItem = {
+  sessionId: string;
+  state: ReviewSessionState;
+  version: number;
+  updatedAt: string;
+  assignedRoles: readonly ReviewRole[];
+  canManageLifecycle: boolean;
+};
 
 function fail(code: ListeningReviewServiceErrorCode): never {
   throw new ListeningReviewServiceError(code);
@@ -277,6 +288,23 @@ function validateExactEvidence(
   }
 }
 
+function projectSessionListItem(
+  session: ListeningReviewSessionSummary,
+  actorUserId: string,
+): ListeningReviewSessionListItem {
+  if (!session.id || session.id.length > 128
+    || !Number.isSafeInteger(session.version) || session.version < 0
+    || !Number.isFinite(new Date(session.updatedAt).valueOf())) fail("DEPENDENCY_FAILURE");
+  return {
+    sessionId: session.id,
+    state: session.state,
+    version: session.version,
+    updatedAt: session.updatedAt,
+    assignedRoles: session.assignments.map((assignment) => assignment.role),
+    canManageLifecycle: session.creatorUserId === actorUserId,
+  };
+}
+
 export class ListeningReviewService {
   private readonly repository: ListeningReviewRepository;
   private readonly authorizeAdmin: typeof requireContentAdminInTransaction;
@@ -332,6 +360,14 @@ export class ListeningReviewService {
     const identity = await this.repository.getUserIdentity(tx, { userId: actorUserId });
     if (!identity || !isContentAdminIdentity(identity, this.ownerEmail)) fail("REVIEWER_NOT_ADMIN");
     return identity;
+  }
+
+  async listSessions(input: { actorUserId: string }): Promise<readonly ListeningReviewSessionListItem[]> {
+    return this.transaction(async (tx) => {
+      await this.authorizeAdmin(tx, input.actorUserId);
+      const sessions = await this.repository.listSessions(tx);
+      return sessions.map((session) => projectSessionListItem(session, input.actorUserId));
+    });
   }
 
   async createSession(
