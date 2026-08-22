@@ -362,11 +362,17 @@ export class ListeningReviewService {
     return identity;
   }
 
-  async listSessions(input: { actorUserId: string }): Promise<readonly ListeningReviewSessionListItem[]> {
+  async listSessions(input: { actorUserId: string }): Promise<{
+    sessions: readonly ListeningReviewSessionListItem[];
+    truncated: boolean;
+  }> {
     return this.transaction(async (tx) => {
       await this.authorizeAdmin(tx, input.actorUserId);
-      const sessions = await this.repository.listSessions(tx);
-      return sessions.map((session) => projectSessionListItem(session, input.actorUserId));
+      const result = await this.repository.listSessions(tx);
+      return {
+        sessions: result.items.map((session) => projectSessionListItem(session, input.actorUserId)),
+        truncated: result.truncated,
+      };
     });
   }
 

@@ -11,6 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { REPRESENTATIVE_DELIVERY_CELLS } from "@/lib/listening-review/coverage";
+import type { ReviewDraft } from "@/components/admin/listening-review/EvidencePanel";
 import type { ListeningReviewSessionView } from "@/lib/listening-review/view";
 
 const hooks = vi.hoisted(() => ({
@@ -125,6 +126,7 @@ function contentView(): Extract<ListeningReviewSessionView, { kind: "CURRENT" }>
     state: "IN_REVIEW",
     version: 7,
     canManageLifecycle: true,
+    historyTruncated: false,
     audience: "CONTENT_REVIEWER",
     source: {
       snapshot: SNAPSHOT,
@@ -165,6 +167,7 @@ function deliveryView(): Extract<ListeningReviewSessionView, { kind: "CURRENT" }
     state: "IN_REVIEW",
     version: 7,
     canManageLifecycle: true,
+    historyTruncated: false,
     audience: "DELIVERY_REVIEWER",
     source: {
       snapshot: SNAPSHOT,
@@ -292,6 +295,12 @@ describe("bàn duyệt Listening ba vùng", () => {
     const html = visibleMarkup(defaultProps(freshDelivery));
     expect(html).not.toContain("Kết quả đã nộp đang cũ");
     expect(html).toContain("7/19 đã đạt");
+  });
+
+  it("thông báo rõ khi lịch sử chi tiết đã bị giới hạn nhưng bản ghi cũ vẫn tồn tại", () => {
+    const html = visibleMarkup(defaultProps({ ...contentView(), historyTruncated: true }));
+    expect(html).toContain("Còn các lần nộp cũ hơn");
+    expect(html).toContain("vẫn được lưu trong hệ thống");
   });
 
   it("dùng nhãn/mô tả ổn định, thông báo ngữ nghĩa và không tự động phát", () => {
@@ -425,6 +434,59 @@ describe("bàn duyệt Listening ba vùng", () => {
     expect(payload.idempotencyKey).toBe("review-2");
   });
 
+  it("bỏ draft nguồn bẩn, giữ nguyên draft đích và tạo draft sạch khi quay lại", () => {
+    const keys = [
+      "review-1", "upload-1", "review-2", "upload-2",
+      "review-3", "upload-3", "review-4", "upload-4",
+    ];
+    const createKey = vi.fn(() => keys.shift() ?? "unexpected-key");
+    const confirmNavigation = vi.fn(() => false);
+    const props = { ...defaultProps(), createIdempotencyKey: createKey, confirmNavigation };
+    hooks.doubleInvokeFunctional = true;
+
+    let tree = renderHost(props);
+    (one(tree, (element) => element.props["data-question-key"] === QUESTION_IDS[1]).props.onClick as () => void)();
+    tree = renderHost(props);
+    const draftsIndex = hooks.values.findIndex((value) => value !== null
+      && typeof value === "object"
+      && QUESTION_IDS[0] in (value as Record<string, unknown>)
+      && QUESTION_IDS[1] in (value as Record<string, unknown>));
+    expect(draftsIndex).toBeGreaterThanOrEqual(0);
+    const storedDrafts = hooks.values[draftsIndex] as Record<string, ReviewDraft>;
+    hooks.values[draftsIndex] = {
+      ...storedDrafts,
+      [QUESTION_IDS[0]]: { ...storedDrafts[QUESTION_IDS[0]], note: "Draft đích đang bẩn", dirty: true },
+    };
+    (one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[1]).props.onChange as (event: { target: { value: string } }) => void)({ target: { value: "Draft nguồn sẽ bỏ" } });
+    tree = renderHost(props);
+
+    (one(tree, (element) => element.props["data-question-key"] === QUESTION_IDS[0]).props.onClick as () => void)();
+    expect(confirmNavigation).toHaveBeenCalledTimes(1);
+    expect(createKey).toHaveBeenCalledTimes(4);
+    tree = renderHost(props);
+    expect(one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[1]).props.value).toBe("Draft nguồn sẽ bỏ");
+
+    confirmNavigation.mockReturnValue(true);
+    (one(tree, (element) => element.props["data-question-key"] === QUESTION_IDS[0]).props.onClick as () => void)();
+    expect(createKey).toHaveBeenCalledTimes(4);
+    tree = renderHost(props);
+    expect(one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[0]).props.value).toBe("Draft đích đang bẩn");
+
+    (one(tree, (element) => element.props["data-question-key"] === QUESTION_IDS[1]).props.onClick as () => void)();
+    expect(createKey).toHaveBeenCalledTimes(6);
+    tree = renderHost(props);
+    expect(one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[1]).props.value).toBe("");
+    expect(JSON.parse(one(
+      one(tree, (element) => element.props["data-review-form"] === "QUESTION"),
+      (element) => element.props.name === "payload",
+    ).props.value as string).idempotencyKey).toBe("review-3");
+
+    (one(tree, (element) => element.props["data-question-key"] === QUESTION_IDS[0]).props.onClick as () => void)();
+    expect(createKey).toHaveBeenCalledTimes(8);
+    tree = renderHost(props);
+    expect(one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[0]).props.value).toBe("");
+  });
+
   it("giữ draft và khóa qua pending, retry, failure; chỉ remount sau redirect tạo ranh giới sạch", async () => {
     const addEventListener = vi.fn();
     const removeEventListener = vi.fn();
@@ -494,7 +556,8 @@ describe("bàn duyệt Listening ba vùng", () => {
   });
 
   it("không tự thay khóa hoặc xóa draft từ callback sau action", async () => {
-    const submitContent = vi.fn(async () => undefined);
+    const redirectBoundary = new Error("NEXT_REDIRECT");
+    const submitContent = vi.fn(async (): Promise<never> => { throw redirectBoundary; });
     const props = {
       ...defaultProps(),
       initialDraftKeys: { review: "stable-review-key", upload: "stable-upload-key" },
@@ -507,7 +570,7 @@ describe("bàn duyệt Listening ba vùng", () => {
     const formData = new FormData();
     formData.set("payload", one(form, (element) => element.props.name === "payload").props.value as string);
 
-    await (form.props.action as (value: FormData) => Promise<void>)(formData);
+    await expect((form.props.action as (value: FormData) => Promise<void>)(formData)).rejects.toBe(redirectBoundary);
 
     tree = renderHost(props);
     expect(one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[0]).props.value).toBe("Giữ đến redirect");
@@ -515,6 +578,58 @@ describe("bàn duyệt Listening ba vùng", () => {
       one(tree, (element) => element.props["data-review-form"] === "QUESTION"),
       (element) => element.props.name === "payload",
     ).props.value as string).idempotencyKey).toBe("stable-review-key");
+  });
+
+  it("hiển thị lỗi action hữu hạn và giữ nguyên draft cùng khóa để thử lại", async () => {
+    const submitContent = vi.fn(async () => ({
+      kind: "FAILURE" as const,
+      code: "CONFLICT" as const,
+      message: "Phiên duyệt đã thay đổi. Vui lòng tải lại." as const,
+    }));
+    const requestUploadIntent = vi.fn(async () => ({
+      uploadId: "retry-upload-id",
+      pathname: "listening-review/session-1/retry.png",
+      expiresAt: "2026-08-22T02:00:00.000Z",
+      acceptedMimeType: "image/png" as const,
+      maxBytes: 10 * 1024 * 1024,
+    }));
+    const props = {
+      ...defaultProps(),
+      initialDraftKeys: { review: "retry-review-key", upload: "retry-upload-key" },
+      submitContentReview: submitContent,
+      requestUploadIntent,
+      verifyUpload: vi.fn(async () => true),
+    };
+    let tree = renderHost(props);
+    (one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[0]).props.onChange as (event: { target: { value: string } }) => void)({ target: { value: "Bản nháp cần giữ" } });
+    tree = renderHost(props);
+    (one(tree, (element) => element.props["data-result-value"] === "NEEDS_CHANGES").props.onChange as () => void)();
+    tree = renderHost(props);
+    const form = one(tree, (element) => element.props["data-review-form"] === "QUESTION");
+    const formData = new FormData();
+    formData.set("payload", one(form, (element) => element.props.name === "payload").props.value as string);
+
+    await (form.props.action as (value: FormData) => Promise<void>)(formData);
+    tree = renderHost(props);
+
+    const failure = one(tree, (element) => element.props["data-submission-failure"] === "CONFLICT");
+    expect(failure.props.role).toBe("alert");
+    expect(renderToStaticMarkup(failure)).toContain("Phiên duyệt đã thay đổi. Vui lòng tải lại.");
+    expect(one(tree, (element) => element.props["data-review-note"] === QUESTION_IDS[0]).props.value).toBe("Bản nháp cần giữ");
+    const retryPayload = JSON.parse(one(
+      one(tree, (element) => element.props["data-review-form"] === "QUESTION"),
+      (element) => element.props.name === "payload",
+    ).props.value as string);
+    expect(retryPayload).toEqual(expect.objectContaining({
+      idempotencyKey: "retry-review-key",
+      note: "Bản nháp cần giữ",
+    }));
+
+    const file = new File(["png"], "retry.png", { type: "image/png" });
+    (one(tree, (element) => element.props["data-evidence-file"] === true).props.onChange as (event: { target: { files: File[] } }) => void)({ target: { files: [file] } });
+    tree = renderHost(props);
+    await (one(tree, (element) => element.props["data-upload-form"] === true).props.onSubmit as (event: { preventDefault: () => void }) => Promise<void>)({ preventDefault: vi.fn() });
+    expect(requestUploadIntent).toHaveBeenCalledWith(expect.objectContaining({ idempotencyKey: "retry-upload-key" }));
   });
 
   it("đưa đúng version lưu trữ vào mọi FormData vòng đời, phân công và quyết định", () => {

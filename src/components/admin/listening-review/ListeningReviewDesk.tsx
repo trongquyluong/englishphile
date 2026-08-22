@@ -23,10 +23,12 @@ import {
   submitDeliveryCheckAction,
   voidListeningReviewSessionAction,
 } from "@/app/admin/listening-review/actions";
+import type { ReviewSubmissionActionResult } from "@/app/admin/listening-review/actions";
 import type { ListeningReviewSessionView } from "@/lib/listening-review/view";
 import type { ReviewSessionState } from "@/lib/listening-review/types";
 
 type FormAction = (formData: FormData) => Promise<void>;
+export type ReviewSubmissionAction = (formData: FormData) => Promise<ReviewSubmissionActionResult>;
 
 export type ListeningReviewDeskProps = {
   view: ListeningReviewSessionView;
@@ -38,8 +40,8 @@ export type ListeningReviewDeskProps = {
   requestUploadIntent?: (input: UploadIntentRequest) => Promise<IssuedUploadIntent>;
   verifyUpload?: (sessionId: string, uploadId: string) => Promise<boolean>;
   uploadClient?: UploadClient;
-  submitContentReview?: FormAction;
-  submitDeliveryCheck?: FormAction;
+  submitContentReview?: ReviewSubmissionAction;
+  submitDeliveryCheck?: ReviewSubmissionAction;
 };
 
 type CreateReviewSessionFormProps = {
@@ -232,12 +234,15 @@ function CurrentReviewDesk({
     if (target === selectedTarget) return;
     const selectedDraft = drafts[selectedTarget];
     if (selectedDraft?.dirty && !(confirmNavigation ?? defaultConfirmNavigation)("Bản nháp hiện tại chưa được nộp. Thay bản nháp và chuyển mục?")) return;
-    const replaceExisting = selectedDraft?.dirty === true;
-    const replacementDraft = replaceExisting || !drafts[target] ? freshDraft(createKey) : null;
-    if (replacementDraft) {
-      setDrafts((current) => !replaceExisting && current[target]
-        ? current
-        : { ...current, [target]: replacementDraft });
+    const discardSource = selectedDraft?.dirty === true;
+    const replacementDraft = drafts[target] ? null : freshDraft(createKey);
+    if (discardSource || replacementDraft) {
+      setDrafts((current) => {
+        const next = { ...current };
+        if (discardSource) delete next[selectedTarget];
+        if (!next[target] && replacementDraft) next[target] = replacementDraft;
+        return next;
+      });
     }
     setSelectedTarget(target);
   };
@@ -253,6 +258,11 @@ function CurrentReviewDesk({
       {flashMessage ? <p role="status" aria-live="polite" className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-accent-strong">{flashMessage}</p> : null}
       {flashError ? <p role="alert" className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">{flashError}</p> : null}
       <LifecyclePanel sessionId={view.sessionId} state={view.state} expectedVersion={view.version} canManage={view.canManageLifecycle} />
+      {view.historyTruncated ? (
+        <p role="status" className="rounded-xl bg-warning-soft px-4 py-3 text-sm leading-6 text-warning">
+          Còn các lần nộp cũ hơn không hiển thị tại đây; các bản ghi đó vẫn được lưu trong hệ thống.
+        </p>
+      ) : null}
       {!mutable ? (
         <p data-read-only-review role="status" className="rounded-xl bg-panel-muted px-4 py-3 text-sm leading-6 text-ink-soft">
           Phiên đang ở trạng thái {STATE_LABELS[view.state].toLowerCase()}. Nội dung chuẩn và lịch sử vẫn hiển thị chỉ đọc; quyết định, tải bằng chứng và điều khiển trả lời thử đã được khóa.

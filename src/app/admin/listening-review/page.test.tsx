@@ -31,7 +31,7 @@ describe("trang vào bàn duyệt Listening", () => {
     });
     mocks.listSessions.mockImplementation(async () => {
       mocks.calls.push("list");
-      return [{
+      return { sessions: [{
         sessionId: "session-in-review",
         state: "IN_REVIEW",
         version: 7,
@@ -45,7 +45,7 @@ describe("trang vào bàn duyệt Listening", () => {
         updatedAt: "2026-08-21T01:00:00.000Z",
         assignedRoles: ["CONTENT_REVIEWER"],
         canManageLifecycle: false,
-      }];
+      }], truncated: true };
     });
     mocks.notFound.mockImplementation(() => { throw new Error("NOT_FOUND"); });
   });
@@ -78,6 +78,7 @@ describe("trang vào bàn duyệt Listening", () => {
     expect(html).toContain('href="/admin/listening-review/session-in-review"');
     expect(html).toContain("Tiếp tục duyệt");
     expect(html).toContain("Mở lịch sử");
+    expect(html).toContain("Còn các phiên cũ hơn");
     expect(html).not.toContain("creatorUserId");
     expect(html).not.toContain("reviewerCode");
   });

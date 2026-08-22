@@ -1,3 +1,4 @@
+import { Children, isValidElement, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -14,6 +15,28 @@ const mocks = vi.hoisted(() => ({
   revalidatePath: vi.fn(),
   redirect: vi.fn(),
 }));
+const componentHooks = vi.hoisted(() => ({ cursor: 0, values: [] as unknown[], id: 0 }));
+
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return {
+    ...actual,
+    useId: () => `action-compat-${componentHooks.id++}`,
+    useState: <T,>(initial: T | (() => T)) => {
+      const index = componentHooks.cursor++;
+      if (!(index in componentHooks.values)) {
+        componentHooks.values[index] = typeof initial === "function" ? (initial as () => T)() : initial;
+      }
+      const setValue = (next: T | ((previous: T) => T)) => {
+        const previous = componentHooks.values[index] as T;
+        componentHooks.values[index] = typeof next === "function"
+          ? (next as (value: T) => T)(previous)
+          : next;
+      };
+      return [componentHooks.values[index] as T, setValue] as const;
+    },
+  };
+});
 
 vi.mock("@/lib/listening-review/feature", () => ({ requireListeningReviewFeature: mocks.requireFeature }));
 vi.mock("@/lib/auth/session", () => ({ requireAdmin: mocks.requireAdmin }));
@@ -36,6 +59,9 @@ import {
   submitDeliveryCheckAction,
   voidListeningReviewSessionAction,
 } from "@/app/admin/listening-review/actions";
+import { ContentReviewPanel } from "@/components/admin/listening-review/ContentReviewPanel";
+import { DeliveryReviewPanel } from "@/components/admin/listening-review/DeliveryReviewPanel";
+import type { ReviewDraft } from "@/components/admin/listening-review/EvidencePanel";
 import { ListeningReviewServiceError } from "@/lib/listening-review/service";
 import { REPRESENTATIVE_DELIVERY_CELLS } from "@/lib/listening-review/coverage";
 
@@ -58,6 +84,83 @@ function expectNoServiceBoundaryUse(): void {
   expect(mocks.service.transitionSession).not.toHaveBeenCalled();
   expect(mocks.service.submitQuestionReview).not.toHaveBeenCalled();
   expect(mocks.service.submitDeliveryCheck).not.toHaveBeenCalled();
+}
+
+function elements(
+  node: ReactNode,
+  predicate: (element: ReactElement<Record<string, unknown>>) => boolean,
+): Array<ReactElement<Record<string, unknown>>> {
+  if (!isValidElement<Record<string, unknown>>(node)) return [];
+  return [
+    ...(predicate(node) ? [node] : []),
+    ...Children.toArray(node.props.children as ReactNode).flatMap((child) => elements(child, predicate)),
+  ];
+}
+
+function one(node: ReactNode, predicate: (element: ReactElement<Record<string, unknown>>) => boolean) {
+  const matches = elements(node, predicate);
+  expect(matches).toHaveLength(1);
+  return matches[0];
+}
+
+function renderCompatibleContentPanel(draft: ReviewDraft): ReactNode {
+  componentHooks.cursor = 0;
+  componentHooks.id = 0;
+  return ContentReviewPanel({
+    sessionId: "session-a",
+    expectedVersion: 1,
+    mutable: true,
+    revisions: [],
+    question: {
+      questionId: "question-a",
+      questionHash: "a".repeat(64),
+      type: "LISTENING_MCQ",
+      assetRef: "/media/listening/review.mp3",
+      prompt: "Câu hỏi kiểm tra action thật",
+      transcript: "Bản chép lời kiểm tra",
+      explanation: "Giải thích kiểm tra",
+      options: [{ id: "A", text: "Phương án A" }, { id: "B", text: "Phương án B" }],
+      answer: { kind: "MCQ", correctOptionId: "B" },
+    },
+    draft,
+    updateDraft: vi.fn(),
+    submitAction: submitContentReviewAction,
+  });
+}
+
+function renderCompatibleDeliveryPanel(draft: ReviewDraft): ReactNode {
+  componentHooks.cursor = 0;
+  componentHooks.id = 0;
+  const source = {
+    snapshot: {
+      contractVersion: 1 as const,
+      packId: "phase2-listening-pilot-001" as const,
+      gitCommitSha: "a".repeat(40),
+      packHash: "b".repeat(64),
+      questions: [{
+        questionId: "phase2-listening-pilot-001:question-a",
+        problemSlug: "phase2-listening-pilot-001",
+        orderIndex: 0,
+        type: "LISTENING_MCQ" as const,
+        assetRef: "/media/listening/phase2-listening-pilot-001/asset-01.mp3",
+        questionHash: "c".repeat(64),
+      }],
+    },
+    cells: REPRESENTATIVE_DELIVERY_CELLS.map(({ cellKey, assetId, questionType, flow }) => ({
+      cellKey, assetId, questionType, flow,
+    })),
+  };
+  return DeliveryReviewPanel({
+    sessionId: "session-a",
+    expectedVersion: 1,
+    mutable: true,
+    revisions: [],
+    source,
+    cell: source.cells[0],
+    draft,
+    updateDraft: vi.fn(),
+    submitAction: submitDeliveryCheckAction,
+  });
 }
 
 const contentPayload = {
@@ -113,6 +216,9 @@ const deliveryPayload = {
 describe("Listening review Server Actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    componentHooks.cursor = 0;
+    componentHooks.values.length = 0;
+    componentHooks.id = 0;
     mocks.requireAdmin.mockResolvedValue({ id: "admin-a", role: "ADMIN" });
     mocks.createService.mockReturnValue(mocks.service);
     mocks.redirect.mockImplementation(() => { throw new Error("REDIRECT"); });
@@ -166,17 +272,17 @@ describe("Listening review Server Actions", () => {
     expectNoServiceBoundaryUse();
   });
 
-  it("rejects a forged actor before the content-review service boundary", async () => {
+  it("returns a bounded invalid result for a forged actor before the content-review service boundary", async () => {
     const form = formData({ ...contentPayload, actorUserId: "forged-admin" });
 
-    await expect(submitContentReviewAction(form)).rejects.toThrow("REDIRECT");
+    await expect(submitContentReviewAction(form)).resolves.toEqual({ kind: "FAILURE", code: "INVALID", message: "Dữ liệu duyệt không hợp lệ." });
     expect(mocks.service.submitQuestionReview).not.toHaveBeenCalled();
-    expect(mocks.redirect).toHaveBeenCalledWith(expectedRedirect(undefined, "error", "Dữ liệu duyệt không hợp lệ."));
+    expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
   it.each(["role", "questionHash", "revision"])("rejects a forged content %s before service", async (field) => {
     const forged = { ...contentPayload, [field]: field === "role" ? "DELIVERY_REVIEWER" : "forged" };
-    await expect(submitContentReviewAction(formData(forged))).rejects.toThrow("REDIRECT");
+    await expect(submitContentReviewAction(formData(forged))).resolves.toEqual({ kind: "FAILURE", code: "INVALID", message: "Dữ liệu duyệt không hợp lệ." });
     expect(mocks.service.submitQuestionReview).not.toHaveBeenCalled();
   });
 
@@ -215,6 +321,129 @@ describe("Listening review Server Actions", () => {
     expect(mocks.revalidatePath).toHaveBeenNthCalledWith(2, "/admin/listening-review/session-a");
   });
 
+  it.each([
+    [submitContentReviewAction, { malformed: true }],
+    [submitDeliveryCheckAction, { malformed: true }],
+  ])("returns a finite serializable invalid result for controlled parser failure", async (action, payload) => {
+    await expect(action(formData(payload))).resolves.toEqual({
+      kind: "FAILURE",
+      code: "INVALID",
+      message: "Dữ liệu duyệt không hợp lệ.",
+    });
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expectNoServiceBoundaryUse();
+  });
+
+  it.each([
+    [submitContentReviewAction, "submitQuestionReview"],
+    [submitDeliveryCheckAction, "submitDeliveryCheck"],
+  ] as const)("returns a bounded conflict result for a controlled domain failure", async (action, method) => {
+    mocks.service[method].mockRejectedValueOnce(new ListeningReviewServiceError("VERSION_CONFLICT"));
+    const payload = method === "submitQuestionReview" ? contentPayload : deliveryPayload;
+
+    await expect(action(formData(payload))).resolves.toEqual({
+      kind: "FAILURE",
+      code: "CONFLICT",
+      message: "Phiên duyệt đã thay đổi. Vui lòng tải lại.",
+    });
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("renders a controlled failure returned by the real action and preserves the retry payload", async () => {
+    const draft: ReviewDraft = {
+      result: "NEEDS_CHANGES",
+      checklist: contentPayload.checklist,
+      note: "Giữ nguyên ghi chú khi thử lại",
+      verifiedUploadIds: ["upload-a"],
+      reviewIdempotencyKey: "real-action-review-key",
+      uploadIdempotencyKey: "real-action-upload-key",
+      dirty: true,
+    };
+    mocks.service.submitQuestionReview.mockRejectedValueOnce(new ListeningReviewServiceError("VERSION_CONFLICT"));
+    let tree = renderCompatibleContentPanel(draft);
+    const form = one(tree, (element) => element.props["data-review-form"] === "QUESTION");
+    const payloadValue = one(form, (element) => element.type === "input" && element.props.name === "payload").props.value as string;
+    const submitted = new FormData();
+    submitted.set("payload", payloadValue);
+
+    await (form.props.action as (value: FormData) => Promise<void>)(submitted);
+    tree = renderCompatibleContentPanel(draft);
+
+    const failure = one(tree, (element) => element.props["data-submission-failure"] === "CONFLICT");
+    expect(failure.props.role).toBe("alert");
+    expect(failure.props.children).toBe("Phiên duyệt đã thay đổi. Vui lòng tải lại.");
+    const retryPayload = JSON.parse(one(
+      one(tree, (element) => element.props["data-review-form"] === "QUESTION"),
+      (element) => element.type === "input" && element.props.name === "payload",
+    ).props.value as string);
+    expect(retryPayload).toEqual(expect.objectContaining({
+      note: "Giữ nguyên ghi chú khi thử lại",
+      idempotencyKey: "real-action-review-key",
+      verifiedUploadIds: ["upload-a"],
+    }));
+    expect(draft.uploadIdempotencyKey).toBe("real-action-upload-key");
+    expect(mocks.service.submitQuestionReview).toHaveBeenCalledWith(expect.objectContaining({
+      actorUserId: "admin-a",
+      idempotencyKey: "real-action-review-key",
+    }));
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it("renders a delivery failure returned by the real action without replacing retry keys", async () => {
+    const draft: ReviewDraft = {
+      result: "BLOCKED",
+      checklist: deliveryPayload.checklist,
+      note: "Giữ nguyên bằng chứng phân phối để thử lại",
+      verifiedUploadIds: ["upload-a"],
+      reviewIdempotencyKey: "real-delivery-review-key",
+      uploadIdempotencyKey: "real-delivery-upload-key",
+      dirty: true,
+    };
+    mocks.service.submitDeliveryCheck.mockRejectedValueOnce(new ListeningReviewServiceError("DEPENDENCY_FAILURE"));
+    let tree = renderCompatibleDeliveryPanel(draft);
+    const form = one(tree, (element) => element.props["data-review-form"] === "DELIVERY");
+    const payloadValue = one(form, (element) => element.type === "input" && element.props.name === "payload").props.value as string;
+    const submitted = new FormData();
+    submitted.set("payload", payloadValue);
+
+    await (form.props.action as (value: FormData) => Promise<void>)(submitted);
+    tree = renderCompatibleDeliveryPanel(draft);
+
+    const failure = one(tree, (element) => element.props["data-submission-failure"] === "UNAVAILABLE");
+    expect(failure.props.role).toBe("alert");
+    expect(failure.props.children).toBe("Không thể xử lý yêu cầu duyệt.");
+    const retryPayload = JSON.parse(one(
+      one(tree, (element) => element.props["data-review-form"] === "DELIVERY"),
+      (element) => element.type === "input" && element.props.name === "payload",
+    ).props.value as string);
+    expect(retryPayload).toEqual(expect.objectContaining({
+      note: "Giữ nguyên bằng chứng phân phối để thử lại",
+      idempotencyKey: "real-delivery-review-key",
+      verifiedUploadIds: ["upload-a"],
+    }));
+    expect(draft.uploadIdempotencyKey).toBe("real-delivery-upload-key");
+    expect(mocks.service.submitDeliveryCheck).toHaveBeenCalledWith(expect.objectContaining({
+      actorUserId: "admin-a",
+      idempotencyKey: "real-delivery-review-key",
+    }));
+    expect(mocks.redirect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [submitContentReviewAction, "submitQuestionReview"],
+    [submitDeliveryCheckAction, "submitDeliveryCheck"],
+  ] as const)("fails closed without returning raw unexpected submission errors", async (action, method) => {
+    const unexpected = new Error("private-provider-or-runtime-value");
+    mocks.service[method].mockRejectedValueOnce(unexpected);
+    const payload = method === "submitQuestionReview" ? contentPayload : deliveryPayload;
+
+    await expect(action(formData(payload))).rejects.toBe(unexpected);
+    expect(mocks.redirect).not.toHaveBeenCalled();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+
   it("does not let a forged transition action reach advance", async () => {
     await expect(advanceListeningReviewSessionAction(formData(transitionPayload("FINALIZED")))).rejects.toThrow("REDIRECT");
     expect(mocks.service.transitionSession).not.toHaveBeenCalled();
@@ -247,14 +476,14 @@ describe("Listening review Server Actions", () => {
     expect(mocks.redirect).toHaveBeenNthCalledWith(2, expectedRedirect("session-a", "message", "Đã lưu quyết định nội dung."));
   });
 
-  it("passes a cross-session upload ID unchanged to the review service and exposes only the bounded invalid redirect", async () => {
+  it("passes a cross-session upload ID unchanged and returns only the bounded invalid result", async () => {
     const payload = { ...contentPayload, verifiedUploadIds: ["upload-other-session"] };
     mocks.service.submitQuestionReview.mockRejectedValueOnce(new ListeningReviewServiceError("EVIDENCE_INVALID"));
 
-    await expect(submitContentReviewAction(formData(payload))).rejects.toThrow("REDIRECT");
+    await expect(submitContentReviewAction(formData(payload))).resolves.toEqual({ kind: "FAILURE", code: "INVALID", message: "Dữ liệu duyệt không hợp lệ." });
     expect(mocks.service.submitQuestionReview).toHaveBeenCalledWith({ actorUserId: "admin-a", ...payload });
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
-    expect(mocks.redirect).toHaveBeenCalledWith(expectedRedirect("session-a", "error", "Dữ liệu duyệt không hợp lệ."));
+    expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
   it.each([

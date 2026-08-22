@@ -218,7 +218,7 @@ describe("Listening review admin view", () => {
         snapshotJson: source.snapshot,
         assignments: [{ role: "CONTENT_REVIEWER", reviewerUserId: "admin-a", passwordHash: "secret" }],
       }),
-      listRevisionsForView: vi.fn().mockResolvedValue([{
+      listRevisionsForView: vi.fn().mockResolvedValue({ items: [{
         id: "revision-a", targetKind: "QUESTION", targetKey: source.snapshot.questions[0].questionId,
         result: "NEEDS_CHANGES", checklistJson: { LINGUISTICALLY_CORRECT: true },
         note: "<img src=x onerror=alert('note')>",
@@ -227,8 +227,8 @@ describe("Listening review admin view", () => {
         id: "delivery-private", targetKind: "DELIVERY", targetKey: "private-cell",
         result: "BLOCKED", checklistJson: {}, note: "delivery-private-note",
         submittedAt: new Date("2026-08-22T00:00:01.000Z"), stale: false,
-      }]),
-      listEvidenceForView: vi.fn().mockResolvedValue([{
+      }], truncated: true }),
+      listEvidenceForView: vi.fn().mockResolvedValue({ items: [{
         id: "evidence-<script>", uploadId: "upload-a", questionReviewId: "revision-a", deliveryCheckId: null,
         kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12,
         sha256: "a".repeat(64), uploadedAt: new Date("2026-08-22T00:00:00.000Z"),
@@ -238,7 +238,7 @@ describe("Listening review admin view", () => {
         kind: "SCREEN_RECORDING", mimeType: "video/mp4", byteLength: 24,
         sha256: "b".repeat(64), uploadedAt: new Date("2026-08-22T00:00:01.000Z"),
         retentionStatus: "ACTIVE",
-      }]),
+      }], truncated: false }),
     };
 
     const view = await getListeningReviewSessionView(
@@ -250,6 +250,7 @@ describe("Listening review admin view", () => {
       kind: "CURRENT",
       version: 7,
       canManageLifecycle: true,
+      historyTruncated: true,
       revisions: [{
         id: "revision-a",
         targetKind: "QUESTION",
@@ -268,6 +269,12 @@ describe("Listening review admin view", () => {
       }],
     });
     expect(view).not.toHaveProperty("evidence");
+    expect(repository.listRevisionsForView).toHaveBeenCalledWith({ sessionId: "session-a", targetKind: "QUESTION" });
+    expect(repository.listEvidenceForView).toHaveBeenCalledWith({
+      sessionId: "session-a",
+      targetKind: "QUESTION",
+      revisionIds: ["revision-a"],
+    });
     expect(JSON.stringify(view)).toContain('"transcript"');
     expect(JSON.stringify(view)).toContain('"answer"');
     expect(JSON.stringify(view)).not.toMatch(/passwordHash|rawBlobUrl|objectPathname|blob-token|rawNote|delivery-private-note|delivery-evidence/);
@@ -284,8 +291,8 @@ describe("Listening review admin view", () => {
         snapshotJson: source.snapshot,
         assignments: [{ role: "DELIVERY_REVIEWER", reviewerUserId: "admin-b" }],
       }),
-      listRevisionsForView: vi.fn().mockResolvedValue([]),
-      listEvidenceForView: vi.fn().mockResolvedValue([]),
+      listRevisionsForView: vi.fn().mockResolvedValue({ items: [], truncated: false }),
+      listEvidenceForView: vi.fn().mockResolvedValue({ items: [], truncated: false }),
     };
 
     const view = await getListeningReviewSessionView(
@@ -295,6 +302,9 @@ describe("Listening review admin view", () => {
     expect(view.kind).toBe("CURRENT");
     if (view.kind !== "CURRENT") return;
     expect(view.audience).toBe("DELIVERY_REVIEWER");
+    expect(view.historyTruncated).toBe(false);
+    expect(repository.listRevisionsForView).toHaveBeenCalledWith({ sessionId: "session-a", targetKind: "DELIVERY" });
+    expect(repository.listEvidenceForView).not.toHaveBeenCalled();
     expect(JSON.stringify(view.source)).not.toMatch(/"answer"\s*:|"explanation"\s*:/);
   });
 });

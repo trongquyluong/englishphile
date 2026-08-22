@@ -35,6 +35,22 @@ type RedirectCode =
   | "CONFLICT"
   | "UNAVAILABLE";
 
+const REVIEW_SUBMISSION_FAILURE_MESSAGES = {
+  INVALID: "Dữ liệu duyệt không hợp lệ.",
+  DENIED: "Không có quyền thực hiện thao tác này.",
+  CONFLICT: "Phiên duyệt đã thay đổi. Vui lòng tải lại.",
+  UNAVAILABLE: "Không thể xử lý yêu cầu duyệt.",
+} as const;
+
+export type ReviewSubmissionFailureCode = keyof typeof REVIEW_SUBMISSION_FAILURE_MESSAGES;
+export type ReviewSubmissionActionResult = {
+  [Code in ReviewSubmissionFailureCode]: {
+    kind: "FAILURE";
+    code: Code;
+    message: (typeof REVIEW_SUBMISSION_FAILURE_MESSAGES)[Code];
+  };
+}[ReviewSubmissionFailureCode];
+
 const FLASH_MESSAGES: Readonly<Record<RedirectCode, string>> = {
   CREATED: "Đã tạo phiên duyệt Listening.",
   ASSIGNED: "Đã phân công người duyệt.",
@@ -44,10 +60,10 @@ const FLASH_MESSAGES: Readonly<Record<RedirectCode, string>> = {
   READY: "Phiên đã sẵn sàng để ký duyệt.",
   FINALIZED: "Đã hoàn tất phiên duyệt.",
   VOIDED: "Đã hủy phiên duyệt.",
-  INVALID: "Dữ liệu duyệt không hợp lệ.",
-  DENIED: "Không có quyền thực hiện thao tác này.",
-  CONFLICT: "Phiên duyệt đã thay đổi. Vui lòng tải lại.",
-  UNAVAILABLE: "Không thể xử lý yêu cầu duyệt.",
+  INVALID: REVIEW_SUBMISSION_FAILURE_MESSAGES.INVALID,
+  DENIED: REVIEW_SUBMISSION_FAILURE_MESSAGES.DENIED,
+  CONFLICT: REVIEW_SUBMISSION_FAILURE_MESSAGES.CONFLICT,
+  UNAVAILABLE: REVIEW_SUBMISSION_FAILURE_MESSAGES.UNAVAILABLE,
 };
 
 class ListeningReviewActionInputError extends Error {}
@@ -74,6 +90,27 @@ function parseCommand<T>(formData: FormData, parser: (input: unknown) => T): T {
     return parser(parseFormPayload(formData));
   } catch {
     redirectWithFlash("INVALID");
+  }
+}
+
+function submissionFailure(code: ReviewSubmissionFailureCode): ReviewSubmissionActionResult {
+  return { kind: "FAILURE", code, message: REVIEW_SUBMISSION_FAILURE_MESSAGES[code] } as ReviewSubmissionActionResult;
+}
+
+function serviceSubmissionFailure(error: ListeningReviewServiceError): ReviewSubmissionActionResult {
+  const code = redirectCode(error);
+  if (code === "DENIED" || code === "CONFLICT" || code === "UNAVAILABLE") return submissionFailure(code);
+  return submissionFailure("INVALID");
+}
+
+function parseSubmissionCommand<T>(
+  formData: FormData,
+  parser: (input: unknown) => T,
+): T | ReviewSubmissionActionResult {
+  try {
+    return parser(parseFormPayload(formData));
+  } catch {
+    return submissionFailure("INVALID");
   }
 }
 
@@ -129,29 +166,33 @@ export async function startListeningReviewSessionAction(formData: FormData): Pro
   await transitionAction(formData, "START", "STARTED");
 }
 
-export async function submitContentReviewAction(formData: FormData): Promise<void> {
+export async function submitContentReviewAction(formData: FormData): Promise<ReviewSubmissionActionResult> {
   requireListeningReviewFeature();
   const user = await requireAdmin();
-  const parsed = parseCommand(formData, parseQuestionReviewInput);
-  requireSuppliedIdempotency(parsed);
+  const parsed = parseSubmissionCommand(formData, parseQuestionReviewInput);
+  if ("kind" in parsed) return parsed;
+  if (!IDEMPOTENCY_KEY.test(parsed.idempotencyKey)) return submissionFailure("INVALID");
   try {
     await createListeningReviewService().submitQuestionReview({ actorUserId: user.id, ...parsed });
   } catch (error) {
-    redirectWithFlash(redirectCode(error), parsed.sessionId);
+    if (error instanceof ListeningReviewServiceError) return serviceSubmissionFailure(error);
+    throw error;
   }
   revalidateSession(parsed.sessionId);
   redirectWithFlash("CONTENT_SAVED", parsed.sessionId);
 }
 
-export async function submitDeliveryCheckAction(formData: FormData): Promise<void> {
+export async function submitDeliveryCheckAction(formData: FormData): Promise<ReviewSubmissionActionResult> {
   requireListeningReviewFeature();
   const user = await requireAdmin();
-  const parsed = parseCommand(formData, parseDeliveryCheckInput);
-  requireSuppliedIdempotency(parsed);
+  const parsed = parseSubmissionCommand(formData, parseDeliveryCheckInput);
+  if ("kind" in parsed) return parsed;
+  if (!IDEMPOTENCY_KEY.test(parsed.idempotencyKey)) return submissionFailure("INVALID");
   try {
     await createListeningReviewService().submitDeliveryCheck({ actorUserId: user.id, ...parsed });
   } catch (error) {
-    redirectWithFlash(redirectCode(error), parsed.sessionId);
+    if (error instanceof ListeningReviewServiceError) return serviceSubmissionFailure(error);
+    throw error;
   }
   revalidateSession(parsed.sessionId);
   redirectWithFlash("DELIVERY_SAVED", parsed.sessionId);

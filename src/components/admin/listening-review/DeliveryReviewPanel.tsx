@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 
+import type { ReviewSubmissionActionResult } from "@/app/admin/listening-review/actions";
 import { ListeningMediaPlayer } from "@/components/questions/ListeningMediaPlayer";
 import { SubmittedEvidenceList, type ReviewDraft } from "@/components/admin/listening-review/EvidencePanel";
 import { DELIVERY_CHECKLIST_KEYS } from "@/lib/listening-review/checklists";
@@ -19,6 +20,8 @@ import type {
   ReviewResult,
 } from "@/lib/listening-review/types";
 
+type ReviewSubmissionAction = (formData: FormData) => Promise<ReviewSubmissionActionResult>;
+
 type DeliveryCell = DeliveryReviewerCanonicalSourceDto["cells"][number];
 
 type DeliveryReviewPanelProps = {
@@ -30,7 +33,7 @@ type DeliveryReviewPanelProps = {
   revisions: readonly CurrentReviewRevisionDto[];
   mutable: boolean;
   updateDraft: (updater: (current: ReviewDraft) => ReviewDraft) => void;
-  submitAction: (formData: FormData) => Promise<void>;
+  submitAction: ReviewSubmissionAction;
 };
 
 type DeliveryDetails = {
@@ -162,6 +165,7 @@ export function DeliveryReviewPanel({
   const instanceId = useId();
   const details = parseDeliveryCell(cell.cellKey);
   const [sampleAnswer, setSampleAnswer] = useState("");
+  const [submissionFailure, setSubmissionFailure] = useState<Awaited<ReturnType<ReviewSubmissionAction>> | null>(null);
   if (!details) {
     return <p role="alert" className="surface rounded-2xl p-5 text-sm text-danger">Ô kiểm tra phân phối không hợp lệ.</p>;
   }
@@ -182,6 +186,11 @@ export function DeliveryReviewPanel({
     expectedVersion,
     idempotencyKey: draft.reviewIdempotencyKey,
   });
+
+  const handleSubmit = async (formData: FormData): Promise<void> => {
+    const result = await submitAction(formData);
+    setSubmissionFailure(result);
+  };
 
   return (
     <article aria-labelledby={`${instanceId}-delivery-heading`} className="surface rounded-2xl p-5 sm:p-6">
@@ -230,7 +239,13 @@ export function DeliveryReviewPanel({
         </ul>
       </section>
 
-      {mutable ? <form data-review-form="DELIVERY" action={submitAction} className="mt-6 grid gap-5 border-t border-line pt-5">
+      {submissionFailure ? (
+        <p data-submission-failure={submissionFailure.code} role="alert" className="mt-5 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          {submissionFailure.message}
+        </p>
+      ) : null}
+
+      {mutable ? <form data-review-form="DELIVERY" action={handleSubmit} className="mt-6 grid gap-5 border-t border-line pt-5">
         <input type="hidden" name="payload" value={payload} />
         <fieldset className="grid gap-3">
           <legend className="text-sm font-semibold">Kết quả kiểm tra phân phối</legend>

@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 
+import type { ReviewSubmissionActionResult } from "@/app/admin/listening-review/actions";
 import { ListeningMediaPlayer } from "@/components/questions/ListeningMediaPlayer";
 import { SubmittedEvidenceList, type ReviewDraft } from "@/components/admin/listening-review/EvidencePanel";
 import { CONTENT_CHECKLIST_KEYS } from "@/lib/listening-review/checklists";
@@ -9,6 +10,8 @@ import type { CanonicalReviewQuestionDto } from "@/lib/listening-review/snapshot
 import type { CurrentReviewRevisionDto } from "@/lib/listening-review/view";
 import type { ListeningPresentationDTO } from "@/lib/questions/listening-contract";
 import type { ReviewResult } from "@/lib/listening-review/types";
+
+type ReviewSubmissionAction = (formData: FormData) => Promise<ReviewSubmissionActionResult>;
 
 type ContentReviewPanelProps = {
   sessionId: string;
@@ -18,7 +21,7 @@ type ContentReviewPanelProps = {
   revisions: readonly CurrentReviewRevisionDto[];
   mutable: boolean;
   updateDraft: (updater: (current: ReviewDraft) => ReviewDraft) => void;
-  submitAction: (formData: FormData) => Promise<void>;
+  submitAction: ReviewSubmissionAction;
 };
 
 const RESULT_LABELS: Readonly<Record<ReviewResult, string>> = {
@@ -77,6 +80,7 @@ export function ContentReviewPanel({
   const noteId = `${instanceId}-content-note`;
   const noteDescriptionId = `${instanceId}-content-note-help`;
   const [sampleAnswer, setSampleAnswer] = useState("");
+  const [submissionFailure, setSubmissionFailure] = useState<Awaited<ReturnType<ReviewSubmissionAction>> | null>(null);
   const history = revisions.filter((revision) => revision.targetKind === "QUESTION" && revision.targetKey === question.questionId);
   const stale = history.at(-1)?.stale === true;
   const payload = JSON.stringify({
@@ -100,6 +104,11 @@ export function ContentReviewPanel({
       checklist: { ...current.checklist, [key]: checked },
       dirty: true,
     }));
+  };
+
+  const handleSubmit = async (formData: FormData): Promise<void> => {
+    const result = await submitAction(formData);
+    setSubmissionFailure(result);
   };
 
   return (
@@ -166,7 +175,13 @@ export function ContentReviewPanel({
         </div>
       </section>
 
-      {mutable ? <form data-review-form="QUESTION" action={submitAction} className="mt-6 grid gap-5 border-t border-line pt-5">
+      {submissionFailure ? (
+        <p data-submission-failure={submissionFailure.code} role="alert" className="mt-5 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          {submissionFailure.message}
+        </p>
+      ) : null}
+
+      {mutable ? <form data-review-form="QUESTION" action={handleSubmit} className="mt-6 grid gap-5 border-t border-line pt-5">
         <input type="hidden" name="payload" value={payload} />
         <fieldset aria-describedby={resultDescriptionId} className="grid gap-3">
           <legend className="text-sm font-semibold">Kết quả duyệt câu hỏi</legend>

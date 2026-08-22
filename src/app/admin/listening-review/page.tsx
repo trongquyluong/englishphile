@@ -36,7 +36,7 @@ function requireAvailableReviewDesk(): void {
 export default async function ListeningReviewPage() {
   requireAvailableReviewDesk();
   const user = await requireAdmin();
-  const sessions = await createListeningReviewService().listSessions({ actorUserId: user.id });
+  const sessionList = await createListeningReviewService().listSessions({ actorUserId: user.id });
 
   return (
     <div className="mx-auto grid max-w-5xl gap-5">
@@ -66,11 +66,16 @@ export default async function ListeningReviewPage() {
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">Dấu vết phiên duyệt</p>
             <h2 id="review-session-list-heading" className="mt-2 text-lg font-semibold">Các phiên hiện có</h2>
           </div>
-          <p role="status" className="text-xs font-semibold text-ink-soft">{sessions.length} phiên</p>
+          <p role="status" className="text-xs font-semibold text-ink-soft">{sessionList.sessions.length} phiên gần nhất</p>
         </div>
-        {sessions.length > 0 ? (
+        {sessionList.truncated ? (
+          <p role="status" className="mt-4 rounded-lg bg-warning-soft px-3 py-2 text-xs leading-5 text-warning">
+            Còn các phiên cũ hơn vẫn được lưu trong hệ thống nhưng không hiển thị trong danh sách gần nhất này.
+          </p>
+        ) : null}
+        {sessionList.sessions.length > 0 ? (
           <ul className="divide-y divide-line">
-            {sessions.map((session) => (
+            {sessionList.sessions.map((session) => (
               <li key={session.sessionId} className="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

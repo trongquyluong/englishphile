@@ -98,7 +98,7 @@ function userIdentity(userId: string) {
 
 function repositoryDouble(session: LockedListeningReviewSession = aggregate()) {
   return {
-    listSessions: vi.fn().mockResolvedValue([]),
+    listSessions: vi.fn().mockResolvedValue({ items: [], truncated: false }),
     findIdempotency: vi.fn().mockResolvedValue(null),
     reserveIdempotency: vi.fn().mockResolvedValue(undefined),
     completeIdempotency: vi.fn().mockResolvedValue(undefined),
@@ -220,7 +220,7 @@ describe("ListeningReviewService", () => {
     const repository = repositoryDouble();
     vi.mocked(repository.listSessions).mockImplementation(async () => {
       calls.push("list");
-      return [{
+      return { items: [{
         id: "session-list-a",
         state: "IN_REVIEW",
         version: 8,
@@ -235,21 +235,24 @@ describe("ListeningReviewService", () => {
           { role: "CONTENT_REVIEWER", reviewerCode: "CONTENT_PRIVATE" },
           { role: "DELIVERY_REVIEWER", reviewerCode: "DELIVERY_PRIVATE" },
         ],
-      }];
+      }], truncated: true };
     });
     const context = serviceWith(repository, {
       authorizeAdmin: async () => { calls.push("authorize"); return { id: CREATOR_ID }; },
     });
 
     const result = await context.service.listSessions({ actorUserId: CREATOR_ID });
-    expect(result).toEqual([{
-      sessionId: "session-list-a",
-      state: "IN_REVIEW",
-      version: 8,
-      updatedAt: "2026-08-22T00:00:00.000Z",
-      assignedRoles: ["CONTENT_REVIEWER", "DELIVERY_REVIEWER"],
-      canManageLifecycle: true,
-    }]);
+    expect(result).toEqual({
+      sessions: [{
+        sessionId: "session-list-a",
+        state: "IN_REVIEW",
+        version: 8,
+        updatedAt: "2026-08-22T00:00:00.000Z",
+        assignedRoles: ["CONTENT_REVIEWER", "DELIVERY_REVIEWER"],
+        canManageLifecycle: true,
+      }],
+      truncated: true,
+    });
     expect(calls).toEqual(["authorize", "list"]);
     expect(repository.listSessions).toHaveBeenCalledWith(context.tx);
     expect(JSON.stringify(result)).not.toMatch(/packHash|gitCommitSha|creatorUserId|reviewerCode|PRIVATE/);

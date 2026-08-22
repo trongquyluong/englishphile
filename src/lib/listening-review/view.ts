@@ -70,6 +70,7 @@ export type ListeningReviewSessionView =
     state: ReviewSessionState;
     version: number;
     canManageLifecycle: boolean;
+    historyTruncated: boolean;
     audience: "CONTENT_REVIEWER" | "DELIVERY_REVIEWER";
     source: ContentReviewerCanonicalSourceDto | DeliveryReviewerCanonicalSourceDto;
     revisions: readonly CurrentReviewRevisionDto[];
@@ -201,20 +202,29 @@ export async function getListeningReviewSessionView(
   const audience = audienceFor(session, input.actorUserId);
   if (!audience) return { kind: "SUMMARY_ONLY", sessionId: session.id, state: session.state, version: session.version, canManageLifecycle };
 
-  const [revisions, evidence] = await Promise.all([
-    repository.listRevisionsForView({ sessionId: session.id }),
-    repository.listEvidenceForView({ sessionId: session.id }),
-  ]);
   const audienceTargetKind = audience === "CONTENT_REVIEWER" ? "QUESTION" : "DELIVERY";
-  const projectedRevisions = revisions
-    .filter((revision) => revision.targetKind === audienceTargetKind)
-    .map((revision) => projectRevision(revision, evidence));
+  const revisionResult = await repository.listRevisionsForView({
+    sessionId: session.id,
+    targetKind: audienceTargetKind,
+  });
+  const audienceRevisions = revisionResult.items
+    .filter((revision) => revision.targetKind === audienceTargetKind);
+  const evidenceResult = audienceRevisions.length > 0
+    ? await repository.listEvidenceForView({
+      sessionId: session.id,
+      targetKind: audienceTargetKind,
+      revisionIds: audienceRevisions.map((revision) => revision.id),
+    })
+    : { items: [], truncated: false };
+  const projectedRevisions = audienceRevisions
+    .map((revision) => projectRevision(revision, evidenceResult.items));
   return {
     kind: "CURRENT",
     sessionId: session.id,
     state: session.state,
     version: session.version,
     canManageLifecycle,
+    historyTruncated: revisionResult.truncated || evidenceResult.truncated,
     audience,
     source: audience === "CONTENT_REVIEWER" ? contentSource(source.reviewDto) : deliverySource(source.snapshot),
     revisions: projectedRevisions,

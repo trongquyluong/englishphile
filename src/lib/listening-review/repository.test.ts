@@ -76,33 +76,27 @@ describe("PrismaListeningReviewRepository", () => {
     expect(result).toEqual(row);
   });
 
-  it("selects only immutable revision fields and exact evidence relation IDs for the admin view", async () => {
-    const questionFindMany = vi.fn().mockResolvedValue([{
-      id: "question-revision", questionId: "question-1", questionHash: "a".repeat(64),
+  it("bounds content history with cap+1 and queries evidence only for returned revision IDs", async () => {
+    const questionRows = Array.from({ length: 201 }, (_, index) => ({
+      id: `question-revision-${index}`, questionId: `question-${index % 8}`, questionHash: "a".repeat(64),
       result: "NEEDS_CHANGES", checklistJson: { LINGUISTICALLY_CORRECT: true }, note: "Ghi chú",
-      submittedAt: new Date("2026-08-22T00:00:00.000Z"),
-    }]);
-    const deliveryFindMany = vi.fn().mockResolvedValue([{
-      id: "delivery-revision", cellKey: "cell-1", result: "PASS", checklistJson: {}, note: null,
-      stale: false, submittedAt: new Date("2026-08-22T00:01:00.000Z"),
-    }]);
-    const evidenceFindMany = vi.fn().mockResolvedValue([{
-      id: "evidence-1", uploadId: "upload-1", questionReviewId: "question-revision", deliveryCheckId: null,
+      submittedAt: new Date(1_800_000_000_000 - index),
+    }));
+    const evidenceRows = Array.from({ length: 1_601 }, (_, index) => ({
+      id: `evidence-${index}`, uploadId: `upload-${index}`, questionReviewId: "question-revision-0", deliveryCheckId: null,
       kind: "SCREENSHOT", mimeType: "image/png", byteLength: 12, sha256: "b".repeat(64),
-      createdAt: new Date("2026-08-22T00:02:00.000Z"), retentionStatus: "ACTIVE",
-    }]);
+      createdAt: new Date(1_800_000_000_000 - index), retentionStatus: "ACTIVE",
+    }));
+    const questionFindMany = vi.fn().mockResolvedValue(questionRows);
+    const evidenceFindMany = vi.fn().mockResolvedValue(evidenceRows);
     viewPrisma.transaction
-      .mockImplementationOnce(async (callback) => callback({
-        listeningQuestionReview: { findMany: questionFindMany },
-        listeningDeliveryCheck: { findMany: deliveryFindMany },
-      }))
-      .mockImplementationOnce(async (callback) => callback({
-        listeningEvidenceRef: { findMany: evidenceFindMany },
-      }));
+      .mockImplementationOnce(async (callback) => callback({ listeningQuestionReview: { findMany: questionFindMany } }))
+      .mockImplementationOnce(async (callback) => callback({ listeningEvidenceRef: { findMany: evidenceFindMany } }));
     const repository = createListeningReviewViewRepository();
 
-    const revisions = await repository.listRevisionsForView({ sessionId: "session-view" });
-    const evidence = await repository.listEvidenceForView({ sessionId: "session-view" });
+    const revisions = await repository.listRevisionsForView({ sessionId: "session-view", targetKind: "QUESTION" });
+    const revisionIds = revisions.items.map((revision) => revision.id);
+    const evidence = await repository.listEvidenceForView({ sessionId: "session-view", targetKind: "QUESTION", revisionIds });
 
     expect(questionFindMany).toHaveBeenCalledWith({
       where: { sessionId: "session-view" },
@@ -110,33 +104,49 @@ describe("PrismaListeningReviewRepository", () => {
         id: true, questionId: true, questionHash: true, result: true,
         checklistJson: true, note: true, submittedAt: true,
       },
-      orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+      orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+      take: 201,
     });
-    expect(deliveryFindMany).toHaveBeenCalledWith({
-      where: { sessionId: "session-view" },
-      select: {
-        id: true, cellKey: true, result: true, checklistJson: true, note: true,
-        stale: true, submittedAt: true,
-      },
-      orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
-    });
+    expect(revisions.items).toHaveLength(200);
+    expect(revisions.truncated).toBe(true);
     expect(evidenceFindMany).toHaveBeenCalledWith({
-      where: { sessionId: "session-view" },
+      where: { sessionId: "session-view", questionReviewId: { in: revisionIds } },
       select: {
         id: true, uploadId: true, questionReviewId: true, deliveryCheckId: true,
         kind: true, mimeType: true, byteLength: true, sha256: true,
         createdAt: true, retentionStatus: true,
       },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 1601,
     });
-    expect(revisions).toEqual([
-      expect.objectContaining({ id: "question-revision", checklistJson: { LINGUISTICALLY_CORRECT: true }, note: "Ghi chú" }),
-      expect.objectContaining({ id: "delivery-revision", checklistJson: {}, note: null }),
-    ]);
-    expect(evidence).toEqual([
-      expect.objectContaining({ id: "evidence-1", uploadId: "upload-1", questionReviewId: "question-revision", deliveryCheckId: null }),
-    ]);
-    expect(JSON.stringify([questionFindMany.mock.calls[0], deliveryFindMany.mock.calls[0], evidenceFindMany.mock.calls[0]])).not.toMatch(/objectPathname|url|reviewerUserId|reviewerDisplayName/);
+    expect(evidence.items).toHaveLength(1_600);
+    expect(evidence.truncated).toBe(true);
+    expect(JSON.stringify([questionFindMany.mock.calls[0], evidenceFindMany.mock.calls[0]])).not.toMatch(/objectPathname|url|reviewerUserId|reviewerDisplayName/);
+  });
+
+  it("queries only delivery history for a delivery-role detail projection", async () => {
+    const deliveryFindMany = vi.fn().mockResolvedValue([{
+      id: "delivery-revision", cellKey: "cell-1", result: "PASS", checklistJson: {}, note: null,
+      stale: false, submittedAt: new Date("2026-08-22T00:01:00.000Z"),
+    }]);
+    viewPrisma.transaction.mockImplementationOnce(async (callback) => callback({
+      listeningDeliveryCheck: { findMany: deliveryFindMany },
+    }));
+
+    const result = await createListeningReviewViewRepository().listRevisionsForView({
+      sessionId: "session-view",
+      targetKind: "DELIVERY",
+    });
+
+    expect(deliveryFindMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: { sessionId: "session-view" },
+      orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+      take: 201,
+    }));
+    expect(result).toEqual({
+      items: [expect.objectContaining({ id: "delivery-revision", targetKind: "DELIVERY" })],
+      truncated: false,
+    });
   });
 
   it("locks the current user and the complete bounded session aggregate in deterministic order", async () => {
@@ -180,9 +190,9 @@ describe("PrismaListeningReviewRepository", () => {
     expect(statements.slice(1).every((statement) => statement.endsWith("FOR UPDATE"))).toBe(true);
   });
 
-  it("projects a deterministic session list without returning Prisma models or private canonical fields", async () => {
-    const findMany = vi.fn().mockResolvedValue([{
-      id: "session-a",
+  it("projects a deterministic cap+1 session list without returning private canonical fields", async () => {
+    const rows = Array.from({ length: 51 }, (_, index) => ({
+      id: `session-${index}`,
       state: "DRAFT",
       version: 2,
       packId: "phase2-listening-pilot-001",
@@ -193,7 +203,8 @@ describe("PrismaListeningReviewRepository", () => {
       createdAt: new Date("2026-08-21T00:00:00.000Z"),
       updatedAt: new Date("2026-08-22T00:00:00.000Z"),
       assignments: [{ role: "CONTENT_REVIEWER", reviewerCode: "CONTENT_01" }],
-    }]);
+    }));
+    const findMany = vi.fn().mockResolvedValue(rows);
     const tx = { listeningReviewSession: { findMany } };
     const repository = new PrismaListeningReviewRepository();
 
@@ -217,20 +228,11 @@ describe("PrismaListeningReviewRepository", () => {
         },
       },
       orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+      take: 51,
     });
-    expect(result).toEqual([{
-      id: "session-a",
-      state: "DRAFT",
-      version: 2,
-      packId: "phase2-listening-pilot-001",
-      packHash: "a".repeat(64),
-      gitCommitSha: "b".repeat(40),
-      creatorUserId: "admin-a",
-      finalizedAt: null,
-      createdAt: "2026-08-21T00:00:00.000Z",
-      updatedAt: "2026-08-22T00:00:00.000Z",
-      assignments: [{ role: "CONTENT_REVIEWER", reviewerCode: "CONTENT_01" }],
-    }]);
+    expect(result.items).toHaveLength(50);
+    expect(result.items[0]).toEqual(expect.objectContaining({ id: "session-0", updatedAt: "2026-08-22T00:00:00.000Z" }));
+    expect(result.truncated).toBe(true);
     expect(JSON.stringify(findMany.mock.calls[0])).not.toMatch(/answer|transcript|metadata|options/i);
   });
 
