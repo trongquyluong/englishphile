@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import type { ContentStatus } from "@prisma/client";
 import {
   BookOpenCheck,
