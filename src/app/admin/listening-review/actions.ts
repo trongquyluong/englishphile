@@ -1,0 +1,189 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+import { requireAdmin } from "@/lib/auth/session";
+import {
+  parseAssignmentInput,
+  parseCreateSessionInput,
+  parseDeliveryCheckInput,
+  parseQuestionReviewInput,
+  parseTransitionInput,
+} from "@/lib/listening-review/input";
+import { requireListeningReviewFeature } from "@/lib/listening-review/feature";
+import {
+  createListeningReviewService,
+  ListeningReviewServiceError,
+} from "@/lib/listening-review/service";
+
+const REVIEW_PATH = "/admin/listening-review";
+const MAX_FORM_PAYLOAD_LENGTH = 64 * 1024;
+const IDEMPOTENCY_KEY = /^[\x21-\x7e]{1,128}$/;
+
+type RedirectCode =
+  | "CREATED"
+  | "ASSIGNED"
+  | "STARTED"
+  | "CONTENT_SAVED"
+  | "DELIVERY_SAVED"
+  | "READY"
+  | "FINALIZED"
+  | "VOIDED"
+  | "INVALID"
+  | "DENIED"
+  | "CONFLICT"
+  | "UNAVAILABLE";
+
+const FLASH_MESSAGES: Readonly<Record<RedirectCode, string>> = {
+  CREATED: "Đã tạo phiên duyệt Listening.",
+  ASSIGNED: "Đã phân công người duyệt.",
+  STARTED: "Đã bắt đầu phiên duyệt.",
+  CONTENT_SAVED: "Đã lưu quyết định nội dung.",
+  DELIVERY_SAVED: "Đã lưu kiểm tra phân phối.",
+  READY: "Phiên đã sẵn sàng để ký duyệt.",
+  FINALIZED: "Đã hoàn tất phiên duyệt.",
+  VOIDED: "Đã hủy phiên duyệt.",
+  INVALID: "Dữ liệu duyệt không hợp lệ.",
+  DENIED: "Không có quyền thực hiện thao tác này.",
+  CONFLICT: "Phiên duyệt đã thay đổi. Vui lòng tải lại.",
+  UNAVAILABLE: "Không thể xử lý yêu cầu duyệt.",
+};
+
+class ListeningReviewActionInputError extends Error {}
+
+function redirectWithFlash(code: RedirectCode, sessionId?: string): never {
+  const path = sessionId && sessionId.length <= 128
+    ? `${REVIEW_PATH}/${encodeURIComponent(sessionId)}`
+    : REVIEW_PATH;
+  redirect(`${path}?${code === "INVALID" || code === "DENIED" || code === "CONFLICT" || code === "UNAVAILABLE" ? "error" : "message"}=${encodeURIComponent(FLASH_MESSAGES[code])}`);
+}
+
+function parseFormPayload(formData: FormData): unknown {
+  const raw = formData.get("payload");
+  if (typeof raw !== "string" || raw.length < 2 || raw.length > MAX_FORM_PAYLOAD_LENGTH) throw new ListeningReviewActionInputError();
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    throw new ListeningReviewActionInputError();
+  }
+}
+
+function parseCommand<T>(formData: FormData, parser: (input: unknown) => T): T {
+  try {
+    return parser(parseFormPayload(formData));
+  } catch {
+    redirectWithFlash("INVALID");
+  }
+}
+
+/** Submission keys are created by the desk draft and must never be invented on the server. */
+function requireSuppliedIdempotency(command: { idempotencyKey: string }): void {
+  if (!IDEMPOTENCY_KEY.test(command.idempotencyKey)) redirectWithFlash("INVALID");
+}
+
+function redirectCode(error: unknown): RedirectCode {
+  if (error instanceof ListeningReviewServiceError) {
+    if (error.code === "AUTHORIZATION_DENIED" || error.code === "ASSIGNMENT_DENIED" || error.code === "REVIEWER_NOT_ASSIGNED") return "DENIED";
+    if (error.code === "VERSION_CONFLICT" || error.code === "IDEMPOTENCY_CONFLICT" || error.code === "SNAPSHOT_STALE") return "CONFLICT";
+    if (error.code === "SESSION_UNAVAILABLE" || error.code === "SNAPSHOT_UNAVAILABLE" || error.code === "DEPENDENCY_FAILURE") return "UNAVAILABLE";
+  }
+  return "INVALID";
+}
+
+function revalidateSession(sessionId: string): void {
+  revalidatePath(REVIEW_PATH);
+  revalidatePath(`${REVIEW_PATH}/${sessionId}`);
+}
+
+export async function createListeningReviewSessionAction(formData: FormData): Promise<void> {
+  requireListeningReviewFeature();
+  const user = await requireAdmin();
+  const parsed = parseCommand(formData, parseCreateSessionInput);
+  requireSuppliedIdempotency(parsed);
+  let result: { sessionId: string };
+  try {
+    result = await createListeningReviewService().createSession({ actorUserId: user.id, ...parsed });
+  } catch (error) {
+    redirectWithFlash(redirectCode(error));
+  }
+  revalidateSession(result.sessionId);
+  redirectWithFlash("CREATED", result.sessionId);
+}
+
+export async function assignListeningReviewerAction(formData: FormData): Promise<void> {
+  requireListeningReviewFeature();
+  const user = await requireAdmin();
+  const parsed = parseCommand(formData, parseAssignmentInput);
+  requireSuppliedIdempotency(parsed);
+  try {
+    await createListeningReviewService().assignReviewer({ actorUserId: user.id, ...parsed });
+  } catch (error) {
+    redirectWithFlash(redirectCode(error), parsed.sessionId);
+  }
+  revalidateSession(parsed.sessionId);
+  redirectWithFlash("ASSIGNED", parsed.sessionId);
+}
+
+export async function startListeningReviewSessionAction(formData: FormData): Promise<void> {
+  await transitionAction(formData, "START", "STARTED");
+}
+
+export async function submitContentReviewAction(formData: FormData): Promise<void> {
+  requireListeningReviewFeature();
+  const user = await requireAdmin();
+  const parsed = parseCommand(formData, parseQuestionReviewInput);
+  requireSuppliedIdempotency(parsed);
+  try {
+    await createListeningReviewService().submitQuestionReview({ actorUserId: user.id, ...parsed });
+  } catch (error) {
+    redirectWithFlash(redirectCode(error), parsed.sessionId);
+  }
+  revalidateSession(parsed.sessionId);
+  redirectWithFlash("CONTENT_SAVED", parsed.sessionId);
+}
+
+export async function submitDeliveryCheckAction(formData: FormData): Promise<void> {
+  requireListeningReviewFeature();
+  const user = await requireAdmin();
+  const parsed = parseCommand(formData, parseDeliveryCheckInput);
+  requireSuppliedIdempotency(parsed);
+  try {
+    await createListeningReviewService().submitDeliveryCheck({ actorUserId: user.id, ...parsed });
+  } catch (error) {
+    redirectWithFlash(redirectCode(error), parsed.sessionId);
+  }
+  revalidateSession(parsed.sessionId);
+  redirectWithFlash("DELIVERY_SAVED", parsed.sessionId);
+}
+
+export async function advanceListeningReviewSessionAction(formData: FormData): Promise<void> {
+  await transitionAction(formData, "READY_FOR_SIGN_OFF", "READY");
+}
+
+export async function finalizeListeningReviewSessionAction(formData: FormData): Promise<void> {
+  await transitionAction(formData, "FINALIZED", "FINALIZED");
+}
+
+export async function voidListeningReviewSessionAction(formData: FormData): Promise<void> {
+  await transitionAction(formData, "VOID", "VOIDED");
+}
+
+async function transitionAction(
+  formData: FormData,
+  expectedAction: "START" | "READY_FOR_SIGN_OFF" | "FINALIZED" | "VOID",
+  success: Extract<RedirectCode, "STARTED" | "READY" | "FINALIZED" | "VOIDED">,
+): Promise<void> {
+  requireListeningReviewFeature();
+  const user = await requireAdmin();
+  const parsed = parseCommand(formData, parseTransitionInput);
+  requireSuppliedIdempotency(parsed);
+  if (parsed.action !== expectedAction) redirectWithFlash("INVALID", parsed.sessionId);
+  try {
+    await createListeningReviewService().transitionSession({ actorUserId: user.id, ...parsed });
+  } catch (error) {
+    redirectWithFlash(redirectCode(error), parsed.sessionId);
+  }
+  revalidateSession(parsed.sessionId);
+  redirectWithFlash(success, parsed.sessionId);
+}

@@ -4,6 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 
+import { projectListeningPresentation } from "@/lib/questions/listening-contract";
 import type { CanonicalListeningSnapshot, CanonicalQuestionSnapshot } from "@/lib/listening-review/types";
 
 const execFileAsync = promisify(execFile);
@@ -29,6 +30,32 @@ export class CanonicalListeningSnapshotError extends Error {
     this.name = "CanonicalListeningSnapshotError";
   }
 }
+
+export type CanonicalReviewAnswerDto =
+  | { kind: "MCQ"; correctOptionId: string }
+  | { kind: "SHORT_ANSWER"; acceptedAnswers: readonly string[] };
+
+export type CanonicalReviewQuestionDto = {
+  questionId: string;
+  questionHash: string;
+  type: "LISTENING_MCQ" | "LISTENING_SHORT_ANSWER";
+  assetRef: string;
+  prompt: string;
+  transcript: string;
+  explanation: string;
+  options: readonly { id: string; text: string }[];
+  answer: CanonicalReviewAnswerDto;
+};
+
+/**
+ * Server-only canonical source for the admin review desk. It is intentionally
+ * derived beside the snapshot so a page can never compare one parse and show
+ * private review material from another.
+ */
+export type CanonicalReviewSourceDto = {
+  snapshot: CanonicalListeningSnapshot;
+  questions: readonly CanonicalReviewQuestionDto[];
+};
 
 function unavailable(): never {
   throw new CanonicalListeningSnapshotError();
@@ -124,8 +151,47 @@ function validateManifest(manifest: unknown): Record<string, unknown> {
   return manifest;
 }
 
-function canonicalQuestions(packValues: readonly unknown[]): CanonicalQuestionSnapshot[] {
+function readOptions(
+  question: Record<string, unknown>,
+  type: "LISTENING_MCQ" | "LISTENING_SHORT_ANSWER",
+): readonly { id: string; text: string }[] {
+  if (type === "LISTENING_SHORT_ANSWER" && (question.options === null || question.options === undefined)) return Object.freeze([]);
+  if (!Array.isArray(question.options) || question.options.length < 3 || question.options.length > 8) unavailable();
+  const seen = new Set<string>();
+  return question.options.map((option) => {
+    if (!isRecord(option)) unavailable();
+    const id = readString(option.id);
+    const text = readString(option.text);
+    if (seen.has(id)) unavailable();
+    seen.add(id);
+    return Object.freeze({ id, text });
+  });
+}
+
+function readReviewAnswer(question: Record<string, unknown>, type: "LISTENING_MCQ" | "LISTENING_SHORT_ANSWER"): CanonicalReviewAnswerDto {
+  const answer = isRecord(question.answer) ? question.answer : unavailable();
+  if (type === "LISTENING_MCQ") {
+    return Object.freeze({ kind: "MCQ" as const, correctOptionId: readString(answer.correctOptionId) });
+  }
+  if (!Array.isArray(answer.acceptedAnswers) || answer.acceptedAnswers.length < 1 || answer.acceptedAnswers.length > 16) unavailable();
+  const acceptedAnswers = answer.acceptedAnswers.map(readString);
+  if (new Set(acceptedAnswers).size !== acceptedAnswers.length) unavailable();
+  return Object.freeze({ kind: "SHORT_ANSWER" as const, acceptedAnswers: Object.freeze(acceptedAnswers) });
+}
+
+function readTranscript(question: Record<string, unknown>): string {
+  const metadata = isRecord(question.metadata) ? question.metadata : unavailable();
+  const listening = isRecord(metadata.listening) ? metadata.listening : unavailable();
+  const transcript = isRecord(listening.transcript) ? listening.transcript : unavailable();
+  return readString(transcript.text);
+}
+
+function canonicalQuestions(packValues: readonly unknown[]): {
+  snapshotQuestions: CanonicalQuestionSnapshot[];
+  reviewQuestions: CanonicalReviewQuestionDto[];
+} {
   const questions: CanonicalQuestionSnapshot[] = [];
+  const reviewQuestions: CanonicalReviewQuestionDto[] = [];
   for (let fileIndex = 0; fileIndex < packValues.length; fileIndex += 1) {
     const pack = packValues[fileIndex];
     if (!isRecord(pack) || !Array.isArray(pack.problems) || pack.problems.length !== 1) unavailable();
@@ -142,19 +208,36 @@ function canonicalQuestions(packValues: readonly unknown[]): CanonicalQuestionSn
       const metadata = isRecord(question.metadata) ? question.metadata : unavailable();
       const listening = isRecord(metadata.listening) ? metadata.listening : unavailable();
       const audio = isRecord(listening.audio) ? listening.audio : unavailable();
+      const questionId = readQuestionId(problem, question);
+      const questionHash = sha256(stableCanonicalJson(question));
+      const assetRef = readString(audio.assetRef);
+      const options = readOptions(question, expectedType);
+      const answer = readReviewAnswer(question, expectedType);
+      if (projectListeningPresentation(question.metadata, question.options, expectedType)?.state !== "READY") unavailable();
       questions.push({
-        questionId: readQuestionId(problem, question),
+        questionId,
         problemSlug: readString(problem.slug),
         orderIndex: questions.length,
         type: expectedType,
-        assetRef: readString(audio.assetRef),
-        questionHash: sha256(stableCanonicalJson(question)),
+        assetRef,
+        questionHash,
       });
+      reviewQuestions.push(Object.freeze({
+        questionId,
+        questionHash,
+        type: expectedType,
+        assetRef,
+        prompt: readString(question.prompt),
+        transcript: readTranscript(question),
+        explanation: readString(question.explanation),
+        options: Object.freeze(options),
+        answer,
+      }));
     }
   }
 
   if (questions.length !== EXPECTED_QUESTION_IDS.length || questions.some((question, index) => question.questionId !== EXPECTED_QUESTION_IDS[index])) unavailable();
-  return questions;
+  return { snapshotQuestions: questions, reviewQuestions };
 }
 
 async function readJson(rootDir: string, fileName: string): Promise<unknown> {
@@ -181,12 +264,14 @@ async function resolveGitCommitSha(rootDir: string, option: string | undefined):
   }
 }
 
-export async function readCanonicalListeningSnapshot(options: { rootDir?: string; gitCommitSha?: string } = {}): Promise<CanonicalListeningSnapshot> {
+export async function readCanonicalListeningReviewSource(
+  options: { rootDir?: string; gitCommitSha?: string } = {},
+): Promise<{ snapshot: CanonicalListeningSnapshot; reviewDto: CanonicalReviewSourceDto }> {
   const rootDir = options.rootDir ?? process.cwd();
   const gitCommitSha = await resolveGitCommitSha(rootDir, options.gitCommitSha);
   const manifest = validateManifest(await readJson(rootDir, MANIFEST_FILE));
   const packValues = await Promise.all(QUESTION_FILES.map((fileName) => readJson(rootDir, fileName)));
-  const questions = canonicalQuestions(packValues);
+  const { snapshotQuestions, reviewQuestions } = canonicalQuestions(packValues);
   const packHash = sha256(stableCanonicalJson({
     contractVersion: 1,
     packId: PACK_ID,
@@ -197,5 +282,19 @@ export async function readCanonicalListeningSnapshot(options: { rootDir?: string
     },
   }));
 
-  return { contractVersion: 1, packId: PACK_ID, gitCommitSha, packHash, questions };
+  const snapshot = Object.freeze({
+    contractVersion: 1 as const,
+    packId: PACK_ID,
+    gitCommitSha,
+    packHash,
+    questions: Object.freeze(snapshotQuestions),
+  });
+  return {
+    snapshot,
+    reviewDto: Object.freeze({ snapshot, questions: Object.freeze(reviewQuestions) }),
+  };
+}
+
+export async function readCanonicalListeningSnapshot(options: { rootDir?: string; gitCommitSha?: string } = {}): Promise<CanonicalListeningSnapshot> {
+  return (await readCanonicalListeningReviewSource(options)).snapshot;
 }

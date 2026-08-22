@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import type { Prisma } from "@prisma/client";
 
+import { prisma } from "@/lib/prisma";
 import { isContentAdminIdentity } from "@/lib/auth/content-admin-policy";
 import {
   ContentAdminTransactionAuthorizationError,
@@ -686,4 +687,9 @@ export class ListeningReviewService {
       };
     });
   }
+}
+
+/** Keeps route/page adapters out of the persistence boundary. */
+export function createListeningReviewService(): ListeningReviewService {
+  return new ListeningReviewService({ prisma });
 }

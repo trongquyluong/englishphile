@@ -1,9 +1,11 @@
 import { Prisma } from "@prisma/client";
 
+import { prisma } from "@/lib/prisma";
 import type {
   CanonicalListeningSnapshot,
   DeliveryEnvironment,
   EvidenceKind,
+  RetentionStatus,
   ReviewResult,
   ReviewRole,
   ReviewSessionState,
@@ -125,6 +127,39 @@ export type VerifiedEvidenceUpload = {
   sha256: string;
   uploaderUserId: string;
 };
+
+/** Narrow records used only by the server-side admin review projection. */
+export type ListeningReviewViewSession = {
+  id: string;
+  state: ReviewSessionState;
+  snapshotJson: Prisma.JsonValue;
+  assignments: readonly Pick<LockedListeningReviewAssignment, "role" | "reviewerUserId">[];
+};
+
+export type ListeningReviewViewRevision = {
+  id: string;
+  targetKind: "QUESTION" | "DELIVERY";
+  targetKey: string;
+  result: ReviewResult;
+  submittedAt: Date;
+  stale: boolean;
+};
+
+export type ListeningReviewViewEvidence = {
+  id: string;
+  kind: EvidenceKind;
+  mimeType: string;
+  byteLength: number;
+  sha256: string;
+  uploadedAt: Date;
+  retentionStatus: RetentionStatus;
+};
+
+export interface ListeningReviewViewRepository {
+  readSessionForView(input: { sessionId: string }): Promise<ListeningReviewViewSession | null>;
+  listRevisionsForView(input: { sessionId: string }): Promise<readonly ListeningReviewViewRevision[]>;
+  listEvidenceForView(input: { sessionId: string }): Promise<readonly ListeningReviewViewEvidence[]>;
+}
 
 type CreateQuestionReviewInput = {
   sessionId: string;
@@ -583,4 +618,89 @@ export class PrismaListeningReviewRepository implements ListeningReviewRepositor
       select: { id: true },
     });
   }
+}
+
+/**
+ * Read-only adapter deliberately kept outside pages/actions. The first call
+ * exposes only snapshot/assignment routing data; revision and evidence reads
+ * are separate so callers can reject stale sources before private data exists.
+ */
+export function createListeningReviewViewRepository(): ListeningReviewViewRepository {
+  const run = <T>(callback: (tx: Prisma.TransactionClient) => Promise<T>) => prisma.$transaction(callback);
+  return {
+    async readSessionForView(input) {
+      return run(async (tx) => {
+        const row = await tx.listeningReviewSession.findUnique({
+          where: { id: input.sessionId },
+          select: {
+            id: true,
+            state: true,
+            snapshotJson: true,
+            assignments: {
+              select: { role: true, reviewerUserId: true },
+              orderBy: [{ role: "asc" }, { id: "asc" }],
+            },
+          },
+        });
+        return row;
+      });
+    },
+    async listRevisionsForView(input) {
+      return run(async (tx) => {
+        const [questions, deliveries] = await Promise.all([
+          tx.listeningQuestionReview.findMany({
+            where: { sessionId: input.sessionId },
+            select: { id: true, questionId: true, questionHash: true, result: true, submittedAt: true },
+            orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+          }),
+          tx.listeningDeliveryCheck.findMany({
+            where: { sessionId: input.sessionId },
+            select: { id: true, cellKey: true, result: true, stale: true, submittedAt: true },
+            orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+          }),
+        ]);
+        return [
+          ...questions.map((row) => ({
+            id: row.id,
+            targetKind: "QUESTION" as const,
+            targetKey: row.questionId,
+            result: row.result,
+            submittedAt: row.submittedAt,
+            stale: false,
+          })),
+          ...deliveries.map((row) => ({
+            id: row.id,
+            targetKind: "DELIVERY" as const,
+            targetKey: row.cellKey,
+            result: row.result,
+            submittedAt: row.submittedAt,
+            stale: row.stale,
+          })),
+        ].sort((left, right) => left.submittedAt.valueOf() - right.submittedAt.valueOf() || left.id.localeCompare(right.id, "en"));
+      });
+    },
+    async listEvidenceForView(input) {
+      return run(async (tx) => tx.listeningEvidenceRef.findMany({
+        where: { sessionId: input.sessionId },
+        select: {
+          id: true,
+          kind: true,
+          mimeType: true,
+          byteLength: true,
+          sha256: true,
+          createdAt: true,
+          retentionStatus: true,
+        },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      }).then((rows) => rows.map((row) => ({
+        id: row.id,
+        kind: row.kind,
+        mimeType: row.mimeType,
+        byteLength: row.byteLength,
+        sha256: row.sha256,
+        uploadedAt: row.createdAt,
+        retentionStatus: row.retentionStatus,
+      }))));
+    },
+  };
 }

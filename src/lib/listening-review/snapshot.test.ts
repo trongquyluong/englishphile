@@ -33,6 +33,7 @@ type MutableQuestion = {
 };
 
 type MutablePack = {
+  totalQuestions?: number;
   problems: Array<{
     metadata: { reviewStatus: string };
     questions: MutableQuestion[];
