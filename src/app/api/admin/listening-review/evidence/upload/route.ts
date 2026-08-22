@@ -147,6 +147,28 @@ function createEvidenceService() {
   return new ListeningEvidenceService({ prisma, store: createVercelPrivateEvidenceStore() });
 }
 
+async function acceptCompletedUpload(
+  evidenceService: ListeningEvidenceService,
+  completedPayload: { blob: unknown; tokenPayload?: unknown },
+): Promise<string> {
+  const payload = parseClientPayload(completedPayload.tokenPayload);
+  const completed = ownDataRecord(completedPayload.blob);
+  if (!completed
+    || typeof completed.pathname !== "string" || completed.pathname.length < 1 || completed.pathname.length > 512
+    || typeof completed.contentType !== "string" || completed.contentType.length < 1 || completed.contentType.length > 128
+    || !Number.isSafeInteger(completed.size) || (completed.size as number) < 1) {
+    throw new UploadRouteError("UPLOAD_INVALID");
+  }
+  const verified = await evidenceService.verifyCompletedUpload({
+    uploadId: payload.uploadId,
+    pathname: completed.pathname,
+    declaredMimeType: completed.contentType,
+    declaredByteLength: completed.size as number,
+  });
+  if (verified.kind !== "READY_FOR_VERIFICATION") throw new UploadRouteError(codeFromEvidenceError(verified));
+  return payload.uploadId;
+}
+
 async function browserTokenResponse(request: Request, body: unknown, actorUserId: string) {
   if (!isBrowserTokenRequest(body)) return errorResponse("UPLOAD_INVALID");
 
@@ -187,6 +209,9 @@ async function browserTokenResponse(request: Request, body: unknown, actorUserId
           tokenPayload: JSON.stringify({ uploadId: issuedUpload.clientPayload.uploadId }),
         };
       },
+      onUploadCompleted: async (completedPayload) => {
+        await acceptCompletedUpload(evidenceService, completedPayload);
+      },
     });
     if (result.type !== "blob.generate-client-token" || typeof result.clientToken !== "string" || result.clientToken.length === 0) {
       return errorResponse("UPLOAD_UNAVAILABLE", 503);
@@ -215,23 +240,8 @@ async function callbackResponse(request: Request, body: unknown) {
       request,
       body: body as never,
       onBeforeGenerateToken: async () => { throw new UploadRouteError("UPLOAD_INVALID"); },
-      onUploadCompleted: async ({ blob, tokenPayload }) => {
-        const payload = parseClientPayload(tokenPayload);
-        const completed = ownDataRecord(blob);
-        if (!completed
-          || typeof completed.pathname !== "string" || completed.pathname.length < 1 || completed.pathname.length > 512
-          || typeof completed.contentType !== "string" || completed.contentType.length < 1 || completed.contentType.length > 128
-          || !Number.isSafeInteger(completed.size) || (completed.size as number) < 1) {
-          throw new UploadRouteError("UPLOAD_INVALID");
-        }
-        const verified = await evidenceService.verifyCompletedUpload({
-          uploadId: payload.uploadId,
-          pathname: completed.pathname,
-          declaredMimeType: completed.contentType,
-          declaredByteLength: completed.size as number,
-        });
-        if (verified.kind !== "READY_FOR_VERIFICATION") throw new UploadRouteError(codeFromEvidenceError(verified));
-        acceptedUploadId = payload.uploadId;
+      onUploadCompleted: async (completedPayload) => {
+        acceptedUploadId = await acceptCompletedUpload(evidenceService, completedPayload);
       },
     });
     if (result.type !== "blob.upload-completed" || acceptedUploadId === null) return errorResponse("UPLOAD_INVALID");

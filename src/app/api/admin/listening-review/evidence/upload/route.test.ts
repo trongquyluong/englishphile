@@ -26,7 +26,7 @@ vi.mock("@/lib/listening-review/evidence-service", () => ({
 }));
 vi.mock("@vercel/blob/client", () => ({ handleUpload: boundaries.handleUpload }));
 
-import { POST } from "@/app/api/admin/listening-review/evidence/upload/route";
+import { PATCH, POST } from "@/app/api/admin/listening-review/evidence/upload/route";
 
 const ISSUED = {
   uploadId: "upload-1",
@@ -60,6 +60,16 @@ function callbackRequest() {
   });
 }
 
+function traceBodyRead(request: Request, calls: string[]) {
+  const body = request.body;
+  if (!body) throw new Error("expected a request body");
+  const getReader = body.getReader.bind(body);
+  return vi.spyOn(body, "getReader").mockImplementation(() => {
+    calls.push("parse");
+    return getReader();
+  });
+}
+
 describe("Listening evidence upload route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -74,7 +84,7 @@ describe("Listening evidence upload route", () => {
     boundaries.handleUpload.mockResolvedValue({ type: "blob.generate-client-token", clientToken: "issued-token" });
   });
 
-  it("gates browser token generation before body parsing and converts only server constraints", async () => {
+  it("gates browser token issuance through parse/service/SDK and registers the signed completion callback", async () => {
     const calls: string[] = [];
     boundaries.feature.mockImplementation(() => { calls.push("feature"); });
     boundaries.authorization.mockImplementation(async () => {
@@ -85,6 +95,7 @@ describe("Listening evidence upload route", () => {
     boundaries.authorizeClientUpload.mockImplementation(async () => { calls.push("service"); return ISSUED; });
     boundaries.handleUpload.mockImplementation(async (options) => {
       calls.push("sdk");
+      expect(options.onUploadCompleted).toBeTypeOf("function");
       const optionsForToken = await options.onBeforeGenerateToken(
         ISSUED.pathname,
         JSON.stringify({ uploadId: ISSUED.uploadId }),
@@ -101,9 +112,11 @@ describe("Listening evidence upload route", () => {
       return { type: "blob.generate-client-token", clientToken: "issued-token" };
     });
 
-    const response = await POST(browserRequest());
+    const request = browserRequest();
+    traceBodyRead(request, calls);
+    const response = await POST(request);
 
-    expect(calls).toEqual(["feature", "authorization", "origin", "service", "sdk"]);
+    expect(calls).toEqual(["feature", "authorization", "origin", "parse", "service", "sdk"]);
     expect(await response.json()).toEqual({
       kind: "TOKEN",
       issuedUpload: {
@@ -117,36 +130,42 @@ describe("Listening evidence upload route", () => {
     });
   });
 
-  it("does not read a browser body while the feature or admin gate denies access", async () => {
+  it("does not consume a browser body while the feature or admin gate denies access", async () => {
     boundaries.feature.mockImplementation(() => { throw new Error("disabled"); });
     const disabled = browserRequest();
-    const disabledJson = vi.spyOn(disabled, "json");
+    const disabledReads: string[] = [];
+    traceBodyRead(disabled, disabledReads);
     const disabledResponse = await POST(disabled);
 
     expect(disabledResponse.status).toBe(503);
     expect(await disabledResponse.json()).toEqual({ kind: "ERROR", code: "UPLOAD_UNAVAILABLE" });
-    expect(disabledJson).not.toHaveBeenCalled();
+    expect(disabledReads).toEqual([]);
     expect(boundaries.authorization).not.toHaveBeenCalled();
 
     boundaries.feature.mockImplementation(() => undefined);
     boundaries.authorization.mockResolvedValue({ authorized: false, response: new Response(null, { status: 401 }) });
     const denied = browserRequest();
-    const deniedJson = vi.spyOn(denied, "json");
+    const deniedReads: string[] = [];
+    traceBodyRead(denied, deniedReads);
     const deniedResponse = await POST(denied);
 
     expect(deniedResponse.status).toBe(401);
     expect(await deniedResponse.json()).toEqual({ kind: "ERROR", code: "UPLOAD_DENIED" });
-    expect(deniedJson).not.toHaveBeenCalled();
+    expect(deniedReads).toEqual([]);
     expect(boundaries.origin).not.toHaveBeenCalled();
   });
 
   it("rejects wrong origins and malformed or oversized browser JSON without provider access", async () => {
     boundaries.origin.mockResolvedValue({ valid: false });
-    const originResponse = await POST(browserRequest());
+    const originDenied = browserRequest();
+    const originDeniedReads: string[] = [];
+    traceBodyRead(originDenied, originDeniedReads);
+    const originResponse = await POST(originDenied);
     expect(originResponse.status).toBe(403);
     expect(await originResponse.json()).toEqual({ kind: "ERROR", code: "UPLOAD_DENIED" });
     expect(boundaries.authorizeClientUpload).not.toHaveBeenCalled();
     expect(boundaries.handleUpload).not.toHaveBeenCalled();
+    expect(originDeniedReads).toEqual([]);
 
     boundaries.origin.mockResolvedValue({ valid: true });
     const malformedResponse = await POST(new Request("http://integration.invalid/api/admin/listening-review/evidence/upload", {
@@ -210,7 +229,7 @@ describe("Listening evidence upload route", () => {
     expect(await response.json()).toEqual({ kind: "CALLBACK_ACCEPTED", uploadId: ISSUED.uploadId });
   });
 
-  it("does not disclose provider errors or accept unsigned, expired, missing, or duplicate callback intents", async () => {
+  it("does not disclose provider errors, rejects expired intents, and accepts exact idempotent callback replay", async () => {
     const rawProviderSentinel = "RAW_PROVIDER_SENTINEL";
     boundaries.handleUpload.mockRejectedValue(new Error(rawProviderSentinel));
     const signatureFailure = await POST(callbackRequest());
@@ -230,28 +249,74 @@ describe("Listening evidence upload route", () => {
     expect(expired.status).toBe(400);
     expect(await expired.json()).toEqual({ kind: "ERROR", code: "UPLOAD_EXPIRED" });
 
-    boundaries.verifyCompletedUpload.mockResolvedValueOnce({ kind: "REJECTED", code: "EVIDENCE_UPLOAD_INVALID" });
+    boundaries.verifyCompletedUpload.mockResolvedValue({ kind: "READY_FOR_VERIFICATION", uploadId: ISSUED.uploadId });
+    const first = await POST(callbackRequest());
     const duplicate = await POST(callbackRequest());
-    expect(duplicate.status).toBe(400);
-    expect(await duplicate.json()).toEqual({ kind: "ERROR", code: "UPLOAD_INVALID" });
+    expect(first.status).toBe(200);
+    expect(duplicate.status).toBe(200);
+    expect(await first.json()).toEqual({ kind: "CALLBACK_ACCEPTED", uploadId: ISSUED.uploadId });
+    expect(await duplicate.json()).toEqual({ kind: "CALLBACK_ACCEPTED", uploadId: ISSUED.uploadId });
   });
 
-  it("uses a separate authenticated same-origin operation to verify an assigned reviewer's ready upload", async () => {
+  it("uses a separate authenticated same-origin operation in feature/auth/origin/parse/service order", async () => {
+    const calls: string[] = [];
+    boundaries.feature.mockImplementation(() => { calls.push("feature"); });
+    boundaries.authorization.mockImplementation(async () => {
+      calls.push("authorization");
+      return { authorized: true, user: { id: "admin-1", email: "admin@example.test", role: "ADMIN" } };
+    });
+    boundaries.origin.mockImplementation(async () => { calls.push("origin"); return { valid: true }; });
+    boundaries.verifyAuthorizedUpload.mockImplementation(async () => {
+      calls.push("service");
+      return { kind: "VERIFIED", uploadId: ISSUED.uploadId };
+    });
     const request = new Request("http://integration.invalid/api/admin/listening-review/evidence/upload", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ sessionId: "session-1", uploadId: ISSUED.uploadId }),
     });
+    traceBodyRead(request, calls);
 
-    const response = await (await import("@/app/api/admin/listening-review/evidence/upload/route")).PATCH(request);
+    const response = await PATCH(request);
 
-    expect(boundaries.authorization).toHaveBeenCalledTimes(1);
-    expect(boundaries.origin).toHaveBeenCalledTimes(1);
+    expect(calls).toEqual(["feature", "authorization", "origin", "parse", "service"]);
     expect(boundaries.verifyAuthorizedUpload).toHaveBeenCalledWith({
       actorUserId: "admin-1",
       sessionId: "session-1",
       uploadId: ISSUED.uploadId,
     });
     expect(await response.json()).toEqual({ kind: "VERIFICATION", uploadId: ISSUED.uploadId, status: "VERIFIED" });
+  });
+
+  it("does not consume PATCH bodies when the feature, admin, or origin gate denies access", async () => {
+    const makeRequest = () => new Request("http://integration.invalid/api/admin/listening-review/evidence/upload", {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ sessionId: "session-1", uploadId: ISSUED.uploadId }),
+    });
+
+    boundaries.feature.mockImplementation(() => { throw new Error("disabled"); });
+    const featureDenied = makeRequest();
+    const featureReads: string[] = [];
+    traceBodyRead(featureDenied, featureReads);
+    expect((await PATCH(featureDenied)).status).toBe(503);
+    expect(featureReads).toEqual([]);
+
+    boundaries.feature.mockImplementation(() => undefined);
+    boundaries.authorization.mockResolvedValue({ authorized: false, response: new Response(null, { status: 403 }) });
+    const authDenied = makeRequest();
+    const authReads: string[] = [];
+    traceBodyRead(authDenied, authReads);
+    expect((await PATCH(authDenied)).status).toBe(403);
+    expect(authReads).toEqual([]);
+
+    boundaries.authorization.mockResolvedValue({ authorized: true, user: { id: "admin-1", email: "admin@example.test", role: "ADMIN" } });
+    boundaries.origin.mockResolvedValue({ valid: false });
+    const originDenied = makeRequest();
+    const originReads: string[] = [];
+    traceBodyRead(originDenied, originReads);
+    expect((await PATCH(originDenied)).status).toBe(403);
+    expect(originReads).toEqual([]);
+    expect(boundaries.verifyAuthorizedUpload).not.toHaveBeenCalled();
   });
 });
