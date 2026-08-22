@@ -2,11 +2,11 @@
 
 ## Phạm vi và giới hạn bằng chứng
 
-PR21A chỉ triển khai và kiểm tra **synthetic** quy trình duyệt nội bộ cho gói chuẩn `phase2-listening-pilot-001` có 8 câu hỏi. Đây không phải bằng chứng duyệt người thật, không phải kết quả thiết bị thật, và không phê duyệt tất cả 8 câu hỏi. Không có cơ sở dữ liệu thật, kho Blob, migration áp dụng, import, publication, deploy hay kiểm tra trình duyệt thật nào được chạy cho PR21A. Các giá trị audit PR20 vẫn là lịch sử: 3 pack, 19 file, 103 problem, 503 question, 143.677 byte và SHA-256 `f3bdc839…`; không suy ra trạng thái duyệt từ các giá trị đó.
+PR21A chỉ triển khai và kiểm tra **synthetic** quy trình duyệt nội bộ cho gói chuẩn `phase2-listening-pilot-001` có 8 câu hỏi. Đây không phải bằng chứng duyệt người thật, không phải kết quả thiết bị thật, và không phê duyệt tất cả 8 câu hỏi. Không có bằng chứng tương tác DB thành công, kho Blob, migration áp dụng, import, publication, deploy hay kiểm tra trình duyệt thật cho PR21A. Các giá trị audit PR20 vẫn là lịch sử: 3 pack, 19 file, 103 problem, 503 question, 143.677 byte và SHA-256 `f3bdc839…`; không suy ra trạng thái duyệt từ các giá trị đó.
 
 Hai migration cộng thêm `20260813010000_add_listening_review_workflow` và `20260822102000_add_listening_evidence_ready_state` chỉ được generated/inspected trong repository, chưa áp dụng vào cơ sở dữ liệu thật. Adapter Private Blob đã có mã nguồn, nhưng PR21A không truy cập kho Blob nào và không có kho nào được provisioned. Đây là ranh giới an toàn, không phải xác nhận cấu hình provider.
 
-Ordinary local builds đã được chạy và hoàn tất trong các Task 3–4 đầu kỳ, đồng thời log thông báo generic về database-operation failed dưới environment được phát hiện. Theo ruling ràng buộc, điều đó không chứng minh tương tác DB thành công; không có ordinary build nào chạy sau khi lệnh cấm build được đặt.
+Ordinary local builds đã được chạy và hoàn tất trong các Task 3–4 đầu kỳ, đồng thời log thông báo generic về database-operation failed dưới environment được phát hiện. Theo ruling ràng buộc, điều đó không chứng minh tương tác DB thành công; một DB đã cấu hình có thể đã nhận các lần đọc. Không có lệnh DB/query/migration/seed/import/publication rõ ràng nào được chạy và không có ordinary build nào chạy sau khi lệnh cấm build được đặt.
 
 ## Bật tính năng, vai trò và stale
 
@@ -22,14 +22,14 @@ Chỉ delivery `PASS` không stale được tính. 19 mã bắt buộc theo th�
 
 `PHYSICAL_ANDROID` và `PHYSICAL_IOS` bắt buộc môi trường `PHYSICAL`; emulator hoặc cloud device không thay thế kiểm tra thiết bị vật lý. Bộ tối thiểu bốn ô đại diện chỉ chứng minh khả năng phủ 19 mã trong fixture synthetic, không phải ma trận đã thực hiện ngoài đời.
 
-Bằng chứng chấp nhận đúng MIME/kind: screenshot `image/png`, `image/jpeg`, `image/webp`; log `text/plain`; log cấu trúc `application/json`; ghi màn hình `video/mp4`, `video/webm`. Giới hạn là screenshot 10 MiB, mỗi loại log 5 MiB, và screen recording 100 MiB. Byte được kiểm tra chữ ký/container, UTF-8/JSON và active content; pathname do server tạo. Đọc private đặt `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, CSP sandbox và filename cố định.
+Bằng chứng chấp nhận đúng mapping: `SCREENSHOT` → `image/png`, `image/jpeg`, `image/webp`; `TEXT_LOG` → `text/plain`; `STRUCTURED_LOG` → `application/json`; `SCREEN_RECORDING` → `video/mp4`, `video/webm`. Giới hạn là `SCREENSHOT` 10 MiB, `TEXT_LOG` 5 MiB, `STRUCTURED_LOG` 5 MiB và `SCREEN_RECORDING` 100 MiB. Byte được kiểm tra chữ ký/container, UTF-8/JSON và active content; pathname do server tạo. Đọc private đặt `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, CSP sandbox và filename cố định.
 
 Upload bắt đầu ở `PENDING`. Callback provider có chữ ký chỉ chuyển `PENDING` → `READY_FOR_VERIFICATION`; nó không là phê duyệt. PATCH xác thực tách riêng, yêu cầu admin/origin hợp lệ và đọc lại Blob private để kiểm hash, MIME, size và nội dung trước `VERIFIED`. Không dùng metadata callback để phê duyệt.
 
-Lưu giữ hiện chỉ có báo cáo dry-run: upload chưa gắn có thể là ứng viên sau 24 giờ; evidence của phiên `FINALIZED`/`VOID` sau mốc muộn hơn giữa verified và terminal được báo cáo sau 12 tháng lịch (có chặn ngày cuối tháng). Mã PR21A không xóa Blob; metadata `PURGED` còn lại khi một quy trình được phê duyệt sau này thực hiện xóa.
+Lưu giữ hiện chỉ có báo cáo dry-run; không truyền cờ cũng mặc định là dry-run. Upload chưa gắn có thể là ứng viên sau 24 giờ; evidence của phiên `FINALIZED`/`VOID` sau mốc muộn hơn giữa verified và terminal được báo cáo sau 12 tháng lịch (có chặn ngày cuối tháng). Mã PR21A không xóa Blob; metadata `PURGED` còn lại khi một quy trình được phê duyệt sau này thực hiện xóa.
 
 ## Lệnh, số đo và tiếp theo
 
-Các lệnh hiện có là `npm.cmd run test -- src/lib/listening-review/documentation.test.ts`, `npm.cmd run test -- src/lib/listening-review/workflow.integration.test.ts src/lib/listening-review/security.test.ts`, `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run review:listening:retention -- --dry-run` và `npm.cmd run review:listening:export -- --help`. Trong Task 14, workflow và security synthetic đã đạt 20/20; ma trận lân cận đạt 608 test với 14 skip PostgreSQL opt-in có sẵn. Các số này không phải thực thi DB/provider.
+Các lệnh hiện có là `npm.cmd run test -- src/lib/listening-review/documentation.test.ts`, `npm.cmd run test -- src/lib/listening-review/workflow.integration.test.ts src/lib/listening-review/security.test.ts`, `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run review:listening:retention -- --dry-run`, `npm.cmd run review:listening:retention` (mặc định dry-run), `npm.cmd run review:listening:export -- --help` và `npm.cmd run review:listening:export -- --actor-user-id <id> --session-id <id> [--output <tệp>]`. Trong Task 14, workflow và security synthetic đã đạt 20/20; ma trận lân cận đạt 608 test với 14 skip PostgreSQL opt-in có sẵn. Các số này không phải thực thi DB/provider.
 
 PR21B phải thực hiện review người thật với evidence thật, quyền/chính sách vận hành đã phê duyệt, thiết bị/browser/accessibility thực tế và quyết định nội dung độc lập. PR22 chỉ được staging có kiểm soát sau PR21B, migration an toàn, provisioning store, import và publication được cấp quyền riêng; không suy diễn bất kỳ bước nào đã hoàn tất.

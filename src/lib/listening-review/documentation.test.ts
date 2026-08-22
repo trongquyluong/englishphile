@@ -48,10 +48,12 @@ describe("Listening review documentation contract", () => {
 
   it("records exact evidence, retention, callback, and command boundaries", () => {
     expectText(workflow, [
-      "image/png", "image/jpeg", "image/webp", "text/plain", "application/json", "video/mp4", "video/webm",
+      "SCREENSHOT` → `image/png`, `image/jpeg`, `image/webp`", "TEXT_LOG` → `text/plain`",
+      "STRUCTURED_LOG` → `application/json`", "SCREEN_RECORDING` → `video/mp4`, `video/webm`",
       "10 MiB", "5 MiB", "100 MiB", "Cache-Control: private, no-store", "X-Content-Type-Options: nosniff",
       "PENDING` → `READY_FOR_VERIFICATION", "PATCH xác thực tách riêng", "đọc lại Blob private", "VERIFIED",
-      "24 giờ", "12 tháng lịch", "review:listening:retention -- --dry-run", "review:listening:export -- --help",
+      "24 giờ", "12 tháng lịch", "review:listening:retention -- --dry-run", "mặc định là dry-run",
+      "review:listening:export -- --actor-user-id <id> --session-id <id> [--output <tệp>]",
     ]);
   });
 
@@ -59,13 +61,16 @@ describe("Listening review documentation contract", () => {
     expectText(workflow, [
       "20260813010000_add_listening_review_workflow", "20260822102000_add_listening_evidence_ready_state",
       "generated/inspected", "chưa áp dụng vào cơ sở dữ liệu thật", "Private Blob", "không truy cập kho Blob",
-      "20/20", "608 test với 14 skip", "Ordinary local builds", "PR21B", "PR22",
+      "20/20", "608 test với 14 skip", "Ordinary local builds", "có thể đã nhận các lần đọc", "PR21B", "PR22",
     ]);
     expectText(qa, ["PR20 audit giữ nguyên là lịch sử"]);
     expectText(audit, ["các số PR20 ở trên vẫn là lịch sử"]);
     expectText(handoff, ["Task 14 measured only a synthetic 20/20 focused run", "PR21B", "PR22"]);
-    expect(workflow).not.toMatch(/tất cả\s+8\s+câu hỏi\s+(đã )?được phê duyệt/i);
-    expect(workflow).not.toMatch(/sẵn sàng phát hành|release-ready/i);
+    for (const document of [workflow, qa, audit, handoff]) {
+      expect(document).not.toMatch(/tất cả\s+8\s+câu hỏi\s+(đã )?được phê duyệt/i);
+      expect(document).not.toMatch(/Listening pilot (is )?release-ready/i);
+      expect(document).not.toMatch(/real human sign-off (is )?complete/i);
+    }
   });
 
   it("keeps each Task 15 document free of mixed line endings", () => {
