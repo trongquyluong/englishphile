@@ -47,7 +47,7 @@ function assertWorkflowContract(text: string): void {
 
 function assertNoAffirmativeApprovalClaim(text: string): void {
   for (const sentence of text.split(/(?<=[.!?])\s+/)) {
-    const claim = /8\/8\s+câu hỏi đã (?:được )?(?:duyệt|phê duyệt)|all eight questions approved|all 8 questions approved|Listening pilot is release ready|release readiness|sẵn sàng phát hành/i.test(sentence);
+    const claim = /(?:8\/8|tất cả 8)\s+câu hỏi (?:đã )?(?:được )?(?:duyệt|phê duyệt)|all eight questions approved|all 8 questions approved|Listening pilot is release ready|release readiness|sẵn sàng phát hành/i.test(sentence);
     const negated = /\b(?:không|chưa|not|no|never)\b/i.test(sentence);
     if (claim && !negated) throw new Error("Affirmative approval/release claim is forbidden.");
   }
@@ -103,10 +103,11 @@ describe("Listening review documentation contract", () => {
   it("rejects affirmative claims and accepts sentence-scoped negations in every document", () => {
     for (const document of [workflow, qa, audit, handoff]) {
       assertNoAffirmativeApprovalClaim(document);
-      for (const affirmative of ["8/8 câu hỏi đã được duyệt.", "8/8 câu hỏi đã phê duyệt.", "all eight questions approved.", "Listening pilot is release ready.", "release readiness is complete.", "PR21A sẵn sàng phát hành."]) {
+      for (const affirmative of ["8/8 câu hỏi đã được duyệt.", "8/8 câu hỏi đã phê duyệt.", "Tất cả 8 câu hỏi đã được phê duyệt.", "all eight questions approved.", "Listening pilot is release ready.", "release readiness is complete.", "PR21A sẵn sàng phát hành."]) {
         expect(() => assertNoAffirmativeApprovalClaim(`${document}\n${affirmative}`)).toThrow();
       }
-      for (const negated of ["Không đúng khi nói tất cả 8 câu hỏi đã được phê duyệt.", "Listening pilot is not release ready.", "No release readiness is claimed."]) {
+      for (const negated of ["Không đúng khi nói tất cả 8 câu hỏi đã được phê duyệt.", "Chưa có 8/8 câu hỏi được duyệt.", "All eight questions are not approved.", "Listening pilot is not release ready.", "No release readiness is claimed."]) {
+        expect(() => assertNoAffirmativeApprovalClaim(negated)).not.toThrow();
         expect(() => assertNoAffirmativeApprovalClaim(`${document}\n${negated}`)).not.toThrow();
       }
     }
