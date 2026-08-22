@@ -156,6 +156,10 @@ type UploadStatusChanges = {
 
 export interface ListeningEvidenceLifecycleRepository {
   createUpload(tx: Prisma.TransactionClient, input: StoredEvidenceUpload): Promise<void>;
+  findUploadParent(
+    tx: Prisma.TransactionClient,
+    input: { uploadId: string },
+  ): Promise<{ sessionId: string } | null>;
   lockUpload(
     tx: Prisma.TransactionClient,
     input: { uploadId: string },
@@ -206,6 +210,16 @@ export class PrismaListeningEvidenceLifecycleRepository implements ListeningEvid
         createdAt: input.createdAt,
       },
       select: { id: true },
+    });
+  }
+
+  async findUploadParent(
+    tx: Prisma.TransactionClient,
+    input: { uploadId: string },
+  ): Promise<{ sessionId: string } | null> {
+    return tx.listeningEvidenceUpload.findUnique({
+      where: { id: input.uploadId },
+      select: { sessionId: true },
     });
   }
 
@@ -764,15 +778,21 @@ export class ListeningEvidenceService {
     this.ensureFeature();
     return this.transaction(async (tx) => {
       await this.authorizeAdmin(tx, input.actorUserId);
+      const parent = await this.lifecycleRepository.findUploadParent(tx, { uploadId: input.uploadId });
+      if (!parent || typeof parent.sessionId !== "string" || parent.sessionId.length < 1) {
+        fail("EVIDENCE_UPLOAD_DENIED");
+      }
+      const session = await this.repository.lockSessionAggregate(tx, { sessionId: parent.sessionId });
+      if (!session) fail("EVIDENCE_UPLOAD_DENIED");
       const upload = await this.lifecycleRepository.lockUpload(tx, { uploadId: input.uploadId });
-      if (!upload || upload.uploaderUserId !== input.actorUserId) fail("EVIDENCE_UPLOAD_DENIED");
+      if (!upload
+        || upload.sessionId !== parent.sessionId
+        || upload.uploaderUserId !== input.actorUserId) fail("EVIDENCE_UPLOAD_DENIED");
       const target = uploadTarget(upload);
       if (!target) fail("EVIDENCE_UPLOAD_INVALID");
-      const session = await this.repository.lockSessionAggregate(tx, { sessionId: upload.sessionId });
-      if (!session) fail("EVIDENCE_UPLOAD_DENIED");
       requireAssignedTarget({
         actorUserId: input.actorUserId,
-        sessionId: upload.sessionId,
+        sessionId: parent.sessionId,
         ...target,
         session,
       });

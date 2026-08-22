@@ -157,12 +157,21 @@ function repositoryDouble(session = aggregate()) {
 
 function lifecycleDouble(initialUpload: StoredEvidenceUpload | null = null) {
   let upload = initialUpload;
+  let uploadParentOverride: { configured: boolean; value: { sessionId: string } | null } = {
+    configured: false,
+    value: null,
+  };
   let readEvidence: Awaited<ReturnType<ListeningEvidenceLifecycleRepository["findEvidenceForRead"]>> = null;
   let retentionRows: RetentionLifecycleRow[] = [];
   const lifecycle = {
     createUpload: vi.fn(async (_tx, input: StoredEvidenceUpload) => {
       upload = { ...input };
     }),
+    findUploadParent: vi.fn(async (_tx, input: { uploadId: string }) => (
+      uploadParentOverride.configured
+        ? uploadParentOverride.value
+        : upload?.id === input.uploadId ? { sessionId: upload.sessionId } : null
+    )),
     lockUpload: vi.fn(async (_tx, input: { uploadId: string }) => (
       upload?.id === input.uploadId ? { ...upload } : null
     )),
@@ -200,6 +209,9 @@ function lifecycleDouble(initialUpload: StoredEvidenceUpload | null = null) {
     lifecycle,
     get upload() { return upload; },
     setUpload(value: StoredEvidenceUpload | null) { upload = value; },
+    setUploadParent(value: { sessionId: string } | null) {
+      uploadParentOverride = { configured: true, value };
+    },
     setReadEvidence(value: typeof readEvidence) { readEvidence = value; },
     setRetentionRows(value: RetentionLifecycleRow[]) { retentionRows = value; },
   };
@@ -264,6 +276,13 @@ function harness(options: {
   vi.mocked(lifecycleState.lifecycle.createUpload).mockImplementation(async (_tx, input) => {
     events.push("create");
     lifecycleState.setUpload({ ...input });
+  });
+  const parentImplementation = vi.mocked(lifecycleState.lifecycle.findUploadParent).getMockImplementation() as (
+    ...args: Parameters<ListeningEvidenceLifecycleRepository["findUploadParent"]>
+  ) => ReturnType<ListeningEvidenceLifecycleRepository["findUploadParent"]>;
+  vi.mocked(lifecycleState.lifecycle.findUploadParent).mockImplementation(async (...args) => {
+    events.push("parent-lookup");
+    return parentImplementation!(...args);
   });
   const callbackImplementation = vi.mocked(lifecycleState.lifecycle.transitionCompletedCallback).getMockImplementation() as (
     ...args: Parameters<ListeningEvidenceLifecycleRepository["transitionCompletedCallback"]>
@@ -379,6 +398,9 @@ describe("Listening evidence lifecycle service", () => {
 
     const result = await context.service.authorizeClientUpload({ actorUserId: CONTENT_ID, uploadId: UPLOAD_ID });
 
+    expect(context.events).toEqual([
+      "feature", `auth:${CONTENT_ID}`, "parent-lookup", "session", "upload",
+    ]);
     expect(result).toEqual({
       uploadId: UPLOAD_ID,
       pathname: PATHNAME,
@@ -390,6 +412,34 @@ describe("Listening evidence lifecycle service", () => {
     expect(new Date(result.expiresAt).valueOf() - NOW.valueOf()).toBeLessThanOrEqual(10 * 60 * 1000);
     await expect(context.service.authorizeClientUpload({ actorUserId: "foreign-admin", uploadId: UPLOAD_ID }))
       .rejects.toMatchObject({ code: "EVIDENCE_UPLOAD_DENIED" });
+  });
+
+  it("revalidates the locked upload relationship after the non-locking parent lookup", async () => {
+    const context = harness({
+      upload: storedUpload({ sessionId: "moved-session" }),
+    });
+    context.lifecycleState.setUploadParent({ sessionId: SESSION_ID });
+
+    await expect(context.service.authorizeClientUpload({
+      actorUserId: CONTENT_ID,
+      uploadId: UPLOAD_ID,
+    })).rejects.toMatchObject({ code: "EVIDENCE_UPLOAD_DENIED" });
+    expect(context.events).toEqual([
+      "feature", `auth:${CONTENT_ID}`, "parent-lookup", "session", "upload",
+    ]);
+  });
+
+  it("never locks an upload when its non-locking parent lookup cannot resolve a session", async () => {
+    const context = harness({ upload: storedUpload() });
+    context.lifecycleState.setUploadParent(null);
+
+    await expect(context.service.authorizeClientUpload({
+      actorUserId: CONTENT_ID,
+      uploadId: UPLOAD_ID,
+    })).rejects.toMatchObject({ code: "EVIDENCE_UPLOAD_DENIED" });
+    expect(context.events).toEqual(["feature", `auth:${CONTENT_ID}`, "parent-lookup"]);
+    expect(context.repository.lockSessionAggregate).not.toHaveBeenCalled();
+    expect(context.lifecycleState.lifecycle.lockUpload).not.toHaveBeenCalled();
   });
 
   it("rejects substituted callback pathnames before reading Blob", async () => {
