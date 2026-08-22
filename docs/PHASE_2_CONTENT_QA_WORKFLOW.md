@@ -949,3 +949,7 @@ loader checks ownership, recorded IDs, lifecycle, publication state, descriptor
 validity, and exact-asset agreement before its narrow review DTO. No deployed
 playback or accessibility certification is claimed. See
 [`PHASE_2_LISTENING_PILOT_001.md`](PHASE_2_LISTENING_PILOT_001.md).
+
+## Phase 2 PR21A Listening review workflow boundary
+
+PR21A bổ sung workflow nội bộ mặc định tắt bằng `LISTENING_REVIEW_WORKFLOW_ENABLED=1`; production bị từ chối/404. Nó tách `CONTENT_REVIEWER` và `DELIVERY_REVIEWER`, dùng revision append-only và làm stale khi `CANONICAL_SOURCE_CHANGED`. Workflow chỉ dùng gói chuẩn `phase2-listening-pilot-001` gồm 8 câu hỏi trong fixture synthetic; không có người thật, không công khai tên thật, không có migration DB thật, Blob store, import, publication hay deploy. Xem [`PHASE_2_LISTENING_REVIEW_WORKFLOW.md`](PHASE_2_LISTENING_REVIEW_WORKFLOW.md) để biết ma trận 19 mã, thiết bị vật lý, MIME/giới hạn/retention và ranh giới PR21B/PR22. PR20 audit giữ nguyên là lịch sử, không phải sign-off hiện tại.

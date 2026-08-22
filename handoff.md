@@ -1053,3 +1053,11 @@ User accounts must sign up again on production (passwords are not exported). The
 - This is repository-local evidence only. It does not claim a real database or
   import, publication approval, deployed/range playback, browser or
   screen-reader certification, calibration, or final human approval.
+
+### Phase 2 PR21A: Listening review workflow (synthetic only)
+
+- The internal workflow is default-off; only `LISTENING_REVIEW_WORKFLOW_ENABLED=1` in development/Preview can enable it. Production is denied and review routes return 404 without data disclosure.
+- Canonical synthetic scope is `phase2-listening-pilot-001` with 8 questions. Content and delivery reviewers are distinct (`CONTENT_REVIEWER` and `DELIVERY_REVIEWER`); public surfaces do not expose real names. Decisions are append-only and canonical changes invalidate stale revisions.
+- Evidence policy covers fixed MIME, 10 MiB screenshot, 5 MiB logs, 100 MiB recordings, private no-store headers, callback receipt versus authenticated re-verification, and dry-run-only 24-hour/12-calendar-month retention.
+- Task 14 measured only a synthetic 20/20 focused run and 608 adjacent tests with 14 existing opt-in PostgreSQL skips. No real DB, migration application, Blob store provisioning/access, import, publication, deploy, human sign-off, real device evidence, or release readiness is claimed. The additive migration was generated/inspected only; Private Blob code exists but no store was used.
+- PR21B is the separately authorized real review/evidence phase. PR22 is only controlled staging after that phase and separate migration/store/import/publication authority. See `docs/PHASE_2_LISTENING_REVIEW_WORKFLOW.md`.

@@ -1,0 +1,33 @@
+# Phase 2 PR21A — Quy trình duyệt Listening nội bộ
+
+## Phạm vi và giới hạn bằng chứng
+
+PR21A chỉ triển khai và kiểm tra **synthetic** quy trình duyệt nội bộ cho gói chuẩn `phase2-listening-pilot-001` có 8 câu hỏi. Đây không phải bằng chứng duyệt người thật, không phải kết quả thiết bị thật, và không phê duyệt tất cả 8 câu hỏi. Không có cơ sở dữ liệu thật, kho Blob, migration áp dụng, import, publication, build, deploy hay kiểm tra trình duyệt thật nào được chạy cho PR21A. Các giá trị audit PR20 vẫn là lịch sử: 3 pack, 19 file, 103 problem, 503 question, 143.677 byte và SHA-256 `f3bdc839…`; không suy ra trạng thái duyệt từ các giá trị đó.
+
+Migration cộng thêm `20260813010000_add_listening_review_workflow` đã được tạo và kiểm tra trong repository, nhưng chưa áp dụng vào cơ sở dữ liệu thật. Adapter Private Blob đã có mã nguồn, nhưng PR21A không truy cập kho Blob nào và không có kho nào được provisioned. Đây là ranh giới an toàn, không phải xác nhận cấu hình provider.
+
+## Bật tính năng, vai trò và stale
+
+`LISTENING_REVIEW_WORKFLOW_ENABLED=1` là điều kiện bật (mặc định tắt); khi cờ khác `1` thì từ chối. Kể cả có cờ, môi trường production luôn từ chối và các route review công khai trả 404. Chỉ development hoặc Vercel Preview mới đủ điều kiện mã nguồn để bật.
+
+Chỉ admin hiện hành mới thao tác. Một phiên cần hai người khác nhau với hai vai trò tách biệt: `CONTENT_REVIEWER` duyệt câu hỏi và `DELIVERY_REVIEWER` duyệt phân phối. Màn hình/registry công khai không công khai tên thật; nhận dạng thao tác dùng mã reviewer và dữ liệu riêng tư chỉ ở đường admin được cấp quyền.
+
+Quyết định câu hỏi và delivery là append-only revision. Hash gói/câu hỏi chuẩn được đối chiếu lại trước đọc/ghi quan trọng; khi khác, kết quả là stale `CANONICAL_SOURCE_CHANGED`, không đọc dữ liệu riêng tư và không coi revision cũ là hiệu lực.
+
+## Ma trận phân phối và bằng chứng
+
+Chỉ delivery `PASS` không stale được tính. 19 mã bắt buộc theo thứ tự là: `ASSET_01`, `ASSET_02`, `LISTENING_MCQ`, `LISTENING_SHORT_ANSWER`, `FLOW_PRACTICE`, `FLOW_DIAGNOSTIC`, `FLOW_CONTEST`, `BROWSER_CHROME`, `BROWSER_EDGE`, `BROWSER_FIREFOX`, `BROWSER_SAFARI`, `OS_ANDROID`, `OS_IOS`, `PHYSICAL_ANDROID`, `PHYSICAL_IOS`, `CLOUD_DEVICE`, `AT_NVDA_WINDOWS`, `AT_VOICEOVER_MACOS_OR_IOS`, `AT_TALKBACK_ANDROID`.
+
+`PHYSICAL_ANDROID` và `PHYSICAL_IOS` bắt buộc môi trường `PHYSICAL`; emulator hoặc cloud device không thay thế kiểm tra thiết bị vật lý. Bộ tối thiểu bốn ô đại diện chỉ chứng minh khả năng phủ 19 mã trong fixture synthetic, không phải ma trận đã thực hiện ngoài đời.
+
+Bằng chứng chấp nhận đúng MIME/kind: screenshot `image/png`, `image/jpeg`, `image/webp`; log `text/plain`; log cấu trúc `application/json`; ghi màn hình `video/mp4`, `video/webm`. Giới hạn là screenshot 10 MiB, mỗi loại log 5 MiB, và screen recording 100 MiB. Byte được kiểm tra chữ ký/container, UTF-8/JSON và active content; pathname do server tạo. Đọc private đặt `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, CSP sandbox và filename cố định.
+
+Callback provider có chữ ký chỉ ghi nhận upload đến trạng thái `READY_FOR_VERIFICATION`; nó không là phê duyệt. PATCH xác thực tách riêng, yêu cầu admin/origin hợp lệ và đọc lại Blob private để kiểm hash, MIME, size và nội dung trước `VERIFIED`. Không dùng metadata callback để phê duyệt.
+
+Lưu giữ hiện chỉ có báo cáo dry-run: upload chưa gắn có thể là ứng viên sau 24 giờ; evidence của phiên `FINALIZED`/`VOID` sau mốc muộn hơn giữa verified và terminal được báo cáo sau 12 tháng lịch (có chặn ngày cuối tháng). Mã PR21A không xóa Blob; metadata `PURGED` còn lại khi một quy trình được phê duyệt sau này thực hiện xóa.
+
+## Lệnh, số đo và tiếp theo
+
+Các lệnh hiện có là `npm.cmd run test -- src/lib/listening-review/documentation.test.ts`, `npm.cmd run test -- src/lib/listening-review/workflow.integration.test.ts src/lib/listening-review/security.test.ts`, `npm.cmd run typecheck`, `npm.cmd run lint`, `npm.cmd run review:listening:retention -- --dry-run` và `npm.cmd run review:listening:export -- --help`. Trong Task 14, workflow và security synthetic đã đạt 20/20; ma trận lân cận đạt 608 test với 14 skip PostgreSQL opt-in có sẵn. Các số này không phải thực thi DB/provider.
+
+PR21B phải thực hiện review người thật với evidence thật, quyền/chính sách vận hành đã phê duyệt, thiết bị/browser/accessibility thực tế và quyết định nội dung độc lập. PR22 chỉ được staging có kiểm soát sau PR21B, migration an toàn, provisioning store, import và publication được cấp quyền riêng; không suy diễn bất kỳ bước nào đã hoàn tất.

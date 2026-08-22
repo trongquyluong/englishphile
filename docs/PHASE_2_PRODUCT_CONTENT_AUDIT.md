@@ -629,3 +629,7 @@ asset/source/rights and 2/8 answer boundary. The four implemented modes are Gym
 practice, diagnostic, problem-backed contest, and standalone contest. Transcript
 text remains post-completion-only; legacy standalone contest audio/transcript
 fields remain repair hints, not a migration path or publication proof.
+
+## Phase 2 PR21A synthetic review boundary
+
+PR21A không thay đổi audit nội dung này: các số PR20 ở trên vẫn là lịch sử. Workflow review mới chỉ kiểm thử synthetic với canonical `phase2-listening-pilot-001` và 8 câu hỏi; không chứng minh review người thật, approval toàn bộ 8 câu, database migration/import/publication, Blob store hay deploy. Mã Private Blob tồn tại nhưng không có kho được truy cập. Quy trình default-off (`LISTENING_REVIEW_WORKFLOW_ENABLED=1`), production 404, revision append-only/stale và coverage 19 mã được ghi riêng tại [`PHASE_2_LISTENING_REVIEW_WORKFLOW.md`](PHASE_2_LISTENING_REVIEW_WORKFLOW.md).
