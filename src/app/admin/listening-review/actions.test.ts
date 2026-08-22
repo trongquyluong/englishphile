@@ -45,6 +45,21 @@ function formData(payload: object): FormData {
   return form;
 }
 
+function expectedRedirect(sessionId: string | undefined, outcome: "message" | "error", message: string): string {
+  const base = "/admin/listening-review";
+  const destination = sessionId ? `${base}/${encodeURIComponent(sessionId)}` : base;
+  return `${destination}?${outcome}=${encodeURIComponent(message)}`;
+}
+
+function expectNoServiceBoundaryUse(): void {
+  expect(mocks.createService).not.toHaveBeenCalled();
+  expect(mocks.service.createSession).not.toHaveBeenCalled();
+  expect(mocks.service.assignReviewer).not.toHaveBeenCalled();
+  expect(mocks.service.transitionSession).not.toHaveBeenCalled();
+  expect(mocks.service.submitQuestionReview).not.toHaveBeenCalled();
+  expect(mocks.service.submitDeliveryCheck).not.toHaveBeenCalled();
+}
+
 const contentPayload = {
   sessionId: "session-a",
   questionId: "question-a",
@@ -130,6 +145,7 @@ describe("Listening review Server Actions", () => {
     await expect(action(formData)).rejects.toThrow("feature-off");
     expect(mocks.requireAdmin).not.toHaveBeenCalled();
     expect(formData.get).not.toHaveBeenCalled();
+    expectNoServiceBoundaryUse();
   });
 
   it.each([
@@ -147,6 +163,7 @@ describe("Listening review Server Actions", () => {
 
     await expect(action(formData)).rejects.toThrow("auth-denied");
     expect(formData.get).not.toHaveBeenCalled();
+    expectNoServiceBoundaryUse();
   });
 
   it("rejects a forged actor before the content-review service boundary", async () => {
@@ -154,7 +171,7 @@ describe("Listening review Server Actions", () => {
 
     await expect(submitContentReviewAction(form)).rejects.toThrow("REDIRECT");
     expect(mocks.service.submitQuestionReview).not.toHaveBeenCalled();
-    expect(mocks.redirect).toHaveBeenCalledWith(expect.stringContaining("D%E1%BB%AF%20li%E1%BB%87u%20duy%E1%BB%87t%20kh%C3%B4ng%20h%E1%BB%A3p%20l%E1%BB%87"));
+    expect(mocks.redirect).toHaveBeenCalledWith(expectedRedirect(undefined, "error", "Dữ liệu duyệt không hợp lệ."));
   });
 
   it.each(["role", "questionHash", "revision"])("rejects a forged content %s before service", async (field) => {
@@ -170,7 +187,17 @@ describe("Listening review Server Actions", () => {
     expect(mocks.service.assignReviewer).toHaveBeenCalledWith({ actorUserId: "admin-a", ...assignmentPayload });
     expect(mocks.revalidatePath).toHaveBeenNthCalledWith(1, "/admin/listening-review");
     expect(mocks.revalidatePath).toHaveBeenNthCalledWith(2, "/admin/listening-review/session-a");
-    expect(mocks.redirect).toHaveBeenCalledWith(expect.stringContaining(encodeURIComponent("Đã phân công người duyệt.")));
+    expect(mocks.redirect).toHaveBeenCalledWith(expectedRedirect("session-a", "message", "Đã phân công người duyệt."));
+  });
+
+  it("revalidates the created session before its exact bounded redirect", async () => {
+    mocks.service.createSession.mockResolvedValueOnce({ sessionId: "session-created" });
+
+    await expect(createListeningReviewSessionAction(formData({ idempotencyKey: "key-create" }))).rejects.toThrow("REDIRECT");
+    expect(mocks.service.createSession).toHaveBeenCalledWith({ actorUserId: "admin-a", idempotencyKey: "key-create" });
+    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(1, "/admin/listening-review");
+    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(2, "/admin/listening-review/session-created");
+    expect(mocks.redirect).toHaveBeenCalledWith(expectedRedirect("session-created", "message", "Đã tạo phiên duyệt Listening."));
   });
 
   it("passes parsed content and delivery decisions with verified upload IDs only", async () => {
@@ -194,17 +221,55 @@ describe("Listening review Server Actions", () => {
   });
 
   it.each([
-    ["stale expected version", "VERSION_CONFLICT", "Phiên duyệt đã thay đổi"],
-    ["duplicate idempotency", "IDEMPOTENCY_CONFLICT", "Phiên duyệt đã thay đổi"],
-    ["cross-session ID", "SESSION_UNAVAILABLE", "Không thể xử lý yêu cầu duyệt"],
-    ["service failure", "DEPENDENCY_FAILURE", "Không thể xử lý yêu cầu duyệt"],
+    [startListeningReviewSessionAction, transitionPayload("START"), "Đã bắt đầu phiên duyệt."],
+    [advanceListeningReviewSessionAction, transitionPayload("READY_FOR_SIGN_OFF"), "Phiên đã sẵn sàng để ký duyệt."],
+    [finalizeListeningReviewSessionAction, transitionPayload("FINALIZED"), "Đã hoàn tất phiên duyệt."],
+    [voidListeningReviewSessionAction, transitionPayload("VOID"), "Đã hủy phiên duyệt."],
+  ])("passes a successful lifecycle transition through to revalidation and its exact redirect", async (action, payload, message) => {
+    mocks.service.transitionSession.mockResolvedValueOnce(undefined);
+
+    await expect(action(formData(payload))).rejects.toThrow("REDIRECT");
+    expect(mocks.service.transitionSession).toHaveBeenCalledWith({ actorUserId: "admin-a", ...payload });
+    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(1, "/admin/listening-review");
+    expect(mocks.revalidatePath).toHaveBeenNthCalledWith(2, "/admin/listening-review/session-a");
+    expect(mocks.redirect).toHaveBeenCalledWith(expectedRedirect("session-a", "message", message));
+  });
+
+  it("preserves an exact duplicate idempotency key for service replay instead of inventing a conflict", async () => {
+    mocks.service.submitQuestionReview.mockResolvedValue({ revision: 1 });
+    const form = formData(contentPayload);
+
+    await expect(submitContentReviewAction(form)).rejects.toThrow("REDIRECT");
+    await expect(submitContentReviewAction(form)).rejects.toThrow("REDIRECT");
+    expect(mocks.service.submitQuestionReview).toHaveBeenNthCalledWith(1, { actorUserId: "admin-a", ...contentPayload });
+    expect(mocks.service.submitQuestionReview).toHaveBeenNthCalledWith(2, { actorUserId: "admin-a", ...contentPayload });
+    expect(mocks.redirect).toHaveBeenNthCalledWith(1, expectedRedirect("session-a", "message", "Đã lưu quyết định nội dung."));
+    expect(mocks.redirect).toHaveBeenNthCalledWith(2, expectedRedirect("session-a", "message", "Đã lưu quyết định nội dung."));
+  });
+
+  it("passes a cross-session upload ID unchanged to the review service and exposes only the bounded invalid redirect", async () => {
+    const payload = { ...contentPayload, verifiedUploadIds: ["upload-other-session"] };
+    mocks.service.submitQuestionReview.mockRejectedValueOnce(new ListeningReviewServiceError("EVIDENCE_INVALID"));
+
+    await expect(submitContentReviewAction(formData(payload))).rejects.toThrow("REDIRECT");
+    expect(mocks.service.submitQuestionReview).toHaveBeenCalledWith({ actorUserId: "admin-a", ...payload });
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(mocks.redirect).toHaveBeenCalledWith(expectedRedirect("session-a", "error", "Dữ liệu duyệt không hợp lệ."));
+  });
+
+  it.each([
+    ["stale expected version", "VERSION_CONFLICT", "Phiên duyệt đã thay đổi. Vui lòng tải lại."],
+    ["duplicate idempotency", "IDEMPOTENCY_CONFLICT", "Phiên duyệt đã thay đổi. Vui lòng tải lại."],
+    ["cross-session ID", "SESSION_UNAVAILABLE", "Không thể xử lý yêu cầu duyệt."],
+    ["service failure", "DEPENDENCY_FAILURE", "Không thể xử lý yêu cầu duyệt."],
   ])("maps %s to a bounded Vietnamese redirect", async (_label, code, message) => {
     mocks.service.assignReviewer.mockRejectedValueOnce(new ListeningReviewServiceError(code as never));
     const payload = _label === "cross-session ID" ? { ...assignmentPayload, sessionId: "other-session" } : assignmentPayload;
 
     await expect(assignListeningReviewerAction(formData(payload))).rejects.toThrow("REDIRECT");
     expect(mocks.service.assignReviewer).toHaveBeenCalledTimes(1);
-    expect(decodeURIComponent(String(mocks.redirect.mock.calls[0]?.[0]))).toContain(message);
+    const sessionId = _label === "cross-session ID" ? "other-session" : "session-a";
+    expect(mocks.redirect).toHaveBeenCalledWith(expectedRedirect(sessionId, "error", message));
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
   });
 });
