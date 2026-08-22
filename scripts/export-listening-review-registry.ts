@@ -12,7 +12,7 @@ const PROTECTED_ROOTS = [".git", "src", "docs", "content-packs", "prisma", "publ
 type RegistryExporter = Pick<ListeningReviewService, "exportRegistry">;
 
 type ByteWriter = { write(bytes: Uint8Array): boolean };
-type ExportFileSystem = Pick<typeof nodeFileSystem, "link" | "lstat" | "open" | "realpath" | "unlink">;
+type ExportFileSystem = Pick<typeof nodeFileSystem, "link" | "open" | "realpath" | "unlink">;
 const HELP_TEXT = "Cách dùng: review:listening:export --actor-user-id <id> --session-id <id> [--output <tệp>]\n";
 
 export class ListeningReviewExportError extends Error {
@@ -115,31 +115,6 @@ async function removeWithRetry(fileSystem: ExportFileSystem, path: string): Prom
   return false;
 }
 
-type FileIdentity = { device: string; inode: string };
-
-function identityOf(stats: { dev: number; ino: number }): FileIdentity | null {
-  return Number.isFinite(stats.dev) && Number.isFinite(stats.ino)
-    ? { device: String(stats.dev), inode: String(stats.ino) }
-    : null;
-}
-
-async function removeDestinationIfOwned(
-  fileSystem: ExportFileSystem,
-  destination: string,
-  temporaryIdentity: FileIdentity | null,
-): Promise<boolean> {
-  if (!temporaryIdentity) return false;
-  try {
-    const destinationIdentity = identityOf(await fileSystem.lstat(destination));
-    if (!destinationIdentity
-      || destinationIdentity.device !== temporaryIdentity.device
-      || destinationIdentity.inode !== temporaryIdentity.inode) return true;
-  } catch (error) {
-    return hasCode(error, "ENOENT");
-  }
-  return removeWithRetry(fileSystem, destination);
-}
-
 function temporaryPath(parent: string): string {
   return join(parent, `.listening-review-registry.tmp-${process.pid}-${randomBytes(16).toString("hex")}`);
 }
@@ -186,9 +161,7 @@ export async function runListeningReviewRegistryExport(
   const safeDestination = await requireSafeDestination(fileSystem, dependencies.cwd, parsed.outputPath);
   const temporary = temporaryPath(safeDestination.canonicalParent);
   let handle: Awaited<ReturnType<typeof nodeFileSystem.open>> | null = null;
-  let destinationCreated = false;
-  let succeeded = false;
-  let temporaryIdentity: FileIdentity | null = null;
+  let committed = false;
   try {
     try {
       handle = await fileSystem.open(temporary, "wx", 0o600);
@@ -202,8 +175,6 @@ export async function runListeningReviewRegistryExport(
     }
     await handle.writeFile(bytes);
     await handle.sync();
-    temporaryIdentity = identityOf(await handle.stat());
-    if (!temporaryIdentity) return exportFailure("EXPORT_UNAVAILABLE");
     await handle.close();
     handle = null;
     try {
@@ -214,28 +185,18 @@ export async function runListeningReviewRegistryExport(
       }
       return exportFailure("EXPORT_UNAVAILABLE");
     }
-    destinationCreated = true;
-    try {
-      await fileSystem.unlink(temporary);
-    } catch {
-      return exportFailure("EXPORT_UNAVAILABLE");
-    }
-    succeeded = true;
+    committed = true;
+    await removeWithRetry(fileSystem, temporary);
   } catch (error) {
     if (handle) await handle.close().catch(() => undefined);
     handle = null;
-    const destinationRemoved = !destinationCreated || await removeDestinationIfOwned(
-      fileSystem,
-      safeDestination.destination,
-      temporaryIdentity,
-    );
-    const temporaryRemoved = await removeWithRetry(fileSystem, temporary);
-    if (!destinationRemoved || !temporaryRemoved) return exportFailure("EXPORT_UNAVAILABLE");
+    if (!committed) await removeWithRetry(fileSystem, temporary);
+    if (committed) return;
     if (error instanceof ListeningReviewExportError) throw error;
     return exportFailure("EXPORT_UNAVAILABLE");
   } finally {
     if (handle) await handle.close().catch(() => undefined);
-    if (!succeeded && !destinationCreated) await removeWithRetry(fileSystem, temporary);
+    if (!committed) await removeWithRetry(fileSystem, temporary);
   }
 }
 

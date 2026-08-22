@@ -205,7 +205,7 @@ describe("Listening review registry exporter", () => {
     await expect(readFile(join(safeRoot, "registry.json"))).resolves.toEqual(Buffer.from(registry));
   });
 
-  it("uses a mode-0600 temporary file and rolls back a newly linked destination when temporary cleanup first fails", async () => {
+  it("treats the hard-link commit as success and retries a transient temporary cleanup failure without unlinking destination", async () => {
     const { root, exportRoot } = await workspace();
     const output = join(exportRoot, "registry.json");
     const operations: string[] = [];
@@ -242,53 +242,40 @@ describe("Listening review registry exporter", () => {
       beforeExport: async () => {
         expect(temporaryMode).toBe(0o600);
       },
-    })).rejects.toMatchObject({ code: "EXPORT_UNAVAILABLE" });
-    await expect(readFile(output)).rejects.toMatchObject({ code: "ENOENT" });
-    expect((await readdir(exportRoot)).filter((name) => name.includes(".tmp-"))).toEqual([]);
-    expect(operations).toEqual(["link", "unlink:temporary", "unlink:destination", "unlink:temporary"]);
-
-    await run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", output], { root });
+    })).resolves.toBeDefined();
     await expect(readFile(output)).resolves.toEqual(Buffer.from(registry));
+    expect((await readdir(exportRoot)).filter((name) => name.includes(".tmp-"))).toEqual([]);
+    expect(operations).toEqual(["link", "unlink:temporary", "unlink:temporary"]);
   });
 
-  it("retries a transient rollback failure before returning a bounded export error", async () => {
+  it("returns committed success after persistent temporary cleanup failure and never unlinks destination", async () => {
     const { root, exportRoot } = await workspace();
     const output = join(exportRoot, "rollback.json");
     const native = await import("node:fs/promises");
     const operations: string[] = [];
-    let temporaryPath = "";
-    let temporaryCleanupFailed = false;
-    let rollbackFailed = false;
+    let destinationUnlinkAttempted = false;
     const fileSystem = {
       ...native,
-      open: async (...args: Parameters<typeof native.open>) => {
-        temporaryPath = String(args[0]);
-        return native.open(...args);
-      },
       unlink: async (path: Parameters<typeof native.unlink>[0]) => {
         const value = String(path);
         const target = value.endsWith("rollback.json") ? "destination" : "temporary";
         operations.push(target);
-        if (target === "temporary" && !temporaryCleanupFailed) {
-          temporaryCleanupFailed = true;
+        if (target === "temporary") {
           throw Object.assign(new Error("temporary cleanup"), { code: "EIO" });
         }
-        if (target === "destination" && !rollbackFailed) {
-          rollbackFailed = true;
-          throw Object.assign(new Error("rollback cleanup"), { code: "EIO" });
-        }
+        destinationUnlinkAttempted = true;
         return native.unlink(path);
       },
     };
 
     await expect(run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", output], { root, fileSystem }))
-      .rejects.toMatchObject({ code: "EXPORT_UNAVAILABLE" });
-    expect(operations).toEqual(["temporary", "destination", "destination", "temporary"]);
-    await expect(readFile(output)).rejects.toMatchObject({ code: "ENOENT" });
-    expect((await readdir(exportRoot)).filter((name) => name.includes(".tmp-"))).toEqual([]);
+      .resolves.toBeDefined();
+    expect(operations).toEqual(["temporary", "temporary"]);
+    expect(destinationUnlinkAttempted).toBe(false);
+    await expect(readFile(output)).resolves.toEqual(Buffer.from(registry));
   });
 
-  it("preserves a concurrent destination replacement while removing its own temporary file", async () => {
+  it("preserves a concurrent destination replacement before temporary cleanup and returns committed success", async () => {
     const { root, exportRoot } = await workspace();
     const output = join(exportRoot, "replacement.json");
     const native = await import("node:fs/promises");
@@ -313,9 +300,52 @@ describe("Listening review registry exporter", () => {
     };
 
     await expect(run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", output], { root, fileSystem }))
-      .rejects.toMatchObject({ code: "EXPORT_UNAVAILABLE" });
+      .resolves.toBeDefined();
     await expect(readFile(output, "utf8")).resolves.toBe("replacement");
     expect((await readdir(exportRoot)).filter((name) => name.includes(".tmp-"))).toEqual([]);
+  });
+
+  it("preserves a concurrent destination replacement after a failed cleanup attempt", async () => {
+    const { root, exportRoot } = await workspace();
+    const output = join(exportRoot, "replacement-after.json");
+    const native = await import("node:fs/promises");
+    let temporaryPath = "";
+    let attempts = 0;
+    const fileSystem = {
+      ...native,
+      link: async (existingPath: Parameters<typeof native.link>[0], newPath: Parameters<typeof native.link>[1]) => {
+        temporaryPath = String(existingPath);
+        return native.link(existingPath, newPath);
+      },
+      unlink: async (path: Parameters<typeof native.unlink>[0]) => {
+        if (String(path) !== temporaryPath) return native.unlink(path);
+        attempts += 1;
+        if (attempts === 1) throw Object.assign(new Error("temporary cleanup"), { code: "EIO" });
+        await native.unlink(output);
+        await writeFile(output, "replacement-after", "utf8");
+        return native.unlink(path);
+      },
+    };
+
+    await expect(run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", output], { root, fileSystem }))
+      .resolves.toBeDefined();
+    await expect(readFile(output, "utf8")).resolves.toBe("replacement-after");
+    expect((await readdir(exportRoot)).filter((name) => name.includes(".tmp-"))).toEqual([]);
+  });
+
+  it("never reads inode identity or unlinks destination after the hard-link commit", async () => {
+    const { root, exportRoot } = await workspace();
+    const output = join(exportRoot, "oversized-ino.json");
+    const native = await import("node:fs/promises");
+    const lstat = vi.fn().mockRejectedValue(new Error("OVERSIZED_INODE_SENTINEL"));
+    const unlink = vi.fn(async (path: Parameters<typeof native.unlink>[0]) => native.unlink(path));
+    const fileSystem = { ...native, lstat, unlink };
+
+    await expect(run(["--actor-user-id", "admin-1", "--session-id", "session-1", "--output", output], { root, fileSystem }))
+      .resolves.toBeDefined();
+    expect(lstat).not.toHaveBeenCalled();
+    expect(unlink.mock.calls.map(([path]) => String(path))).not.toContainEqual(expect.stringMatching(/oversized-ino\.json$/));
+    await expect(readFile(output)).resolves.toEqual(Buffer.from(registry));
   });
 
   it("maps non-EEXIST filesystem failures and cleans temporary state for each authorization/readiness failure", async () => {
