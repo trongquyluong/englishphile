@@ -207,6 +207,51 @@ enum WritingQuotaReservationStatus {
   FAILED
 }
 
+enum ListeningReviewSessionState {
+  DRAFT
+  IN_REVIEW
+  READY_FOR_SIGN_OFF
+  FINALIZED
+  VOID
+}
+
+enum ListeningReviewRole {
+  CONTENT_REVIEWER
+  DELIVERY_REVIEWER
+}
+
+enum ListeningReviewResult {
+  PASS
+  NEEDS_CHANGES
+  BLOCKED
+}
+
+enum ListeningDeliveryEnvironment {
+  PHYSICAL
+  CLOUD_DEVICE
+  EMULATED
+}
+
+enum ListeningEvidenceKind {
+  SCREENSHOT
+  TEXT_LOG
+  STRUCTURED_LOG
+  SCREEN_RECORDING
+}
+
+enum ListeningEvidenceRetentionStatus {
+  ACTIVE
+  PURGED
+}
+
+enum ListeningEvidenceUploadStatus {
+  PENDING
+  READY_FOR_VERIFICATION
+  VERIFIED
+  REJECTED
+  ORPHANED
+}
+
 model User {
   id                 String              @id @default(cuid())
   email              String              @unique
@@ -237,6 +282,16 @@ model User {
   writingSubmissions WritingSubmission[]
   contestAccessGrants ContestAccessGrant[]
   writingQuotaReservations WritingQuotaReservation[]
+  listeningReviewSessionsCreated ListeningReviewSession[] @relation("ListeningReviewSessionCreator")
+  listeningReviewSessionsFinalized ListeningReviewSession[] @relation("ListeningReviewSessionFinalizer")
+  listeningReviewSessionsVoided ListeningReviewSession[] @relation("ListeningReviewSessionVoider")
+  listeningReviewAssignmentsAssigned ListeningReviewAssignment[] @relation("ListeningReviewAssignmentAssigner")
+  listeningReviewAssignmentsReviewing ListeningReviewAssignment[] @relation("ListeningReviewAssignmentReviewer")
+  listeningQuestionReviews ListeningQuestionReview[] @relation("ListeningQuestionReviewReviewer")
+  listeningDeliveryChecks ListeningDeliveryCheck[] @relation("ListeningDeliveryCheckReviewer")
+  listeningEvidenceUploads ListeningEvidenceUpload[] @relation("ListeningEvidenceUploadUploader")
+  listeningEvidenceRefs ListeningEvidenceRef[] @relation("ListeningEvidenceRefUploader")
+  listeningReviewIdempotencyRecords ListeningReviewIdempotency[] @relation("ListeningReviewIdempotencyActor")
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 }
@@ -814,4 +869,187 @@ model WritingQuotaReservation {
   @@index([userId, quotaDate], map: "WritingQuotaReservation_userId_quotaDate_idx")
   // Index for cleanup: find reclaimable expired PENDING rows
   @@index([status, expiresAt, providerStartedAt], map: "WritingQuotaReservation_cleanup_idx")
+}
+
+model ListeningReviewSession {
+  id             String                       @id @default(dbgenerated("gen_random_uuid()::text"))
+  state          ListeningReviewSessionState  @default(DRAFT)
+  version        Int                          @default(0)
+  packId         String                       @db.VarChar(120)
+  packHash       String                       @db.Char(64)
+  gitCommitSha   String                       @db.Char(40)
+  snapshotJson   Json
+  creatorUserId  String
+  finalizedAt    DateTime?
+  finalizedByUserId String?
+  voidedAt       DateTime?
+  voidedByUserId String?
+  voidReason     String?                      @db.VarChar(500)
+  creator        User                         @relation("ListeningReviewSessionCreator", fields: [creatorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  finalizer      User?                        @relation("ListeningReviewSessionFinalizer", fields: [finalizedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  voider         User?                        @relation("ListeningReviewSessionVoider", fields: [voidedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assignments    ListeningReviewAssignment[]
+  questionReviews ListeningQuestionReview[]
+  deliveryChecks ListeningDeliveryCheck[]
+  evidenceUploads ListeningEvidenceUpload[]
+  evidenceRefs   ListeningEvidenceRef[]
+  idempotencyRecords ListeningReviewIdempotency[]
+  createdAt      DateTime                     @default(now())
+  updatedAt      DateTime                     @default(now()) @updatedAt
+
+  @@index([packHash], map: "ListeningReviewSession_packHash_idx")
+  @@index([gitCommitSha], map: "ListeningReviewSession_gitCommitSha_idx")
+  @@index([state, updatedAt], map: "ListeningReviewSession_state_updatedAt_idx")
+}
+
+model ListeningReviewAssignment {
+  id               String                 @id @default(dbgenerated("gen_random_uuid()::text"))
+  sessionId        String
+  role             ListeningReviewRole
+  reviewerUserId   String
+  reviewerCode     String                 @db.VarChar(80)
+  assignedByUserId String
+  session          ListeningReviewSession @relation(fields: [sessionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reviewer         User                   @relation("ListeningReviewAssignmentReviewer", fields: [reviewerUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  assignedBy       User                   @relation("ListeningReviewAssignmentAssigner", fields: [assignedByUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @default(now()) @updatedAt
+
+  @@unique([sessionId, role], map: "ListeningReviewAssignment_sessionId_role_key")
+  @@unique([sessionId, reviewerUserId], map: "ListeningReviewAssignment_sessionId_reviewerUserId_key")
+  @@unique([sessionId, reviewerCode], map: "ListeningReviewAssignment_sessionId_reviewerCode_key")
+  @@index([reviewerUserId], map: "ListeningReviewAssignment_reviewerUserId_idx")
+}
+
+model ListeningQuestionReview {
+  id                    String                 @id @default(dbgenerated("gen_random_uuid()::text"))
+  sessionId             String
+  questionId            String                 @db.VarChar(160)
+  questionHash          String                 @db.Char(64)
+  revision              Int
+  role                  ListeningReviewRole    @default(CONTENT_REVIEWER)
+  reviewerUserId        String
+  reviewerCode          String                 @db.VarChar(80)
+  reviewerDisplayName   String                 @db.VarChar(160)
+  result                ListeningReviewResult
+  checklistJson         Json
+  note                  String?                @db.VarChar(2000)
+  verifiedEvidenceCount Int                    @default(0)
+  submittedAt           DateTime               @default(now())
+  session               ListeningReviewSession @relation(fields: [sessionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reviewer              User                   @relation("ListeningQuestionReviewReviewer", fields: [reviewerUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  evidenceRefs          ListeningEvidenceRef[]
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @default(now()) @updatedAt
+
+  @@unique([sessionId, questionId, revision], map: "ListeningQuestionReview_sessionId_questionId_revision_key")
+  @@index([sessionId, result], map: "ListeningQuestionReview_sessionId_result_idx")
+}
+
+model ListeningDeliveryCheck {
+  id                    String                       @id @default(dbgenerated("gen_random_uuid()::text"))
+  sessionId             String
+  cellKey               String                       @db.VarChar(512)
+  assetId               String                       @db.VarChar(160)
+  questionType          QuestionType
+  flow                  String                       @db.VarChar(32)
+  browser               String                       @db.VarChar(32)
+  operatingSystem       String                       @db.VarChar(32)
+  deviceClass           String                       @db.VarChar(32)
+  environment           ListeningDeliveryEnvironment
+  assistiveTechnology   String                       @db.VarChar(32)
+  stale                 Boolean                      @default(false)
+  revision              Int
+  role                  ListeningReviewRole          @default(DELIVERY_REVIEWER)
+  reviewerUserId        String
+  reviewerCode          String                       @db.VarChar(80)
+  reviewerDisplayName   String                       @db.VarChar(160)
+  result                ListeningReviewResult
+  checklistJson         Json
+  note                  String?                      @db.VarChar(2000)
+  verifiedEvidenceCount Int                          @default(0)
+  submittedAt           DateTime                     @default(now())
+  session               ListeningReviewSession       @relation(fields: [sessionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  reviewer              User                         @relation("ListeningDeliveryCheckReviewer", fields: [reviewerUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  evidenceRefs          ListeningEvidenceRef[]
+  createdAt             DateTime                     @default(now())
+  updatedAt             DateTime                     @default(now()) @updatedAt
+
+  @@unique([sessionId, cellKey, revision], map: "ListeningDeliveryCheck_sessionId_cellKey_revision_key")
+  @@index([sessionId, result], map: "ListeningDeliveryCheck_sessionId_result_idx")
+}
+
+model ListeningEvidenceUpload {
+  id                 String                         @id @default(dbgenerated("gen_random_uuid()::text"))
+  sessionId          String
+  targetQuestionId   String?                        @db.VarChar(160)
+  targetCellKey      String?                        @db.VarChar(512)
+  objectPathname     String                         @db.VarChar(512)
+  expectedKind       ListeningEvidenceKind
+  expectedMimeType   String                         @db.VarChar(120)
+  maxBytes           Int
+  uploaderUserId     String
+  expiresAt          DateTime
+  status             ListeningEvidenceUploadStatus  @default(PENDING)
+  readyDeclaredMimeType   String?                      @db.VarChar(120)
+  readyDeclaredByteLength Int?
+  readyAt                  DateTime?
+  verifiedKind       ListeningEvidenceKind?
+  verifiedMimeType   String?                        @db.VarChar(120)
+  verifiedByteLength Int?
+  verifiedSha256     String?                        @db.Char(64)
+  verifiedAt         DateTime?
+  retentionStatus    ListeningEvidenceRetentionStatus @default(ACTIVE)
+  session            ListeningReviewSession         @relation(fields: [sessionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  uploader           User                           @relation("ListeningEvidenceUploadUploader", fields: [uploaderUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  evidenceRefs       ListeningEvidenceRef[]
+  createdAt          DateTime                       @default(now())
+  updatedAt          DateTime                       @default(now()) @updatedAt
+
+  @@index([sessionId, status], map: "ListeningEvidenceUpload_sessionId_status_idx")
+  @@index([expiresAt], map: "ListeningEvidenceUpload_expiresAt_idx")
+}
+
+model ListeningEvidenceRef {
+  id               String                            @id @default(dbgenerated("gen_random_uuid()::text"))
+  sessionId        String
+  uploadId         String                            @unique(map: "ListeningEvidenceRef_uploadId_key")
+  questionReviewId String?
+  deliveryCheckId  String?
+  kind             ListeningEvidenceKind
+  objectPathname   String                            @db.VarChar(512)
+  mimeType         String                            @db.VarChar(120)
+  byteLength       Int
+  sha256           String                            @db.Char(64)
+  retentionStatus  ListeningEvidenceRetentionStatus  @default(ACTIVE)
+  uploaderUserId   String
+  session          ListeningReviewSession            @relation(fields: [sessionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  upload           ListeningEvidenceUpload           @relation(fields: [uploadId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  questionReview   ListeningQuestionReview?          @relation(fields: [questionReviewId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  deliveryCheck    ListeningDeliveryCheck?           @relation(fields: [deliveryCheckId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  uploader         User                              @relation("ListeningEvidenceRefUploader", fields: [uploaderUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt        DateTime                          @default(now())
+  updatedAt        DateTime                          @default(now()) @updatedAt
+
+  @@index([sessionId], map: "ListeningEvidenceRef_sessionId_idx")
+}
+
+model ListeningReviewIdempotency {
+  id             String                  @id @default(dbgenerated("gen_random_uuid()::text"))
+  actorUserId    String
+  action         String                  @db.VarChar(80)
+  sessionId      String?
+  idempotencyKey String                  @db.VarChar(160)
+  requestDigest  String                  @db.Char(64)
+  status         String                  @default("RESERVED") @db.VarChar(16)
+  resultJson     Json?
+  completedAt    DateTime?
+  actor          User                    @relation("ListeningReviewIdempotencyActor", fields: [actorUserId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  session        ListeningReviewSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @default(now()) @updatedAt
+
+  @@unique([actorUserId, idempotencyKey], map: "ListeningReviewIdempotency_actorUserId_idempotencyKey_key")
+  @@index([actorUserId, createdAt], map: "ListeningReviewIdempotency_actorUserId_createdAt_idx")
+  @@index([sessionId], map: "ListeningReviewIdempotency_sessionId_idx")
 }

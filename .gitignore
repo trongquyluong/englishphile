@@ -49,4 +49,5 @@ next-env.d.ts
 # backups / exports / temporary files
 /backups/
 /exports/
+/.local/listening-review-exports/
 *.bak

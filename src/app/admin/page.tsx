@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import type { ContentStatus } from "@prisma/client";
 import {
   BookOpenCheck,
@@ -7,6 +7,7 @@ import {
   FileJson,
   FileSpreadsheet,
   FileText,
+  Headphones,
   ListChecks,
   Medal,
   Rocket,
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { ContentStatusBadge, DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
 import { requireAdmin } from "@/lib/auth/session";
+import { decideListeningReviewFeature } from "@/lib/listening-review/feature";
 import { prisma } from "@/lib/prisma";
 
 type LifecycleCard = [string, number, ContentStatus];
@@ -46,6 +48,7 @@ const adminCards = [
 
 export default async function AdminPage() {
   await requireAdmin();
+  const listeningReviewEnabled = decideListeningReviewFeature(process.env).enabled;
 
   const [
     users,
@@ -128,7 +131,15 @@ export default async function AdminPage() {
       <section className="surface rounded-lg p-5">
         <h2 className="text-lg font-semibold">Khu vực quản trị</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {adminCards.map((card) => {
+          {(listeningReviewEnabled ? [
+            ...adminCards,
+            {
+              label: "Bàn duyệt Listening",
+              description: "Duyệt tám câu hỏi và kiểm chứng ma trận phân phối bằng bằng chứng riêng tư.",
+              href: "/admin/listening-review",
+              icon: Headphones,
+            },
+          ] : adminCards).map((card) => {
             const Icon = card.icon;
             return (
               <Link

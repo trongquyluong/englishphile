@@ -25,7 +25,9 @@
     "audit:word-formation-roots": "tsx -r tsconfig-paths/register scripts/audit-word-formation-roots.ts",
     "fix:word-formation-roots": "tsx -r tsconfig-paths/register scripts/fix-word-formation-roots.ts",
     "import:pack": "tsx -r tsconfig-paths/register scripts/import-pack.ts",
-    "import:json": "tsx -r tsconfig-paths/register scripts/import-pack.ts"
+    "import:json": "tsx -r tsconfig-paths/register scripts/import-pack.ts",
+    "review:listening:export": "tsx -r tsconfig-paths/register scripts/export-listening-review-registry.ts",
+    "review:listening:retention": "tsx -r tsconfig-paths/register scripts/cleanup-listening-review-orphans.ts"
   },
   "prisma": {
     "seed": "node prisma/seed.js"
@@ -33,6 +35,7 @@
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/blob": "2.8.0",
     "dotenv": "^17.4.2",
     "exceljs": "^4.4.0",
     "lucide-react": "^1.23.0",
