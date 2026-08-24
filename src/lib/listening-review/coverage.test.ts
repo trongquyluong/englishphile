@@ -104,12 +104,12 @@ describe("Listening delivery coverage policy", () => {
     {
       ...completeChecks[1],
       cellKey: "phase2-listening-pilot-001:voa-asset-02|LISTENING_SHORT_ANSWER|DIAGNOSTIC|EDGE|IOS|PHONE|PHYSICAL|VOICEOVER",
-      browser: "EDGE",
+      browser: "EDGE" as const,
     },
     {
       ...completeChecks[3],
       cellKey: "phase2-listening-pilot-001:voa-asset-02|LISTENING_SHORT_ANSWER|PRACTICE|SAFARI|WINDOWS|DESKTOP|PHYSICAL|NVDA",
-      browser: "SAFARI",
+      browser: "SAFARI" as const,
     },
   ])("rejects a historical impossible delivery cell", (value) => {
     expect(() => evaluateDeliveryCoverage([value])).toThrow(DeliveryCoverageValidationError);
