@@ -1,8 +1,8 @@
 # Phase 2 PR21B — Listening Human Review Design
 
-Date: 2026-08-24  
-Status: Proposed — approved in chat, pending written-spec review  
-Repository: `trongquyluong/englishphile`  
+Date: 2026-08-24
+Status: Approved — implementation plans written
+Repository: `trongquyluong/englishphile`
 Predecessor: PR21A Listening review workflow, merged at `07e475330ff7372071f2e4505222966cdab8a6e6`
 
 ## 1. Purpose
@@ -379,4 +379,3 @@ After the report and export are secured:
 5. Preserve the isolated Preview database and Blob evidence for audit.
 6. Do not automatically purge or delete resources.
 7. Request separate authorization for PR22 or later evidence deletion.
-

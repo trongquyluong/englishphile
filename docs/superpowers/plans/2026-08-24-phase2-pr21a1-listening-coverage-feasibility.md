@@ -309,4 +309,3 @@ git log --oneline --decorate -4
 ```
 
 Do not push, merge, open a PR, or start PR21B without separate instruction.
-
