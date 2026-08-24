@@ -23,6 +23,7 @@ function expectText(text: string, values: readonly string[]): void {
 }
 
 const EVIDENCE_MAPPING_LINE = "Bằng chứng chấp nhận đúng mapping: `SCREENSHOT` → `image/png`, `image/jpeg`, `image/webp`; `TEXT_LOG` → `text/plain`; `STRUCTURED_LOG` → `application/json`; `SCREEN_RECORDING` → `video/mp4`, `video/webm`. Giới hạn là `SCREENSHOT` 10 MiB, `TEXT_LOG` 5 MiB, `STRUCTURED_LOG` 5 MiB và `SCREEN_RECORDING` 100 MiB.";
+const PR21A1_LINE = "PR21A.1 chỉ sửa hai browser trong ma trận đại diện: iOS vật lý + VoiceOver dùng Safari; Windows vật lý + NVDA dùng Edge. Bốn cell khả thi vẫn phủ đúng 19 mã; bước này không phải review người thật hoặc bằng chứng PR21B.";
 const PR21B_LINE = "PR21B phải thực hiện review người thật với evidence thật, quyền/chính sách vận hành đã phê duyệt, thiết bị/browser/accessibility thực tế và quyết định nội dung độc lập.";
 const PR22_LINE = "PR22 chỉ được staging có kiểm soát sau PR21B, migration an toàn, provisioning store, import và publication được cấp quyền riêng; không suy diễn bất kỳ bước nào đã hoàn tất.";
 
@@ -34,7 +35,7 @@ function assertWorkflowContract(text: string): void {
     "`npm.cmd run --silent review:listening:export -- --help` chỉ in hướng dẫn giới hạn.",
     "`npm.cmd run review:listening:retention` mặc định là dry-run.",
     "`npm.cmd run review:listening:retention -- --dry-run` chạy dry-run tường minh.",
-    PR21B_LINE, PR22_LINE,
+    PR21A1_LINE, PR21B_LINE, PR22_LINE,
     "PR21A chỉ là synthetic; không có review người thật, human sign-off hay kết quả thiết bị thật.",
     "Không có bằng chứng tương tác DB thành công; DB đã cấu hình có thể đã nhận lần đọc, nhưng không có lệnh DB/query/migration/seed/import/publication rõ ràng nào được chạy.",
     "Không có kho Blob được provisioned hoặc truy cập, migration được áp dụng, import, publication hay deploy.",
