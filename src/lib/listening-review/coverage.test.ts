@@ -10,9 +10,9 @@ import type { EffectiveDeliveryCheck } from "@/lib/listening-review/types";
 
 const completeChecks: readonly EffectiveDeliveryCheck[] = [
   { cellKey: "phase2-listening-pilot-001:voa-asset-01|LISTENING_MCQ|PRACTICE|CHROME|ANDROID|PHONE|PHYSICAL|TALKBACK", assetId: "phase2-listening-pilot-001:voa-asset-01", questionType: "LISTENING_MCQ", flow: "PRACTICE", browser: "CHROME", operatingSystem: "ANDROID", deviceClass: "PHONE", environment: "PHYSICAL", assistiveTechnology: "TALKBACK", result: "PASS", stale: false },
-  { cellKey: "phase2-listening-pilot-001:voa-asset-02|LISTENING_SHORT_ANSWER|DIAGNOSTIC|EDGE|IOS|PHONE|PHYSICAL|VOICEOVER", assetId: "phase2-listening-pilot-001:voa-asset-02", questionType: "LISTENING_SHORT_ANSWER", flow: "DIAGNOSTIC", browser: "EDGE", operatingSystem: "IOS", deviceClass: "PHONE", environment: "PHYSICAL", assistiveTechnology: "VOICEOVER", result: "PASS", stale: false },
+  { cellKey: "phase2-listening-pilot-001:voa-asset-02|LISTENING_SHORT_ANSWER|DIAGNOSTIC|SAFARI|IOS|PHONE|PHYSICAL|VOICEOVER", assetId: "phase2-listening-pilot-001:voa-asset-02", questionType: "LISTENING_SHORT_ANSWER", flow: "DIAGNOSTIC", browser: "SAFARI", operatingSystem: "IOS", deviceClass: "PHONE", environment: "PHYSICAL", assistiveTechnology: "VOICEOVER", result: "PASS", stale: false },
   { cellKey: "phase2-listening-pilot-001:voa-asset-01|LISTENING_MCQ|CONTEST|FIREFOX|ANDROID|PHONE|CLOUD_DEVICE|NONE", assetId: "phase2-listening-pilot-001:voa-asset-01", questionType: "LISTENING_MCQ", flow: "CONTEST", browser: "FIREFOX", operatingSystem: "ANDROID", deviceClass: "PHONE", environment: "CLOUD_DEVICE", assistiveTechnology: "NONE", result: "PASS", stale: false },
-  { cellKey: "phase2-listening-pilot-001:voa-asset-02|LISTENING_SHORT_ANSWER|PRACTICE|SAFARI|WINDOWS|DESKTOP|PHYSICAL|NVDA", assetId: "phase2-listening-pilot-001:voa-asset-02", questionType: "LISTENING_SHORT_ANSWER", flow: "PRACTICE", browser: "SAFARI", operatingSystem: "WINDOWS", deviceClass: "DESKTOP", environment: "PHYSICAL", assistiveTechnology: "NVDA", result: "PASS", stale: false },
+  { cellKey: "phase2-listening-pilot-001:voa-asset-02|LISTENING_SHORT_ANSWER|PRACTICE|EDGE|WINDOWS|DESKTOP|PHYSICAL|NVDA", assetId: "phase2-listening-pilot-001:voa-asset-02", questionType: "LISTENING_SHORT_ANSWER", flow: "PRACTICE", browser: "EDGE", operatingSystem: "WINDOWS", deviceClass: "DESKTOP", environment: "PHYSICAL", assistiveTechnology: "NVDA", result: "PASS", stale: false },
 ];
 
 function check(overrides: Partial<EffectiveDeliveryCheck> | Record<string, unknown>): EffectiveDeliveryCheck {
@@ -39,11 +39,20 @@ describe("Listening delivery coverage policy", () => {
     });
   });
 
+  it("covers all 19 requirements with four physically feasible representative cells", () => {
+    const result = evaluateDeliveryCoverage(completeChecks);
+    expect(result).toEqual({
+      complete: true,
+      missing: [],
+      satisfied: DELIVERY_REQUIREMENTS,
+    });
+  });
+
   it.each([
     [completeChecks[0].cellKey, ["BROWSER_CHROME", "PHYSICAL_ANDROID", "AT_TALKBACK_ANDROID"]],
-    [completeChecks[1].cellKey, ["FLOW_DIAGNOSTIC", "BROWSER_EDGE", "OS_IOS", "PHYSICAL_IOS", "AT_VOICEOVER_MACOS_OR_IOS"]],
+    [completeChecks[1].cellKey, ["FLOW_DIAGNOSTIC", "BROWSER_SAFARI", "OS_IOS", "PHYSICAL_IOS", "AT_VOICEOVER_MACOS_OR_IOS"]],
     [completeChecks[2].cellKey, ["FLOW_CONTEST", "BROWSER_FIREFOX", "CLOUD_DEVICE"]],
-    [completeChecks[3].cellKey, ["BROWSER_SAFARI", "AT_NVDA_WINDOWS"]],
+    [completeChecks[3].cellKey, ["BROWSER_EDGE", "AT_NVDA_WINDOWS"]],
   ] as const)("reports the exact requirement codes after removing %s", (cellKey, missing) => {
     expect(evaluateDeliveryCoverage(completeChecks.filter((value) => value.cellKey !== cellKey)).missing).toEqual(missing);
   });
@@ -88,6 +97,21 @@ describe("Listening delivery coverage policy", () => {
       environment: "EMULATED",
     }],
   ] as const)("rejects %s before coverage evaluation", (_, value) => {
+    expect(() => evaluateDeliveryCoverage([value])).toThrow(DeliveryCoverageValidationError);
+  });
+
+  it.each([
+    {
+      ...completeChecks[1],
+      cellKey: "phase2-listening-pilot-001:voa-asset-02|LISTENING_SHORT_ANSWER|DIAGNOSTIC|EDGE|IOS|PHONE|PHYSICAL|VOICEOVER",
+      browser: "EDGE" as const,
+    },
+    {
+      ...completeChecks[3],
+      cellKey: "phase2-listening-pilot-001:voa-asset-02|LISTENING_SHORT_ANSWER|PRACTICE|SAFARI|WINDOWS|DESKTOP|PHYSICAL|NVDA",
+      browser: "SAFARI" as const,
+    },
+  ])("rejects a historical impossible delivery cell", (value) => {
     expect(() => evaluateDeliveryCoverage([value])).toThrow(DeliveryCoverageValidationError);
   });
 

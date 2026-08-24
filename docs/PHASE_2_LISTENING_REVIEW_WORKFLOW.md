@@ -22,6 +22,10 @@ Chỉ delivery `PASS` không stale được tính. 19 mã bắt buộc theo th�
 
 `PHYSICAL_ANDROID` và `PHYSICAL_IOS` bắt buộc môi trường `PHYSICAL`; emulator hoặc cloud device không thay thế kiểm tra thiết bị vật lý. Bộ tối thiểu bốn ô đại diện chỉ chứng minh khả năng phủ 19 mã trong fixture synthetic, không phải ma trận đã thực hiện ngoài đời.
 
+## PR21A.1 — correction of feasible representative delivery cells
+
+PR21A.1 chỉ sửa hai browser trong ma trận đại diện: iOS vật lý + VoiceOver dùng Safari; Windows vật lý + NVDA dùng Edge. Bốn cell khả thi vẫn phủ đúng 19 mã; bước này không phải review người thật hoặc bằng chứng PR21B.
+
 Bằng chứng chấp nhận đúng mapping: `SCREENSHOT` → `image/png`, `image/jpeg`, `image/webp`; `TEXT_LOG` → `text/plain`; `STRUCTURED_LOG` → `application/json`; `SCREEN_RECORDING` → `video/mp4`, `video/webm`. Giới hạn là `SCREENSHOT` 10 MiB, `TEXT_LOG` 5 MiB, `STRUCTURED_LOG` 5 MiB và `SCREEN_RECORDING` 100 MiB. Byte được kiểm tra chữ ký/container, UTF-8/JSON và active content; pathname do server tạo. Đọc private đặt `Cache-Control: private, no-store`, `X-Content-Type-Options: nosniff`, CSP sandbox và filename cố định.
 
 Upload bắt đầu ở `PENDING`. Callback provider có chữ ký chỉ chuyển `PENDING` → `READY_FOR_VERIFICATION`; nó không là phê duyệt. PATCH xác thực tách riêng, yêu cầu admin/origin hợp lệ và đọc lại Blob private để kiểm hash, MIME, size và nội dung trước `VERIFIED`. Không dùng metadata callback để phê duyệt.
