@@ -1064,3 +1064,15 @@ User accounts must sign up again on production (passwords are not exported). The
 - The final synthetic build used Production/Preview semantics, workflow flag `0`, synthetic secrets, loopback-only database URLs, and no Blob/Cloudflare provider variables. It exited 0, completed compile/typecheck, and generated 65/65 static pages; two generic database-operation failures occurred only against the unreachable loopback target. Task 16 ran two loopback-only builds in total because the pre-fix `d2cf078...` run was followed by an encoding-gate BOM finding; after the independently reviewed owner fix, the second `82a9280...` run is the final evidence. Both builds exited 0 with 65/65 pages, but the pre-fix run is not completion evidence.
 - Final encoding/residue/diff checks passed for all 67 changed allowlisted text paths: valid UTF-8, no BOM/NUL/missing final newline/trailing whitespace, and no forbidden residue except the single adjudicated conditional branch in the opt-in PostgreSQL suite. Worktree, index, and outside-allowlist state were checked with quiet commands rather than unrestricted status. This remains repository-local synthetic evidence: no real database/provider, migration application, seed, import, publication, deployment, push, merge, PR mutation, real human sign-off, real-device result, or release-readiness claim.
 - PR21B is the separately authorized real review/evidence phase. PR22 is only controlled staging after that phase and separate migration/store/import/publication authority. See `docs/PHASE_2_LISTENING_REVIEW_WORKFLOW.md`.
+
+### Phase 2 PR21B checkpoint (2026-08-25)
+
+PR21A vẫn là bằng chứng lịch sử synthetic; không phải review người thật, không phải bằng chứng Preview/provider thật.
+
+PR21A.1 chỉ là correction của ma trận khả thi; không phải review người thật hoặc kết quả PR21B.
+
+PR21B checkpoint ngày 2026-08-25 ghi nhận kết quả Preview/provider thực tế `BLOCKED_PROVIDER_ISOLATION`; đây không phải phiên review người thật đã hoàn tất.
+
+PR22 vẫn cần ủy quyền riêng và chưa hoàn tất; `BLOCKED_PROVIDER_ISOLATION` không mở khóa PR22.
+
+Không truy cập hoặc thay đổi Englishphile Production hiện hữu; mã nguồn vẫn fail-closed nên workflow không khả dụng ở Production.

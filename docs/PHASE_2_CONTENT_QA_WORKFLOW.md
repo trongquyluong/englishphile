@@ -955,3 +955,15 @@ playback or accessibility certification is claimed. See
 PR21A bổ sung workflow nội bộ mặc định tắt bằng `LISTENING_REVIEW_WORKFLOW_ENABLED=1`; trang admin và toàn bộ API Listening review trả 404 khi tắt hoặc ở production. Nó tách `CONTENT_REVIEWER` và `DELIVERY_REVIEWER`, dùng revision append-only và làm stale khi `CANONICAL_SOURCE_CHANGED`. Workflow chỉ dùng gói chuẩn `phase2-listening-pilot-001` gồm 8 câu hỏi trong fixture synthetic; không có người thật, không công khai tên thật, không có migration DB thật, Blob store, import, publication hay deploy. Hai migration `20260813010000_add_listening_review_workflow` và `20260822102000_add_listening_evidence_ready_state` chỉ generated/inspected, chưa áp dụng DB thật. Xem [`PHASE_2_LISTENING_REVIEW_WORKFLOW.md`](PHASE_2_LISTENING_REVIEW_WORKFLOW.md) để biết ma trận 19 mã, thiết bị vật lý, MIME/giới hạn/retention và ranh giới PR21B/PR22. PR20 audit giữ nguyên là lịch sử, không phải sign-off hiện tại.
 
 Verification final Task 16 trên code HEAD `82a9280…` đạt focused 660 pass/14 skip và full suite 2.104 pass/22 skip; typecheck, lint, Prisma generate/validate, build synthetic 65/65 và kiểm tra encoding/residue/diff trên 67 tệp allowlisted đều pass. Một file suite PostgreSQL opt-in chứa đúng một skip được cho phép vì không có disposable database được cấp quyền. Prisma validate và build chỉ dùng URL synthetic `127.0.0.1:1`; build final ghi hai lỗi DB generic từ loopback không thể kết nối và không dùng Blob/provider. Hai build Task 16 đều loopback-only vì lần pre-fix dừng ở BOM; chỉ lần thứ hai sau owner-fix là bằng chứng final. Các kết quả này không chứng minh DB/provider thật, migration apply, import, publication, deploy, review người thật hay phê duyệt 8/8 câu.
+
+## PR21B checkpoint — 2026-08-25
+
+PR21A vẫn là bằng chứng lịch sử synthetic; không phải review người thật, không phải bằng chứng Preview/provider thật.
+
+PR21A.1 chỉ là correction của ma trận khả thi; không phải review người thật hoặc kết quả PR21B.
+
+PR21B checkpoint ngày 2026-08-25 ghi nhận kết quả Preview/provider thực tế `BLOCKED_PROVIDER_ISOLATION`; đây không phải phiên review người thật đã hoàn tất.
+
+PR22 vẫn cần ủy quyền riêng và chưa hoàn tất; `BLOCKED_PROVIDER_ISOLATION` không mở khóa PR22.
+
+Không truy cập hoặc thay đổi Englishphile Production hiện hữu; mã nguồn vẫn fail-closed nên workflow không khả dụng ở Production.
