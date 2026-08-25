@@ -29,8 +29,8 @@ const PR21B_LINE = "PR21B phải thực hiện review người thật với evid
 const PR22_LINE = "PR22 chỉ được staging có kiểm soát sau PR21B, migration an toàn, provisioning store, import và publication được cấp quyền riêng; không suy diễn bất kỳ bước nào đã hoàn tất.";
 const PR21A_HISTORY_LINE = "PR21A vẫn là bằng chứng lịch sử synthetic; không phải review người thật, không phải bằng chứng Preview/provider thật.";
 const PR21A1_CORRECTION_LINE = "PR21A.1 chỉ là correction của ma trận khả thi; không phải review người thật hoặc kết quả PR21B.";
-const PR21B_BLOCKED_LINE = "PR21B checkpoint ngày 2026-08-25 ghi nhận kết quả Preview/provider thực tế `BLOCKED_PROVIDER_ISOLATION`; đây không phải phiên review người thật đã hoàn tất.";
-const PR22_BLOCKED_LINE = "PR22 vẫn cần ủy quyền riêng và chưa hoàn tất; `BLOCKED_PROVIDER_ISOLATION` không mở khóa PR22.";
+const PR21B_BLOCKED_LINE = "PR21B checkpoint ngày 2026-08-25 ghi nhận kết quả Preview thực tế `BLOCKED_OTHER` vì các checkpoint người thật bắt buộc chưa hoàn tất; đây không phải phiên review người thật đã hoàn tất.";
+const PR22_BLOCKED_LINE = "PR22 vẫn cần ủy quyền riêng và chưa hoàn tất; `BLOCKED_OTHER` không mở khóa PR22.";
 const PRODUCTION_BOUNDARY_LINE = "Không truy cập hoặc thay đổi Englishphile Production hiện hữu; mã nguồn vẫn fail-closed nên workflow không khả dụng ở Production.";
 
 function assertWorkflowContract(text: string): void {
@@ -67,10 +67,11 @@ describe("Listening review documentation contract", () => {
   const handoff = readDocument(DOCUMENTS.handoff);
   const humanReview = readDocument(DOCUMENTS.humanReview);
 
-  it("records the blocked PR21B checkpoint without unlocking PR22", () => {
+  it("records the human-gated blocked PR21B checkpoint without unlocking PR22", () => {
     expectText(humanReview, [
       "Outcome: `BLOCKED`",
-      "Category: `BLOCKED_PROVIDER_ISOLATION`",
+      "Category: `BLOCKED_OTHER`",
+      "The mandatory human gates—distinct Preview-account registration and the physical-device/continuous review session—remain incomplete.",
       "PR22 remains separately authorized and blocked.",
       "No human-review, account, question, coverage, registry, or retention result is claimed.",
     ]);
@@ -86,7 +87,10 @@ describe("Listening review documentation contract", () => {
       expect(document).not.toContain("PR22 đã được mở khóa");
       expect(document).not.toContain("PR22 is unlocked");
       expect(document).not.toContain("PR21B FINALIZED + PASS");
+      expect(document).not.toContain("BLOCKED_PROVIDER");
     }
+    expect(humanReview).not.toContain("BLOCKED_PROVIDER");
+    expect(humanReview).not.toContain("provider-isolation");
   });
 
   it("binds feature hiding to every admin page and API surface", () => {

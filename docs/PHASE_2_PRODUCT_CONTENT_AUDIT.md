@@ -642,8 +642,8 @@ PR21A vẫn là bằng chứng lịch sử synthetic; không phải review ngư�
 
 PR21A.1 chỉ là correction của ma trận khả thi; không phải review người thật hoặc kết quả PR21B.
 
-PR21B checkpoint ngày 2026-08-25 ghi nhận kết quả Preview/provider thực tế `BLOCKED_PROVIDER_ISOLATION`; đây không phải phiên review người thật đã hoàn tất.
+PR21B checkpoint ngày 2026-08-25 ghi nhận kết quả Preview thực tế `BLOCKED_OTHER` vì các checkpoint người thật bắt buộc chưa hoàn tất; đây không phải phiên review người thật đã hoàn tất.
 
-PR22 vẫn cần ủy quyền riêng và chưa hoàn tất; `BLOCKED_PROVIDER_ISOLATION` không mở khóa PR22.
+PR22 vẫn cần ủy quyền riêng và chưa hoàn tất; `BLOCKED_OTHER` không mở khóa PR22.
 
 Không truy cập hoặc thay đổi Englishphile Production hiện hữu; mã nguồn vẫn fail-closed nên workflow không khả dụng ở Production.

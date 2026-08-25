@@ -7,14 +7,17 @@ const bytes = readFileSync(path);
 const text = bytes.toString("utf8").replace(/\r\n/g, "\n");
 
 describe("PR21B human-review report", () => {
-  it("records the observed provider-isolation blocker without unlocking PR22", () => {
+  it("records the remaining human-gated blocker without unlocking PR22", () => {
     const outcomes = ["FINALIZED_PASS", "NEEDS_CHANGES", "BLOCKED"].filter(
       (value) => text.includes(`Outcome: \`${value}\``),
     );
 
     expect(outcomes).toEqual(["BLOCKED"]);
-    expect(text).toContain("Category: `BLOCKED_PROVIDER_ISOLATION`");
+    expect(text).toContain("Category: `BLOCKED_OTHER`");
+    expect(text).toContain("The mandatory human gates—distinct Preview-account registration and the physical-device/continuous review session—remain incomplete.");
     expect(text).toContain("PR22 remains separately authorized and blocked");
+    expect(text).not.toContain("BLOCKED_PROVIDER");
+    expect(text).not.toContain("provider-isolation");
   });
 
   it("does not make unobserved review or release claims", () => {
