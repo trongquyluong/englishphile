@@ -12,6 +12,7 @@ import {
   parseTransitionInput,
 } from "@/lib/listening-review/input";
 import { requireListeningReviewFeature } from "@/lib/listening-review/feature";
+import { createListeningCreateDiagnostics } from "@/lib/listening-review/create-diagnostics";
 import {
   createListeningReviewService,
   ListeningReviewServiceError,
@@ -134,16 +135,34 @@ function revalidateSession(sessionId: string): void {
 }
 
 export async function createListeningReviewSessionAction(formData: FormData): Promise<void> {
-  requireListeningReviewFeature();
-  const user = await requireAdmin();
-  const parsed = parseCommand(formData, parseCreateSessionInput);
-  requireSuppliedIdempotency(parsed);
+  const diagnostics = createListeningCreateDiagnostics({ defer: true });
+  diagnostics.emit("SERVER_ACTION_ENTRY", true);
+  const user = await diagnostics.run("ADMIN_AUTHORIZATION", async () => {
+    requireListeningReviewFeature();
+    return requireAdmin();
+  }).catch((error) => {
+    diagnostics.bindCorrelation(undefined);
+    diagnostics.emit("RETURNED_RESULT", false, error);
+    throw error;
+  });
+  // Preserve the original guard-before-body-read order, including diagnostic metadata.
+  diagnostics.bindCorrelation(formData.get("diagnosticCorrelationId"));
+  const parsed = await diagnostics.run("INPUT_VALIDATION", async () => {
+    const command = parseCommand(formData, parseCreateSessionInput);
+    requireSuppliedIdempotency(command);
+    return command;
+  }).catch((error) => {
+    diagnostics.emit("RETURNED_RESULT", false, error);
+    throw error;
+  });
   let result: { sessionId: string };
   try {
-    result = await createListeningReviewService().createSession({ actorUserId: user.id, ...parsed });
+    result = await createListeningReviewService().createSession({ actorUserId: user.id, ...parsed }, diagnostics);
   } catch (error) {
+    diagnostics.emit("RETURNED_RESULT", false, error);
     redirectWithFlash(redirectCode(error));
   }
+  diagnostics.emit("RETURNED_RESULT", true);
   revalidateSession(result.sessionId);
   redirectWithFlash("CREATED", result.sessionId);
 }

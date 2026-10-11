@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 
 import { projectListeningPresentation } from "@/lib/questions/listening-contract";
 import type { CanonicalListeningSnapshot, CanonicalQuestionSnapshot } from "@/lib/listening-review/types";
+import type { ListeningCreateDiagnostics } from "@/lib/listening-review/create-diagnostics";
 
 const execFileAsync = promisify(execFile);
 const PACK_ID = "phase2-listening-pilot-001" as const;
@@ -258,11 +259,12 @@ function canonicalQuestions(packValues: readonly unknown[]): {
   return { snapshotQuestions: questions, reviewQuestions, fileQuestionCounts };
 }
 
-async function readJson(rootDir: string, fileName: string): Promise<unknown> {
+async function readJson(rootDir: string, fileName: string, diagnostics?: ListeningCreateDiagnostics): Promise<unknown> {
   const filePath = path.join(rootDir, ...PACK_DIRECTORY, fileName);
   try {
     return JSON.parse(await fs.readFile(filePath, "utf8")) as unknown;
-  } catch {
+  } catch (error) {
+    diagnostics?.failure("CANONICAL_PACK_LOOKUP", error);
     return unavailable();
   }
 }
@@ -283,14 +285,23 @@ async function resolveGitCommitSha(rootDir: string, option: string | undefined):
 }
 
 export async function readCanonicalListeningReviewSource(
-  options: { rootDir?: string; gitCommitSha?: string } = {},
+  options: { rootDir?: string; gitCommitSha?: string; diagnostics?: ListeningCreateDiagnostics } = {},
 ): Promise<{ snapshot: CanonicalListeningSnapshot; reviewDto: CanonicalReviewSourceDto }> {
   const rootDir = options.rootDir ?? process.cwd();
-  const gitCommitSha = await resolveGitCommitSha(rootDir, options.gitCommitSha);
-  const manifest = validateManifest(await readJson(rootDir, MANIFEST_FILE));
-  const packValues = await Promise.all(QUESTION_FILES.map((fileName) => readJson(rootDir, fileName)));
-  const { snapshotQuestions, reviewQuestions, fileQuestionCounts } = canonicalQuestions(packValues);
-  assertManifestMatchesSource(manifest, fileQuestionCounts);
+  const diagnostics = options.diagnostics;
+  const resolveSha = () => resolveGitCommitSha(rootDir, options.gitCommitSha);
+  const gitCommitSha = await (diagnostics ? diagnostics.run("SNAPSHOT_SHA", resolveSha) : resolveSha());
+  const lookup = async () => ({
+    manifest: validateManifest(await readJson(rootDir, MANIFEST_FILE, diagnostics)),
+    packValues: await Promise.all(QUESTION_FILES.map((fileName) => readJson(rootDir, fileName, diagnostics))),
+  });
+  const { manifest, packValues } = await (diagnostics ? diagnostics.run("CANONICAL_PACK_LOOKUP", lookup) : lookup());
+  const validateQuestions = async () => {
+    const parsed = canonicalQuestions(packValues);
+    assertManifestMatchesSource(manifest, parsed.fileQuestionCounts);
+    return parsed;
+  };
+  const { snapshotQuestions, reviewQuestions } = await (diagnostics ? diagnostics.run("EIGHT_QUESTION_VALIDATION", validateQuestions) : validateQuestions());
   const packHash = sha256(stableCanonicalJson({
     contractVersion: 1,
     packId: PACK_ID,
@@ -314,8 +325,10 @@ export async function readCanonicalListeningReviewSource(
   };
 }
 
-export async function readCanonicalListeningSnapshot(options: { rootDir?: string; gitCommitSha?: string } = {}): Promise<CanonicalListeningSnapshot> {
+export async function readCanonicalListeningSnapshot(options: { rootDir?: string; gitCommitSha?: string; diagnostics?: ListeningCreateDiagnostics } = {}): Promise<CanonicalListeningSnapshot> {
   const snapshot = (await readCanonicalListeningReviewSource(options)).snapshot;
-  assertExpectedPilotSnapshot(snapshot);
+  const validate = async () => assertExpectedPilotSnapshot(snapshot);
+  if (options.diagnostics) await options.diagnostics.run("EIGHT_QUESTION_VALIDATION", validate);
+  else await validate();
   return snapshot;
 }

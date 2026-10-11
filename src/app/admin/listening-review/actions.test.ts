@@ -231,6 +231,41 @@ describe("Listening review Server Actions", () => {
     expect(createListeningReviewSessionAction).toBeTypeOf("function");
   });
 
+  it("shares a safe browser correlation without persisting it in the command or exposing the generic failure", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    const correlationId = "12345678-1234-4123-8123-123456789abc";
+    const form = formData({ idempotencyKey: "private-key" });
+    form.set("diagnosticCorrelationId", correlationId);
+    mocks.service.createSession.mockRejectedValue(new ListeningReviewServiceError("DEPENDENCY_FAILURE"));
+    await expect(createListeningReviewSessionAction(form)).rejects.toThrow("REDIRECT");
+    expect(mocks.redirect).toHaveBeenCalledWith(expectedRedirect(undefined, "error", "Không thể xử lý yêu cầu duyệt."));
+    const entries = log.mock.calls.map(([line]) => JSON.parse(line as string));
+    expect(entries.map((entry) => entry.stage)).toEqual([
+      "SERVER_ACTION_ENTRY", "ADMIN_AUTHORIZATION", "INPUT_VALIDATION", "RETURNED_RESULT",
+    ]);
+    expect(entries.every((entry) => entry.correlationId === correlationId)).toBe(true);
+    expect(entries.at(-1)?.success).toBe(false);
+    expect(JSON.stringify(entries)).not.toContain("private-key");
+    expect(JSON.stringify(entries)).not.toContain("admin-a");
+    expect(mocks.service.createSession.mock.calls[0][0]).toEqual({ actorUserId: "admin-a", idempotencyKey: "private-key" });
+    expect(mocks.service.createSession.mock.calls[0][1].correlationId).toBe(correlationId);
+    vi.unstubAllEnvs();
+  });
+
+  it("records validation rejection and the returned error without logging invalid payload contents", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      await expect(createListeningReviewSessionAction(formData({ idempotencyKey: "private-key", email: "private-person@example.com" }))).rejects.toThrow("REDIRECT");
+      const entries = log.mock.calls.map(([line]) => JSON.parse(line as string));
+      expect(entries.filter((entry) => !entry.success).map((entry) => entry.stage)).toEqual(["INPUT_VALIDATION", "RETURNED_RESULT"]);
+      expect(JSON.stringify(entries)).not.toContain("private-person@example.com");
+      expect(JSON.stringify(entries)).not.toContain("private-key");
+      expect(mocks.service.createSession).not.toHaveBeenCalled();
+    } finally { log.mockRestore(); vi.unstubAllEnvs(); }
+  });
+
   it("exports the bounded content decision action", () => {
     expect(submitContentReviewAction).toBeTypeOf("function");
   });
@@ -300,7 +335,9 @@ describe("Listening review Server Actions", () => {
     mocks.service.createSession.mockResolvedValueOnce({ sessionId: "session-created" });
 
     await expect(createListeningReviewSessionAction(formData({ idempotencyKey: "key-create" }))).rejects.toThrow("REDIRECT");
-    expect(mocks.service.createSession).toHaveBeenCalledWith({ actorUserId: "admin-a", idempotencyKey: "key-create" });
+    expect(mocks.service.createSession).toHaveBeenCalledWith(
+      { actorUserId: "admin-a", idempotencyKey: "key-create" }, expect.objectContaining({ correlationId: expect.any(String) }),
+    );
     expect(mocks.revalidatePath).toHaveBeenNthCalledWith(1, "/admin/listening-review");
     expect(mocks.revalidatePath).toHaveBeenNthCalledWith(2, "/admin/listening-review/session-created");
     expect(mocks.redirect).toHaveBeenCalledWith(expectedRedirect("session-created", "message", "Đã tạo phiên duyệt Listening."));

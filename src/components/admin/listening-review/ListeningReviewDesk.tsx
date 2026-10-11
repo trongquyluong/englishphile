@@ -26,6 +26,7 @@ import {
 import type { ReviewSubmissionActionResult } from "@/app/admin/listening-review/actions";
 import type { ListeningReviewSessionView } from "@/lib/listening-review/view";
 import type { ReviewSessionState } from "@/lib/listening-review/types";
+import { createListeningCreateDiagnostics } from "@/lib/listening-review/create-diagnostics";
 
 type FormAction = (formData: FormData) => Promise<void>;
 export type ReviewSubmissionAction = (formData: FormData) => Promise<ReviewSubmissionActionResult>;
@@ -168,8 +169,14 @@ export function CreateReviewSessionForm({
 }: CreateReviewSessionFormProps) {
   const [idempotencyKey] = useState(() => initialIdempotencyKey ?? createIdempotencyKey());
   return (
-    <form action={createAction} className="surface mt-6 grid gap-4 rounded-2xl p-5 sm:p-6">
+    <form action={createAction} onSubmit={(event) => {
+      const diagnostics = createListeningCreateDiagnostics();
+      const field = event.currentTarget.elements.namedItem("diagnosticCorrelationId");
+      if (field && "value" in field) field.value = diagnostics.correlationId;
+      diagnostics.emit("CLIENT_SUBMISSION", true);
+    }} className="surface mt-6 grid gap-4 rounded-2xl p-5 sm:p-6">
       <input type="hidden" name="payload" value={JSON.stringify({ idempotencyKey })} />
+      <input type="hidden" name="diagnosticCorrelationId" defaultValue="" />
       <div>
         <h2 className="text-lg font-semibold">Tạo phiên duyệt Listening</h2>
         <p className="mt-2 text-sm leading-6 text-ink-soft">Bắt đầu từ đúng tám câu hỏi chuẩn và hai tệp nghe trong gói thử nghiệm đã khóa.</p>
