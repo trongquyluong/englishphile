@@ -162,8 +162,13 @@ export async function createListeningReviewSessionAction(formData: FormData): Pr
     diagnostics.emit("RETURNED_RESULT", false, error);
     redirectWithFlash(redirectCode(error));
   }
+  try {
+    revalidateSession(result.sessionId);
+  } catch (error) {
+    diagnostics.emit("RETURNED_RESULT", false, error);
+    throw error;
+  }
   diagnostics.emit("RETURNED_RESULT", true);
-  revalidateSession(result.sessionId);
   redirectWithFlash("CREATED", result.sessionId);
 }
 

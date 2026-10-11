@@ -266,6 +266,24 @@ describe("Listening review Server Actions", () => {
     } finally { log.mockRestore(); vi.unstubAllEnvs(); }
   });
 
+  it("reports a returned failure when post-commit revalidation throws instead of claiming create success", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    const error = new Error("private-session-path@example.com");
+    mocks.service.createSession.mockResolvedValue({ sessionId: "private-session-id" });
+    mocks.revalidatePath.mockImplementationOnce(() => { throw error; });
+    try {
+      await expect(createListeningReviewSessionAction(formData({ idempotencyKey: "private-key" }))).rejects.toBe(error);
+      const entries = log.mock.calls.map(([line]) => JSON.parse(line as string));
+      expect(entries.filter((entry) => entry.stage === "RETURNED_RESULT")).toEqual([
+        expect.objectContaining({ stage: "RETURNED_RESULT", success: false, errorClass: "Error" }),
+      ]);
+      expect(JSON.stringify(entries)).not.toContain("private-session-id");
+      expect(JSON.stringify(entries)).not.toContain(error.message);
+      expect(mocks.redirect).not.toHaveBeenCalled();
+    } finally { log.mockRestore(); vi.unstubAllEnvs(); }
+  });
+
   it("exports the bounded content decision action", () => {
     expect(submitContentReviewAction).toBeTypeOf("function");
   });
