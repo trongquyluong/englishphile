@@ -21,6 +21,31 @@ describe("create diagnostic privacy boundary", () => {
     }
   });
 
+  it("emits snapshot provenance classifications with only fixed fields and never a deployment SHA suffix", () => {
+    vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "a".repeat(40));
+    const lines: string[] = [];
+    const trace = createListeningCreateDiagnostics({ sink: (line) => lines.push(line) });
+
+    trace.emitSnapshotShaCandidate({
+      source: "PLATFORM_GIT_SHA",
+      presence: "PRESENT",
+      format: "VALID_FORMAT",
+      decision: "ACCEPTED",
+    });
+    trace.emit("SNAPSHOT_SHA", true);
+
+    const [classification, stage] = lines.map((line) => JSON.parse(line));
+    expect(classification).toEqual({
+      source: "PLATFORM_GIT_SHA",
+      presence: "PRESENT",
+      format: "VALID_FORMAT",
+      decision: "ACCEPTED",
+    });
+    expect(Object.keys(stage).sort()).toEqual(["correlationId", "stage", "success", "timestamp"]);
+    expect(lines.join()).not.toContain("a".repeat(40));
+    expect(lines.join()).not.toContain("aaaaaaaa");
+  });
+
   it.each(CREATE_DIAGNOSTIC_STAGES)("emits only the allowed fields for %s and preserves original thrown error", async (stage) => {
     const lines: string[] = [];
     const trace = createListeningCreateDiagnostics({ sink: (line) => lines.push(line) });

@@ -6,7 +6,10 @@ import { promisify } from "node:util";
 
 import { projectListeningPresentation } from "@/lib/questions/listening-contract";
 import type { CanonicalListeningSnapshot, CanonicalQuestionSnapshot } from "@/lib/listening-review/types";
-import type { ListeningCreateDiagnostics } from "@/lib/listening-review/create-diagnostics";
+import type {
+  ListeningCreateDiagnostics,
+  SnapshotShaCandidateDiagnostic,
+} from "@/lib/listening-review/create-diagnostics";
 
 const execFileAsync = promisify(execFile);
 const PACK_ID = "phase2-listening-pilot-001" as const;
@@ -269,26 +272,95 @@ async function readJson(rootDir: string, fileName: string, diagnostics?: Listeni
   }
 }
 
-function normalizeGitCommitSha(value: unknown): string {
-  return typeof value === "string" && value.length === 40 && SHA_1_PATTERN.test(value) ? value.toLowerCase() : unavailable();
+function isGitCommitSha(value: unknown): value is string {
+  return typeof value === "string" && value.length === 40 && SHA_1_PATTERN.test(value);
 }
 
-async function resolveGitCommitSha(rootDir: string, option: string | undefined): Promise<string> {
-  if (option !== undefined) return normalizeGitCommitSha(option);
+function normalizeGitCommitSha(value: unknown): string {
+  return isGitCommitSha(value) ? value.toLowerCase() : unavailable();
+}
+
+type SnapshotShaDiagnostics = Pick<ListeningCreateDiagnostics, "emitSnapshotShaCandidate">;
+
+function emitSnapshotShaCandidate(
+  diagnostics: SnapshotShaDiagnostics | undefined,
+  entry: SnapshotShaCandidateDiagnostic,
+): void {
+  diagnostics?.emitSnapshotShaCandidate(entry);
+}
+
+function observeStaticCandidate(
+  diagnostics: SnapshotShaDiagnostics | undefined,
+  source: SnapshotShaCandidateDiagnostic["source"],
+  value: unknown,
+  decision: "ACCEPTED" | "REJECTED",
+  rejectedValidReason: "LOWER_PRECEDENCE" = "LOWER_PRECEDENCE",
+): boolean {
+  if (value === undefined) {
+    emitSnapshotShaCandidate(diagnostics, { source, presence: "ABSENT", decision: "REJECTED", reason: "ABSENT" });
+    return false;
+  }
+  if (!isGitCommitSha(value)) {
+    emitSnapshotShaCandidate(diagnostics, {
+      source, presence: "PRESENT", format: "INVALID_FORMAT", decision: "REJECTED", reason: "INVALID_FORMAT",
+    });
+    return false;
+  }
+  emitSnapshotShaCandidate(diagnostics, {
+    source,
+    presence: "PRESENT",
+    format: "VALID_FORMAT",
+    decision,
+    ...(decision === "REJECTED" ? { reason: rejectedValidReason } : {}),
+  });
+  return true;
+}
+
+async function resolveGitCommitSha(
+  rootDir: string,
+  option: string | undefined,
+  diagnostics?: SnapshotShaDiagnostics,
+): Promise<string> {
+  if (option !== undefined) {
+    const valid = observeStaticCandidate(diagnostics, "EXPLICIT_OPTION", option, isGitCommitSha(option) ? "ACCEPTED" : "REJECTED");
+    return valid ? normalizeGitCommitSha(option) : unavailable();
+  }
   const platformSha = process.env.VERCEL_GIT_COMMIT_SHA;
-  if (platformSha !== undefined && platformSha.length === 40 && SHA_1_PATTERN.test(platformSha)) {
+  const deploymentSha = process.env.LISTENING_REVIEW_DEPLOYMENT_GIT_SHA;
+  const platformValid = isGitCommitSha(platformSha);
+  observeStaticCandidate(diagnostics, "PLATFORM_GIT_SHA", platformSha, platformValid ? "ACCEPTED" : "REJECTED");
+  if (platformValid) {
+    // Read the lower-precedence deployment value only for its fixed-enum
+    // receipt; it cannot affect selection or cause a Git fallback.
+    observeStaticCandidate(diagnostics, "DEPLOYMENT_FALLBACK", deploymentSha, "REJECTED");
     return normalizeGitCommitSha(platformSha);
   }
-  if (process.env.LISTENING_REVIEW_DEPLOYMENT_GIT_SHA !== undefined) {
-    return normalizeGitCommitSha(process.env.LISTENING_REVIEW_DEPLOYMENT_GIT_SHA);
+  const deploymentValid = isGitCommitSha(deploymentSha);
+  observeStaticCandidate(diagnostics, "DEPLOYMENT_FALLBACK", deploymentSha, deploymentValid ? "ACCEPTED" : "REJECTED");
+  if (deploymentValid) {
+    return normalizeGitCommitSha(deploymentSha);
   }
   if (platformSha !== undefined) return normalizeGitCommitSha(platformSha);
+  if (deploymentSha !== undefined) return normalizeGitCommitSha(deploymentSha);
   try {
     const { stdout } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: rootDir });
-    return normalizeGitCommitSha(stdout.trim());
+    const localSha = stdout.trim();
+    const localValid = isGitCommitSha(localSha);
+    emitSnapshotShaCandidate(diagnostics, localValid
+      ? { source: "LOCAL_GIT", presence: "PRESENT", format: "VALID_FORMAT", decision: "ACCEPTED" }
+      : { source: "LOCAL_GIT", presence: "PRESENT", format: "INVALID_FORMAT", decision: "REJECTED", reason: "INVALID_FORMAT" });
+    return localValid ? normalizeGitCommitSha(localSha) : unavailable();
   } catch {
+    emitSnapshotShaCandidate(diagnostics, { source: "LOCAL_GIT", presence: "ABSENT", decision: "REJECTED", reason: "GIT_UNAVAILABLE" });
     return unavailable();
   }
+}
+
+/** Temporary read-only provenance probe for the authenticated admin diagnostic. */
+export async function diagnoseCanonicalListeningSnapshotProvenance(
+  options: { rootDir?: string; gitCommitSha?: string; diagnostics: SnapshotShaDiagnostics },
+): Promise<void> {
+  await resolveGitCommitSha(options.rootDir ?? process.cwd(), options.gitCommitSha, options.diagnostics);
 }
 
 export async function readCanonicalListeningReviewSource(
@@ -296,7 +368,7 @@ export async function readCanonicalListeningReviewSource(
 ): Promise<{ snapshot: CanonicalListeningSnapshot; reviewDto: CanonicalReviewSourceDto }> {
   const rootDir = options.rootDir ?? process.cwd();
   const diagnostics = options.diagnostics;
-  const resolveSha = () => resolveGitCommitSha(rootDir, options.gitCommitSha);
+  const resolveSha = () => resolveGitCommitSha(rootDir, options.gitCommitSha, diagnostics);
   const gitCommitSha = await (diagnostics ? diagnostics.run("SNAPSHOT_SHA", resolveSha) : resolveSha());
   const lookup = async () => ({
     manifest: validateManifest(await readJson(rootDir, MANIFEST_FILE, diagnostics)),

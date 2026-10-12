@@ -115,7 +115,7 @@ describe("readCanonicalListeningSnapshot", () => {
     await expect(readCanonicalListeningSnapshot({ rootDir, gitCommitSha: failure === "sha" ? "invalid" : "a".repeat(40), diagnostics }))
       .rejects.toThrow(CanonicalListeningSnapshotError);
     const entries = lines.map((line) => JSON.parse(line));
-    expect(entries.filter((entry) => !entry.success).map((entry) => entry.stage)).toEqual([stage]);
+    expect(entries.filter((entry) => entry.stage && !entry.success).map((entry) => entry.stage)).toEqual([stage]);
     expect(lines.join()).not.toContain(rootDir);
     expect(lines.join()).not.toContain("manifest.json");
   });

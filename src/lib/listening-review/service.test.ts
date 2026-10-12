@@ -178,10 +178,10 @@ describe("privacy-safe create diagnostics", () => {
       "TRANSACTION_COMMIT",
     ]);
     for (const entry of logs()) {
-      expect(Object.keys(entry).sort()).toEqual(["correlationId", "deploymentShaSuffix", "stage", "success", "timestamp"]);
+      expect(Object.keys(entry).sort()).toEqual(["correlationId", "stage", "success", "timestamp"]);
       expect(entry.correlationId).toMatch(/^[a-f0-9-]{36}$/);
       expect(entry.success).toBe(true);
-      expect(entry.deploymentShaSuffix).toBe("aaaaaaaa");
+      expect(entry.deploymentShaSuffix).toBeUndefined();
     }
     expect(new Set(logs().map((entry) => entry.correlationId)).size).toBe(1);
     const serialized = JSON.stringify(logs());

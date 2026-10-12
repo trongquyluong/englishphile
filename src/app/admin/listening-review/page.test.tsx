@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
   listSessions: vi.fn(),
   notFound: vi.fn(),
+  diagnoseSnapshotProvenance: vi.fn(),
 }));
 
 vi.mock("@/lib/listening-review/feature", () => ({
@@ -17,6 +18,10 @@ vi.mock("@/lib/listening-review/service", () => ({
   createListeningReviewService: () => ({ listSessions: mocks.listSessions }),
 }));
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
+vi.mock("@/app/admin/listening-review/actions", () => ({
+  diagnoseListeningSnapshotProvenanceAction: mocks.diagnoseSnapshotProvenance,
+  createListeningReviewSessionAction: vi.fn(),
+}));
 
 import ListeningReviewPage from "@/app/admin/listening-review/page";
 
@@ -70,6 +75,7 @@ describe("trang vào bàn duyệt Listening", () => {
     expect(mocks.calls).toEqual(["feature", "admin", "list"]);
     expect(mocks.listSessions).toHaveBeenCalledWith({ actorUserId: "admin-1" });
     expect(html).toContain("Tạo phiên duyệt Listening");
+    expect(html).toContain("Kiểm tra nguồn phiên duyệt");
     expect(html).toContain('name="payload"');
     expect(html).toContain("Bắt đầu từ đúng tám câu hỏi chuẩn");
     expect(html).toContain("Các phiên hiện có");

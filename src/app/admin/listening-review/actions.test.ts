@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   createService: vi.fn(),
   revalidatePath: vi.fn(),
   redirect: vi.fn(),
+  diagnoseSnapshotProvenance: vi.fn(),
 }));
 const componentHooks = vi.hoisted(() => ({ cursor: 0, values: [] as unknown[], id: 0 }));
 
@@ -46,6 +47,9 @@ vi.mock("@/lib/listening-review/service", () => ({
     constructor(readonly code: string) { super(code); }
   },
 }));
+vi.mock("@/lib/listening-review/snapshot", () => ({
+  diagnoseCanonicalListeningSnapshotProvenance: mocks.diagnoseSnapshotProvenance,
+}));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 
@@ -53,6 +57,7 @@ import {
   advanceListeningReviewSessionAction,
   assignListeningReviewerAction,
   createListeningReviewSessionAction,
+  diagnoseListeningSnapshotProvenanceAction,
   finalizeListeningReviewSessionAction,
   startListeningReviewSessionAction,
   submitContentReviewAction,
@@ -229,6 +234,44 @@ describe("Listening review Server Actions", () => {
   });
   it("exports the bounded session action", () => {
     expect(createListeningReviewSessionAction).toBeTypeOf("function");
+  });
+
+  it("runs the temporary provenance diagnostic behind the guards without a review-service call, revalidation, or write", async () => {
+    mocks.diagnoseSnapshotProvenance.mockResolvedValueOnce(undefined);
+
+    await expect(diagnoseListeningSnapshotProvenanceAction()).rejects.toThrow("REDIRECT");
+
+    expect(mocks.requireFeature).toHaveBeenCalledTimes(1);
+    expect(mocks.requireAdmin).toHaveBeenCalledTimes(1);
+    expect(mocks.diagnoseSnapshotProvenance).toHaveBeenCalledTimes(1);
+    expectNoServiceBoundaryUse();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(mocks.redirect).toHaveBeenCalledWith(expectedRedirect(undefined, "message", "Đã chạy kiểm tra nguồn phiên duyệt."));
+  });
+
+  it("runs the feature and admin guards before the temporary provenance diagnostic", async () => {
+    mocks.requireFeature.mockImplementationOnce(() => { throw new Error("feature-off"); });
+
+    await expect(diagnoseListeningSnapshotProvenanceAction()).rejects.toThrow("feature-off");
+    expect(mocks.requireAdmin).not.toHaveBeenCalled();
+    expect(mocks.diagnoseSnapshotProvenance).not.toHaveBeenCalled();
+    expectNoServiceBoundaryUse();
+
+    vi.clearAllMocks();
+    mocks.requireAdmin.mockRejectedValueOnce(new Error("auth-denied"));
+    await expect(diagnoseListeningSnapshotProvenanceAction()).rejects.toThrow("auth-denied");
+    expect(mocks.diagnoseSnapshotProvenance).not.toHaveBeenCalled();
+    expectNoServiceBoundaryUse();
+  });
+
+  it("returns the generic unavailable flash when the temporary provenance diagnostic fails without using a review-service boundary", async () => {
+    mocks.diagnoseSnapshotProvenance.mockRejectedValueOnce(new Error("private-candidate"));
+
+    await expect(diagnoseListeningSnapshotProvenanceAction()).rejects.toThrow("REDIRECT");
+
+    expectNoServiceBoundaryUse();
+    expect(mocks.revalidatePath).not.toHaveBeenCalled();
+    expect(mocks.redirect).toHaveBeenCalledWith(expectedRedirect(undefined, "error", "Không thể xử lý yêu cầu duyệt."));
   });
 
   it("shares a safe browser correlation without persisting it in the command or exposing the generic failure", async () => {
