@@ -275,10 +275,14 @@ function normalizeGitCommitSha(value: unknown): string {
 
 async function resolveGitCommitSha(rootDir: string, option: string | undefined): Promise<string> {
   if (option !== undefined) return normalizeGitCommitSha(option);
-  if (process.env.VERCEL_GIT_COMMIT_SHA !== undefined) return normalizeGitCommitSha(process.env.VERCEL_GIT_COMMIT_SHA);
+  const platformSha = process.env.VERCEL_GIT_COMMIT_SHA;
+  if (platformSha !== undefined && platformSha.length === 40 && SHA_1_PATTERN.test(platformSha)) {
+    return normalizeGitCommitSha(platformSha);
+  }
   if (process.env.LISTENING_REVIEW_DEPLOYMENT_GIT_SHA !== undefined) {
     return normalizeGitCommitSha(process.env.LISTENING_REVIEW_DEPLOYMENT_GIT_SHA);
   }
+  if (platformSha !== undefined) return normalizeGitCommitSha(platformSha);
   try {
     const { stdout } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: rootDir });
     return normalizeGitCommitSha(stdout.trim());

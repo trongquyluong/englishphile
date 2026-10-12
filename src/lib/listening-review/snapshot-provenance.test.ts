@@ -72,8 +72,8 @@ describe("Listening snapshot deployment provenance", () => {
     expect(runGit).not.toHaveBeenCalled();
   });
 
-  it("preserves explicit override priority over both deployment sources", async () => {
-    vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "c".repeat(40));
+  it.each(["c".repeat(40), "invalid-platform-provenance"])("preserves explicit override priority over both deployment sources case %#", async (value) => {
+    vi.stubEnv("VERCEL_GIT_COMMIT_SHA", value);
     vi.stubEnv("LISTENING_REVIEW_DEPLOYMENT_GIT_SHA", "d".repeat(40));
 
     const snapshot = await readCanonicalListeningSnapshot({ gitCommitSha: "E".repeat(40) });
@@ -96,14 +96,57 @@ describe("Listening snapshot deployment provenance", () => {
     },
   );
 
-  it("fails closed for an invalid preferred Vercel Git SHA instead of using deployment provenance", async () => {
-    vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "");
-    vi.stubEnv("LISTENING_REVIEW_DEPLOYMENT_GIT_SHA", "d".repeat(40));
+  it.each(["", " ", "invalid-platform-provenance", "g".repeat(40), "a".repeat(39), "a".repeat(41), ` ${"a".repeat(40)}`, `${"a".repeat(40)}\n`])(
+    "uses validated deployment provenance when the generic platform SHA is invalid case %#",
+    async (value) => {
+      const rootDir = await sourceDeploymentRoot();
+      vi.stubEnv("VERCEL_GIT_COMMIT_SHA", value);
+      vi.stubEnv("LISTENING_REVIEW_DEPLOYMENT_GIT_SHA", "D".repeat(40));
+      const lines: string[] = [];
+      const diagnostics = createListeningCreateDiagnostics({ sink: (line) => lines.push(line) });
 
-    await expect(readCanonicalListeningSnapshot()).rejects.toThrow(CanonicalListeningSnapshotError);
+      const snapshot = await readCanonicalListeningSnapshot({ rootDir, diagnostics });
 
-    expect(runGit).not.toHaveBeenCalled();
-  });
+      expect(snapshot.gitCommitSha).toBe("d".repeat(40));
+      expect(snapshot.questions).toHaveLength(8);
+      expect(runGit).not.toHaveBeenCalled();
+      expect(lines.join()).not.toContain("D".repeat(40));
+      expect(lines.join()).not.toContain("d".repeat(40));
+      if (value.length > 1) expect(lines.join()).not.toContain(value);
+    },
+  );
+
+  it.each(["invalid-deployment-provenance", "g".repeat(40), "a".repeat(39), "a".repeat(41), ` ${"a".repeat(40)}`, `${"a".repeat(40)}\n`])(
+    "rejects malformed deployment provenance after an invalid generic platform SHA case %#",
+    async (value) => {
+      vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "invalid-platform-provenance");
+      vi.stubEnv("LISTENING_REVIEW_DEPLOYMENT_GIT_SHA", value);
+      const lines: string[] = [];
+      const diagnostics = createListeningCreateDiagnostics({ sink: (line) => lines.push(line) });
+
+      await expect(readCanonicalListeningSnapshot({ diagnostics })).rejects.toThrow(CanonicalListeningSnapshotError);
+
+      expect(runGit).not.toHaveBeenCalled();
+      expect(lines.map((line) => JSON.parse(line).stage)).toEqual(["SNAPSHOT_SHA"]);
+      expect(lines.join()).not.toContain(value);
+      expect(lines.join()).not.toContain("invalid-platform-provenance");
+    },
+  );
+
+  it.each([undefined, "invalid-platform-provenance"])(
+    "fails at SNAPSHOT_SHA without a valid candidate in a source deployment without Git case %#",
+    async (value) => {
+      const rootDir = await sourceDeploymentRoot();
+      vi.stubEnv("VERCEL_GIT_COMMIT_SHA", value);
+      const lines: string[] = [];
+      const diagnostics = createListeningCreateDiagnostics({ sink: (line) => lines.push(line) });
+
+      await expect(readCanonicalListeningSnapshot({ rootDir, diagnostics })).rejects.toThrow(CanonicalListeningSnapshotError);
+
+      expect(lines.map((line) => JSON.parse(line).stage)).toEqual(["SNAPSHOT_SHA"]);
+      if (value !== undefined) expect(runGit).not.toHaveBeenCalled();
+    },
+  );
 
   it("keeps the real local Git fallback when both deployment sources are absent", async () => {
     const expectedSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: process.cwd(), encoding: "utf8" }).trim();
