@@ -270,12 +270,15 @@ async function readJson(rootDir: string, fileName: string, diagnostics?: Listeni
 }
 
 function normalizeGitCommitSha(value: unknown): string {
-  return typeof value === "string" && SHA_1_PATTERN.test(value) ? value.toLowerCase() : unavailable();
+  return typeof value === "string" && value.length === 40 && SHA_1_PATTERN.test(value) ? value.toLowerCase() : unavailable();
 }
 
 async function resolveGitCommitSha(rootDir: string, option: string | undefined): Promise<string> {
   if (option !== undefined) return normalizeGitCommitSha(option);
   if (process.env.VERCEL_GIT_COMMIT_SHA !== undefined) return normalizeGitCommitSha(process.env.VERCEL_GIT_COMMIT_SHA);
+  if (process.env.LISTENING_REVIEW_DEPLOYMENT_GIT_SHA !== undefined) {
+    return normalizeGitCommitSha(process.env.LISTENING_REVIEW_DEPLOYMENT_GIT_SHA);
+  }
   try {
     const { stdout } = await execFileAsync("git", ["rev-parse", "HEAD"], { cwd: rootDir });
     return normalizeGitCommitSha(stdout.trim());
