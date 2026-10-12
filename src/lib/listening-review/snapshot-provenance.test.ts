@@ -5,11 +5,8 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  CanonicalListeningSnapshotError,
-  diagnoseCanonicalListeningSnapshotProvenance,
-  readCanonicalListeningSnapshot,
-} from "@/lib/listening-review/snapshot";
+import * as snapshotModule from "@/lib/listening-review/snapshot";
+import { CanonicalListeningSnapshotError, readCanonicalListeningSnapshot } from "@/lib/listening-review/snapshot";
 import { createListeningCreateDiagnostics } from "@/lib/listening-review/create-diagnostics";
 
 const runGit = vi.hoisted(() => vi.fn());
@@ -48,55 +45,8 @@ async function sourceDeploymentRoot() {
 }
 
 describe("Listening snapshot deployment provenance", () => {
-  it("classifies absent deployment candidates and an unavailable local Git fallback without logging a candidate value", async () => {
-    const rootDir = await sourceDeploymentRoot();
-    const lines: string[] = [];
-    const diagnostics = createListeningCreateDiagnostics({ sink: (line) => lines.push(line) });
-
-    await expect(diagnoseCanonicalListeningSnapshotProvenance({ rootDir, diagnostics })).rejects.toThrow(CanonicalListeningSnapshotError);
-
-    const entries = lines.map((line) => JSON.parse(line));
-    expect(entries).toEqual([
-      { source: "PLATFORM_GIT_SHA", presence: "ABSENT", decision: "REJECTED", reason: "ABSENT" },
-      { source: "DEPLOYMENT_FALLBACK", presence: "ABSENT", decision: "REJECTED", reason: "ABSENT" },
-      { source: "LOCAL_GIT", presence: "ABSENT", decision: "REJECTED", reason: "GIT_UNAVAILABLE" },
-    ]);
-  });
-
-  it("classifies a malformed platform candidate without logging it", async () => {
-    const rootDir = await sourceDeploymentRoot();
-    const malformed = "private-malformed-platform-candidate";
-    vi.stubEnv("VERCEL_GIT_COMMIT_SHA", malformed);
-    const lines: string[] = [];
-    const diagnostics = createListeningCreateDiagnostics({ sink: (line) => lines.push(line) });
-
-    await expect(diagnoseCanonicalListeningSnapshotProvenance({ rootDir, diagnostics })).rejects.toThrow(CanonicalListeningSnapshotError);
-
-    expect(lines.map((line) => JSON.parse(line))).toEqual([
-      { source: "PLATFORM_GIT_SHA", presence: "PRESENT", format: "INVALID_FORMAT", decision: "REJECTED", reason: "INVALID_FORMAT" },
-      { source: "DEPLOYMENT_FALLBACK", presence: "ABSENT", decision: "REJECTED", reason: "ABSENT" },
-    ]);
-    expect(lines.join()).not.toContain(malformed);
-  });
-
-  it("classifies a valid accepted platform candidate and a valid lower-precedence fallback without changing precedence", async () => {
-    const rootDir = await sourceDeploymentRoot();
-    const platformCandidate = "c".repeat(40);
-    const fallbackCandidate = "d".repeat(40);
-    vi.stubEnv("VERCEL_GIT_COMMIT_SHA", platformCandidate);
-    vi.stubEnv("LISTENING_REVIEW_DEPLOYMENT_GIT_SHA", fallbackCandidate);
-    const lines: string[] = [];
-    const diagnostics = createListeningCreateDiagnostics({ sink: (line) => lines.push(line) });
-
-    await expect(diagnoseCanonicalListeningSnapshotProvenance({ rootDir, diagnostics })).resolves.toBeUndefined();
-
-    expect(lines.map((line) => JSON.parse(line))).toEqual([
-      { source: "PLATFORM_GIT_SHA", presence: "PRESENT", format: "VALID_FORMAT", decision: "ACCEPTED" },
-      { source: "DEPLOYMENT_FALLBACK", presence: "PRESENT", format: "VALID_FORMAT", decision: "REJECTED", reason: "LOWER_PRECEDENCE" },
-    ]);
-    expect(lines.join()).not.toContain(platformCandidate);
-    expect(lines.join()).not.toContain(fallbackCandidate);
-    expect(runGit).not.toHaveBeenCalled();
+  it("does not export the temporary runtime SHA provenance probe", () => {
+    expect(snapshotModule).not.toHaveProperty("diagnoseCanonicalListeningSnapshotProvenance");
   });
 
   it("constructs a snapshot from validated deployment provenance without running Git", async () => {

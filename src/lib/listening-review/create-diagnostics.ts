@@ -7,26 +7,6 @@ export const CREATE_DIAGNOSTIC_STAGES = [
 ] as const;
 
 export type CreateDiagnosticStage = (typeof CREATE_DIAGNOSTIC_STAGES)[number];
-const SNAPSHOT_SHA_CANDIDATE_SOURCES = [
-  "EXPLICIT_OPTION", "PLATFORM_GIT_SHA", "DEPLOYMENT_FALLBACK", "LOCAL_GIT",
-] as const;
-const SNAPSHOT_SHA_PRESENCE = ["PRESENT", "ABSENT"] as const;
-const SNAPSHOT_SHA_FORMAT = ["VALID_FORMAT", "INVALID_FORMAT"] as const;
-const SNAPSHOT_SHA_DECISION = ["ACCEPTED", "REJECTED"] as const;
-const SNAPSHOT_SHA_REJECTION_REASONS = ["ABSENT", "INVALID_FORMAT", "LOWER_PRECEDENCE", "GIT_UNAVAILABLE"] as const;
-
-export type SnapshotShaCandidateSource = (typeof SNAPSHOT_SHA_CANDIDATE_SOURCES)[number];
-export type SnapshotShaCandidatePresence = (typeof SNAPSHOT_SHA_PRESENCE)[number];
-export type SnapshotShaCandidateFormat = (typeof SNAPSHOT_SHA_FORMAT)[number];
-export type SnapshotShaCandidateDecision = (typeof SNAPSHOT_SHA_DECISION)[number];
-export type SnapshotShaCandidateRejectionReason = (typeof SNAPSHOT_SHA_REJECTION_REASONS)[number];
-export type SnapshotShaCandidateDiagnostic = {
-  source: SnapshotShaCandidateSource;
-  presence: SnapshotShaCandidatePresence;
-  format?: SnapshotShaCandidateFormat;
-  decision: SnapshotShaCandidateDecision;
-  reason?: SnapshotShaCandidateRejectionReason;
-};
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 const ERROR_CLASSES = new Set([
   "Error", "TypeError", "CanonicalListeningSnapshotError", "ListeningReviewServiceError",
@@ -90,41 +70,6 @@ export function createListeningCreateDiagnostics(options: {
     }
   }
 
-  /**
-   * The provenance receipt intentionally bypasses the normal correlation and
-   * timestamp envelope. It is allowlisted to fixed enums so it can never carry
-   * a SHA candidate, a SHA-derived value, or request/user metadata.
-   */
-  function emitSnapshotShaCandidate(entry: SnapshotShaCandidateDiagnostic): void {
-    const sourceValid = (SNAPSHOT_SHA_CANDIDATE_SOURCES as readonly string[]).includes(entry.source);
-    const presenceValid = (SNAPSHOT_SHA_PRESENCE as readonly string[]).includes(entry.presence);
-    const decisionValid = (SNAPSHOT_SHA_DECISION as readonly string[]).includes(entry.decision);
-    const formatValid = entry.format === undefined || (SNAPSHOT_SHA_FORMAT as readonly string[]).includes(entry.format);
-    const reasonValid = entry.reason === undefined || (SNAPSHOT_SHA_REJECTION_REASONS as readonly string[]).includes(entry.reason);
-    if (!sourceValid || !presenceValid || !decisionValid || !formatValid || !reasonValid) return;
-
-    const structurallyValid = entry.presence === "PRESENT"
-      ? entry.format === "VALID_FORMAT"
-        ? (entry.decision === "ACCEPTED" ? entry.reason === undefined : entry.reason === "LOWER_PRECEDENCE")
-        : entry.decision === "REJECTED" && entry.reason === "INVALID_FORMAT"
-      : entry.format === undefined
-        && entry.decision === "REJECTED"
-        && (entry.reason === "ABSENT" || entry.reason === "GIT_UNAVAILABLE");
-    if (!structurallyValid) return;
-
-    try {
-      sink(JSON.stringify({
-        source: entry.source,
-        presence: entry.presence,
-        ...(entry.format ? { format: entry.format } : {}),
-        decision: entry.decision,
-        ...(entry.reason ? { reason: entry.reason } : {}),
-      }));
-    } catch {
-      // Diagnostics must not participate in resolver outcomes.
-    }
-  }
-
   function failure(stage: CreateDiagnosticStage, error: unknown): void {
     if (failed) return;
     failed = true;
@@ -142,7 +87,7 @@ export function createListeningCreateDiagnostics(options: {
     }
   }
 
-  return { get correlationId() { return correlationId; }, bindCorrelation, emit, emitSnapshotShaCandidate, failure, run };
+  return { get correlationId() { return correlationId; }, bindCorrelation, emit, failure, run };
 }
 
 export type ListeningCreateDiagnostics = ReturnType<typeof createListeningCreateDiagnostics>;

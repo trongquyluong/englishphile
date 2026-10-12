@@ -13,7 +13,6 @@ import {
 } from "@/lib/listening-review/input";
 import { requireListeningReviewFeature } from "@/lib/listening-review/feature";
 import { createListeningCreateDiagnostics } from "@/lib/listening-review/create-diagnostics";
-import { diagnoseCanonicalListeningSnapshotProvenance } from "@/lib/listening-review/snapshot";
 import {
   createListeningReviewService,
   ListeningReviewServiceError,
@@ -32,7 +31,6 @@ type RedirectCode =
   | "READY"
   | "FINALIZED"
   | "VOIDED"
-  | "DIAGNOSTIC_COMPLETE"
   | "INVALID"
   | "DENIED"
   | "CONFLICT"
@@ -63,7 +61,6 @@ const FLASH_MESSAGES: Readonly<Record<RedirectCode, string>> = {
   READY: "Phiên đã sẵn sàng để ký duyệt.",
   FINALIZED: "Đã hoàn tất phiên duyệt.",
   VOIDED: "Đã hủy phiên duyệt.",
-  DIAGNOSTIC_COMPLETE: "Đã chạy kiểm tra nguồn phiên duyệt.",
   INVALID: REVIEW_SUBMISSION_FAILURE_MESSAGES.INVALID,
   DENIED: REVIEW_SUBMISSION_FAILURE_MESSAGES.DENIED,
   CONFLICT: REVIEW_SUBMISSION_FAILURE_MESSAGES.CONFLICT,
@@ -173,19 +170,6 @@ export async function createListeningReviewSessionAction(formData: FormData): Pr
   }
   diagnostics.emit("RETURNED_RESULT", true);
   redirectWithFlash("CREATED", result.sessionId);
-}
-
-/** Temporary, admin-only, read-only probe. It deliberately does not accept form data. */
-export async function diagnoseListeningSnapshotProvenanceAction(): Promise<void> {
-  const diagnostics = createListeningCreateDiagnostics();
-  requireListeningReviewFeature();
-  await requireAdmin();
-  try {
-    await diagnoseCanonicalListeningSnapshotProvenance({ diagnostics });
-  } catch {
-    redirectWithFlash("UNAVAILABLE");
-  }
-  redirectWithFlash("DIAGNOSTIC_COMPLETE");
 }
 
 export async function assignListeningReviewerAction(formData: FormData): Promise<void> {

@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { CreateReviewSessionForm } from "@/components/admin/listening-review/ListeningReviewDesk";
-import { diagnoseListeningSnapshotProvenanceAction } from "@/app/admin/listening-review/actions";
 import { requireAdmin } from "@/lib/auth/session";
 import { requireListeningReviewFeature } from "@/lib/listening-review/feature";
 import { createListeningReviewService } from "@/lib/listening-review/service";
@@ -105,17 +104,6 @@ export default async function ListeningReviewPage() {
         ) : (
           <p className="py-5 text-sm leading-6 text-ink-soft">Chưa có phiên duyệt Listening. Tạo phiên đầu tiên từ nguồn chuẩn bên dưới.</p>
         )}
-      </section>
-
-      <section className="surface rounded-2xl p-5 sm:p-6" aria-labelledby="snapshot-provenance-heading">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-soft">Chẩn đoán tạm thời</p>
-        <h2 id="snapshot-provenance-heading" className="mt-2 text-lg font-semibold">Kiểm tra nguồn phiên duyệt</h2>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">
-          Thao tác chỉ đọc này kiểm tra nguồn mã phiên bản chuẩn. Không tạo phiên, không lưu khóa thao tác và không thay đổi dữ liệu duyệt.
-        </p>
-        <form action={diagnoseListeningSnapshotProvenanceAction} className="mt-4">
-          <button type="submit" className="min-h-10 rounded-lg bg-panel-muted px-3 text-sm font-semibold text-foreground">Chạy kiểm tra chỉ đọc</button>
-        </form>
       </section>
 
       <CreateReviewSessionForm initialIdempotencyKey={randomUUID()} />
