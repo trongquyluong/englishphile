@@ -42,13 +42,31 @@ it("packages the canonical Listening snapshot at each review consumer filesystem
   const buildRoot = path.join(temporaryRoot, "application");
   try {
     await fs.mkdir(buildRoot);
-    for (const input of ["src", "public", "package.json", "tsconfig.json", "next-env.d.ts", "next.config.ts", "postcss.config.mjs"]) {
+    for (const input of ["src", "public", "scripts", "package.json", "tsconfig.json", "next-env.d.ts", "next.config.ts", "postcss.config.mjs"]) {
       await fs.cp(path.join(repositoryRoot, input), path.join(buildRoot, input), {
         recursive: true,
         filter: (sourcePath) => !path.basename(sourcePath).startsWith(".env"),
       });
     }
-    await fs.symlink(path.join(repositoryRoot, "node_modules"), path.join(buildRoot, "node_modules"), process.platform === "win32" ? "junction" : "dir");
+    // The default compiler requires a physical dependency tree inside its root.
+    // Copy installed packages only; exclude environment files and local cache.
+    if (process.platform === "win32") {
+      try {
+        await execFileAsync("robocopy.exe", [path.join(repositoryRoot, "node_modules"), path.join(buildRoot, "node_modules"),
+          "/E", "/R:0", "/W:0", "/MT:16", "/XJ", "/XF", ".env*", "/XD", ".cache", "/NFL", "/NDL", "/NJH", "/NJS", "/NP"], {
+          env: buildEnvironment(), maxBuffer: 1024 * 1024,
+        });
+      } catch (error) {
+        const code = (error as { code?: unknown }).code;
+        // Robocopy reports successful copies with differences using 1..7.
+        if (typeof code !== "number" || code > 7) throw new Error("Isolated dependency copy failed.");
+      }
+    } else {
+      await fs.cp(path.join(repositoryRoot, "node_modules"), path.join(buildRoot, "node_modules"), {
+        recursive: true,
+        filter: (sourcePath) => !path.basename(sourcePath).startsWith(".env") && path.basename(sourcePath) !== ".cache",
+      });
+    }
     await fs.mkdir(path.join(buildRoot, packDirectory), { recursive: true });
     for (const file of packFiles) {
       await fs.copyFile(path.join(repositoryRoot, packDirectory, file), path.join(buildRoot, packDirectory, file));
@@ -64,11 +82,7 @@ it("packages the canonical Listening snapshot at each review consumer filesystem
       ]),
     ))};\n`);
     const environment = { ...buildEnvironment(), NEXT_FONT_GOOGLE_MOCKED_RESPONSES: fontFixture };
-    // Webpack is an installed Next production builder. It permits the shared
-    // dependency junction without changing the production Next configuration.
-    // Compile mode still emits the production route bundles/action manifest and
-    // NFT traces, while leaving repository typecheck as a separate gate.
-    await execFileAsync(process.execPath, [path.join(repositoryRoot, "node_modules/next/dist/bin/next"), "build", "--webpack", "--experimental-build-mode", "compile"], {
+    await execFileAsync(process.execPath, [path.join(buildRoot, "node_modules/next/dist/bin/next"), "build"], {
       cwd: buildRoot,
       env: environment,
       maxBuffer: 4 * 1024 * 1024,
@@ -103,8 +117,7 @@ it("packages the canonical Listening snapshot at each review consumer filesystem
           artifactPath = path.join("node_modules", dependencyPath);
         }
         const destination = path.join(artifactRoot, artifactPath);
-        // NFT can include the dependency junction itself. Materialize its
-        // directory, then copy only the individually traced dependency files.
+        // Materialize directory entries and copy individually traced files.
         if ((await fs.stat(sourcePath)).isDirectory()) {
           await fs.mkdir(destination, { recursive: true });
           continue;
@@ -126,11 +139,16 @@ it("packages the canonical Listening snapshot at each review consumer filesystem
       expect(snapshot.questions).toHaveLength(8);
       console.info(`Artifact verified: ${entry}; 3 canonical files readable; 8 snapshot questions; no unrelated content packs.`);
     }
-    const unrelatedTrace = JSON.parse(await fs.readFile(path.join(buildRoot, ".next/server/app/admin/page.js.nft.json"), "utf8")) as { files: string[] };
-    expect(unrelatedTrace.files.some((file) => file.includes("phase2-listening-pilot-001"))).toBe(false);
+    for (const entry of [
+      "admin/page",
+      "api/admin/listening-review/evidence/[evidenceId]/route",
+      "api/admin/listening-review/evidence/upload/route",
+    ]) {
+      const trace = JSON.parse(await fs.readFile(path.join(buildRoot, `.next/server/app/${entry}.js.nft.json`), "utf8")) as { files: string[] };
+      expect(trace.files.filter((file) => file.includes("phase2-listening-pilot-001")), `${entry} must exclude the canonical pack`).toEqual([]);
+    }
   } finally {
-    // Only this test-created absolute temp directory is removed; the dependency
-    // junction is unlinked by fs.rm rather than traversed.
+    // Only this test-created absolute temp directory is removed.
     if (!path.isAbsolute(temporaryRoot) || path.dirname(temporaryRoot) !== path.resolve(os.tmpdir())
       || !path.basename(temporaryRoot).startsWith("englishphile-listening-artifact-")) {
       throw new Error("Unsafe temporary cleanup target.");
