@@ -24,8 +24,14 @@ const STAGE_REASONS = {
 export type DetailDiagnosticReason = (typeof STAGE_REASONS)[DetailDiagnosticStage][number];
 
 export function createListeningDetailDiagnostics(options: { sink?: (line: string) => void } = {}) {
-  const enabled = typeof window === "undefined" && process.env.VERCEL_ENV === "preview";
-  const correlationSuffix = globalThis.crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+  let correlationSuffix: string | null = null;
+  try {
+    if (typeof window === "undefined" && process.env.VERCEL_ENV === "preview") {
+      correlationSuffix = globalThis.crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+    }
+  } catch {
+    // Diagnostic initialization cannot change the page outcome.
+  }
   const sink = options.sink ?? ((line: string) => console.info(line));
 
   function validStage(stage: DetailDiagnosticStage): boolean {
@@ -33,7 +39,7 @@ export function createListeningDetailDiagnostics(options: { sink?: (line: string
   }
 
   function write(stage: DetailDiagnosticStage, success: boolean, reason?: DetailDiagnosticReason): void {
-    if (!enabled || !validStage(stage)) return;
+    if (correlationSuffix === null || !validStage(stage)) return;
     if (!success && (!reason || !(STAGE_REASONS[stage] as readonly string[]).includes(reason))) return;
     try {
       sink(JSON.stringify({ correlationSuffix, stage, success, ...(!success ? { reason } : {}) }));

@@ -7,6 +7,7 @@ import {
 
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -86,5 +87,45 @@ describe("Listening detail diagnostics privacy boundary", () => {
     const trace = createListeningDetailDiagnostics({ sink: () => { throw new Error("sink-secret"); } });
     await expect(trace.run("DETAIL_ROUTE_PARAMETER", "ROUTE_PARAMETER_FAILED", async () => "unchanged"))
       .resolves.toBe("unchanged");
+  });
+
+  it.each(["production", "preview"])("keeps %s trace initialization inert when random UUID generation throws", async (environment) => {
+    vi.stubEnv("VERCEL_ENV", environment);
+    const lines: string[] = [];
+    const randomUUID = vi.fn((): string => { throw new Error("uuid-secret"); });
+    vi.stubGlobal("crypto", { randomUUID });
+
+    const trace = createListeningDetailDiagnostics({ sink: (line) => lines.push(line) });
+    trace.success("DETAIL_ROUTE_PARAMETER");
+    await expect(trace.run("DETAIL_ADMIN_AUTHORIZATION", "ADMIN_AUTHORIZATION_FAILED", async () => "unchanged"))
+      .resolves.toBe("unchanged");
+    const original = new Error("original-error");
+    await expect(trace.run("DETAIL_ROUTE_PARAMETER", "ROUTE_PARAMETER_FAILED", async () => { throw original; }))
+      .rejects.toBe(original);
+
+    expect(randomUUID).toHaveBeenCalledTimes(environment === "preview" ? 1 : 0);
+    expect(lines).toEqual([]);
+  });
+
+  it("keeps the trace inert when Preview gate resolution throws", () => {
+    const lines: string[] = [];
+    const realProcess = process;
+    const gateError = new Error("gate-secret");
+    vi.stubGlobal("process", {
+      env: new Proxy({}, { get: () => { throw gateError; } }),
+    });
+    let trace: ReturnType<typeof createListeningDetailDiagnostics> | undefined;
+    let thrown: unknown;
+    try {
+      trace = createListeningDetailDiagnostics({ sink: (line) => lines.push(line) });
+    } catch (error) {
+      thrown = error;
+    } finally {
+      vi.stubGlobal("process", realProcess);
+    }
+
+    expect(thrown).toBeUndefined();
+    trace?.success("DETAIL_ROUTE_PARAMETER");
+    expect(lines).toEqual([]);
   });
 });
