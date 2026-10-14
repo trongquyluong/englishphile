@@ -1,4 +1,5 @@
 import { REPRESENTATIVE_DELIVERY_CELLS } from "@/lib/listening-review/coverage";
+import type { ListeningDetailDiagnostics } from "@/lib/listening-review/detail-diagnostics";
 import { validateCompletedChecklist } from "@/lib/listening-review/checklists";
 import { ALLOWED_EVIDENCE_MIME_TYPES } from "@/lib/listening-review/input";
 import {
@@ -90,6 +91,7 @@ export class ListeningReviewViewError extends Error {
 export type ListeningReviewViewDependencies = {
   readCanonicalSource?: typeof readCanonicalListeningReviewSource;
   repository?: ListeningReviewViewRepository;
+  diagnostics?: ListeningDetailDiagnostics;
 };
 
 function exactSnapshot(stored: unknown, current: CanonicalListeningSnapshot): boolean {
@@ -192,19 +194,52 @@ export async function getListeningReviewSessionView(
 ): Promise<ListeningReviewSessionView> {
   const readSource = dependencies.readCanonicalSource ?? readCanonicalListeningReviewSource;
   const repository = dependencies.repository ?? createListeningReviewViewRepository();
-  const source = await readSource();
-  const session = await repository.readSessionForView({ sessionId: input.sessionId });
-  if (!session) throw new ListeningReviewViewError();
-  if (!Number.isSafeInteger(session.version) || session.version < 0) throw new ListeningReviewViewError();
+  const diagnostics = dependencies.diagnostics;
+  let source: Awaited<ReturnType<typeof readCanonicalListeningReviewSource>>;
+  try {
+    source = await readSource();
+  } catch (error) {
+    diagnostics?.failure("DETAIL_DRAFT_SESSION_LOOKUP", "CANONICAL_SOURCE_READ_FAILED");
+    throw error;
+  }
+  let session: ListeningReviewViewSession | null;
+  try {
+    session = await repository.readSessionForView({ sessionId: input.sessionId });
+  } catch (error) {
+    diagnostics?.failure("DETAIL_DRAFT_SESSION_LOOKUP", "SESSION_READ_FAILED");
+    throw error;
+  }
+  if (!session || !Number.isSafeInteger(session.version) || session.version < 0) {
+    diagnostics?.failure("DETAIL_DRAFT_SESSION_LOOKUP", "SESSION_INVALID");
+    throw new ListeningReviewViewError();
+  }
+  diagnostics?.success("DETAIL_DRAFT_SESSION_LOOKUP");
 
-  const canManageLifecycle = session.creatorUserId === input.actorUserId;
-  if (!exactSnapshot(session.snapshotJson, source.snapshot)) {
-    return { kind: "STALE", sessionId: session.id, state: session.state, version: session.version, canManageLifecycle, reason: "CANONICAL_SOURCE_CHANGED" };
+  let canManageLifecycle: boolean;
+  let snapshotMatches: boolean;
+  let audience: ReturnType<typeof audienceFor>;
+  try {
+    canManageLifecycle = session.creatorUserId === input.actorUserId;
+    snapshotMatches = exactSnapshot(session.snapshotJson, source.snapshot);
+    audience = snapshotMatches ? audienceFor(session, input.actorUserId) : null;
+    diagnostics?.success("DETAIL_SNAPSHOT_REVIEWER_STATE");
+  } catch (error) {
+    diagnostics?.failure("DETAIL_SNAPSHOT_REVIEWER_STATE", "SNAPSHOT_REVIEWER_STATE_FAILED");
+    throw error;
+  }
+  if (!snapshotMatches) {
+    const view = { kind: "STALE", sessionId: session.id, state: session.state, version: session.version, canManageLifecycle, reason: "CANONICAL_SOURCE_CHANGED" } as const;
+    diagnostics?.success("DETAIL_VIEW_MODEL");
+    return view;
   }
 
-  const audience = audienceFor(session, input.actorUserId);
-  if (!audience) return { kind: "SUMMARY_ONLY", sessionId: session.id, state: session.state, version: session.version, canManageLifecycle };
+  if (!audience) {
+    const view = { kind: "SUMMARY_ONLY", sessionId: session.id, state: session.state, version: session.version, canManageLifecycle } as const;
+    diagnostics?.success("DETAIL_VIEW_MODEL");
+    return view;
+  }
 
+  try {
   const audienceTargetKind = audience === "CONTENT_REVIEWER" ? "QUESTION" : "DELIVERY";
   const projectedSource = audience === "CONTENT_REVIEWER" ? contentSource(source.reviewDto) : deliverySource(source.snapshot);
   const targetKeys = audience === "CONTENT_REVIEWER"
@@ -243,7 +278,7 @@ export async function getListeningReviewSessionView(
     : { items: [], truncated: false };
   const projectedRevisions = audienceRevisions
     .map((revision) => projectRevision(revision, evidenceResult.items));
-  return {
+  const view = {
     kind: "CURRENT",
     sessionId: session.id,
     state: session.state,
@@ -253,7 +288,13 @@ export async function getListeningReviewSessionView(
     audience,
     source: projectedSource,
     revisions: projectedRevisions,
-  };
+  } as const;
+  diagnostics?.success("DETAIL_VIEW_MODEL");
+  return view;
+  } catch (error) {
+    diagnostics?.failure("DETAIL_VIEW_MODEL", "VIEW_MODEL_FAILED");
+    throw error;
+  }
 }
 
 export { readCanonicalListeningReviewSource } from "@/lib/listening-review/snapshot";

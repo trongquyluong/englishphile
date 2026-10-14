@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   calls: [] as string[],
@@ -49,6 +49,8 @@ function findElement(node: ReactNode, type: unknown): ReactElement<Record<string
 }
 
 const SUMMARY_VIEW = { kind: "SUMMARY_ONLY", sessionId: "session-1", state: "DRAFT", version: 5, canManageLifecycle: true } as const;
+
+afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
 
 describe("biên trang phiên duyệt Listening", () => {
   beforeEach(() => {
@@ -104,13 +106,64 @@ describe("biên trang phiên duyệt Listening", () => {
     });
 
     expect(mocks.calls).toEqual(["feature", "admin", "view"]);
-    expect(mocks.getView).toHaveBeenCalledWith({ actorUserId: "admin-1", sessionId: "session-1" });
+    expect(mocks.getView).toHaveBeenCalledWith(
+      { actorUserId: "admin-1", sessionId: "session-1" },
+      { diagnostics: expect.objectContaining({ success: expect.any(Function), failure: expect.any(Function) }) },
+    );
     const desk = findElement(page, ListeningReviewDesk);
     expect(desk).not.toBeNull();
     expect(desk?.props.view).toEqual(SUMMARY_VIEW);
     expect(desk?.props.flashMessage).toBe("Đã lưu.");
     expect(desk?.props).not.toHaveProperty("expectedVersion");
     expect(JSON.stringify(desk?.props)).not.toContain("ignored");
+  });
+
+  it("ghi các biên trang trong Preview mà không ghi dữ liệu riêng hoặc đổi hành vi đọc", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    const page = await ListeningReviewSessionPage({
+      params: Promise.resolve({ sessionId: "session-secret" }),
+      searchParams: Promise.resolve({ message: "query-secret" }),
+    });
+
+    const entries = log.mock.calls.map(([line]) => JSON.parse(String(line)) as Record<string, unknown>);
+    expect(entries.map((entry) => entry.stage)).toEqual([
+      "DETAIL_ADMIN_AUTHORIZATION", "DETAIL_ROUTE_PARAMETER", "DETAIL_RSC_SERIALIZATION", "DETAIL_RSC_RENDER",
+    ]);
+    expect(new Set(entries.map((entry) => entry.correlationSuffix)).size).toBe(1);
+    expect(entries.every((entry) => entry.success === true)).toBe(true);
+    expect(mocks.calls).toEqual(["feature", "admin", "view"]);
+    expect(findElement(page, ListeningReviewDesk)?.props.view).toEqual(SUMMARY_VIEW);
+    expect(log.mock.calls.join()).not.toMatch(/session-secret|query-secret|admin-1|DRAFT/);
+  });
+
+  it("ghi lý do cố định khi quyền admin thất bại và giữ nguyên lỗi", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    const failure = new Error("account@example.com secret-error");
+    mocks.requireAdmin.mockRejectedValue(failure);
+
+    await expect(ListeningReviewSessionPage({
+      params: Promise.resolve({ sessionId: "session-secret" }),
+      searchParams: Promise.resolve({}),
+    })).rejects.toBe(failure);
+
+    expect(log.mock.calls.map(([line]) => JSON.parse(String(line)))).toEqual([
+      expect.objectContaining({ stage: "DETAIL_ADMIN_AUTHORIZATION", success: false, reason: "ADMIN_AUTHORIZATION_FAILED" }),
+    ]);
+    expect(log.mock.calls.join()).not.toMatch(/account@example.com|secret-error|session-secret/);
+    expect(mocks.getView).not.toHaveBeenCalled();
+  });
+
+  it("không ghi chẩn đoán chi tiết từ action tải lên", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    await createListeningEvidenceUploadIntentAction({
+      sessionId: "session-secret", targetKind: "QUESTION", targetKey: "question-secret",
+      evidenceKind: "SCREENSHOT", declaredMimeType: "image/png", idempotencyKey: "key-secret",
+    });
+    expect(log).not.toHaveBeenCalled();
+    expect(mocks.calls).toEqual(["feature", "admin", "parse", "service"]);
   });
 
   it("cấp pathname máy chủ qua feature, admin, parser và service rồi trả DTO upload hữu hạn", async () => {
