@@ -5,8 +5,6 @@ import { notFound } from "next/navigation";
 import { ListeningReviewDesk } from "@/components/admin/listening-review/ListeningReviewDesk";
 import type { IssuedUploadIntent, UploadIntentRequest } from "@/components/admin/listening-review/EvidencePanel";
 import { requireAdmin } from "@/lib/auth/session";
-import { ListeningEvidenceService } from "@/lib/listening-review/evidence-service";
-import { createVercelPrivateEvidenceStore } from "@/lib/listening-review/evidence-store.vercel";
 import { requireListeningReviewFeature } from "@/lib/listening-review/feature";
 import { createListeningDetailDiagnostics } from "@/lib/listening-review/detail-diagnostics";
 import { parseUploadIntentPayload } from "@/lib/listening-review/input";
@@ -37,6 +35,10 @@ export async function createListeningEvidenceUploadIntentAction(input: UploadInt
   const user = await requireAdmin();
   const parsed = parseUploadIntentPayload(input);
   try {
+    const [{ ListeningEvidenceService }, { createVercelPrivateEvidenceStore }] = await Promise.all([
+      import("@/lib/listening-review/evidence-service"),
+      import("@/lib/listening-review/evidence-store.vercel"),
+    ]);
     const result = await new ListeningEvidenceService({
       prisma,
       store: createVercelPrivateEvidenceStore(),
