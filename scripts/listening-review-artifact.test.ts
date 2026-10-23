@@ -18,6 +18,15 @@ const routeEntries = [
   "api/admin/listening-review/registry/[sessionId]/route",
 ];
 
+function isNativeEvidenceDependency(file: string): boolean {
+  const normalized = file.replaceAll("\\", "/");
+  return normalized.includes("/node_modules/sharp/") || normalized.includes("/node_modules/@img/sharp-");
+}
+
+it("recognizes native evidence dependencies in Windows-formatted Next trace paths", () => {
+  expect(isNativeEvidenceDependency(String.raw`..\node_modules\sharp\build\Release\sharp.node`)).toBe(true);
+});
+
 // Only platform mechanics survive. No application/provider credentials or env
 // files enter this build, and the only database target is unreachable loopback.
 function buildEnvironment(): NodeJS.ProcessEnv {
@@ -98,6 +107,12 @@ it("packages the canonical Listening snapshot at each review consumer filesystem
       const tracePath = path.join(buildRoot, `.next/server/app/${entry}.js.nft.json`);
       const trace = JSON.parse(await fs.readFile(tracePath, "utf8")) as { version: number; files: string[] };
       expect(trace.version).toBe(1);
+      if (entry === "admin/listening-review/[sessionId]/page") {
+        // The detail page only renders review state. Evidence inspection and
+        // upload actions must be independently packaged, otherwise native
+        // image validation is traced into the RSC render artifact.
+        expect(trace.files.some(isNativeEvidenceDependency), "detail render artifact must not trace native evidence dependencies").toBe(false);
+      }
       const artifactRoot = path.join(temporaryRoot, `function-${index}`);
       await fs.mkdir(artifactRoot);
       const packagedEntry = path.join(artifactRoot, `.next/server/app/${entry}.js`);

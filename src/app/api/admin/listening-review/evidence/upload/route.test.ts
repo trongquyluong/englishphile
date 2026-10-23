@@ -7,6 +7,7 @@ const boundaries = vi.hoisted(() => ({
   authorizeClientUpload: vi.fn(),
   verifyCompletedUpload: vi.fn(),
   verifyAuthorizedUpload: vi.fn(),
+  createUploadIntent: vi.fn(),
   handleUpload: vi.fn(),
 }));
 
@@ -22,6 +23,7 @@ vi.mock("@/lib/listening-review/evidence-service", () => ({
     authorizeClientUpload = boundaries.authorizeClientUpload;
     verifyCompletedUpload = boundaries.verifyCompletedUpload;
     verifyAuthorizedUpload = boundaries.verifyAuthorizedUpload;
+    createUploadIntent = boundaries.createUploadIntent;
   },
 }));
 vi.mock("@vercel/blob/client", () => ({ handleUpload: boundaries.handleUpload }));
@@ -44,6 +46,24 @@ function browserRequest(body: unknown = {
     pathname: ISSUED.pathname,
     clientPayload: JSON.stringify(ISSUED.clientPayload),
     multipart: false,
+  },
+}) {
+  return new Request("http://integration.invalid/api/admin/listening-review/evidence/upload", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+function issueIntentRequest(body: unknown = {
+  type: "review.issue-upload-intent",
+  payload: {
+    sessionId: "session-1",
+    targetKind: "QUESTION",
+    targetKey: "question-1",
+    evidenceKind: "SCREENSHOT",
+    declaredMimeType: "image/png",
+    idempotencyKey: "intent-key-1",
   },
 }) {
   return new Request("http://integration.invalid/api/admin/listening-review/evidence/upload", {
@@ -83,7 +103,34 @@ describe("Listening evidence upload route", () => {
     boundaries.authorizeClientUpload.mockResolvedValue(ISSUED);
     boundaries.verifyCompletedUpload.mockResolvedValue({ kind: "READY_FOR_VERIFICATION", uploadId: ISSUED.uploadId });
     boundaries.verifyAuthorizedUpload.mockResolvedValue({ kind: "VERIFIED", uploadId: ISSUED.uploadId });
+    boundaries.createUploadIntent.mockResolvedValue(ISSUED);
     boundaries.handleUpload.mockResolvedValue({ type: "blob.generate-client-token", clientToken: "issued-token" });
+  });
+
+  it("issues an upload intent through the protected evidence route without invoking the Blob token handler", async () => {
+    const response = await POST(issueIntentRequest());
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      kind: "INTENT",
+      issuedUpload: {
+        uploadId: ISSUED.uploadId,
+        pathname: ISSUED.pathname,
+        expiresAt: ISSUED.expiresAt,
+        acceptedMimeType: ISSUED.acceptedMimeType,
+        maxBytes: ISSUED.maxBytes,
+      },
+    });
+    expect(boundaries.createUploadIntent).toHaveBeenCalledWith({
+      actorUserId: "admin-1",
+      sessionId: "session-1",
+      targetKind: "QUESTION",
+      targetKey: "question-1",
+      evidenceKind: "SCREENSHOT",
+      declaredMimeType: "image/png",
+      idempotencyKey: "intent-key-1",
+    });
+    expect(boundaries.handleUpload).not.toHaveBeenCalled();
   });
 
   it("gates browser token issuance through parse/service/SDK and registers the signed completion callback", async () => {

@@ -3,13 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ListeningReviewDesk } from "@/components/admin/listening-review/ListeningReviewDesk";
-import type { IssuedUploadIntent, UploadIntentRequest } from "@/components/admin/listening-review/EvidencePanel";
 import { requireAdmin } from "@/lib/auth/session";
 import { requireListeningReviewFeature } from "@/lib/listening-review/feature";
 import { createListeningDetailDiagnostics } from "@/lib/listening-review/detail-diagnostics";
-import { parseUploadIntentPayload } from "@/lib/listening-review/input";
 import { getListeningReviewSessionView } from "@/lib/listening-review/view";
-import { prisma } from "@/lib/prisma";
 
 type PageProps = {
   params: Promise<{ sessionId: string }>;
@@ -26,33 +23,6 @@ function requireAvailableReviewDesk(): void {
 
 function boundedFlash(value: string | undefined): string | null {
   return typeof value === "string" && value.length > 0 && value.length <= 240 ? value : null;
-}
-
-export async function createListeningEvidenceUploadIntentAction(input: UploadIntentRequest): Promise<IssuedUploadIntent> {
-  "use server";
-
-  requireListeningReviewFeature();
-  const user = await requireAdmin();
-  const parsed = parseUploadIntentPayload(input);
-  try {
-    const [{ ListeningEvidenceService }, { createVercelPrivateEvidenceStore }] = await Promise.all([
-      import("@/lib/listening-review/evidence-service"),
-      import("@/lib/listening-review/evidence-store.vercel"),
-    ]);
-    const result = await new ListeningEvidenceService({
-      prisma,
-      store: createVercelPrivateEvidenceStore(),
-    }).createUploadIntent({ actorUserId: user.id, ...parsed });
-    return {
-      uploadId: result.uploadId,
-      pathname: result.pathname,
-      expiresAt: result.expiresAt,
-      acceptedMimeType: result.acceptedMimeType,
-      maxBytes: result.maxBytes,
-    };
-  } catch {
-    throw new Error("Không thể cấp quyền tải bằng chứng.");
-  }
 }
 
 export default async function ListeningReviewSessionPage({ params, searchParams }: PageProps) {
@@ -90,7 +60,6 @@ export default async function ListeningReviewSessionPage({ params, searchParams 
         flashMessage={deskProps.flashMessage}
         flashError={deskProps.flashError}
         initialDraftKeys={deskProps.initialDraftKeys}
-        requestUploadIntent={createListeningEvidenceUploadIntentAction}
       />
     </div>
   );

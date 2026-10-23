@@ -6,6 +6,7 @@ import { ContentReviewPanel } from "@/components/admin/listening-review/ContentR
 import { DeliveryReviewPanel } from "@/components/admin/listening-review/DeliveryReviewPanel";
 import {
   EvidencePanel,
+  requestEvidenceUploadIntent,
   verifyEvidenceUpload,
   type IssuedUploadIntent,
   type ReviewDraft,
@@ -324,7 +325,7 @@ function CurrentReviewDesk({
           updateDraft={updateDraft}
           evidence={selectedEvidence}
           mutable={mutable}
-          requestUploadIntent={requestUploadIntent ?? (async () => { throw new Error("Không thể cấp quyền tải tệp."); })}
+          requestUploadIntent={requestUploadIntent ?? requestEvidenceUploadIntent}
           verifyUpload={verifyUpload ?? verifyEvidenceUpload}
           uploadClient={uploadClient}
         />

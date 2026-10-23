@@ -7,9 +7,6 @@ const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
   getView: vi.fn(),
   notFound: vi.fn(),
-  parseUploadIntent: vi.fn(),
-  createUploadIntent: vi.fn(),
-  createStore: vi.fn(() => ({ kind: "private-store" })),
 }));
 
 vi.mock("@/lib/listening-review/feature", () => ({
@@ -20,20 +17,8 @@ vi.mock("@/lib/listening-review/view", () => ({
   getListeningReviewSessionView: mocks.getView,
 }));
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
-vi.mock("@/lib/listening-review/evidence-service", () => ({
-  ListeningEvidenceService: class {
-    createUploadIntent = mocks.createUploadIntent;
-  },
-}));
-vi.mock("@/lib/listening-review/evidence-store.vercel", () => ({
-  createVercelPrivateEvidenceStore: mocks.createStore,
-}));
-vi.mock("@/lib/listening-review/input", () => ({ parseUploadIntentPayload: mocks.parseUploadIntent }));
-vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-import ListeningReviewSessionPage, {
-  createListeningEvidenceUploadIntentAction,
-} from "@/app/admin/listening-review/[sessionId]/page";
+import ListeningReviewSessionPage from "@/app/admin/listening-review/[sessionId]/page";
 import { ListeningReviewDesk } from "@/components/admin/listening-review/ListeningReviewDesk";
 
 function findElement(node: ReactNode, type: unknown): ReactElement<Record<string, unknown>> | null {
@@ -66,22 +51,6 @@ describe("biên trang phiên duyệt Listening", () => {
       return SUMMARY_VIEW;
     });
     mocks.notFound.mockImplementation(() => { throw new Error("NOT_FOUND"); });
-    mocks.parseUploadIntent.mockImplementation((input) => {
-      mocks.calls.push("parse");
-      return input;
-    });
-    mocks.createUploadIntent.mockImplementation(async () => {
-      mocks.calls.push("service");
-      return {
-        uploadId: "upload-1",
-        pathname: "listening-review/session-1/upload-1.mp4",
-        clientPayload: { uploadId: "upload-1" },
-        expiresAt: "2026-08-22T02:00:00.000Z",
-        acceptedMimeType: "video/mp4",
-        maxBytes: 100 * 1024 * 1024,
-        providerToken: "không được truyền",
-      };
-    });
   });
 
   it("trả 404 trước admin và trước truy vấn view khi feature guard từ chối", async () => {
@@ -155,60 +124,4 @@ describe("biên trang phiên duyệt Listening", () => {
     expect(mocks.getView).not.toHaveBeenCalled();
   });
 
-  it("không ghi chẩn đoán chi tiết từ action tải lên", async () => {
-    vi.stubEnv("VERCEL_ENV", "preview");
-    const log = vi.spyOn(console, "info").mockImplementation(() => {});
-    await createListeningEvidenceUploadIntentAction({
-      sessionId: "session-secret", targetKind: "QUESTION", targetKey: "question-secret",
-      evidenceKind: "SCREENSHOT", declaredMimeType: "image/png", idempotencyKey: "key-secret",
-    });
-    expect(log).not.toHaveBeenCalled();
-    expect(mocks.calls).toEqual(["feature", "admin", "parse", "service"]);
-  });
-
-  it("cấp pathname máy chủ qua feature, admin, parser và service rồi trả DTO upload hữu hạn", async () => {
-    const input = {
-      sessionId: "session-1",
-      targetKind: "QUESTION" as const,
-      targetKey: "question-1",
-      evidenceKind: "SCREEN_RECORDING" as const,
-      declaredMimeType: "video/mp4" as const,
-      idempotencyKey: "upload-key-1",
-    };
-
-    const result = await createListeningEvidenceUploadIntentAction(input);
-
-    expect(mocks.calls).toEqual(["feature", "admin", "parse", "service"]);
-    expect(mocks.createUploadIntent).toHaveBeenCalledWith({ actorUserId: "admin-1", ...input });
-    expect(result).toEqual({
-      uploadId: "upload-1",
-      pathname: "listening-review/session-1/upload-1.mp4",
-      expiresAt: "2026-08-22T02:00:00.000Z",
-      acceptedMimeType: "video/mp4",
-      maxBytes: 100 * 1024 * 1024,
-    });
-    expect(JSON.stringify(result)).not.toContain("providerToken");
-    expect(JSON.stringify(result)).not.toContain("clientPayload");
-  });
-
-  it("không đọc payload intent khi feature guard từ chối", async () => {
-    mocks.feature.mockImplementation(() => {
-      mocks.calls.push("feature");
-      throw new Error("disabled");
-    });
-
-    await expect(createListeningEvidenceUploadIntentAction({
-      sessionId: "session-1",
-      targetKind: "QUESTION",
-      targetKey: "question-1",
-      evidenceKind: "SCREENSHOT",
-      declaredMimeType: "image/png",
-      idempotencyKey: "upload-key-1",
-    })).rejects.toThrow("disabled");
-
-    expect(mocks.calls).toEqual(["feature"]);
-    expect(mocks.requireAdmin).not.toHaveBeenCalled();
-    expect(mocks.parseUploadIntent).not.toHaveBeenCalled();
-    expect(mocks.createUploadIntent).not.toHaveBeenCalled();
-  });
 });
