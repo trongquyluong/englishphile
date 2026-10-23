@@ -9,7 +9,7 @@
 
 ## Task 6 follow-up: detail-page availability
 
-Status: local correction verified; Preview deployment not yet created.
+Status: local correction verified; the single explicit Preview deployment attempt failed during build before an application route was produced.
 
 Evidence-supported root cause: the detail-page RSC artifact traced the native image-validation dependency used by evidence upload handling. In the deployed function this caused native module loading to fail before the detail page could render.
 
@@ -27,7 +27,10 @@ Ruling: assert the Next runtime artifact itself excludes native `sharp` dependen
 - Scoped lint (`src` and `scripts`): PASS.
 - Independent reviewer: PASS after follow-up review; no authorization, session-mutation, role, or transition finding.
 - Repository-wide `typecheck`, `lint`, and `build` remain blocked by an unrelated, untracked duplicate workspace directory that is intentionally untouched. The isolated artifact build above typechecks and builds the application source without that external directory.
+- The explicit isolated Preview deployment failed for the same external duplicate workspace directory before application runtime. It has no custom-domain association and was not promoted. No replacement deployment was attempted.
+
+Ruling: add a minimal Vercel upload exclusion for only the external duplicate directory and the separately protected walkthrough file — the failed deployment proves the CLI upload includes the duplicate directory, while neither item belongs in a deployment artifact — cost if wrong: the next authorized Preview build could omit only local, non-application files.
 
 ## Next safe action
 
-After an additive local commit and final clean-index check, create one explicit isolated Preview deployment of the corrected source, verify its identity and application output, then require a normal tester-admin sign-in before opening the preserved existing session detail page once. Do not create another session.
+The next deployment requires a fresh authorization because the one deployment attempt allocated to this correction has been consumed. After that authorization, create one explicit isolated Preview deployment of the corrected source, verify its identity and application output, then require a normal tester-admin sign-in before opening the preserved existing session detail page once. Do not create another session.
