@@ -27,6 +27,8 @@ vi.mock("@/lib/admin/mutation-locks", () => ({
 
 import {
   createContest,
+  scoreContest,
+  type ContestWithProblems,
   updateContest,
 } from "@/lib/contests";
 import { getContestListeningTranscriptReviews } from "@/lib/listening-transcript-review";
@@ -108,6 +110,26 @@ const legacyMutationInput = {
   visibility: "PUBLIC" as const,
   problems: [{ problemId: "problem-1", section: "Listening", orderIndex: 0 }],
 };
+
+describe("contest scoring", () => {
+  it("does not award unanswered malformed problem or standalone MCQs", () => {
+    const contest = {
+      problems: [{
+        id: "contest-problem-1", problemId: "problem-1", section: "Reading",
+        problem: { title: "Synthetic", questions: [{ id: "q1", type: "MCQ", answer: {}, prompt: "?", explanation: null }] },
+      }],
+      sections: [{
+        id: "section-1", title: "Use of English", skillType: "USE_OF_ENGLISH",
+        questions: [{ id: "q2", type: "GUIDED_CLOZE", answerJson: { correctOptionId: " " }, prompt: "?", explanation: null }],
+      }],
+    } as unknown as ContestWithProblems;
+
+    const result = scoreContest(contest, {}, {});
+    expect(result).toMatchObject({ score: 0, total: 2, status: "SUBMITTED" });
+    expect(result.problems[0].results[0].isCorrect).toBe(false);
+    expect(result.sectionResults[0].results[0].isCorrect).toBe(false);
+  });
+});
 
 describe("contest Listening boundaries", () => {
   beforeEach(() => {
