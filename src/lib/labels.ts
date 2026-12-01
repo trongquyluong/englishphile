@@ -128,15 +128,21 @@ export const contestAttemptStatusLabels: Record<ContestAttemptStatus, string> = 
   IN_PROGRESS: "Đang làm",
   SUBMITTED: "Đã nộp",
   LATE: "Nộp muộn",
-  NEEDS_REVIEW: "Cần chấm tay",
+  NEEDS_REVIEW: "Cần xem lại",
 };
 
 export const submissionStatusLabels: Record<SubmissionStatus, string> = {
   ACCEPTED: "Đã đúng",
   WRONG_ANSWER: "Sai",
   PARTIAL: "Đúng một phần",
-  NEEDS_REVIEW: "Cần chấm tay",
+  NEEDS_REVIEW: "Cần xem lại",
 };
+
+/** A random-practice score describes sampled questions, not a whole problem. */
+export function submissionHistorySummary(status: string, mode: string, score: number | null, total: number | null) {
+  const sample = mode === "RANDOM_PRACTICE" ? " · Luyện ngẫu nhiên (các câu đã chọn)" : "";
+  return `${status}${sample} · ${score ?? "—"}/${total ?? "—"}`;
+}
 
 export const skillOrder: SkillType[] = [
   "PRONUNCIATION",

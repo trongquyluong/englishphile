@@ -66,20 +66,28 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  const results = questions.map((question) => {
-    const studentAnswer = body.answers?.[question.id] ?? "";
-    const checked = checkQuestionAnswer(question, studentAnswer);
-    return { question, studentAnswer, ...checked };
-  });
-
-  const groups = new Map<string, typeof results>();
-  for (const result of results) {
-    const group = groups.get(result.question.problemId) ?? [];
-    group.push(result);
-    groups.set(result.question.problemId, group);
-  }
-
-  await prisma.$transaction(async (tx) => {
+  let results: Array<{ question: (typeof questions)[number]; studentAnswer: unknown } & ReturnType<typeof checkQuestionAnswer>>;
+  try {
+    results = await prisma.$transaction(async (tx) => {
+    // Repeat eligibility and answer validation against the transaction's
+    // snapshot so withdrawn or edited questions cannot be scored from stale data.
+    const currentQuestions = await tx.question.findMany({
+      where: { id: { in: questionIds }, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
+      orderBy: { orderIndex: "asc" },
+    });
+    requireExactQuestionSet(questionIds, currentQuestions.map((question) => question.id));
+    requireSupportedQuestionAnswerShapes(body.answers, currentQuestions);
+    const currentResults = currentQuestions.map((question) => {
+      const studentAnswer = body.answers?.[question.id] ?? "";
+      const checked = checkQuestionAnswer(question, studentAnswer);
+      return { question, studentAnswer, ...checked };
+    });
+    const groups = new Map<string, typeof currentResults>();
+    for (const result of currentResults) {
+      const group = groups.get(result.question.problemId) ?? [];
+      group.push(result);
+      groups.set(result.question.problemId, group);
+    }
     // A random session can contain only a subset of a problem. Compare it to
     // the same published-question set used by single-problem submission.
     const publishedQuestions = await tx.question.findMany({
@@ -142,7 +150,14 @@ export async function POST(request: Request) {
         },
       });
     }
-  }, { isolationLevel: "Serializable" });
+    return currentResults;
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    if (error instanceof PracticeSubmissionInputError) {
+      return NextResponse.json({ error: "Dữ liệu bài làm không hợp lệ." }, { status: 400 });
+    }
+    throw error;
+  }
 
   const total = results.filter((result) => result.isCorrect !== null).length;
   const score = results.filter((result) => result.isCorrect === true).length;

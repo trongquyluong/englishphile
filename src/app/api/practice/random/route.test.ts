@@ -40,7 +40,7 @@ import { POST } from "@/app/api/practice/random/route";
 
 describe("random-practice route Phase 1D-A runtime regressions", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     mocks.validateRequestOrigin.mockResolvedValue({ valid: true });
     mocks.getCurrentUser.mockResolvedValue({ id: "user-1", role: "STUDENT" });
     mocks.checkConfiguredRateLimit.mockResolvedValue({ status: "allowed" });
@@ -63,7 +63,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     mocks.upsertProblemStatus.mockResolvedValue({ id: "progress-1" });
     mocks.transaction.mockImplementation(async (callback) => callback({
       submission: { create: mocks.createSubmission },
-      question: { findMany: mocks.findPublishedQuestions },
+      question: { findMany: (query: { select?: unknown }) => query.select ? mocks.findPublishedQuestions(query) : mocks.findQuestions(query) },
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
     }));
   });
@@ -154,7 +154,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
       try {
         const result = await callback({
           submission: { create: mocks.createSubmission },
-          question: { findMany: mocks.findPublishedQuestions },
+          question: { findMany: (query: { select?: unknown }) => query.select ? mocks.findPublishedQuestions(query) : mocks.findQuestions(query) },
           userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
         });
         committed.push(...pending);
@@ -223,5 +223,24 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     expect(mocks.upsertProblemStatus).toHaveBeenCalledWith(expect.objectContaining({
       create: expect.objectContaining({ status: "SOLVED", bestScore: 1 }),
     }));
+  });
+
+  it("rechecks publication inside the transaction and writes nothing if a selected question was withdrawn", async () => {
+    mocks.findQuestions.mockResolvedValueOnce([{ id: "arbitrary-published-question", problemId: "problem-1", orderIndex: 0, contentStatus: "PUBLISHED" }]).mockResolvedValueOnce([]);
+    const response = await POST(new Request("http://localhost/api/practice/random", {
+      method: "POST",
+      body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "a" } }),
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.createSubmission).not.toHaveBeenCalled();
+    expect(mocks.upsertProblemStatus).not.toHaveBeenCalled();
+  });
+
+  it("scores the transaction's current question data instead of a pre-transaction stale answer key", async () => {
+    const before = { id: "arbitrary-published-question", problemId: "problem-1", orderIndex: 0, contentStatus: "PUBLISHED", answer: { value: "old" } };
+    const current = { ...before, answer: { value: "new" } };
+    mocks.findQuestions.mockResolvedValueOnce([before]).mockResolvedValueOnce([current]);
+    await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: [before.id], answers: { [before.id]: "a" } }) }));
+    expect(mocks.checkQuestionAnswer).toHaveBeenCalledWith(current, "a");
   });
 });

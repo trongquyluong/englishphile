@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ProblemClient, preventsProblemSubmission, requestProblemSubmission } from "@/components/problems/ProblemClient";
 import { ScoreSummary } from "@/components/submissions/ScoreSummary";
+import { submissionStatusLabels, submissionHistorySummary } from "@/lib/labels";
 
 describe("problem client production preview guard", () => {
   it("prevents persistence only for explicit preview mode", () => {
@@ -48,5 +49,12 @@ describe("problem client production preview guard", () => {
     const html = renderToStaticMarkup(<ScoreSummary result={{ status: "NEEDS_REVIEW", score: 0, total: 0, answers: [], listeningTranscripts: [] }} />);
     expect(html).not.toContain("chấm thủ công");
     expect(html).toContain("chưa được tính đúng hoặc sai");
+    expect(html).not.toContain("chấm tay");
+    expect(submissionStatusLabels.NEEDS_REVIEW).toBe("Cần xem lại");
+  });
+
+  it("labels random-practice results as selected questions instead of an entire problem", () => {
+    expect(submissionHistorySummary("Đã đúng", "RANDOM_PRACTICE", 1, 1)).toContain("Luyện ngẫu nhiên (các câu đã chọn)");
+    expect(submissionHistorySummary("Đã đúng", "SINGLE_PROBLEM", 1, 1)).not.toContain("Luyện ngẫu nhiên");
   });
 });

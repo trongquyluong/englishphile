@@ -8,10 +8,12 @@ import { SubmissionResult } from "@/components/submissions/SubmissionResult";
 import type { AnswerMap, ClientProblem, SubmissionResultPayload } from "@/lib/problem-types";
 import { cn } from "@/lib/utils";
 import { parseSubmissionResult } from "@/lib/submission-result-client";
+import { submissionHistorySummary } from "@/lib/labels";
 
 type HistoryItem = {
   id: string;
   status: string;
+  mode?: string;
   score: number | null;
   total: number | null;
   createdAt: string;
@@ -163,10 +165,10 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
               {history.length > 0 ? (
                 history.map((item) => (
                   <div key={item.id} className="rounded-2xl bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
-                    <span className="font-semibold">{item.status}</span>
+                    <span className="font-semibold">{submissionHistorySummary(item.status, item.mode ?? "SINGLE_PROBLEM", item.score, item.total)}</span>
                     <span className="text-ink-soft">
                       {" "}
-                      · {item.score ?? "—"}/{item.total ?? "—"} · {new Date(item.createdAt).toLocaleString("vi-VN")}
+                      · {new Date(item.createdAt).toLocaleString("vi-VN")}
                     </span>
                   </div>
                 ))

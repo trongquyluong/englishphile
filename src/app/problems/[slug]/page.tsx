@@ -27,7 +27,7 @@ export default async function ProblemDetailPage({ params }: PageProps) {
       questions: {
         where: canManageContent ? undefined : { contentStatus: "PUBLISHED" },
         orderBy: { orderIndex: "asc" },
-        select: learnerQuestionPresentationSelect,
+        select: { ...learnerQuestionPresentationSelect, contentStatus: true },
       },
     },
   });
@@ -48,10 +48,15 @@ export default async function ProblemDetailPage({ params }: PageProps) {
       })
     : [];
 
+  // The learner submission API scores only published questions. An admin can
+  // inspect an unpublished problem, but cannot persist its preview.
+  const visibleQuestions = problem.contentStatus === "PUBLISHED"
+    ? problem.questions.filter((question) => question.contentStatus === "PUBLISHED")
+    : problem.questions;
   const writingRubrics = await getLearnerWritingRubrics(
-    problem.questions.map((question) => question.id),
+    visibleQuestions.map((question) => question.id),
   );
-  const clientProblem = toLearnerProblemDTO(problem, writingRubrics);
+  const clientProblem = toLearnerProblemDTO({ ...problem, questions: visibleQuestions }, writingRubrics);
 
   return (
     <div className="grid gap-5">
@@ -59,9 +64,11 @@ export default async function ProblemDetailPage({ params }: PageProps) {
       <ProblemClient
         problem={clientProblem}
         isAuthenticated={Boolean(user)}
+        previewMode={problem.contentStatus !== "PUBLISHED"}
         history={history.map((submission) => ({
           id: submission.id,
           status: submissionStatusLabels[submission.status],
+          mode: submission.mode,
           score: submission.score,
           total: submission.total,
           createdAt: submission.createdAt.toISOString(),

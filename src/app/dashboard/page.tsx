@@ -22,7 +22,7 @@ import {
   getLatestDiagnosticAttempt,
   getLatestFinishedDiagnosticAttempt,
 } from "@/lib/diagnostic";
-import { submissionStatusLabels } from "@/lib/labels";
+import { submissionHistorySummary, submissionStatusLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 
 type LifecycleCard = [string, number, ContentStatus];
@@ -357,7 +357,7 @@ export default async function DashboardPage() {
               <Link key={submission.id} href={`/problems/${submission.problem.slug}`} className="rounded-xl bg-white px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                 <span className="font-semibold">{submission.problem.title}</span>
                 <span className="text-ink-soft">
-                  {" "}· {submissionStatusLabels[submission.status]} · {submission.score ?? "—"}/{submission.total ?? "—"}
+                  {" "}· {submissionHistorySummary(submissionStatusLabels[submission.status], submission.mode, submission.score, submission.total)}
                 </span>
               </Link>
             ))}
