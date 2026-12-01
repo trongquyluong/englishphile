@@ -993,8 +993,10 @@ Không truy cập hoặc thay đổi Englishphile Production hiện hữu; mã n
 5. Before publication, have human reviewers verify the audio against the
    transcript, check the answer key and supporting explanations against the
    recording, and exercise playback and accessibility controls on required
-   devices. Verify post-submission-only disclosure wherever the mode requires
-   it. Record the evidence in the
+   devices. Where the mode requires post-submission-only disclosure, verify
+   that app-provided transcript text is withheld from pre-submission UI and
+   payloads and disclosed only on permitted post-submission surfaces. Record
+   the evidence in the
    [pack review record](../content-packs/CONTENT_PACK_REVIEW_TEMPLATE.md#future-listening-source-and-review).
    Existing validation, rights, human review, accessibility, and publication
    gates still apply. Follow the separate PR21B and PR22 boundaries documented

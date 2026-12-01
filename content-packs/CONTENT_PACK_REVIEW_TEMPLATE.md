@@ -85,7 +85,9 @@ Complete one entry per recording or assessed excerpt. Use the
 - Human reviewer role/initials, date, and audio–transcript agreement evidence:
 - Human reviewer role/initials, date, and answer key and explanation evidence:
 - Human reviewer role/initials, date, required device/browser coverage, and playback/accessibility evidence:
-- Mode-specific post-submission disclosure evidence, where required:
+- Where the mode requires post-submission-only disclosure, evidence that
+  app-provided transcript text is withheld from pre-submission UI and payloads
+  and disclosed only on permitted post-submission surfaces:
 - Open blockers and recovery:
 
 - [ ] The questions, answers, and explanations are original and grounded in the recording.
