@@ -30,7 +30,7 @@ const success = { status: "ACCEPTED", score: 1, total: 1, answers: [{ questionId
 
 function render(kind: "random" | "single") {
   hooks.cursor = 0;
-  return kind === "random" ? PracticeClient({ questions: [question] }) : ProblemClient({ problem, history: [], isAuthenticated: true });
+  return kind === "random" ? PracticeClient({ questions: [question] }) : ProblemClient({ problem, history: [], isAuthenticated: true, ...{ questionSetVersion: "a".repeat(64) } });
 }
 function submit(tree: unknown) {
   const button = findElements(tree, (element) => element.type === "button" && typeof element.props.onClick === "function" && element.props.disabled !== undefined).at(-1);
@@ -68,4 +68,16 @@ describe.each(["random", "single"] as const)("%s submission recovery", (kind) =>
     expect(findElements(completed, (element) => element.props.role === "alert")).toHaveLength(0);
     expect(findElements(completed, (element) => typeof element.type === "function" && (element.type as { name?: string }).name === "SubmissionResult")).toHaveLength(1);
   });
+});
+
+it("sends the rendered question-set version and asks for reload when it becomes stale", async () => {
+  hooks.values = []; hooks.cursor = 0;
+  vi.restoreAllMocks();
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify({ code: "QUESTION_SET_CHANGED" }), { status: 409 }));
+  enterAnswer(render("single"));
+  await submit(render("single"));
+  expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).questionSetVersion).toBe("a".repeat(64));
+  const alert = findElements(render("single"), (element) => element.props.role === "alert")[0];
+  expect(JSON.stringify(alert.props.children)).toContain("tải lại");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
 });

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createHash } from "node:crypto";
 
 const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
@@ -53,10 +54,11 @@ import * as submissionRoute from "@/app/api/submissions/route";
 import { PRACTICE_INPUT_LIMITS } from "@/lib/security/submission-input";
 
 const { POST } = submissionRoute;
+const renderedVersion = createHash("sha256").update(JSON.stringify(["question-1"])).digest("hex");
 
 describe("independent-practice submission route runtime", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     mocks.validateRequestOrigin.mockResolvedValue({ valid: true });
     mocks.getCurrentUser.mockResolvedValue({
       id: "user-1",
@@ -78,6 +80,7 @@ describe("independent-practice submission route runtime", () => {
     mocks.completeRecommendations.mockResolvedValue(undefined);
     mocks.getPracticeListeningTranscriptReviews.mockResolvedValue([]);
     mocks.transaction.mockImplementation(async (callback) => callback({
+      question: { findMany: mocks.findQuestions },
       submission: { create: mocks.createSubmission },
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
       learningRecommendation: { updateMany: vi.fn() },
@@ -91,6 +94,7 @@ describe("independent-practice submission route runtime", () => {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           problemId: "problem-1",
+          questionSetVersion: renderedVersion,
           answers: { "question-1": "answer" },
         }),
       }),
@@ -141,12 +145,21 @@ describe("independent-practice submission route runtime", () => {
   it("rejects foreign answer IDs before opening a write transaction", async () => {
     const response = await POST(new Request("http://localhost/api/submissions", {
       method: "POST",
-      body: JSON.stringify({ problemId: "problem-1", answers: { "question-1": "ok", foreign: "no" } }),
+      body: JSON.stringify({ problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "ok", foreign: "no" } }),
     }));
     expect(response.status).toBe(400);
     expect(mocks.transaction).not.toHaveBeenCalled();
     expect(mocks.getPracticeListeningTranscriptReviews).not.toHaveBeenCalled();
     expect(JSON.stringify(await response.json())).not.toContain("foreign");
+  });
+
+  it("rejects an unversioned client before reading or writing questions", async () => {
+    const response = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST", body: JSON.stringify({ problemId: "problem-1", answers: {} }),
+    }));
+    expect(response.status).toBe(400);
+    expect(mocks.findQuestions).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it("stops an oversized streamed body with zero repository writes", async () => {
@@ -188,6 +201,7 @@ describe("independent-practice submission route runtime", () => {
     mocks.transaction.mockImplementationOnce(async (callback) => {
       try {
         const result = await callback({
+          question: { findMany: mocks.findQuestions },
           submission: { create: mocks.createSubmission },
           userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
           learningRecommendation: { updateMany: vi.fn() },
@@ -201,7 +215,7 @@ describe("independent-practice submission route runtime", () => {
     });
     await expect(POST(new Request("http://localhost/api/submissions", {
       method: "POST",
-      body: JSON.stringify({ problemId: "problem-1", answers: { "question-1": "answer" } }),
+      body: JSON.stringify({ problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" } }),
     }))).rejects.toThrow("later recommendation failure");
     expect(mocks.transaction).toHaveBeenCalledTimes(1);
     expect(mocks.createSubmission).toHaveBeenCalledTimes(1);
@@ -235,6 +249,7 @@ describe("independent-practice submission route runtime", () => {
     const events: string[] = [];
     mocks.transaction.mockImplementationOnce(async (callback) => {
       const result = await callback({
+        question: { findMany: mocks.findQuestions },
         submission: { create: mocks.createSubmission },
         userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
         learningRecommendation: { updateMany: vi.fn() },
@@ -251,7 +266,7 @@ describe("independent-practice submission route runtime", () => {
 
     const response = await POST(new Request("http://localhost/api/submissions", {
       method: "POST",
-      body: JSON.stringify({ problemId: "problem-1", answers: { "question-1": "answer" } }),
+      body: JSON.stringify({ problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" } }),
     }));
 
     expect(response.status).toBe(200);
@@ -268,7 +283,7 @@ describe("independent-practice submission route runtime", () => {
     mocks.getPracticeListeningTranscriptReviews.mockResolvedValueOnce([]);
     const response = await POST(new Request("http://localhost/api/submissions", {
       method: "POST",
-      body: JSON.stringify({ problemId: "problem-1", answers: { "question-1": "answer" } }),
+      body: JSON.stringify({ problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" } }),
     }));
 
     expect(response.status).toBe(200);
@@ -283,7 +298,7 @@ describe("independent-practice submission route runtime", () => {
 
     const response = await POST(new Request("http://localhost/api/submissions", {
       method: "POST",
-      body: JSON.stringify({ problemId: "problem-1", answers: { "question-1": "answer" } }),
+      body: JSON.stringify({ problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" } }),
     }));
 
     expect(response.status).toBe(200);
@@ -306,6 +321,7 @@ describe("independent-practice submission route runtime", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         problemId: "arbitrary-published-problem",
+        questionSetVersion: renderedVersion,
         answers: { "question-1": "guess" },
       }),
     }));
@@ -318,5 +334,44 @@ describe("independent-practice submission route runtime", () => {
     }]);
     expect(JSON.stringify(payload)).not.toContain("H10_CANONICAL_SENTINEL");
     expect(JSON.stringify(payload)).not.toContain("H10_EXPLANATION_SENTINEL");
+  });
+
+  it.each([
+    ["added", [{ id: "question-1", type: "MULTIPLE_CHOICE" }, { id: "question-2", type: "MULTIPLE_CHOICE" }]],
+    ["withdrawn", []],
+  ])("rejects a question %s after render before any write", async (_change, currentQuestions) => {
+    mocks.transaction.mockImplementationOnce(async (callback) => callback({
+      question: { findMany: vi.fn().mockResolvedValue(currentQuestions) },
+      submission: { create: mocks.createSubmission },
+      userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
+      learningRecommendation: { updateMany: vi.fn() },
+    }));
+    const questionSetVersion = createHash("sha256").update(JSON.stringify(["question-1"])).digest("hex");
+    const response = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST", body: JSON.stringify({ problemId: "problem-1", questionSetVersion, answers: { "question-1": "answer" } }),
+    }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ code: "QUESTION_SET_CHANGED", error: expect.stringContaining("tải lại") });
+    expect(mocks.createSubmission).not.toHaveBeenCalled();
+    expect(mocks.upsertProblemStatus).not.toHaveBeenCalled();
+    expect(mocks.completeRecommendations).not.toHaveBeenCalled();
+  });
+
+  it("scores and persists the matching rendered set from transaction rows", async () => {
+    const current = [{ id: "question-1", type: "MULTIPLE_CHOICE", answer: { value: "current" } }];
+    mocks.transaction.mockImplementationOnce(async (callback) => callback({
+      question: { findMany: vi.fn().mockResolvedValue(current) },
+      submission: { create: mocks.createSubmission },
+      userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
+      learningRecommendation: { updateMany: vi.fn() },
+    }));
+    const questionSetVersion = createHash("sha256").update(JSON.stringify(["question-1"])).digest("hex");
+    const response = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST", body: JSON.stringify({ problemId: "problem-1", questionSetVersion, answers: { "question-1": "answer" } }),
+    }));
+    expect(response.status).toBe(200);
+    expect(mocks.checkQuestionAnswer).toHaveBeenCalledWith(current[0], "answer");
+    expect(mocks.createSubmission).toHaveBeenCalledOnce();
+    expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
   });
 });

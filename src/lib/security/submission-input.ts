@@ -162,9 +162,11 @@ function requireOnlyKeys(value: Record<string, unknown>, allowed: ReadonlySet<st
 
 export function parseSingleProblemSubmissionBody(rawBody: string) {
   const body = parseBody(rawBody);
-  requireOnlyKeys(body, new Set(["problemId", "answers"]));
+  requireOnlyKeys(body, new Set(["problemId", "questionSetVersion", "answers"]));
+  if (typeof body.questionSetVersion !== "string" || !/^[a-f0-9]{64}$/.test(body.questionSetVersion)) return invalid();
   return {
     problemId: parseIdentifier(body.problemId),
+    questionSetVersion: body.questionSetVersion,
     answers: parseAnswerMap(body.answers ?? {}),
   };
 }

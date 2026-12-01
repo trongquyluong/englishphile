@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { markRecommendationsCompletedForProblem } from "@/lib/recommendations";
 import { learnerFeedbackForCorrectness, toSubmissionResultDTO } from "@/lib/dto/submission";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
+import { questionSetVersion } from "@/lib/question-set-version";
 import {
   getPracticeListeningTranscriptReviews,
   type ListeningTranscriptReviewDTO,
@@ -21,6 +22,12 @@ import {
 
 function toJson(value: unknown) {
   return value === undefined ? null : JSON.parse(JSON.stringify(value));
+}
+
+class QuestionSetChangedError extends Error {}
+
+function questionSetChangedResponse() {
+  return NextResponse.json({ code: "QUESTION_SET_CHANGED", error: "Nội dung bài đã thay đổi. Hãy tải lại trang trước khi làm lại." }, { status: 409 });
 }
 
 export async function POST(request: Request) {
@@ -63,8 +70,8 @@ export async function POST(request: Request) {
     orderBy: { orderIndex: "asc" },
   });
 
-  if (questions.length === 0) {
-    return NextResponse.json({ error: "Problem not found" }, { status: 404 });
+  if (questions.length === 0 || questionSetVersion(questions.map((question) => question.id)) !== body.questionSetVersion) {
+    return questionSetChangedResponse();
   }
 
   try {
@@ -77,22 +84,32 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  const results = questions.map((question) => {
-    const studentAnswer = body.answers?.[question.id] ?? "";
-    const checked = checkQuestionAnswer(question, studentAnswer);
-    return {
-      question,
-      studentAnswer,
-      ...checked,
-    };
-  });
-
-  const total = results.filter((result) => result.isCorrect !== null).length;
-  const score = results.filter((result) => result.isCorrect === true).length;
-  const status = getSubmissionStatus(results);
-  const bestScore = total > 0 ? score / total : null;
-
-  const submission = await prisma.$transaction(async (tx) => {
+  let outcome: {
+    submission: { id: string };
+    results: Array<{ question: (typeof questions)[number]; studentAnswer: unknown } & ReturnType<typeof checkQuestionAnswer>>;
+    total: number;
+    score: number;
+    status: ReturnType<typeof getSubmissionStatus>;
+  };
+  try {
+    outcome = await prisma.$transaction(async (tx) => {
+    const currentQuestions = await tx.question.findMany({
+      where: { problemId: body.problemId, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
+      orderBy: { orderIndex: "asc" },
+    });
+    if (!currentQuestions.length || questionSetVersion(currentQuestions.map((question) => question.id)) !== body.questionSetVersion) {
+      throw new QuestionSetChangedError();
+    }
+    requireAnswerKeysBelongToQuestions(body.answers, currentQuestions.map((question) => question.id));
+    requireSupportedQuestionAnswerShapes(body.answers, currentQuestions);
+    const results = currentQuestions.map((question) => {
+      const studentAnswer = body.answers?.[question.id] ?? "";
+      return { question, studentAnswer, ...checkQuestionAnswer(question, studentAnswer) };
+    });
+    const total = results.filter((result) => result.isCorrect !== null).length;
+    const score = results.filter((result) => result.isCorrect === true).length;
+    const status = getSubmissionStatus(results);
+    const bestScore = total > 0 ? score / total : null;
     const created = await tx.submission.create({
       data: {
         userId: user.id,
@@ -134,8 +151,17 @@ export async function POST(request: Request) {
       },
     });
     await markRecommendationsCompletedForProblem(user.id, body.problemId, tx);
-    return created;
-  });
+    return { submission: created, results, total, score, status };
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    if (error instanceof QuestionSetChangedError) return questionSetChangedResponse();
+    if (error instanceof PracticeSubmissionInputError) {
+      return NextResponse.json({ error: "Dữ liệu bài làm không hợp lệ." }, { status: 400 });
+    }
+    throw error;
+  }
+
+  const { submission, results, total, score, status } = outcome;
 
   let listeningTranscripts: ListeningTranscriptReviewDTO[] = [];
   try {

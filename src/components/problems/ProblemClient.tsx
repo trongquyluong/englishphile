@@ -24,6 +24,7 @@ type ProblemClientProps = {
   history: HistoryItem[];
   isAuthenticated: boolean;
   previewMode?: boolean;
+  questionSetVersion?: string;
 };
 
 /** Production Client Component guard: preview must return before fetch/persistence. */
@@ -41,7 +42,7 @@ export async function requestProblemSubmission(
 const tabs = ["Đề bài", "Gợi ý", "Lời giải", "Thảo luận", "Lịch sử nộp bài"] as const;
 type Tab = (typeof tabs)[number];
 
-export function ProblemClient({ problem, history, isAuthenticated, previewMode = false }: ProblemClientProps) {
+export function ProblemClient({ problem, history, isAuthenticated, previewMode = false, questionSetVersion }: ProblemClientProps) {
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [activeTab, setActiveTab] = useState<Tab>("Đề bài");
   const [result, setResult] = useState<SubmissionResultPayload | null>(null);
@@ -77,11 +78,13 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
       const response = await requestProblemSubmission(previewMode, () => fetch("/api/submissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ problemId: problem.id, answers }),
+        body: JSON.stringify({ problemId: problem.id, questionSetVersion, answers }),
       }));
       if (!response) return;
       if (!response.ok) {
-        setError(response.status === 401 ? "Bạn cần đăng nhập để lưu kết quả." : "Không thể xác nhận kết quả. Hãy kiểm tra lịch sử trước khi nộp lại.");
+        setError(response.status === 401 ? "Bạn cần đăng nhập để lưu kết quả." : response.status === 409
+          ? "Nội dung bài đã thay đổi. Hãy tải lại trang trước khi làm lại."
+          : "Không thể xác nhận kết quả. Hãy kiểm tra lịch sử trước khi nộp lại.");
         return;
       }
       setResult(parseSubmissionResult(await response.json(), problem.questions.map((question) => question.id)));
