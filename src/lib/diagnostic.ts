@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Difficulty, Prisma, QuestionType, SkillType } from "@prisma/client";
-import { checkQuestionAnswer } from "@/lib/answer-checking";
+import { checkQuestionAnswer, normalizeAnswer } from "@/lib/answer-checking";
 import {
   diagnosticBlueprint,
   getDiagnosticCoverage,
@@ -25,6 +25,7 @@ import {
 } from "@/lib/dto/diagnostic";
 import {
   learnerQuestionPresentationSelect,
+  normalizeLearnerOptions,
   toLearnerQuestionDTO,
   type LearnerQuestionDTO,
 } from "@/lib/dto/learner-question";
@@ -33,6 +34,10 @@ import { skillLabels } from "@/lib/labels";
 export { getDiagnosticListeningTranscriptReviews } from "@/lib/listening-transcript-review";
 import { prisma } from "@/lib/prisma";
 import { runSingleWinnerTransaction } from "@/lib/security/replay-guard";
+import { validateErrorIdentificationContract } from "@/lib/questions/error-identification-contract";
+import { validateListeningMCQContract, validateListeningShortAnswerContract } from "@/lib/questions/listening-contract";
+import { validatePronunciationContract } from "@/lib/questions/pronunciation-contract";
+import { validateTriosContract } from "@/lib/questions/trios-contract";
 
 const diagnosticSelectionQuestionSelect = {
   id: true,
@@ -41,6 +46,10 @@ const diagnosticSelectionQuestionSelect = {
   difficulty: true,
   rootWord: true,
   orderIndex: true,
+  answer: true,
+  options: true,
+  prompt: true,
+  metadata: true,
   problem: {
     select: {
       isDiagnosticEligible: true,
@@ -90,7 +99,8 @@ const diagnosticResultSelect = {
   recommendationJson: true,
 } as const;
 
-type DiagnosticSelectionQuestion = Prisma.QuestionGetPayload<{ select: typeof diagnosticSelectionQuestionSelect }>;
+type DiagnosticCandidate = Prisma.QuestionGetPayload<{ select: typeof diagnosticSelectionQuestionSelect }>;
+type DiagnosticSelectionQuestion = Omit<DiagnosticCandidate, "answer" | "options" | "prompt" | "metadata">;
 type DiagnosticScoringQuestion = Prisma.QuestionGetPayload<{ select: typeof diagnosticScoringQuestionSelect }>;
 
 export type DiagnosticAttemptMetadata = LearnerDiagnosticMetadataDTO;
@@ -107,6 +117,44 @@ export class DiagnosticBankUnavailableError extends Error {
   constructor() {
     super(DIAGNOSTIC_BANK_UNAVAILABLE_MESSAGE);
   }
+}
+
+function hasUsableDiagnosticAnswer(question: DiagnosticCandidate) {
+  if (!hasRequiredDiagnosticQuestionData(question)) return false;
+  const { type, answer, options, metadata, prompt } = question;
+  if (type === "WRITING_PROMPT") return true;
+  if (type === "ERROR_IDENTIFICATION") return validateErrorIdentificationContract(options, answer).valid;
+  if (type === "PRONUNCIATION_ODD_ONE_OUT") return validatePronunciationContract(options, answer).valid;
+  if (type === "TRIOS_GAPPED_SENTENCES") return validateTriosContract(metadata, answer).valid;
+  if (type === "LISTENING_MCQ") return validateListeningMCQContract(options, answer, metadata, prompt).valid;
+  if (type === "LISTENING_SHORT_ANSWER") return validateListeningShortAnswerContract(answer, metadata, prompt).valid;
+  const answerObject = answer && typeof answer === "object" && !Array.isArray(answer) ? answer as Record<string, unknown> : {};
+  if (type === "MCQ" || type === "GUIDED_CLOZE" || type === "READING_MCQ") {
+    if (!Array.isArray(options)) return false;
+    const projected = normalizeLearnerOptions(options);
+    const ids = projected.map((option) => option.id.trim().toUpperCase());
+    const correct = typeof answerObject.correctOptionId === "string" ? answerObject.correctOptionId.trim().toUpperCase() : "";
+    return projected.length === options.length && projected.length >= 2 && ids.every(Boolean) &&
+      new Set(ids).size === ids.length && projected.every((option) => option.text.trim()) && Boolean(correct) && ids.includes(correct);
+  }
+  if (type === "OPEN_CLOZE" || type === "WORD_FORMATION" || type === "SHORT_ANSWER" || type === "SENTENCE_TRANSFORMATION") {
+    const accepted = answerObject.acceptedAnswers ?? answerObject.accepted ?? answerObject.correctForm;
+    const values = Array.isArray(accepted) ? accepted : typeof accepted === "string" ? [accepted] : [];
+    return values.length > 0 && values.every((value) => typeof value === "string" && Boolean(normalizeAnswer(value)));
+  }
+  return false;
+}
+
+function selectionQuestion(question: DiagnosticCandidate): DiagnosticSelectionQuestion {
+  return {
+    id: question.id,
+    type: question.type,
+    skillType: question.skillType,
+    difficulty: question.difficulty,
+    rootWord: question.rootWord,
+    orderIndex: question.orderIndex,
+    problem: question.problem,
+  };
 }
 
 async function findQuestionsForBlueprintItem(
@@ -145,7 +193,7 @@ async function findQuestionsForBlueprintItem(
 
   const candidates = [...eligible, ...fallback]
     .filter((question, index, array) => array.findIndex((item) => item.id === question.id) === index)
-    .filter(hasRequiredDiagnosticQuestionData)
+    .filter(hasUsableDiagnosticAnswer)
     .filter((question) => isAutoMarkableDiagnosticType(question.type) || question.type === "WRITING_PROMPT")
     .sort((left, right) => {
       const eligibleDelta = Number(right.problem.isDiagnosticEligible) - Number(left.problem.isDiagnosticEligible);
@@ -155,7 +203,7 @@ async function findQuestionsForBlueprintItem(
       return left.orderIndex - right.orderIndex;
     });
 
-  return candidates.slice(0, item.targetCount);
+  return candidates.slice(0, item.targetCount).map(selectionQuestion);
 }
 
 export async function selectDiagnosticQuestions() {
@@ -203,25 +251,33 @@ export async function selectDiagnosticQuestions() {
   const scoredCount = sections.filter((section) => section.scored && !section.optional).reduce((sum, section) => sum + section.questionIds.length, 0);
   if (scoredCount >= MINIMUM_DIAGNOSTIC_SCORED_QUESTIONS) return { questions: selected, sections, coverageWarnings: coverage.warnings };
 
-  const fallback = await prisma.question.findMany({
-    where: {
+  const fallbackWhere = {
       id: { notIn: [...used] },
-      contentStatus: "PUBLISHED",
-      problem: { contentStatus: "PUBLISHED" },
-      type: { in: ["MCQ", "WORD_FORMATION", "OPEN_CLOZE", "GUIDED_CLOZE", "READING_MCQ", "ERROR_IDENTIFICATION"] },
+      contentStatus: "PUBLISHED" as const,
+      problem: { contentStatus: "PUBLISHED" as const },
+      OR: [
+        { type: "MCQ" as const, skillType: { in: ["MULTIPLE_CHOICE", "COLLOCATIONS", "PHRASAL_VERBS", "TRANSITIONS", "GRAMMAR_FOCUS"] as SkillType[] } },
+        { type: "WORD_FORMATION" as const, skillType: "WORD_FORMATION" as const },
+        { type: "OPEN_CLOZE" as const, skillType: "OPEN_CLOZE" as const },
+        { type: "GUIDED_CLOZE" as const, skillType: "GUIDED_CLOZE" as const },
+        { type: "READING_MCQ" as const, skillType: "READING" as const },
+        { type: "ERROR_IDENTIFICATION" as const, skillType: "ERROR_IDENTIFICATION" as const },
+      ],
       AND: [diagnosticQuestionDataWhere],
-    },
-    select: diagnosticSelectionQuestionSelect,
-    orderBy: [{ difficulty: "asc" }, { orderIndex: "asc" }],
-    take: 20 - scoredCount,
-  });
+  };
+  const [eligibleFallback, fallback] = await Promise.all([
+    prisma.question.findMany({ where: { ...fallbackWhere, problem: { ...fallbackWhere.problem, isDiagnosticEligible: true } }, select: diagnosticSelectionQuestionSelect, orderBy: [{ difficulty: "asc" }, { orderIndex: "asc" }], take: 20 - scoredCount }),
+    prisma.question.findMany({ where: fallbackWhere, select: diagnosticSelectionQuestionSelect, orderBy: [{ difficulty: "asc" }, { orderIndex: "asc" }], take: 20 - scoredCount }),
+  ]);
 
   const fallbackSection = sections.find((section) => section.id === "use-of-english-core");
-  for (const question of fallback.filter(hasRequiredDiagnosticQuestionData)) {
+  for (const candidate of [...eligibleFallback, ...fallback].filter(hasUsableDiagnosticAnswer)) {
+    const question = selectionQuestion(candidate);
     if (used.has(question.id)) continue;
     selected.push(question);
     used.add(question.id);
-    fallbackSection?.questionIds.push(question.id);
+    (question.type === "READING_MCQ" ? sections.find((section) => section.id === "reading") : fallbackSection)?.questionIds.push(question.id);
+    if (selected.length >= 20) break;
   }
 
   return { questions: selected.slice(0, 35), sections, coverageWarnings: coverage.warnings };

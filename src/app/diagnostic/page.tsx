@@ -17,12 +17,12 @@ export const metadata: Metadata = {
 const introCards = [
   {
     title: "Ước lượng trình độ",
-    description: "Biết bạn đang ở đâu với Use of English và Reading.",
+    description: "Biết bạn đang ở đâu qua những câu hỏi hiện có.",
     icon: Target,
   },
   {
     title: "Làm một lần khi bắt đầu",
-    description: "Bài ngắn khoảng 20 phút, không cần chuẩn bị trước.",
+    description: "Không cần chuẩn bị trước; thời gian làm tùy số câu hỏi hiện có.",
     icon: Timer,
   },
   {
@@ -35,11 +35,11 @@ const introCards = [
 const testSections = [
   {
     title: "Use of English",
-    description: "Ngữ pháp, từ vựng, cloze, word formation và viết lại câu.",
+    description: "Câu hỏi ngữ pháp, từ vựng và các dạng bài khác tùy nội dung hiện có.",
   },
   {
     title: "Reading",
-    description: "Đọc hiểu, suy luận và từ vựng trong ngữ cảnh.",
+    description: "Câu hỏi đọc hiểu có thể xuất hiện khi có nội dung phù hợp.",
   },
 ];
 
@@ -85,12 +85,12 @@ export default async function DiagnosticPage({ searchParams }: PageProps) {
         </h1>
 
         <p className="mt-4 max-w-2xl text-base leading-8 text-ink-soft">
-          Bài kiểm tra đầu vào gồm Use of English và Reading. Kết quả giúp ước lượng trình độ ban đầu và gợi ý bài
+          Bài kiểm tra đầu vào sử dụng các câu hỏi phù hợp hiện có. Kết quả giúp ước lượng trình độ ban đầu và gợi ý bài
           luyện phù hợp trong Gym.
         </p>
 
         <p className="mt-2 max-w-2xl text-sm leading-7 text-ink-soft">
-          Writing và Listening sẽ được luyện riêng trong Gym.
+          Nội dung và số câu hỏi có thể thay đổi theo ngân hàng đề.
         </p>
 
         {isInProgress ? (

@@ -7,6 +7,10 @@ type TestQuestion = {
   skillType: string;
   difficulty: string;
   rootWord: string | null;
+  options: unknown;
+  answer: unknown;
+  prompt: string;
+  metadata: unknown;
   orderIndex: number;
   contentStatus: string;
   problem: { contentStatus: string; isDiagnosticEligible: boolean; diagnosticWeight: number };
@@ -17,6 +21,7 @@ type QuestionWhere = {
   skillType?: { in: string[] };
   type?: { in: string[] };
   id?: { notIn?: string[] };
+  OR?: Array<{ type: string; skillType: string | { in: string[] } }>;
 };
 
 const mocks = vi.hoisted(() => ({
@@ -41,6 +46,7 @@ vi.mock("@/lib/prisma", () => ({
       (!where.problem.isDiagnosticEligible || q.problem.isDiagnosticEligible) &&
       (!where.skillType || where.skillType.in.includes(q.skillType)) &&
       (!where.type || where.type.in.includes(q.type)) &&
+      (!where.OR || where.OR.some((entry) => entry.type === q.type && (typeof entry.skillType === "string" ? entry.skillType === q.skillType : entry.skillType.in.includes(q.skillType)))) &&
       (!where.id?.notIn || !where.id.notIn.includes(q.id)),
     ).slice(0, take) },
     diagnosticAttempt: {
@@ -61,7 +67,7 @@ import { createDiagnosticAttempt, isDiagnosticSelectionReady, selectDiagnosticQu
 const now = new Date("2026-08-24T00:00:00Z");
 const attempt = { id: "attempt-1", status: "IN_PROGRESS", startedAt: now, completedAt: null, score: null, total: null, estimatedLevel: null, createdAt: now, updatedAt: now };
 function question(id: string, type = "MCQ", skillType = "MULTIPLE_CHOICE", eligible = false) {
-  return { id, type, skillType, difficulty: "B2", rootWord: null, orderIndex: 1, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED", isDiagnosticEligible: eligible, diagnosticWeight: 1 } };
+  return { id, type, skillType, difficulty: "B2", rootWord: null, orderIndex: 1, contentStatus: "PUBLISHED", options: [{ id: "A", text: "First" }, { id: "B", text: "Second" }, { id: "C", text: "Third" }], answer: { correctOptionId: "A" }, prompt: "Choose an answer", metadata: { listening: { version: 1, partLabel: "Part 1", audio: { assetRef: "/media/listening/pilot-001/dialogue-01-v1.mp3", availability: "AVAILABLE", mimeType: "audio/mpeg", byteLength: 2457600, durationMs: 92000 }, transcript: { text: "Transcript", languageTag: "en", availabilityPolicy: "AFTER_SUBMISSION" }, attribution: { displayText: "Produced by Englishphile." }, rights: { classification: "OWNED", evidenceRef: "rights:listening/pilot-001/dialogue-01/v1" }, unavailableBehavior: "BLOCK_PROBLEM" } }, problem: { contentStatus: "PUBLISHED", isDiagnosticEligible: eligible, diagnosticWeight: 1 } };
 }
 function sparseBank(count: number) {
   return Array.from({ length: count }, (_, index) => index < 8
@@ -85,6 +91,7 @@ describe("diagnostic sparse-bank readiness", () => {
     expect(await html()).toContain("Làm bài kiểm tra đầu vào");
     expect(await createDiagnosticAttempt("learner")).toMatchObject({ id: "attempt-1" });
     expect(mocks.create.mock.calls[0][0].data.recommendationJson.questionIds).toHaveLength(12);
+    expect(JSON.stringify(mocks.create.mock.calls[0][0].data)).not.toContain("correctOptionId");
   });
 
   it("does not offer or create an attempt with only eleven required scored questions", async () => {
@@ -101,6 +108,7 @@ describe("diagnostic sparse-bank readiness", () => {
       question("global-fallback", "MCQ", "GRAMMAR_FOCUS"),
     ];
     const selection = await selectDiagnosticQuestions();
+    expect(selection.questions.map((item) => item.id)).toContain("listening");
     expect(selection.questions.map((item) => item.id)).toContain("global-fallback");
     expect(isDiagnosticSelectionReady(selection)).toBe(true);
     expect(await html()).toContain("Làm bài kiểm tra đầu vào");
@@ -114,6 +122,63 @@ describe("diagnostic sparse-bank readiness", () => {
     selection.questions.push(selection.questions[0]);
     selection.sections[0].questionIds.push(selection.questions[0].id);
     expect(isDiagnosticSelectionReady(selection)).toBe(false);
+  });
+
+  it.each([
+    ["missing answer", { answer: {} }],
+    ["blank answer", { answer: { correctOptionId: " " } }],
+    ["missing options", { options: null }],
+    ["answer outside options", { answer: { correctOptionId: "Z" } }],
+    ["duplicate option identifiers", { options: [{ id: "A", text: "First" }, { id: " a ", text: "Second" }] }],
+  ])("does not admit twelve published MCQs with %s", async (_name, invalid) => {
+    mocks.questions = Array.from({ length: 12 }, (_, i) => ({ ...question(`bad-${i}`), ...invalid }));
+    const selection = await selectDiagnosticQuestions();
+    expect(isDiagnosticSelectionReady(selection)).toBe(false);
+    expect(await html()).toContain("Bài kiểm tra đang được chuẩn bị");
+    await expect(createDiagnosticAttempt("learner")).rejects.toThrow();
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["WORD_FORMATION", "WORD_FORMATION", { rootWord: "CREATE", answer: { acceptedAnswers: [] } }],
+    ["OPEN_CLOZE", "OPEN_CLOZE", { answer: { accepted: [" "] } }],
+    ["SENTENCE_TRANSFORMATION", "SENTENCE_TRANSFORMATION", { answer: {} }],
+    ["ERROR_IDENTIFICATION", "ERROR_IDENTIFICATION", { answer: { correctPart: "A", correction: "fixed" } }],
+  ])("excludes a malformed %s question from scored selection", async (type, skill, invalid) => {
+    mocks.questions = [...sparseBank(11), { ...question("malformed", type, skill), ...invalid }];
+    const selection = await selectDiagnosticQuestions();
+    expect(selection.questions.map((item) => item.id)).not.toContain("malformed");
+    expect(isDiagnosticSelectionReady(selection)).toBe(false);
+  });
+
+  it.each([
+    ["WORD_FORMATION", "WORD_FORMATION", { rootWord: "CREATE", answer: { accepted: ["creation"] } }],
+    ["OPEN_CLOZE", "OPEN_CLOZE", { answer: { acceptedAnswers: ["in"] } }],
+    ["SENTENCE_TRANSFORMATION", "SENTENCE_TRANSFORMATION", { answer: { accepted: ["It is possible."] } }],
+    ["ERROR_IDENTIFICATION", "ERROR_IDENTIFICATION", { options: ["A", "B", "C", "D"].map((id) => ({ id, text: `Part ${id}` })), answer: { correctPart: "A", correction: "fixed" } }],
+  ])("retains usable %s questions", async (type, skill, valid) => {
+    mocks.questions = [{ ...question("valid", type, skill), ...valid }];
+    const selection = await selectDiagnosticQuestions();
+    expect(selection.questions.map((item) => item.id)).toContain("valid");
+    expect(JSON.stringify(selection)).not.toContain("correctPart");
+    expect(JSON.stringify(selection)).not.toContain("acceptedAnswers");
+  });
+
+  it.each(["WRITING", "LISTENING"])("does not assign %s MCQs to required English fallback", async (skill) => {
+    mocks.questions = Array.from({ length: 12 }, (_, i) => question(`mismatch-${i}`, "MCQ", skill));
+    expect(isDiagnosticSelectionReady(await selectDiagnosticQuestions())).toBe(false);
+    await expect(createDiagnosticAttempt("learner")).rejects.toThrow();
+  });
+
+  it("prioritizes eligible global fallback before earlier ineligible candidates", async () => {
+    mocks.questions = [
+      ...Array.from({ length: 25 }, (_, i) => question(`ordinary-${i}`, "MCQ", "GRAMMAR_FOCUS")),
+      question("eligible-late", "MCQ", "GRAMMAR_FOCUS", true),
+    ];
+    const selection = await selectDiagnosticQuestions();
+    expect(selection.questions[0].id).toBe("eligible-late");
+    expect(selection.questions.map((item) => item.id)).toContain("ordinary-0");
+    expect(JSON.stringify(selection)).not.toContain("correctOptionId");
   });
 
   it.each([

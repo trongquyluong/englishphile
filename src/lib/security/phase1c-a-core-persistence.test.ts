@@ -81,6 +81,8 @@ describe("Phase 1C-A core persistence runtime regressions", () => {
     mocks.problemGroupBy.mockResolvedValue([]);
     const questions = Array.from({ length: 12 }, (_, index) => ({
       id: `question-${index}`, type: "MCQ", skillType: "MULTIPLE_CHOICE", difficulty: "B2", rootWord: null,
+      options: [{ id: "A", text: "First" }, { id: "B", text: "Second" }], answer: { correctOptionId: "A" },
+      prompt: "Choose an answer", metadata: null,
       orderIndex: index, problem: { isDiagnosticEligible: true, diagnosticWeight: 1 },
     }));
     mocks.questionFindMany.mockImplementation(async ({ where, take }: { where: { type?: { in: string[] }; id?: { notIn: string[] } }; take?: number }) =>
