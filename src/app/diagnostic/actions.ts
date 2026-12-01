@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import {
   createDiagnosticAttempt,
+  DiagnosticBankUnavailableError,
   DIAGNOSTIC_UNAVAILABLE_MESSAGE,
   getLatestDiagnosticAttempt,
   scoreDiagnosticAttempt,
@@ -25,7 +26,15 @@ export async function startDiagnosticAction() {
   const existing = await getLatestDiagnosticAttempt(user.id, "IN_PROGRESS");
   if (existing) redirect(`/diagnostic/start?attempt=${existing.id}`);
 
-  const attempt = await createDiagnosticAttempt(user.id);
+  let attempt;
+  try {
+    attempt = await createDiagnosticAttempt(user.id);
+  } catch (error) {
+    if (error instanceof DiagnosticBankUnavailableError) {
+      redirect(`/diagnostic?error=${encodeURIComponent(error.message)}`);
+    }
+    throw error;
+  }
   redirect(`/diagnostic/start?attempt=${attempt.id}`);
 }
 

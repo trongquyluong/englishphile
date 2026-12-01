@@ -7,8 +7,7 @@ import { startDiagnosticAction } from "@/app/diagnostic/actions";
 import { LearnerCard } from "@/components/ui/LearnerCard";
 import { FormSubmitButton } from "@/components/ui/FormSubmitButton";
 import { requireUser } from "@/lib/auth/session";
-import { getLatestDiagnosticAttempt, hasCompletedDiagnostic } from "@/lib/diagnostic";
-import { getDiagnosticCoverage } from "@/lib/diagnostic-blueprint";
+import { getLatestDiagnosticAttempt, hasCompletedDiagnostic, isDiagnosticSelectionReady, selectDiagnosticQuestions } from "@/lib/diagnostic";
 
 export const metadata: Metadata = {
   title: "Bài kiểm tra đầu vào",
@@ -66,10 +65,7 @@ export default async function DiagnosticPage({ searchParams }: PageProps) {
 
   let canStart = true;
   if (!isInProgress) {
-    const coverage = await getDiagnosticCoverage();
-    canStart = coverage.sections.every(
-      (section) => !section.targetCount || section.eligibleQuestions >= section.targetCount,
-    );
+    canStart = isDiagnosticSelectionReady(await selectDiagnosticQuestions());
   }
 
   return (

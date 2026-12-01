@@ -79,7 +79,15 @@ describe("Phase 1C-A core persistence runtime regressions", () => {
 
   it("still creates a diagnostic attempt through the production transaction", async () => {
     mocks.problemGroupBy.mockResolvedValue([]);
-    mocks.questionFindMany.mockResolvedValue([]);
+    const questions = Array.from({ length: 12 }, (_, index) => ({
+      id: `question-${index}`, type: "MCQ", skillType: "MULTIPLE_CHOICE", difficulty: "B2", rootWord: null,
+      orderIndex: index, problem: { isDiagnosticEligible: true, diagnosticWeight: 1 },
+    }));
+    mocks.questionFindMany.mockImplementation(async ({ where, take }: { where: { type?: { in: string[] }; id?: { notIn: string[] } }; take?: number }) =>
+      !where.type || where.type.in.includes("MCQ")
+        ? questions.filter((question) => !where.id?.notIn.includes(question.id)).slice(0, take)
+        : [],
+    );
     mocks.queryRaw.mockResolvedValue([{ locked: "1" }]);
     mocks.diagnosticAttemptFindFirst.mockResolvedValue(null);
     const createdAt = new Date("2026-07-17T00:00:00Z");
@@ -102,7 +110,7 @@ describe("Phase 1C-A core persistence runtime regressions", () => {
       data: expect.objectContaining({
         userId: "user-1",
         status: "IN_PROGRESS",
-        recommendationJson: expect.objectContaining({ questionIds: [] }),
+        recommendationJson: expect.objectContaining({ questionIds: questions.map((question) => question.id) }),
       }),
       select: expect.objectContaining({ id: true, status: true }),
     }));

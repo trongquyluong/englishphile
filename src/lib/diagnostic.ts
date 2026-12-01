@@ -100,6 +100,14 @@ function parseAttemptMetadata(value: unknown): DiagnosticAttemptMetadata {
 }
 
 export const DIAGNOSTIC_UNAVAILABLE_MESSAGE = "Không thể truy cập bài diagnostic này.";
+export const DIAGNOSTIC_BANK_UNAVAILABLE_MESSAGE = "Bài kiểm tra đang được chuẩn bị. Trong lúc chờ, bạn có thể vào Gym luyện trước.";
+const MINIMUM_DIAGNOSTIC_SCORED_QUESTIONS = 12;
+
+export class DiagnosticBankUnavailableError extends Error {
+  constructor() {
+    super(DIAGNOSTIC_BANK_UNAVAILABLE_MESSAGE);
+  }
+}
 
 async function findQuestionsForBlueprintItem(
   item: (typeof diagnosticBlueprint)[number]["items"][number],
@@ -192,8 +200,8 @@ export async function selectDiagnosticQuestions() {
     });
   }
 
-  const scoredCount = sections.filter((section) => section.scored).reduce((sum, section) => sum + section.questionIds.length, 0);
-  if (scoredCount >= 12) return { questions: selected, sections, coverageWarnings: coverage.warnings };
+  const scoredCount = sections.filter((section) => section.scored && !section.optional).reduce((sum, section) => sum + section.questionIds.length, 0);
+  if (scoredCount >= MINIMUM_DIAGNOSTIC_SCORED_QUESTIONS) return { questions: selected, sections, coverageWarnings: coverage.warnings };
 
   const fallback = await prisma.question.findMany({
     where: {
@@ -217,6 +225,15 @@ export async function selectDiagnosticQuestions() {
   }
 
   return { questions: selected.slice(0, 35), sections, coverageWarnings: coverage.warnings };
+}
+
+export function isDiagnosticSelectionReady(selection: Awaited<ReturnType<typeof selectDiagnosticQuestions>>) {
+  const scoredIds = new Set(selection.questions.filter((question) => isAutoMarkableDiagnosticType(question.type)).map((question) => question.id));
+  const requiredScoredIds = new Set(selection.sections
+    .filter((section) => section.scored && !section.optional)
+    .flatMap((section) => section.questionIds)
+    .filter((id) => scoredIds.has(id)));
+  return requiredScoredIds.size >= MINIMUM_DIAGNOSTIC_SCORED_QUESTIONS;
 }
 
 export function estimateLevel(score: number, total: number): Difficulty {
@@ -244,6 +261,8 @@ export async function createDiagnosticAttempt(userId: string) {
       select: diagnosticAttemptSummarySelect,
     });
     if (existing) return toLearnerDiagnosticAttemptSummaryDTO(existing);
+
+    if (!isDiagnosticSelectionReady(selection)) throw new DiagnosticBankUnavailableError();
 
     const created = await tx.diagnosticAttempt.create({
       data: {
