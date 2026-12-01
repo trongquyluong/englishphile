@@ -12,7 +12,7 @@ import { getAuthSecret } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { decodeCanonicalBase64Url, signaturesMatch } from "@/lib/security/signature";
 
-const SESSION_COOKIE = "englishphile_session";
+export const SESSION_COOKIE = "englishphile_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 14;
 
 type SessionPayload = {
@@ -93,9 +93,8 @@ export async function clearSession() {
   cookieStore.delete(SESSION_COOKIE);
 }
 
-export async function getCurrentUser() {
-  const cookieStore = await cookies();
-  const session = decodeSession(cookieStore.get(SESSION_COOKIE)?.value);
+export async function getUserFromSessionCookie(value: string | undefined) {
+  const session = decodeSession(value);
 
   if (!session) {
     return null;
@@ -113,6 +112,11 @@ export async function getCurrentUser() {
       createdAt: true,
     },
   });
+}
+
+export async function getCurrentUser() {
+  const cookieStore = await cookies();
+  return getUserFromSessionCookie(cookieStore.get(SESSION_COOKIE)?.value);
 }
 
 export async function requireUser() {
