@@ -62,11 +62,13 @@ function Dropdown({
   children,
   className = "w-56",
   alignRight = false,
+  ariaLabel,
 }: {
   trigger: React.ReactNode;
   children: React.ReactNode;
   className?: string;
   alignRight?: boolean;
+  ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -101,6 +103,7 @@ function Dropdown({
         type="button"
         onClick={() => setOpen(!open)}
         className={summaryPillClass}
+        aria-label={ariaLabel}
         aria-expanded={open}
         aria-haspopup="true"
       >
@@ -159,7 +162,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <Dropdown trigger={<Menu className="size-5" />} className="w-60" alignRight>
+          <Dropdown trigger={<Menu className="size-5" aria-hidden="true" />} ariaLabel="Menu chính" className="w-60" alignRight>
             {[
               ...mainLinks,
               ...(user ? visibleUserLinks : [{ href: "/auth/sign-in", label: "Đăng nhập" }]),
