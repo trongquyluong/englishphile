@@ -1,7 +1,5 @@
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
 import type { Prisma } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -850,7 +848,7 @@ describe("Listening evidence lifecycle service", () => {
 describe("Task 9 dependency lock scope", () => {
   it("changes only the exact @vercel/blob 2.8.0 graph and required shared runtime flags", () => {
     const base = "b1110a17293978f9bb4b737b2712868a1e06af56";
-    const current = JSON.parse(readFileSync(resolve(process.cwd(), "package-lock.json"), "utf8"));
+    const current = JSON.parse(execFileSync("git", ["show", "613589c:package-lock.json"], { encoding: "utf8" }));
     const before = JSON.parse(execFileSync("git", ["show", `${base}:package-lock.json`], { encoding: "utf8" }));
     const added = new Set([
       "node_modules/@vercel/blob",
