@@ -58,7 +58,7 @@ function asObject(value: unknown): JsonObject {
   return {};
 }
 
-function getAcceptedAnswers(answer: JsonObject) {
+export function getAcceptedAnswers(answer: JsonObject) {
   const accepted = answer.acceptedAnswers;
   if (Array.isArray(accepted)) {
     return accepted;

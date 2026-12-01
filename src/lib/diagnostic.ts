@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Difficulty, Prisma, QuestionType, SkillType } from "@prisma/client";
-import { checkQuestionAnswer, normalizeAnswer } from "@/lib/answer-checking";
+import { checkQuestionAnswer, getAcceptedAnswers, normalizeAnswer } from "@/lib/answer-checking";
 import {
   diagnosticBlueprint,
   getDiagnosticCoverage,
@@ -138,8 +138,7 @@ function hasUsableDiagnosticAnswer(question: DiagnosticCandidate) {
       new Set(ids).size === ids.length && projected.every((option) => option.text.trim()) && Boolean(correct) && ids.includes(correct);
   }
   if (type === "OPEN_CLOZE" || type === "WORD_FORMATION" || type === "SHORT_ANSWER" || type === "SENTENCE_TRANSFORMATION") {
-    const accepted = answerObject.acceptedAnswers ?? answerObject.accepted ?? answerObject.correctForm;
-    const values = Array.isArray(accepted) ? accepted : typeof accepted === "string" ? [accepted] : [];
+    const values = getAcceptedAnswers(answerObject);
     return values.length > 0 && values.every((value) => typeof value === "string" && Boolean(normalizeAnswer(value)));
   }
   return false;

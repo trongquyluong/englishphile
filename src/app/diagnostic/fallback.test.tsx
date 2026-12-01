@@ -152,6 +152,17 @@ describe("diagnostic sparse-bank readiness", () => {
   });
 
   it.each([
+    [{ acceptedAnswers: "correct", accepted: [] }],
+    [{ correctForm: ["correct"] }],
+  ])("rejects text answer aliases that the scorer resolves as empty: %j", async (answer) => {
+    mocks.questions = [...sparseBank(11), { ...question("conflict", "OPEN_CLOZE", "OPEN_CLOZE"), answer }];
+    const selection = await selectDiagnosticQuestions();
+    expect(selection.questions.map((item) => item.id)).not.toContain("conflict");
+    expect(isDiagnosticSelectionReady(selection)).toBe(false);
+    await expect(createDiagnosticAttempt("learner")).rejects.toThrow();
+  });
+
+  it.each([
     ["WORD_FORMATION", "WORD_FORMATION", { rootWord: "CREATE", answer: { accepted: ["creation"] } }],
     ["OPEN_CLOZE", "OPEN_CLOZE", { answer: { acceptedAnswers: ["in"] } }],
     ["SENTENCE_TRANSFORMATION", "SENTENCE_TRANSFORMATION", { answer: { accepted: ["It is possible."] } }],
