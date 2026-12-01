@@ -1,6 +1,8 @@
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 
-/** Deterministic identity for the set of questions rendered to a learner. */
-export function questionSetVersion(questionIds: readonly string[]): string {
-  return createHash("sha256").update(JSON.stringify([...questionIds].sort())).digest("hex");
+/** Opaque identity for the question revisions rendered to a learner. */
+export function questionSetVersion(questions: readonly { id: string; updatedAt: Date }[], key: string): string {
+  const revisions = questions.map(({ id, updatedAt }) => [id, updatedAt.toISOString()] as const);
+  revisions.sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
+  return createHmac("sha256", key).update("englishphile:question-revision:v1\0").update(JSON.stringify(revisions)).digest("hex");
 }

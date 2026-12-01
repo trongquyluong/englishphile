@@ -7,6 +7,7 @@ import { markRecommendationsCompletedForProblem } from "@/lib/recommendations";
 import { learnerFeedbackForCorrectness, toSubmissionResultDTO } from "@/lib/dto/submission";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import { questionSetVersion } from "@/lib/question-set-version";
+import { getAuthSecret } from "@/lib/config";
 import {
   getPracticeListeningTranscriptReviews,
   type ListeningTranscriptReviewDTO,
@@ -70,7 +71,7 @@ export async function POST(request: Request) {
     orderBy: { orderIndex: "asc" },
   });
 
-  if (questions.length === 0 || questionSetVersion(questions.map((question) => question.id)) !== body.questionSetVersion) {
+  if (questions.length === 0 || questionSetVersion(questions, getAuthSecret()) !== body.questionSetVersion) {
     return questionSetChangedResponse();
   }
 
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
       where: { problemId: body.problemId, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
       orderBy: { orderIndex: "asc" },
     });
-    if (!currentQuestions.length || questionSetVersion(currentQuestions.map((question) => question.id)) !== body.questionSetVersion) {
+    if (!currentQuestions.length || questionSetVersion(currentQuestions, getAuthSecret()) !== body.questionSetVersion) {
       throw new QuestionSetChangedError();
     }
     requireAnswerKeysBelongToQuestions(body.answers, currentQuestions.map((question) => question.id));

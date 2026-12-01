@@ -9,6 +9,7 @@ import {
 import { getLearnerWritingRubrics } from "@/lib/dto/learner-writing-rubric.server";
 import { submissionStatusLabels } from "@/lib/labels";
 import { questionSetVersion } from "@/lib/question-set-version";
+import { getAuthSecret } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = {
@@ -28,7 +29,7 @@ export default async function ProblemDetailPage({ params }: PageProps) {
       questions: {
         where: canManageContent ? undefined : { contentStatus: "PUBLISHED" },
         orderBy: { orderIndex: "asc" },
-        select: { ...learnerQuestionPresentationSelect, contentStatus: true },
+        select: { ...learnerQuestionPresentationSelect, contentStatus: true, updatedAt: true },
       },
     },
   });
@@ -65,7 +66,7 @@ export default async function ProblemDetailPage({ params }: PageProps) {
       <ProblemClient
         problem={clientProblem}
         isAuthenticated={Boolean(user)}
-        questionSetVersion={questionSetVersion(visibleQuestions.map((question) => question.id))}
+        questionSetVersion={questionSetVersion(visibleQuestions, getAuthSecret())}
         previewMode={problem.contentStatus !== "PUBLISHED"}
         history={history.map((submission) => ({
           id: submission.id,

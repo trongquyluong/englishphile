@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createHash } from "node:crypto";
+import { createHmac } from "node:crypto";
 
 const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/auth/session", () => ({
   getCurrentUser: mocks.getCurrentUser,
 }));
+vi.mock("@/lib/config", () => ({ getAuthSecret: () => "synthetic-test-key" }));
 
 vi.mock("@/lib/security/request-origin", () => ({
   validateRequestOrigin: mocks.validateRequestOrigin,
@@ -54,7 +55,8 @@ import * as submissionRoute from "@/app/api/submissions/route";
 import { PRACTICE_INPUT_LIMITS } from "@/lib/security/submission-input";
 
 const { POST } = submissionRoute;
-const renderedVersion = createHash("sha256").update(JSON.stringify(["question-1"])).digest("hex");
+const renderedAt = new Date("2026-01-01T00:00:00.000Z");
+const renderedVersion = createHmac("sha256", "synthetic-test-key").update("englishphile:question-revision:v1\0").update(JSON.stringify([["question-1", renderedAt.toISOString()]])).digest("hex");
 
 describe("independent-practice submission route runtime", () => {
   beforeEach(() => {
@@ -67,7 +69,7 @@ describe("independent-practice submission route runtime", () => {
     });
     mocks.checkConfiguredRateLimit.mockResolvedValue({ status: "allowed" });
     mocks.findQuestions.mockResolvedValue([
-      { id: "question-1", orderIndex: 0, contentStatus: "PUBLISHED" },
+      { id: "question-1", orderIndex: 0, contentStatus: "PUBLISHED", updatedAt: renderedAt },
     ]);
     mocks.checkQuestionAnswer.mockReturnValue({
       isCorrect: true,
@@ -337,7 +339,7 @@ describe("independent-practice submission route runtime", () => {
   });
 
   it.each([
-    ["added", [{ id: "question-1", type: "MULTIPLE_CHOICE" }, { id: "question-2", type: "MULTIPLE_CHOICE" }]],
+    ["added", [{ id: "question-1", type: "MULTIPLE_CHOICE", updatedAt: renderedAt }, { id: "question-2", type: "MULTIPLE_CHOICE", updatedAt: renderedAt }]],
     ["withdrawn", []],
   ])("rejects a question %s after render before any write", async (_change, currentQuestions) => {
     mocks.transaction.mockImplementationOnce(async (callback) => callback({
@@ -346,7 +348,7 @@ describe("independent-practice submission route runtime", () => {
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
       learningRecommendation: { updateMany: vi.fn() },
     }));
-    const questionSetVersion = createHash("sha256").update(JSON.stringify(["question-1"])).digest("hex");
+    const questionSetVersion = renderedVersion;
     const response = await POST(new Request("http://localhost/api/submissions", {
       method: "POST", body: JSON.stringify({ problemId: "problem-1", questionSetVersion, answers: { "question-1": "answer" } }),
     }));
@@ -358,14 +360,14 @@ describe("independent-practice submission route runtime", () => {
   });
 
   it("scores and persists the matching rendered set from transaction rows", async () => {
-    const current = [{ id: "question-1", type: "MULTIPLE_CHOICE", answer: { value: "current" } }];
+    const current = [{ id: "question-1", type: "MULTIPLE_CHOICE", updatedAt: renderedAt, answer: { value: "current" } }];
     mocks.transaction.mockImplementationOnce(async (callback) => callback({
       question: { findMany: vi.fn().mockResolvedValue(current) },
       submission: { create: mocks.createSubmission },
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
       learningRecommendation: { updateMany: vi.fn() },
     }));
-    const questionSetVersion = createHash("sha256").update(JSON.stringify(["question-1"])).digest("hex");
+    const questionSetVersion = renderedVersion;
     const response = await POST(new Request("http://localhost/api/submissions", {
       method: "POST", body: JSON.stringify({ problemId: "problem-1", questionSetVersion, answers: { "question-1": "answer" } }),
     }));
@@ -373,5 +375,34 @@ describe("independent-practice submission route runtime", () => {
     expect(mocks.checkQuestionAnswer).toHaveBeenCalledWith(current[0], "answer");
     expect(mocks.createSubmission).toHaveBeenCalledOnce();
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+  });
+
+  it("rejects an edited answer at the same question ID inside the transaction before any write", async () => {
+    const rendered = [{ id: "question-1", type: "MULTIPLE_CHOICE", updatedAt: new Date("2026-01-01T00:00:00.000Z"), answer: { value: "old" } }];
+    const changed = [{ ...rendered[0], updatedAt: new Date("2026-01-02T00:00:00.000Z"), answer: { value: "new" } }];
+    mocks.findQuestions.mockResolvedValueOnce(rendered);
+    mocks.transaction.mockImplementationOnce(async (callback) => callback({
+      question: { findMany: vi.fn().mockResolvedValue(changed) },
+      submission: { create: mocks.createSubmission },
+      userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
+      learningRecommendation: { updateMany: vi.fn() },
+    }));
+    const response = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST", body: JSON.stringify({ problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" } }),
+    }));
+    expect(response.status).toBe(409);
+    expect(mocks.createSubmission).not.toHaveBeenCalled();
+    expect(mocks.upsertProblemStatus).not.toHaveBeenCalled();
+    expect(mocks.completeRecommendations).not.toHaveBeenCalled();
+  });
+
+  it("rejects an edited question at the same ID before starting a transaction", async () => {
+    mocks.findQuestions.mockResolvedValueOnce([{ id: "question-1", updatedAt: new Date("2026-01-02T00:00:00.000Z"), prompt: "Changed" }]);
+    const response = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST", body: JSON.stringify({ problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" } }),
+    }));
+    expect(response.status).toBe(409);
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.createSubmission).not.toHaveBeenCalled();
   });
 });
