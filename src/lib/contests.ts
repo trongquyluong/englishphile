@@ -11,6 +11,7 @@ import {
 import { claimSingleWinner } from "@/lib/security/replay-guard";
 import { lockContestForAdminMutation, shareLockPublishedProblems } from "@/lib/admin/mutation-locks";
 import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
+import { contestListeningBoundarySelect, hasListeningContest, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export type ContestWithProblems = Prisma.ContestGetPayload<{
   include: {
@@ -102,7 +103,7 @@ export function getContestAvailability(
 }
 
 export async function findContestByIdOrSlug(idOrSlug: string) {
-  return prisma.contest.findFirst({
+  const contest = await prisma.contest.findFirst({
     where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
     include: {
       problems: {
@@ -123,6 +124,8 @@ export async function findContestByIdOrSlug(idOrSlug: string) {
       },
     },
   });
+  if (contest && !isListeningLearnerEnabled() && hasListeningContest(contest)) return null;
+  return contest;
 }
 
 export async function createContestAttempt(
@@ -144,6 +147,11 @@ export async function createContestAttempt(
     const lockedContest = lockedContests[0];
     if (!lockedContest) {
       return { ok: false, message: "Không tìm thấy contest." } as const;
+    }
+
+    if (!isListeningLearnerEnabled()) {
+      const current = await tx.contest.findUnique({ where: { id: lockedContest.id }, select: contestListeningBoundarySelect });
+      if (!current || hasListeningContest(current)) return { ok: false, message: "Contest không khả dụng." } as const;
     }
 
     const [problemRows, sectionRows, grantRecord] = await Promise.all([
@@ -448,6 +456,7 @@ export async function submitContestAttempt(
   answersByProblem: Record<string, Record<string, unknown>>,
   answersBySection: Record<string, Record<string, unknown>> = {},
 ) {
+  if (!isListeningLearnerEnabled() && hasListeningContest(contest)) throw new Error("Contest không khả dụng.");
   // First validate attempt exists and belongs to user
   const attempt = await prisma.contestAttempt.findFirst({
     where: { id: attemptId, contestId: contest.id, userId },

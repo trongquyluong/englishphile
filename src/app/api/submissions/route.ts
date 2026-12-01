@@ -8,6 +8,7 @@ import { learnerFeedbackForCorrectness, toSubmissionResultDTO } from "@/lib/dto/
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import { questionSetVersion } from "@/lib/question-set-version";
 import { getAuthSecret } from "@/lib/config";
+import { ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
 import {
   getPracticeListeningTranscriptReviews,
   type ListeningTranscriptReviewDTO,
@@ -101,6 +102,7 @@ export async function POST(request: Request) {
     if (!currentQuestions.length || questionSetVersion(currentQuestions, getAuthSecret()) !== body.questionSetVersion) {
       throw new QuestionSetChangedError();
     }
+    await requireLearnerProblemsAvailable(tx, [body.problemId]);
     requireAnswerKeysBelongToQuestions(body.answers, currentQuestions.map((question) => question.id));
     requireSupportedQuestionAnswerShapes(body.answers, currentQuestions);
     const results = currentQuestions.map((question) => {
@@ -156,6 +158,7 @@ export async function POST(request: Request) {
     }, { isolationLevel: "Serializable" });
   } catch (error) {
     if (error instanceof QuestionSetChangedError) return questionSetChangedResponse();
+    if (error instanceof ListeningLearnerUnavailableError) return NextResponse.json({ error: "Bài luyện không khả dụng." }, { status: 404 });
     if (error instanceof PracticeSubmissionInputError) {
       return NextResponse.json({ error: "Dữ liệu bài làm không hợp lệ." }, { status: 400 });
     }

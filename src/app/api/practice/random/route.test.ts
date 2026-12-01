@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   getSubmissionStatus: vi.fn(),
   getProblemStatusFromSubmission: vi.fn(),
   transaction: vi.fn(),
+  boundaryProblems: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.getCurrentUser }));
@@ -41,6 +42,8 @@ import { POST } from "@/app/api/practice/random/route";
 describe("random-practice route Phase 1D-A runtime regressions", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    mocks.boundaryProblems.mockImplementation(async (query: { where: { id: { in: string[] } } }) => query.where.id.in.map((id) => ({ id, skillType: "READING", questionType: "READING_MCQ", questions: [] })));
     mocks.validateRequestOrigin.mockResolvedValue({ valid: true });
     mocks.getCurrentUser.mockResolvedValue({ id: "user-1", role: "STUDENT" });
     mocks.checkConfiguredRateLimit.mockResolvedValue({ status: "allowed" });
@@ -63,9 +66,48 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     mocks.upsertProblemStatus.mockResolvedValue({ id: "progress-1" });
     mocks.transaction.mockImplementation(async (callback) => callback({
       submission: { create: mocks.createSubmission },
+      problem: { findMany: mocks.boundaryProblems },
       question: { findMany: (query: { select?: unknown }) => query.select ? mocks.findPublishedQuestions(query) : mocks.findQuestions(query) },
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
     }));
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("rejects a mixed Listening parent before any random-practice write when disabled", async () => {
+    mocks.boundaryProblems.mockResolvedValue([{ id: "problem-1", skillType: "READING", questionType: "READING_MCQ", questions: [{ skillType: "READING", type: "READING_MCQ", metadata: { audioUrl: "/legacy.mp3" } }] }]);
+    const response = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "guess" } }) }));
+    expect(response.status).toBe(404);
+    expect(mocks.createSubmission).not.toHaveBeenCalled();
+    expect(mocks.upsertProblemStatus).not.toHaveBeenCalled();
+  });
+
+  it("rejects the whole mixed session before writing any parent when one parent is Listening", async () => {
+    mocks.findQuestions.mockResolvedValue([
+      { id: "q1", problemId: "p1", orderIndex: 0, contentStatus: "PUBLISHED" },
+      { id: "q2", problemId: "p2", orderIndex: 0, contentStatus: "PUBLISHED" },
+    ]);
+    mocks.boundaryProblems.mockResolvedValue([
+      { id: "p1", skillType: "READING", questionType: "READING_MCQ", questions: [] },
+      { id: "p2", skillType: "LISTENING", questionType: "LISTENING_MCQ", questions: [] },
+    ]);
+    const response = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: ["q1", "q2"], answers: { q1: "a", q2: "b" } }) }));
+    expect(response.status).toBe(404);
+    expect(mocks.createSubmission).not.toHaveBeenCalled();
+    expect(mocks.upsertProblemStatus).not.toHaveBeenCalled();
+  });
+
+  it("fails closed before writes if a parent cannot be resolved", async () => {
+    mocks.boundaryProblems.mockResolvedValue([]);
+    const response = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "guess" } }) }));
+    expect(response.status).toBe(404);
+    expect(mocks.createSubmission).not.toHaveBeenCalled();
+  });
+
+  it("allows normal random-practice behavior after explicit learner opt-in", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    const response = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "guess" } }) }));
+    expect(response.status).toBe(200);
+    expect(mocks.boundaryProblems).not.toHaveBeenCalled();
   });
 
   it("persists arbitrary published question ids but returns only safe result fields", async () => {
@@ -154,6 +196,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
       try {
         const result = await callback({
           submission: { create: mocks.createSubmission },
+          problem: { findMany: mocks.boundaryProblems },
           question: { findMany: (query: { select?: unknown }) => query.select ? mocks.findPublishedQuestions(query) : mocks.findQuestions(query) },
           userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
         });

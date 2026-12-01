@@ -6,6 +6,7 @@ import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
 import { difficultyOrder, skillOrder } from "@/lib/labels";
 import type { ProblemListItem } from "@/lib/problem-types";
 import { prisma } from "@/lib/prisma";
+import { hasListeningContent, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -30,6 +31,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   const personalized = getParam(params, "personalized");
   const includeDrafts = getParam(params, "includeDrafts") === "1";
   const canManageContent = isContentAdminUser(user);
+  const listeningEnabled = isListeningLearnerEnabled();
 
   const where: Prisma.ProblemWhereInput = canManageContent && includeDrafts ? {} : { contentStatus: "PUBLISHED" };
 
@@ -118,6 +120,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
       include: {
         sourceCollection: { select: { name: true } },
         problemTopics: { include: { topic: { select: { name: true, slug: true } } } },
+        questions: { select: { skillType: true, type: true, metadata: true } },
       },
       orderBy: [{ orderIndex: "asc" }],
     }),
@@ -140,19 +143,26 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   ]);
 
   const statusByProblem = new Map(statuses.map((item) => [item.problemId, item.status]));
-  const items: ProblemListItem[] = problems
-      .map((problem) => ({
-        ...problem,
-        contentStatus: problem.contentStatus,
-        status: statusByProblem.get(problem.id) ?? "NOT_ATTEMPTED",
-      }))
+  const visibleProblems = listeningEnabled ? problems : problems.filter((problem) => !hasListeningContent(problem, problem.questions));
+  const safeTopics = listeningEnabled ? topics : [...new Map(visibleProblems.flatMap((problem) => problem.problemTopics.map((entry) => [entry.topicId, { id: entry.topicId, ...entry.topic }] as const))).values()];
+  const safeSources = listeningEnabled ? sources : [...new Map(visibleProblems.flatMap((problem) => problem.sourceCollectionId && problem.sourceCollection ? [[problem.sourceCollectionId, { id: problem.sourceCollectionId, name: problem.sourceCollection.name }] as const] : [])).values()];
+  const items: ProblemListItem[] = visibleProblems
+      .map(({ questions, ...problem }) => {
+        void questions;
+        return {
+          ...problem,
+          contentStatus: problem.contentStatus,
+          status: statusByProblem.get(problem.id) ?? "NOT_ATTEMPTED",
+        };
+      })
     .filter((problem) => !effectiveStatusFilter || problem.status === effectiveStatusFilter);
 
   return (
     <div className="grid gap-5 lg:grid-cols-[280px_1fr]">
       <ProblemFilters
-        topics={topics}
-        sources={sources}
+        topics={safeTopics}
+        sources={safeSources}
+        listeningEnabled={listeningEnabled}
         values={{
           q,
           skill,
@@ -171,7 +181,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
           <p className="text-sm font-semibold text-accent">Kho luyện tập</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight">Duyệt bài theo kỹ năng</h1>
           <p className="mt-2 text-sm text-ink-soft">
-            Tìm Reading, Writing, Listening hoặc Use of English theo topic, độ khó, nguồn và trạng thái luyện tập cá nhân.
+            Tìm Reading, Writing{listeningEnabled ? ", Listening" : ""} hoặc Use of English theo topic, độ khó, nguồn và trạng thái luyện tập cá nhân.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             {[

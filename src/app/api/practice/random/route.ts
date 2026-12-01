@@ -5,6 +5,7 @@ import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/req
 import { prisma } from "@/lib/prisma";
 import { learnerFeedbackForCorrectness, toRandomPracticeResultDTO } from "@/lib/dto/submission";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
+import { ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
 import {
   PracticeSubmissionInputError,
   MINIMIZED_SUBMISSION_ANSWERS,
@@ -77,6 +78,7 @@ export async function POST(request: Request) {
     });
     requireExactQuestionSet(questionIds, currentQuestions.map((question) => question.id));
     requireSupportedQuestionAnswerShapes(body.answers, currentQuestions);
+    await requireLearnerProblemsAvailable(tx, currentQuestions.map((question) => question.problemId));
     const currentResults = currentQuestions.map((question) => {
       const studentAnswer = body.answers?.[question.id] ?? "";
       const checked = checkQuestionAnswer(question, studentAnswer);
@@ -153,6 +155,7 @@ export async function POST(request: Request) {
     return currentResults;
     }, { isolationLevel: "Serializable" });
   } catch (error) {
+    if (error instanceof ListeningLearnerUnavailableError) return NextResponse.json({ error: "Bài luyện không khả dụng." }, { status: 404 });
     if (error instanceof PracticeSubmissionInputError) {
       return NextResponse.json({ error: "Dữ liệu bài làm không hợp lệ." }, { status: 400 });
     }

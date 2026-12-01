@@ -12,6 +12,7 @@ import {
   hasCompletedDiagnostic,
 } from "@/lib/diagnostic";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export const metadata: Metadata = {
   title: "Gym",
@@ -150,7 +151,7 @@ export default async function GymPage() {
       ) : null}
 
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {gymCards.map((card) => {
+        {gymCards.filter((card) => card.href !== "/gym/listening" || isListeningLearnerEnabled()).map((card) => {
           const Icon = card.icon;
           return (
             <Link key={card.href} href={card.href} className="surface surface-hover rounded-3xl p-6">

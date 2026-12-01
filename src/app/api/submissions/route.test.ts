@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
 
 const mocks = vi.hoisted(() => ({
@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   checkQuestionAnswer: vi.fn(),
   transaction: vi.fn(),
   getPracticeListeningTranscriptReviews: vi.fn(),
+  boundaryProblems: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -61,6 +62,8 @@ const renderedVersion = createHmac("sha256", "synthetic-test-key").update("engli
 describe("independent-practice submission route runtime", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    mocks.boundaryProblems.mockImplementation(async (query: { where: { id: { in: string[] } } }) => query.where.id.in.map((id) => ({ id, skillType: "READING", questionType: "READING_MCQ", questions: [] })));
     mocks.validateRequestOrigin.mockResolvedValue({ valid: true });
     mocks.getCurrentUser.mockResolvedValue({
       id: "user-1",
@@ -83,10 +86,27 @@ describe("independent-practice submission route runtime", () => {
     mocks.getPracticeListeningTranscriptReviews.mockResolvedValue([]);
     mocks.transaction.mockImplementation(async (callback) => callback({
       question: { findMany: mocks.findQuestions },
+      problem: { findMany: mocks.boundaryProblems },
       submission: { create: mocks.createSubmission },
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
       learningRecommendation: { updateMany: vi.fn() },
     }));
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("rejects a problem containing a Listening child before any write when Listening is disabled", async () => {
+    mocks.boundaryProblems.mockResolvedValue([{ id: "problem-1", skillType: "READING", questionType: "READING_MCQ", questions: [{ skillType: "LISTENING", type: "LISTENING_MCQ", metadata: null }] }]);
+    const response = await POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify({ problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" } }) }));
+    expect(response.status).toBe(404);
+    expect(mocks.createSubmission).not.toHaveBeenCalled();
+    expect(mocks.upsertProblemStatus).not.toHaveBeenCalled();
+  });
+
+  it("does not apply the Listening boundary after explicit learner opt-in", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    const response = await POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify({ problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" } }) }));
+    expect(response.status).toBe(200);
+    expect(mocks.boundaryProblems).not.toHaveBeenCalled();
   });
 
   it("persists a normal single-problem submission and learner progress", async () => {
@@ -204,6 +224,7 @@ describe("independent-practice submission route runtime", () => {
       try {
         const result = await callback({
           question: { findMany: mocks.findQuestions },
+          problem: { findMany: mocks.boundaryProblems },
           submission: { create: mocks.createSubmission },
           userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
           learningRecommendation: { updateMany: vi.fn() },
@@ -252,6 +273,7 @@ describe("independent-practice submission route runtime", () => {
     mocks.transaction.mockImplementationOnce(async (callback) => {
       const result = await callback({
         question: { findMany: mocks.findQuestions },
+        problem: { findMany: mocks.boundaryProblems },
         submission: { create: mocks.createSubmission },
         userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
         learningRecommendation: { updateMany: vi.fn() },
@@ -363,6 +385,7 @@ describe("independent-practice submission route runtime", () => {
     const current = [{ id: "question-1", type: "MULTIPLE_CHOICE", updatedAt: renderedAt, answer: { value: "current" } }];
     mocks.transaction.mockImplementationOnce(async (callback) => callback({
       question: { findMany: vi.fn().mockResolvedValue(current) },
+      problem: { findMany: mocks.boundaryProblems },
       submission: { create: mocks.createSubmission },
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
       learningRecommendation: { updateMany: vi.fn() },

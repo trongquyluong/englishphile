@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type TestQuestion = {
   id: string;
@@ -80,10 +80,18 @@ async function html() {
 
 describe("diagnostic sparse-bank readiness", () => {
   beforeEach(() => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     mocks.questions = [];
     mocks.existing = null;
     mocks.create.mockReset().mockResolvedValue(attempt);
     mocks.redirect.mockReset().mockImplementation((target: string) => { throw new Error(`redirect:${target}`); });
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("does not select Listening questions for new attempts while learner access is disabled", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    mocks.questions = [question("listening", "LISTENING_MCQ", "LISTENING")];
+    expect((await selectDiagnosticQuestions()).questions.map((item) => item.id)).not.toContain("listening");
   });
 
   it("offers and creates an attempt from eligible-short published fallback questions", async () => {

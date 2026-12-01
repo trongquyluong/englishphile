@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
@@ -43,12 +43,14 @@ const transactionClient = {
 
 describe("Phase 1C-A core persistence runtime regressions", () => {
   beforeEach(() => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     vi.clearAllMocks();
     mocks.transaction.mockImplementation(
       async (callback: (tx: typeof transactionClient) => Promise<unknown>) =>
         callback(transactionClient),
     );
   });
+  afterEach(() => vi.unstubAllEnvs());
 
   it("still creates a contest attempt through the production transaction", async () => {
     mocks.queryRaw

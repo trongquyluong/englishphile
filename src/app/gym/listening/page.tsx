@@ -4,8 +4,11 @@ import { DifficultyBadge } from "@/components/ui/Badges";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { prisma } from "@/lib/prisma";
+import { notFound } from "next/navigation";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export default async function GymListeningPage() {
+  if (!isListeningLearnerEnabled()) notFound();
   const user = await getCurrentUser();
   const [problems, profile, diagnosticCompleted] = await Promise.all([
     prisma.problem.findMany({

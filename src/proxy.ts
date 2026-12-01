@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getUserFromSessionCookie, isContentAdminUser, SESSION_COOKIE } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 /**
  * Static media is a separate delivery boundary. This does not by itself
@@ -12,7 +13,7 @@ export async function proxy(request: NextRequest) {
     process.env.VERCEL_ENV !== "production" &&
     (process.env.VERCEL_ENV === "preview" || process.env.NODE_ENV === "development");
 
-  if (process.env.LISTENING_LEARNER_ENABLED === "1") {
+  if (isListeningLearnerEnabled()) {
     return NextResponse.next();
   }
 

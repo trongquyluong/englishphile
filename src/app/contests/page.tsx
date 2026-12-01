@@ -5,6 +5,7 @@ import { contestStatusLabels, contestTypeLabels } from "@/lib/labels";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getContestAvailability } from "@/lib/contests";
 import { prisma } from "@/lib/prisma";
+import { hasListeningContest, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export const metadata: Metadata = {
   title: "Contests",
@@ -61,10 +62,13 @@ export default async function ContestsPage({ searchParams }: PageProps) {
     include: {
       _count: { select: { problems: true } },
       attempts: user ? { where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 1 } : false,
+      problems: { select: { problem: { select: { skillType: true, questionType: true, questions: { select: { skillType: true, type: true, metadata: true } } } } } },
+      sections: { select: { skillType: true, audioUrl: true, transcript: true, metadata: true, questions: { select: { type: true, metadata: true } } } },
     },
     orderBy: [{ startsAt: "desc" }, { createdAt: "desc" }],
   });
   const filteredContests = contests.filter((contest) => {
+    if (!isListeningLearnerEnabled() && hasListeningContest(contest)) return false;
     if (activeTab === "past") return contest.contestType === "PAST_EXAM";
     if (activeTab === "open") return getContestAvailability(contest, now).canStart && contest.status !== "ENDED";
     if (activeTab === "upcoming") return contest.startsAt && contest.startsAt > now;

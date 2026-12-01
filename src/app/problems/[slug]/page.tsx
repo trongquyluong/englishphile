@@ -11,6 +11,7 @@ import { submissionStatusLabels } from "@/lib/labels";
 import { questionSetVersion } from "@/lib/question-set-version";
 import { getAuthSecret } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
+import { hasListeningContent, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -40,6 +41,15 @@ export default async function ProblemDetailPage({ params }: PageProps) {
 
   if (problem.contentStatus !== "PUBLISHED" && !canManageContent) {
     notFound();
+  }
+
+  if (!isListeningLearnerEnabled()) {
+    if (hasListeningContent(problem, [])) notFound();
+    const boundaryQuestions = await prisma.question.findMany({
+      where: { problemId: problem.id },
+      select: { skillType: true, type: true, metadata: true },
+    });
+    if (hasListeningContent(problem, boundaryQuestions)) notFound();
   }
 
   const history = user

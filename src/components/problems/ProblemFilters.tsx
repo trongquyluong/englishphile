@@ -7,9 +7,10 @@ type ProblemFiltersProps = {
   sources: Pick<SourceCollection, "id" | "name">[];
   values: Record<string, string | undefined>;
   showContentToggle?: boolean;
+  listeningEnabled: boolean;
 };
 
-export function ProblemFilters({ topics, sources, values, showContentToggle = false }: ProblemFiltersProps) {
+export function ProblemFilters({ topics, sources, values, listeningEnabled, showContentToggle = false }: ProblemFiltersProps) {
   return (
     <form className="surface grid gap-3 rounded-lg p-4 lg:sticky lg:top-24" action="/problems">
       <label className="grid gap-1.5 text-sm font-medium">
@@ -35,7 +36,7 @@ export function ProblemFilters({ topics, sources, values, showContentToggle = fa
           <option value="">Tất cả</option>
           <option value="reading">Reading</option>
           <option value="writing">Writing</option>
-          <option value="listening">Listening</option>
+          {listeningEnabled ? <option value="listening">Listening</option> : null}
           <option value="use-of-english">Use of English</option>
         </select>
       </label>
@@ -65,7 +66,7 @@ export function ProblemFilters({ topics, sources, values, showContentToggle = fa
           className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]"
         >
           <option value="">Tất cả</option>
-          {skillOrder.map((skill) => (
+          {skillOrder.filter((skill) => listeningEnabled || skill !== "LISTENING").map((skill) => (
             <option key={skill} value={skill}>
               {skillLabels[skill]}
             </option>

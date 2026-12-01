@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ findFirst: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn(), check: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { contestAttempt: { findFirst: mocks.findFirst, updateMany: mocks.updateMany, findUniqueOrThrow: mocks.findUniqueOrThrow } } }));
@@ -17,12 +17,14 @@ const contest = {
 
 describe("contest finalization storage boundary with mocked repository", () => {
   beforeEach(() => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     vi.clearAllMocks();
     mocks.findFirst.mockResolvedValue({ id: "attempt-1", status: "IN_PROGRESS", startedAt: new Date() });
     mocks.updateMany.mockResolvedValue({ count: 1 });
     mocks.findUniqueOrThrow.mockResolvedValue({ id: "attempt-1", status: "SUBMITTED" });
     mocks.check.mockReturnValue({ isCorrect: true, correctAnswer: "CANONICAL_SENTINEL", feedback: "EXPLANATION_SENTINEL" });
   });
+  afterEach(() => vi.unstubAllEnvs());
 
   it("finalizes an owned attempt with the versioned allowlisted JSON", async () => {
     await submitContestAttempt(contest, "attempt-1", "user-1", { p1: { q1: "learner" } });

@@ -33,6 +33,7 @@ import { getLearnerWritingRubrics } from "@/lib/dto/learner-writing-rubric.serve
 import { skillLabels } from "@/lib/labels";
 export { getDiagnosticListeningTranscriptReviews } from "@/lib/listening-transcript-review";
 import { prisma } from "@/lib/prisma";
+import { hasListeningContent, isListeningLearnerEnabled, ListeningLearnerUnavailableError, requireLearnerQuestionsAvailable } from "@/lib/listening-learner-access";
 import { runSingleWinnerTransaction } from "@/lib/security/replay-guard";
 import { validateErrorIdentificationContract } from "@/lib/questions/error-identification-contract";
 import { validateListeningMCQContract, validateListeningShortAnswerContract } from "@/lib/questions/listening-contract";
@@ -160,6 +161,7 @@ async function findQuestionsForBlueprintItem(
   item: (typeof diagnosticBlueprint)[number]["items"][number],
   usedQuestionIds: Set<string>,
 ) {
+  if (!isListeningLearnerEnabled() && (item.skillTypes.includes("LISTENING") || item.questionTypes.some((type) => type.startsWith("LISTENING_")))) return [];
   const baseWhere = {
     skillType: { in: item.skillTypes },
     type: { in: item.questionTypes },
@@ -193,6 +195,7 @@ async function findQuestionsForBlueprintItem(
   const candidates = [...eligible, ...fallback]
     .filter((question, index, array) => array.findIndex((item) => item.id === question.id) === index)
     .filter(hasUsableDiagnosticAnswer)
+    .filter((question) => isListeningLearnerEnabled() || !hasListeningContent({ skillType: "", questionType: "" }, [question]))
     .filter((question) => isAutoMarkableDiagnosticType(question.type) || question.type === "WRITING_PROMPT")
     .sort((left, right) => {
       const eligibleDelta = Number(right.problem.isDiagnosticEligible) - Number(left.problem.isDiagnosticEligible);
@@ -270,7 +273,7 @@ export async function selectDiagnosticQuestions() {
   ]);
 
   const fallbackSection = sections.find((section) => section.id === "use-of-english-core");
-  for (const candidate of [...eligibleFallback, ...fallback].filter(hasUsableDiagnosticAnswer)) {
+  for (const candidate of [...eligibleFallback, ...fallback].filter(hasUsableDiagnosticAnswer).filter((question) => isListeningLearnerEnabled() || !hasListeningContent({ skillType: "", questionType: "" }, [question]))) {
     const question = selectionQuestion(candidate);
     if (used.has(question.id)) continue;
     selected.push(question);
@@ -348,6 +351,13 @@ export async function getDiagnosticQuestionsForAttempt(attemptId: string, userId
     return { attempt: attemptSummary, questions: [] as LearnerQuestionDTO[], sections: metadata.sections };
   }
 
+  try {
+    await requireLearnerQuestionsAvailable(prisma, questionIds);
+  } catch (error) {
+    if (error instanceof ListeningLearnerUnavailableError) return null;
+    throw error;
+  }
+
   const questions = await prisma.question.findMany({
     where: {
       id: { in: questionIds },
@@ -422,6 +432,12 @@ async function getDiagnosticScoringDataForAttempt(attemptId: string, userId: str
 export async function scoreDiagnosticAttempt(attemptId: string, userId: string, answers: Record<string, unknown>) {
   const data = await getDiagnosticScoringDataForAttempt(attemptId, userId);
   if (!data) throw new Error(DIAGNOSTIC_UNAVAILABLE_MESSAGE);
+  try {
+    await requireLearnerQuestionsAvailable(prisma, data.metadata.questionIds);
+  } catch (error) {
+    if (error instanceof ListeningLearnerUnavailableError) throw new Error(DIAGNOSTIC_UNAVAILABLE_MESSAGE);
+    throw error;
+  }
 
   const results = data.questions.map((question) => {
     const studentAnswer = Object.hasOwn(answers, question.id) ? answers[question.id] : undefined;
@@ -454,6 +470,7 @@ export async function scoreDiagnosticAttempt(attemptId: string, userId: string, 
   await runSingleWinnerTransaction<Prisma.TransactionClient, void>(
     (operation) => prisma.$transaction(operation),
     async (tx) => {
+      await requireLearnerQuestionsAvailable(tx, existingMetadata.questionIds);
       const claimed = await tx.diagnosticAttempt.updateMany({
         where: {
           id: attemptId,
