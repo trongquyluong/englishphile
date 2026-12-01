@@ -10,7 +10,7 @@ export function ScoreSummary({ result }: { result: SubmissionResultPayload }) {
       </p>
       <p className="mt-1 text-sm text-ink-soft">
         {result.status === "NEEDS_REVIEW"
-          ? "Một phần bài cần chấm thủ công."
+          ? "Một phần bài chưa được tính đúng hoặc sai."
           : "Điểm chỉ tính các câu có thể chấm tự động."}
       </p>
     </div>

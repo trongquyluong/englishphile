@@ -80,7 +80,21 @@ export async function POST(request: Request) {
   }
 
   await prisma.$transaction(async (tx) => {
+    // A random session can contain only a subset of a problem. Compare it to
+    // the same published-question set used by single-problem submission.
+    const publishedQuestions = await tx.question.findMany({
+      where: {
+        problemId: { in: [...groups.keys()] },
+        contentStatus: "PUBLISHED",
+        problem: { contentStatus: "PUBLISHED" },
+      },
+      select: { id: true, problemId: true },
+    });
     for (const [problemId, group] of groups) {
+      const publishedIds = publishedQuestions.filter((question) => question.problemId === problemId).map((question) => question.id);
+      const selectedIds = new Set(group.map((result) => result.question.id));
+      const completeProblem = publishedIds.length > 0 && publishedIds.length === selectedIds.size &&
+        publishedIds.every((id) => selectedIds.has(id));
       const total = group.filter((result) => result.isCorrect !== null).length;
       const score = group.filter((result) => result.isCorrect === true).length;
       const status = getSubmissionStatus(group);
@@ -109,25 +123,26 @@ export async function POST(request: Request) {
       const existing = await tx.userProblemStatus.findUnique({
         where: { userId_problemId: { userId: user.id, problemId } },
       });
+      const partialStatus = existing?.status && existing.status !== "NOT_ATTEMPTED" ? existing.status : "ATTEMPTED";
       await tx.userProblemStatus.upsert({
         where: { userId_problemId: { userId: user.id, problemId } },
         create: {
           userId: user.id,
           problemId,
-          status: getProblemStatusFromSubmission(status),
-          bestScore,
+          status: completeProblem ? getProblemStatusFromSubmission(status) : "ATTEMPTED",
+          bestScore: completeProblem ? bestScore : null,
           attempts: 1,
           lastAttemptAt: new Date(),
         },
         update: {
-          status: getProblemStatusFromSubmission(status),
-          bestScore: bestScore === null ? existing?.bestScore : Math.max(existing?.bestScore ?? 0, bestScore),
+          status: completeProblem ? getProblemStatusFromSubmission(status) : partialStatus,
+          bestScore: !completeProblem || bestScore === null ? existing?.bestScore : Math.max(existing?.bestScore ?? 0, bestScore),
           attempts: { increment: 1 },
           lastAttemptAt: new Date(),
         },
       });
     }
-  });
+  }, { isolationLevel: "Serializable" });
 
   const total = results.filter((result) => result.isCorrect !== null).length;
   const score = results.filter((result) => result.isCorrect === true).length;

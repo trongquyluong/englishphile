@@ -1,0 +1,71 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const hooks = vi.hoisted(() => ({ values: [] as unknown[], cursor: 0 }));
+vi.mock("react", async (original) => ({
+  ...(await original<typeof import("react")>()),
+  useMemo: (value: () => unknown) => value(),
+  useState: (initial: unknown) => {
+    const index = hooks.cursor++;
+    if (index >= hooks.values.length) hooks.values[index] = initial;
+    return [hooks.values[index], (next: unknown) => {
+      hooks.values[index] = typeof next === "function" ? (next as (old: unknown) => unknown)(hooks.values[index]) : next;
+    }];
+  },
+}));
+
+import { PracticeClient } from "@/components/practice/PracticeClient";
+import { ProblemClient } from "@/components/problems/ProblemClient";
+import type { ClientProblem, ClientQuestion } from "@/lib/problem-types";
+
+type Element = { type: unknown; props: Record<string, unknown> & { children?: unknown } };
+function findElements(node: unknown, predicate: (element: Element) => boolean): Element[] {
+  if (Array.isArray(node)) return node.flatMap((child) => findElements(child, predicate));
+  if (!node || typeof node !== "object" || !("props" in node)) return [];
+  const element = node as Element;
+  return [...(predicate(element) ? [element] : []), ...findElements(element.props.children, predicate)];
+}
+const question = { id: "q1", skillType: "READING", type: "READING_MCQ", difficulty: "B2", prompt: "Question" } as ClientQuestion;
+const problem = { id: "p1", questions: [question], title: "Bài", slug: "bai" } as ClientProblem;
+const success = { status: "ACCEPTED", score: 1, total: 1, answers: [{ questionId: "q1", isCorrect: true, feedback: "Đúng" }], listeningTranscripts: [] };
+
+function render(kind: "random" | "single") {
+  hooks.cursor = 0;
+  return kind === "random" ? PracticeClient({ questions: [question] }) : ProblemClient({ problem, history: [], isAuthenticated: true });
+}
+function submit(tree: unknown) {
+  const button = findElements(tree, (element) => element.type === "button" && typeof element.props.onClick === "function" && element.props.disabled !== undefined).at(-1);
+  expect(button).toBeDefined();
+  return (button!.props.onClick as () => Promise<void>)();
+}
+function disabled(tree: unknown) {
+  return findElements(tree, (element) => element.type === "button" && element.props.disabled !== undefined).at(-1)?.props.disabled;
+}
+function enterAnswer(tree: unknown) {
+  const renderer = findElements(tree, (element) => typeof element.type === "function" && (element.type as { name?: string }).name === "QuestionRenderer")[0];
+  expect(renderer).toBeDefined();
+  (renderer.props.onChange as (id: string, value: string) => void)("q1", "A");
+}
+
+describe.each(["random", "single"] as const)("%s submission recovery", (kind) => {
+  beforeEach(() => { hooks.values = []; hooks.cursor = 0; vi.restoreAllMocks(); });
+
+  it.each(["network", "invalid-json", "invalid-shape", "non-2xx"] as const)("recovers from %s and allows a retry with the same answer", async (failure) => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+    if (failure === "network") fetchMock.mockRejectedValueOnce(new Error("offline"));
+    else if (failure === "invalid-json") fetchMock.mockResolvedValueOnce(new Response("not json", { status: 200 }));
+    else if (failure === "invalid-shape") fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ status: "ACCEPTED" }), { status: 200 }));
+    else fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ error: "unavailable" }), { status: 503 }));
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(success), { status: 200 }));
+    enterAnswer(render(kind));
+    await expect(submit(render(kind))).resolves.toBeUndefined();
+    const failed = render(kind);
+    expect(disabled(failed)).toBe(false);
+    expect(findElements(failed, (element) => element.props.role === "alert")).toHaveLength(1);
+    expect(findElements(failed, (element) => typeof element.type === "function" && (element.type as { name?: string }).name === "SubmissionResult")).toHaveLength(0);
+    await expect(submit(failed)).resolves.toBeUndefined();
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).answers).toEqual({ q1: "A" });
+    const completed = render(kind);
+    expect(findElements(completed, (element) => element.props.role === "alert")).toHaveLength(0);
+    expect(findElements(completed, (element) => typeof element.type === "function" && (element.type as { name?: string }).name === "SubmissionResult")).toHaveLength(1);
+  });
+});

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ProblemClient, preventsProblemSubmission, requestProblemSubmission } from "@/components/problems/ProblemClient";
+import { ScoreSummary } from "@/components/submissions/ScoreSummary";
 
 describe("problem client production preview guard", () => {
   it("prevents persistence only for explicit preview mode", () => {
@@ -40,5 +41,12 @@ describe("problem client production preview guard", () => {
 
     expect(html).not.toContain("Xem transcript");
     expect(html).not.toContain("Persisted transcript");
+    expect(html).not.toContain("chấm thủ công");
+  });
+
+  it("describes unscored answers without a retired manual-grading workflow", () => {
+    const html = renderToStaticMarkup(<ScoreSummary result={{ status: "NEEDS_REVIEW", score: 0, total: 0, answers: [], listeningTranscripts: [] }} />);
+    expect(html).not.toContain("chấm thủ công");
+    expect(html).toContain("chưa được tính đúng hoặc sai");
   });
 });

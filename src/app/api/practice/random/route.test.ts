@@ -7,8 +7,11 @@ const mocks = vi.hoisted(() => ({
   findQuestions: vi.fn(),
   createSubmission: vi.fn(),
   findProblemStatus: vi.fn(),
+  findPublishedQuestions: vi.fn(),
   upsertProblemStatus: vi.fn(),
   checkQuestionAnswer: vi.fn(),
+  getSubmissionStatus: vi.fn(),
+  getProblemStatusFromSubmission: vi.fn(),
   transaction: vi.fn(),
 }));
 
@@ -29,8 +32,8 @@ vi.mock("@/lib/prisma", () => ({
 }));
 vi.mock("@/lib/answer-checking", () => ({
   checkQuestionAnswer: mocks.checkQuestionAnswer,
-  getSubmissionStatus: () => "WRONG_ANSWER",
-  getProblemStatusFromSubmission: () => "ATTEMPTED",
+  getSubmissionStatus: mocks.getSubmissionStatus,
+  getProblemStatusFromSubmission: mocks.getProblemStatusFromSubmission,
 }));
 
 import { POST } from "@/app/api/practice/random/route";
@@ -52,11 +55,15 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
       feedback: "H10_RANDOM_EXPLANATION_SENTINEL",
       correctAnswer: "H10_RANDOM_CANONICAL_SENTINEL",
     });
+    mocks.getSubmissionStatus.mockReturnValue("WRONG_ANSWER");
+    mocks.getProblemStatusFromSubmission.mockReturnValue("ATTEMPTED");
+    mocks.findPublishedQuestions.mockResolvedValue([{ id: "arbitrary-published-question", problemId: "problem-1" }]);
     mocks.createSubmission.mockResolvedValue({ id: "submission-1" });
     mocks.findProblemStatus.mockResolvedValue(null);
     mocks.upsertProblemStatus.mockResolvedValue({ id: "progress-1" });
     mocks.transaction.mockImplementation(async (callback) => callback({
       submission: { create: mocks.createSubmission },
+      question: { findMany: mocks.findPublishedQuestions },
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
     }));
   });
@@ -147,6 +154,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
       try {
         const result = await callback({
           submission: { create: mocks.createSubmission },
+          question: { findMany: mocks.findPublishedQuestions },
           userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
         });
         committed.push(...pending);
@@ -163,5 +171,57 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     }))).rejects.toThrow("later progress failure");
     expect(mocks.createSubmission).toHaveBeenCalledTimes(2);
     expect(committed).toEqual([]);
+  });
+
+  it("records a correct sampled question without marking its partially sampled problem solved", async () => {
+    mocks.getSubmissionStatus.mockReturnValue("ACCEPTED");
+    mocks.getProblemStatusFromSubmission.mockReturnValue("SOLVED");
+    mocks.checkQuestionAnswer.mockReturnValue({ isCorrect: true });
+    mocks.findPublishedQuestions.mockResolvedValue([
+      { id: "arbitrary-published-question", problemId: "problem-1" },
+      { id: "other-published-question", problemId: "problem-1" },
+    ]);
+    const response = await POST(new Request("http://localhost/api/practice/random", {
+      method: "POST",
+      body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "a" } }),
+    }));
+    expect(response.status).toBe(200);
+    expect(mocks.createSubmission).toHaveBeenCalledTimes(1);
+    expect(mocks.upsertProblemStatus).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({ status: "ATTEMPTED", bestScore: null, attempts: 1 }),
+      update: expect.objectContaining({ status: "ATTEMPTED", bestScore: undefined }),
+    }));
+  });
+
+  it("preserves an existing solved status and full-problem best score on a partial attempt", async () => {
+    mocks.findProblemStatus.mockResolvedValue({ status: "SOLVED", bestScore: 0.8 });
+    mocks.findPublishedQuestions.mockResolvedValue([
+      { id: "arbitrary-published-question", problemId: "problem-1" },
+      { id: "other-published-question", problemId: "problem-1" },
+    ]);
+    await POST(new Request("http://localhost/api/practice/random", {
+      method: "POST",
+      body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "a" } }),
+    }));
+    expect(mocks.upsertProblemStatus).toHaveBeenCalledWith(expect.objectContaining({
+      update: expect.objectContaining({ status: "SOLVED", bestScore: 0.8 }),
+    }));
+  });
+
+  it("retains full-problem scoring when every currently published question was selected", async () => {
+    mocks.getSubmissionStatus.mockReturnValue("ACCEPTED");
+    mocks.getProblemStatusFromSubmission.mockReturnValue("SOLVED");
+    mocks.checkQuestionAnswer.mockReturnValue({ isCorrect: true });
+    await POST(new Request("http://localhost/api/practice/random", {
+      method: "POST",
+      body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "a" } }),
+    }));
+    expect(mocks.findPublishedQuestions).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } }),
+    }));
+    expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+    expect(mocks.upsertProblemStatus).toHaveBeenCalledWith(expect.objectContaining({
+      create: expect.objectContaining({ status: "SOLVED", bestScore: 1 }),
+    }));
   });
 });

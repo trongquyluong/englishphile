@@ -7,6 +7,7 @@ import { QuestionRenderer } from "@/components/questions/QuestionRenderer";
 import { SubmissionResult } from "@/components/submissions/SubmissionResult";
 import type { AnswerMap, ClientProblem, SubmissionResultPayload } from "@/lib/problem-types";
 import { cn } from "@/lib/utils";
+import { parseSubmissionResult } from "@/lib/submission-result-client";
 
 type HistoryItem = {
   id: string;
@@ -69,27 +70,25 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
 
     setIsSubmitting(true);
     setError(null);
-
-    const response = await requestProblemSubmission(previewMode, () => fetch("/api/submissions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        problemId: problem.id,
-        answers,
-      }),
-    }));
-    if (!response) return;
-
-    if (!response.ok) {
-      setError(response.status === 401 ? "Bạn cần đăng nhập để lưu submission." : "Không thể nộp bài lúc này.");
+    setResult(null);
+    try {
+      const response = await requestProblemSubmission(previewMode, () => fetch("/api/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ problemId: problem.id, answers }),
+      }));
+      if (!response) return;
+      if (!response.ok) {
+        setError(response.status === 401 ? "Bạn cần đăng nhập để lưu kết quả." : "Không thể xác nhận kết quả. Hãy kiểm tra lịch sử trước khi nộp lại.");
+        return;
+      }
+      setResult(parseSubmissionResult(await response.json(), problem.questions.map((question) => question.id)));
+      setActiveTab("Lời giải");
+    } catch {
+      setError("Không thể xác nhận kết quả. Hãy kiểm tra lịch sử trước khi nộp lại.");
+    } finally {
       setIsSubmitting(false);
-      return;
     }
-
-    const persistedResult = (await response.json()) as SubmissionResultPayload;
-    setResult(persistedResult);
-    setActiveTab("Lời giải");
-    setIsSubmitting(false);
   };
 
   return (
@@ -189,7 +188,7 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
           <span className="tabular">{problem.questions.length}</span> câu.
         </p>
 
-        {error ? <p className="mt-4 rounded-2xl bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+        {error ? <p role="alert" className="mt-4 rounded-2xl bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
         {isAuthenticated ? (
           <button
@@ -208,8 +207,8 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
         )}
 
         <p className="mt-4 text-xs leading-5 text-ink-soft">
-          MCQ, cloze, word formation, reading và trios được chấm tự động. Writing và biến thể sentence transformation sẽ
-          cần chấm thủ công khi không khớp chính xác.
+          MCQ, cloze, word formation, reading và trios được chấm tự động. Bài viết và những câu biến đổi chưa khớp
+          đáp án được ghi nhận để xem lại, không tính đúng hoặc sai.
         </p>
       </aside>
     </div>
