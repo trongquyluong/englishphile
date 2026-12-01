@@ -96,6 +96,22 @@ describe("normalizeAnswer", () => {
 
 describe("exact and multiple-answer helpers", () => {
   it.each([
+    ["[object Object]", {}],
+    [{}, "[object Object]"],
+    [["hello"], "hello"],
+    ["hello", ["hello"]],
+    [true, "true"],
+    ["true", true],
+  ])("rejects unsupported answer types without coercion", (learner, key) => {
+    expect(checkExactMatch(learner, key)).toBe(false);
+  });
+
+  it("preserves matching numeric and string exact answers", () => {
+    expect(checkExactMatch(0, " 0 ")).toBe(true);
+    expect(checkExactMatch(" 12. ", 12)).toBe(true);
+  });
+
+  it.each([
     [undefined, undefined],
     [null, null],
     ["", ""],
@@ -231,6 +247,21 @@ describe("Error Identification Q23 regression", () => {
 });
 
 describe("production scoring branches", () => {
+  it.each(["OPEN_CLOZE", "WORD_FORMATION", "SHORT_ANSWER"] as const)(
+    "rejects malformed %s accepted answers and learner responses",
+    (type) => {
+      expect(scoreQuestion(type, { acceptedAnswers: [{}] }, "[object Object]").isCorrect).toBe(false);
+      expect(scoreQuestion(type, { accepted: [["hello"]] }, "hello").isCorrect).toBe(false);
+      expect(scoreQuestion(type, { acceptedAnswers: ["hello"] }, ["hello"]).isCorrect).toBe(false);
+      expect(scoreQuestion(type, { acceptedAnswers: [12] }, "12").isCorrect).toBe(true);
+    },
+  );
+
+  it("keeps malformed sentence transformation answers neutral", () => {
+    expect(scoreQuestion("SENTENCE_TRANSFORMATION", { acceptedAnswers: [{}] }, "[object Object]").isCorrect).toBeNull();
+    expect(scoreQuestion("SENTENCE_TRANSFORMATION", { acceptedAnswers: ["hello"] }, ["hello"]).isCorrect).toBeNull();
+  });
+
   it.each(["MCQ", "GUIDED_CLOZE", "READING_MCQ"] as const)(
     "rejects unanswered %s questions with missing or blank keys",
     (type) => {

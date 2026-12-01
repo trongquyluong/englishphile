@@ -35,6 +35,13 @@ export function normalizeAnswer(value: unknown) {
 }
 
 export function checkExactMatch(studentAnswer: unknown, correctAnswer: unknown) {
+  if (
+    (typeof studentAnswer !== "string" && typeof studentAnswer !== "number") ||
+    (typeof correctAnswer !== "string" && typeof correctAnswer !== "number")
+  ) {
+    return false;
+  }
+
   const normalizedStudentAnswer = normalizeAnswer(studentAnswer);
   const normalizedCorrectAnswer = normalizeAnswer(correctAnswer);
   return Boolean(normalizedStudentAnswer && normalizedCorrectAnswer) &&
