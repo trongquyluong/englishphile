@@ -1,7 +1,8 @@
 # Content pack review record
 
 > Copy as `REVIEW_RECORD.md` for one pack. Do not record email, user ID, learner
-> data, secret, environment value, or endpoint.
+> data, secret, environment value, or operational endpoint. Record only public
+> URLs for editorial source references.
 
 ## 1. Identity and source
 
@@ -69,6 +70,34 @@
 - [ ] Listening audio/transcript/rights/accessibility evidence passes if unblocked.
 - [ ] Admin preview creates no submission.
 - Rendering/interaction blockers:
+
+### Future Listening source and review
+
+Complete one entry per recording or assessed excerpt. Use the
+[future Listening policy](../docs/PHASE_2_CONTENT_QA_WORKFLOW.md#future-listening-packs).
+
+- Problem slug(s) and original recording URL (YouTube or reputable English-learning site):
+- Exact start and end timestamps for the assessed excerpt:
+- CEFR level (B2/C1/C2), classification (source-rated/estimated), and source evidence or estimate rationale:
+- Transcript availability (available/unavailable) and review status (pending/reviewed):
+- Audio and transcript rights evidence, permitted uses, and any restrictions:
+- Learner delivery contract and decision (validated v1 delivery/blocked):
+- Human reviewer role/initials, date, and audio–transcript agreement evidence:
+- Human reviewer role/initials, date, and answer key and explanation evidence:
+- Human reviewer role/initials, date, required device/browser coverage, and playback/accessibility evidence:
+- Mode-specific post-submission disclosure evidence, where required:
+- Open blockers and recovery:
+
+- [ ] The questions, answers, and explanations are original and grounded in the recording.
+- [ ] The source link is recorded as a reference. An embed requires permission,
+  compatible controls, and a separately reviewed delivery contract.
+- [ ] Copying, rehosting, or republishing audio or full transcripts has
+  documented permission or an applicable licence.
+- [ ] The v1 learner delivery uses a validated same-origin, versioned MP3 and a
+  reviewed transcript. An unavailable transcript cannot be marked reviewed.
+- [ ] Any incompatible link-only source stays blocked pending a separately
+  reviewed delivery contract and documented rights basis.
+- [ ] Required validation, rights, human review, accessibility, and publication gates pass.
 
 ## 6. Difficulty and calibration
 
