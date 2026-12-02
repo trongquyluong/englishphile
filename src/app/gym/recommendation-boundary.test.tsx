@@ -72,20 +72,33 @@ describe("disabled learner Listening recommendation boundaries", () => {
     expect(html).toContain("Kết quả diagnostic"); expect(html).toContain("Gợi ý cá nhân tạm thời không khả dụng"); expect(mocks.active).not.toHaveBeenCalled();
   });
 
-  it("fails closed when the full Reading child set cannot be inspected", async () => {
+  it("fails closed without loading an oversized Reading child set", async () => {
     mocks.findMany.mockResolvedValue([{ ...safe, questions: Array.from({ length: 201 }, () => ({ skillType: "READING", type: "READING_MCQ", metadata: null })) }]);
     const html = renderToStaticMarkup(await GymReadingPage());
     expect(html).not.toContain("SAFE_READING");
-    expect(html).toContain("Danh sách có thể chưa đầy đủ");
-    expect(mocks.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 36, select: expect.objectContaining({ questions: expect.objectContaining({ take: 201 }) }) }));
+    expect(html).toContain("Danh sách bài đọc tạm thời không khả dụng");
+    expect(mocks.findMany).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
-  it("shows safe Reading rows but never projects mixed-parent audio metadata or history", async () => {
+  it("does not load Reading rows or personal history when safety cannot be bounded", async () => {
     mocks.findMany.mockResolvedValue([safe, mixed]);
     const html = renderToStaticMarkup(await GymReadingPage());
-    expect(html).toContain("SAFE_READING"); expect(html).not.toContain("MIXED_SECRET"); expect(html).not.toContain("PRIVATE_MARKER");
-    expect(mocks.transaction).toHaveBeenCalled(); expect(mocks.personalized).not.toHaveBeenCalled();
+    expect(html).not.toContain("SAFE_READING"); expect(html).not.toContain("MIXED_SECRET"); expect(html).not.toContain("PRIVATE_MARKER");
+    expect(mocks.transaction).not.toHaveBeenCalled(); expect(mocks.findMany).not.toHaveBeenCalled(); expect(mocks.personalized).not.toHaveBeenCalled();
     expect(mocks.profileOne).not.toHaveBeenCalled(); expect(mocks.completed).not.toHaveBeenCalled();
+  });
+
+  it("does not read adversarial unbounded child metadata when Reading is disabled", async () => {
+    const oversized = "x".repeat(2_000_000);
+    let deeplyNested: unknown = { audio: "synthetic" };
+    for (let index = 0; index < 20_000; index++) deeplyNested = { child: deeplyNested };
+    mocks.findMany.mockResolvedValue([{ ...safe, questions: [{ skillType: "READING", type: "READING_MCQ", metadata: { oversized, deeplyNested } }] }]);
+    const html = renderToStaticMarkup(await GymReadingPage());
+    expect(mocks.findMany).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(html).toContain("Danh sách bài đọc tạm thời không khả dụng");
+    expect(html).not.toContain("SAFE_READING");
   });
 
   it("does not report unverified Use of English counts or skill histories", async () => {
