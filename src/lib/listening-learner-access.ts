@@ -15,28 +15,132 @@ export const contestListeningBoundarySelect = {
   sections: { select: { skillType: true, audioUrl: true, transcript: true, metadata: true, questions: { select: { type: true, metadata: true } } } },
 } as const;
 
-function hasAudioMetadata(value: unknown): boolean {
-  if (!value || typeof value !== "object") return false;
-  if (Array.isArray(value)) return value.some(hasAudioMetadata);
-  return Object.entries(value).some(([key, child]) => {
-    const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (["audio", "audiourl", "audiosrc", "audiopath", "assetref", "transcript", "transcriptadminonly"].includes(normalized)
-      && child !== null && child !== undefined && child !== "") return true;
-    return hasAudioMetadata(child);
-  });
+// These in-memory limits do not bound the database transfer or JSON parsing
+// that occurs before this classifier receives a value.
+const MAX_DEPTH = 32;
+const MAX_NODES = 4_096;
+const MAX_CHILDREN = 256;
+const MAX_QUESTION_CHILDREN = 200;
+const MAX_KEY_BYTES = 1_024;
+const MAX_METADATA_BYTES = 65_536;
+const AUDIO_KEYS = new Set(["audio", "audiourl", "audiosrc", "audiopath", "assetref", "transcript", "transcriptadminonly"]);
+const encoder = new TextEncoder();
+
+type MetadataBudget = { nodes: number; bytes: number };
+
+function hasAudioMetadata(value: unknown, budget: MetadataBudget): boolean {
+  const stack: { value: unknown; depth: number }[] = [{ value, depth: 0 }];
+  const seen = new WeakSet<object>();
+  const addBytes = (text: string, perItemLimit: number) => {
+    // UTF-8 requires at least as many bytes as UTF-16 code units. Avoid a
+    // temporary encoded copy altogether for an already overlong string.
+    if (text.length > perItemLimit || text.length > MAX_METADATA_BYTES - budget.bytes) return false;
+    const bytes = encoder.encode(text).byteLength;
+    budget.bytes += bytes;
+    return bytes <= perItemLimit && budget.bytes <= MAX_METADATA_BYTES;
+  };
+
+  try {
+    while (stack.length) {
+      const current = stack.pop()!;
+      if (++budget.nodes > MAX_NODES || current.depth > MAX_DEPTH) return true;
+      if (current.value === null) continue;
+      if (typeof current.value === "string") {
+        if (!addBytes(current.value, MAX_METADATA_BYTES)) return true;
+        continue;
+      }
+      if (typeof current.value === "number") {
+        if (!Number.isFinite(current.value)) return true;
+        continue;
+      }
+      if (typeof current.value === "boolean") continue;
+      if (typeof current.value !== "object") return true;
+
+      const object = current.value;
+      if (seen.has(object)) return true;
+      seen.add(object);
+      if (Object.getOwnPropertySymbols(object).length) return true;
+
+      if (Array.isArray(object)) {
+        if (Object.getPrototypeOf(object) !== Array.prototype || object.length > MAX_CHILDREN) return true;
+        let enumerableCount = 0;
+        for (const key in object) {
+          if (!Object.prototype.hasOwnProperty.call(object, key) || ++enumerableCount > object.length ||
+              !/^(0|[1-9]\d*)$/.test(key) || Number(key) >= object.length) return true;
+        }
+        if (enumerableCount !== object.length) return true;
+        for (let index = object.length - 1; index >= 0; index -= 1) {
+          const descriptor = Object.getOwnPropertyDescriptor(object, String(index));
+          if (!descriptor || !("value" in descriptor)) return true;
+          stack.push({ value: descriptor.value, depth: current.depth + 1 });
+        }
+        if (Object.getOwnPropertyNames(object).length !== object.length + 1) return true;
+        continue;
+      }
+
+      const prototype = Object.getPrototypeOf(object);
+      if (prototype !== Object.prototype && prototype !== null) return true;
+      let children = 0;
+      for (const key in object) {
+        if (!Object.prototype.hasOwnProperty.call(object, key) || ++children > MAX_CHILDREN || !addBytes(key, MAX_KEY_BYTES)) return true;
+        const descriptor = Object.getOwnPropertyDescriptor(object, key);
+        if (!descriptor || !("value" in descriptor)) return true;
+        const child: unknown = descriptor.value;
+        const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, "");
+        if (AUDIO_KEYS.has(normalized) && child !== null && child !== undefined && child !== "") return true;
+        stack.push({ value: child, depth: current.depth + 1 });
+      }
+      // Hidden own properties are not representable in parsed JSON and must not
+      // silently evade checks. The value is already in memory at this point.
+      if (Object.getOwnPropertyNames(object).length !== children) return true;
+    }
+  } catch {
+    // Invalid runtime objects, including throwing proxies, cannot be trusted.
+    return true;
+  }
+  return false;
+}
+
+function isDenseArray(value: unknown, limit: number): value is readonly unknown[] {
+  if (!Array.isArray(value) || value.length > limit || Object.getOwnPropertySymbols(value).length ||
+      Object.getOwnPropertyNames(value).length !== value.length + 1) return false;
+  for (let index = 0; index < value.length; index += 1) {
+    const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
+    if (!descriptor || !("value" in descriptor)) return false;
+  }
+  return true;
+}
+
+function hasListeningProblem(problem: ProblemBoundary, questions: readonly QuestionBoundary[], budget: MetadataBudget): boolean {
+  if (!problem || typeof problem.skillType !== "string" || typeof problem.questionType !== "string" ||
+      !isDenseArray(questions, MAX_QUESTION_CHILDREN)) return true;
+  return problem.skillType === "LISTENING" || problem.questionType.startsWith("LISTENING_") ||
+    questions.some((question) => !question || typeof question.skillType !== "string" || typeof question.type !== "string" ||
+      question.skillType === "LISTENING" || question.type.startsWith("LISTENING_") || hasAudioMetadata(question.metadata, budget));
 }
 
 /** Conservative in-memory gate for a complete problem and all of its children. */
 export function hasListeningContent(problem: ProblemBoundary, questions: readonly QuestionBoundary[]): boolean {
-  return problem.skillType === "LISTENING" || problem.questionType.startsWith("LISTENING_") ||
-    questions.some((question) => question.skillType === "LISTENING" || question.type.startsWith("LISTENING_") || hasAudioMetadata(question.metadata));
+  try {
+    return hasListeningProblem(problem, questions, { nodes: 0, bytes: 0 });
+  } catch {
+    return true;
+  }
 }
 
 export function hasListeningContest(contest: ContestBoundary): boolean {
-  return contest.problems.some(({ problem }) => hasListeningContent(problem, problem.questions)) || contest.sections.some((section) =>
-    section.skillType === "LISTENING" || Boolean(section.audioUrl) || Boolean(section.transcript) || hasAudioMetadata(section.metadata) ||
-    section.questions.some((question) => question.type.startsWith("LISTENING_") || hasAudioMetadata(question.metadata)),
-  );
+  try {
+    if (!contest || !isDenseArray(contest.problems, MAX_QUESTION_CHILDREN) || !isDenseArray(contest.sections, MAX_QUESTION_CHILDREN)) return true;
+    const budget: MetadataBudget = { nodes: 0, bytes: 0 };
+    return contest.problems.some((entry) => !entry?.problem || hasListeningProblem(entry.problem, entry.problem.questions, budget)) ||
+      contest.sections.some((section) => !section || typeof section.skillType !== "string" || !isDenseArray(section.questions, MAX_QUESTION_CHILDREN) ||
+        section.skillType === "LISTENING" || Boolean(section.audioUrl) || Boolean(section.transcript) ||
+        hasAudioMetadata(section.metadata, budget) || section.questions.some((question) =>
+          !question || typeof question.type !== "string" || question.type.startsWith("LISTENING_") || hasAudioMetadata(question.metadata, budget),
+        ));
+  } catch {
+    return true;
+  }
 }
 import type { Prisma } from "@prisma/client";
 

@@ -30,7 +30,8 @@ function signedAttempt() {
   const signature = createHmac("sha256", syntheticKey).update("englishphile:diagnostic-safety:v1\0").update(JSON.stringify(canonical(payload))).digest("base64url");
   return { ...attempt, recommendationJson: { ...recommendationJson, listeningSafetyProof: { version: 1, signature } } };
 }
-const row = { id: "q1", problemId: "p1", type: "MCQ", skillType: "MULTIPLE_CHOICE", difficulty: "B2", problem: {
+// The production presentation select always returns this nullable JSON field.
+const row = { id: "q1", problemId: "p1", type: "MCQ", skillType: "MULTIPLE_CHOICE", difficulty: "B2", metadata: null, problem: {
   diagnosticWeight: 1, problemTopics: [], skillType: "MULTIPLE_CHOICE", questionType: "MCQ",
   questions: [{ id: "q1", skillType: "MULTIPLE_CHOICE", type: "MCQ", metadata: null }],
 } };
