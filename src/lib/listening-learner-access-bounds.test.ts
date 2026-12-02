@@ -89,6 +89,52 @@ describe("bounded Listening metadata boundary", () => {
     expect(classify(spoof([{ audio: "present" }]))).toBe(true);
   });
 
+  it("rejects transparent proxy arrays that spoof methods or descriptors", () => {
+    const spoofSome = <T>(values: T[]): T[] => new Proxy(values, {
+      get(target, key, receiver) {
+        if (key === "some") return () => false;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const listeningQuestion = { skillType: "LISTENING", type: "LISTENING_MCQ", metadata: null };
+    expect(hasListeningContent(problem, spoofSome([listeningQuestion]))).toBe(true);
+    expect(hasListeningContest({ problems: spoofSome([{ problem: { ...problem, questions: [listeningQuestion] } }]), sections: [] })).toBe(true);
+    expect(hasListeningContest({ problems: [], sections: spoofSome([{ skillType: "LISTENING", audioUrl: null, transcript: null, metadata: null, questions: [] }]) })).toBe(true);
+    expect(hasListeningContest({ problems: [], sections: [{ skillType: "READING", audioUrl: null, transcript: null, metadata: null, questions: spoofSome([{ type: "LISTENING_MCQ", metadata: null }]) }] })).toBe(true);
+    const descriptorSpoof = new Proxy([{ audio: "present" }], {
+      getOwnPropertyDescriptor(target, key) {
+        const descriptor = Reflect.getOwnPropertyDescriptor(target, key);
+        return key === "0" && descriptor ? { ...descriptor, value: { safe: true } } : descriptor;
+      },
+    });
+    expect(classify(descriptorSpoof)).toBe(true);
+    expect(classify({ nested: descriptorSpoof })).toBe(true);
+  });
+
+  it("rejects nonthrowing object proxies that hide their metadata keys", () => {
+    const hidden = new Proxy({ audio: "present" }, {
+      ownKeys: () => [],
+      getOwnPropertyDescriptor: () => undefined,
+    });
+    expect(classify(hidden)).toBe(true);
+    const concealedQuestion = new Proxy({ skillType: "LISTENING", type: "LISTENING_MCQ", metadata: null }, {
+      get(target, key, receiver) {
+        if (key === "skillType") return "READING";
+        if (key === "type") return "READING_MCQ";
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    expect(hasListeningContent(problem, [concealedQuestion])).toBe(true);
+    const concealedProblem = new Proxy({ skillType: "LISTENING", questionType: "LISTENING_MCQ" }, {
+      get(target, key, receiver) {
+        if (key === "skillType") return "READING";
+        if (key === "questionType") return "READING_MCQ";
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    expect(hasListeningContent(concealedProblem, [])).toBe(true);
+  });
+
   it("fails closed on more than 200 question children without traversing an incomplete set", () => {
     expect(hasListeningContent(problem, Array.from({ length: 201 }, () => question(null)))).toBe(true);
     expect(hasListeningContent(problem, Array.from({ length: 200 }, () => question(null)))).toBe(false);

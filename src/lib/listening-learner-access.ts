@@ -1,3 +1,5 @@
+import { types as nodeTypes } from "node:util";
+
 /** Opt-in for learner Listening delivery; unrelated to the private review workflow. */
 export function isListeningLearnerEnabled(environment: NodeJS.ProcessEnv = process.env): boolean {
   return environment.LISTENING_LEARNER_ENABLED === "1";
@@ -57,6 +59,9 @@ function hasAudioMetadata(value: unknown, budget: MetadataBudget): boolean {
       if (typeof current.value !== "object") return true;
 
       const object = current.value;
+      // Proxy traps can conceal keys or fabricate property descriptors without
+      // throwing. Only ordinary JSON objects/arrays are eligible for review.
+      if (nodeTypes.isProxy(object)) return true;
       if (seen.has(object)) return true;
       seen.add(object);
       if (Object.getOwnPropertySymbols(object).length) return true;
@@ -101,22 +106,30 @@ function hasAudioMetadata(value: unknown, budget: MetadataBudget): boolean {
   return false;
 }
 
-function isDenseArray(value: unknown, limit: number): value is readonly unknown[] {
-  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > limit || Object.getOwnPropertySymbols(value).length ||
-      Object.getOwnPropertyNames(value).length !== value.length + 1) return false;
-  for (let index = 0; index < value.length; index += 1) {
+function snapshotDenseArray<T>(value: readonly T[], limit: number): T[] | null {
+  if (nodeTypes.isProxy(value) || !Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype) return null;
+  const length = Object.getOwnPropertyDescriptor(value, "length")?.value;
+  if (typeof length !== "number" || !Number.isSafeInteger(length) || length < 0 || length > limit ||
+      Object.getOwnPropertySymbols(value).length || Object.getOwnPropertyNames(value).length !== length + 1) return null;
+  const result: T[] = [];
+  for (let index = 0; index < length; index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-    if (!descriptor || !("value" in descriptor)) return false;
+    if (!descriptor || !("value" in descriptor)) return null;
+    result.push(descriptor.value as T);
   }
-  return true;
+  return result;
 }
 
 function hasListeningProblem(problem: ProblemBoundary, questions: readonly QuestionBoundary[], budget: MetadataBudget): boolean {
-  if (!problem || typeof problem.skillType !== "string" || typeof problem.questionType !== "string" ||
-      !isDenseArray(questions, MAX_QUESTION_CHILDREN)) return true;
-  return problem.skillType === "LISTENING" || problem.questionType.startsWith("LISTENING_") ||
-    questions.some((question) => !question || typeof question.skillType !== "string" || typeof question.type !== "string" ||
-      question.skillType === "LISTENING" || question.type.startsWith("LISTENING_") || hasAudioMetadata(question.metadata, budget));
+  if (!problem || nodeTypes.isProxy(problem) || typeof problem.skillType !== "string" || typeof problem.questionType !== "string") return true;
+  const children = snapshotDenseArray(questions, MAX_QUESTION_CHILDREN);
+  if (!children || problem.skillType === "LISTENING" || problem.questionType.startsWith("LISTENING_")) return true;
+  for (let index = 0; index < children.length; index += 1) {
+    const question = children[index];
+    if (!question || nodeTypes.isProxy(question) || typeof question.skillType !== "string" || typeof question.type !== "string" ||
+        question.skillType === "LISTENING" || question.type.startsWith("LISTENING_") || hasAudioMetadata(question.metadata, budget)) return true;
+  }
+  return false;
 }
 
 /** Conservative in-memory gate for a complete problem and all of its children. */
@@ -130,14 +143,29 @@ export function hasListeningContent(problem: ProblemBoundary, questions: readonl
 
 export function hasListeningContest(contest: ContestBoundary): boolean {
   try {
-    if (!contest || !isDenseArray(contest.problems, MAX_QUESTION_CHILDREN) || !isDenseArray(contest.sections, MAX_QUESTION_CHILDREN)) return true;
+    if (!contest || nodeTypes.isProxy(contest)) return true;
+    const problems = snapshotDenseArray(contest.problems, MAX_QUESTION_CHILDREN);
+    const sections = snapshotDenseArray(contest.sections, MAX_QUESTION_CHILDREN);
+    if (!problems || !sections) return true;
     const budget: MetadataBudget = { nodes: 0, bytes: 0 };
-    return contest.problems.some((entry) => !entry?.problem || hasListeningProblem(entry.problem, entry.problem.questions, budget)) ||
-      contest.sections.some((section) => !section || typeof section.skillType !== "string" || !isDenseArray(section.questions, MAX_QUESTION_CHILDREN) ||
-        section.skillType === "LISTENING" || Boolean(section.audioUrl) || Boolean(section.transcript) ||
-        hasAudioMetadata(section.metadata, budget) || section.questions.some((question) =>
-          !question || typeof question.type !== "string" || question.type.startsWith("LISTENING_") || hasAudioMetadata(question.metadata, budget),
-        ));
+    for (let index = 0; index < problems.length; index += 1) {
+      const entry = problems[index];
+      if (!entry || nodeTypes.isProxy(entry) || !entry.problem || nodeTypes.isProxy(entry.problem) ||
+          hasListeningProblem(entry.problem, entry.problem.questions, budget)) return true;
+    }
+    for (let index = 0; index < sections.length; index += 1) {
+      const section = sections[index];
+      if (!section || nodeTypes.isProxy(section) || typeof section.skillType !== "string") return true;
+      const questions = snapshotDenseArray(section.questions, MAX_QUESTION_CHILDREN);
+      if (!questions || section.skillType === "LISTENING" || Boolean(section.audioUrl) || Boolean(section.transcript) ||
+          hasAudioMetadata(section.metadata, budget)) return true;
+      for (let childIndex = 0; childIndex < questions.length; childIndex += 1) {
+        const question = questions[childIndex];
+        if (!question || nodeTypes.isProxy(question) || typeof question.type !== "string" ||
+            question.type.startsWith("LISTENING_") || hasAudioMetadata(question.metadata, budget)) return true;
+      }
+    }
+    return false;
   } catch {
     return true;
   }
