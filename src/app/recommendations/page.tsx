@@ -7,6 +7,8 @@ import { getRecommendedProblemsForStudent } from "@/lib/analytics/recommendation
 import { getActiveLearningRecommendations, hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { getStudentWrongQuestionStats } from "@/lib/analytics/student";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
 
 export const metadata: Metadata = {
   title: "Gợi ý luyện tập",
@@ -15,6 +17,7 @@ export const metadata: Metadata = {
 
 export default async function RecommendationsPage() {
   const user = await requireUser();
+  if (!isListeningLearnerEnabled()) return <HistoryUnavailable showNavigation />;
   const [profileRecommendations, fallbackProblems, wrongQuestions, diagnosticCompleted] = await Promise.all([
     getActiveLearningRecommendations(user.id, 8),
     getRecommendedProblemsForStudent(user.id, 8),

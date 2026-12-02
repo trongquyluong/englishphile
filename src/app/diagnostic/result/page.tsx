@@ -6,6 +6,7 @@ import { LearnerCard } from "@/components/ui/LearnerCard";
 import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscriptCard";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/lib/auth/session";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import {
 	getActiveLearningRecommendations,
 	getDiagnosticListeningTranscriptReviews,
@@ -40,7 +41,7 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 
 	const skillBreakdown = attempt.skillBreakdown;
 	const topicBreakdown = attempt.topicBreakdown;
-	const recommendations = await getActiveLearningRecommendations(user.id, 5);
+	const recommendations = isListeningLearnerEnabled() ? await getActiveLearningRecommendations(user.id, 5) : [];
 	const accuracy = attempt.total ? (attempt.score ?? 0) / attempt.total : null;
 	const scoring = attempt.scoring;
 
@@ -258,7 +259,7 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 					))}
 					{!recommendations.length ? (
 						<p className="rounded-2xl bg-panel-muted p-4 text-sm text-ink-soft md:col-span-2">
-							Chưa có gợi ý. Hãy hoàn thành diagnostic để nhận bài luyện phù hợp.
+							{isListeningLearnerEnabled() ? "Chưa có gợi ý. Hãy hoàn thành bài kiểm tra để nhận bài luyện phù hợp." : "Gợi ý cá nhân tạm thời không khả dụng."}
 						</p>
 					) : null}
 				</div>

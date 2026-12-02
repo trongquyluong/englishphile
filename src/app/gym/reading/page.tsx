@@ -5,10 +5,12 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { getPersonalizedRecommendations } from "@/lib/recommendations";
 import { prisma } from "@/lib/prisma";
+import { hasListeningContent, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export default async function GymReadingPage() {
   const user = await getCurrentUser();
-  const [problems, profile, recommendations, diagnosticCompleted] = await Promise.all([
+  const enabled = isListeningLearnerEnabled();
+  const [problems, profile, recommendations, diagnosticCompleted] = enabled ? await Promise.all([
     prisma.problem.findMany({
       where: { contentStatus: "PUBLISHED", skillType: "READING" },
       orderBy: [{ difficulty: "asc" }, { orderIndex: "asc" }],
@@ -17,7 +19,24 @@ export default async function GymReadingPage() {
     user ? prisma.userSkillProfile.findUnique({ where: { userId_skillType: { userId: user.id, skillType: "READING" } } }) : Promise.resolve(null),
     user ? getPersonalizedRecommendations(user.id, 8) : Promise.resolve([]),
     user ? hasCompletedDiagnostic(user.id) : Promise.resolve(false),
-  ]);
+  ]) : [
+    await prisma.$transaction(async (tx) => {
+      const candidates = await tx.problem.findMany({
+        where: { contentStatus: "PUBLISHED", skillType: "READING" },
+        orderBy: [{ difficulty: "asc" }, { orderIndex: "asc" }, { id: "asc" }],
+        take: 36,
+        select: {
+          id: true, slug: true, title: true, statement: true, difficulty: true,
+          skillType: true, questionType: true,
+          questions: { take: 201, select: { skillType: true, type: true, metadata: true } },
+        },
+      });
+      return candidates
+        .filter((problem) => problem.questions.length <= 200 && !hasListeningContent(problem, problem.questions))
+        .map(({ questions: _questions, ...problem }) => { void _questions; return problem; });
+    }, { isolationLevel: "RepeatableRead" }),
+    null, [], false,
+  ] as const;
   const readingRecommendations = recommendations.filter((problem) => problem.skillType === "READING").slice(0, 3);
 
   return (
@@ -45,7 +64,7 @@ export default async function GymReadingPage() {
         </div>
       </section>
 
-      {user ? (
+      {user && enabled ? (
         <section className="grid gap-3 md:grid-cols-[0.8fr_1.2fr]">
           <div className="surface rounded-2xl p-5">
             <p className="text-sm font-semibold text-accent">Trạng thái Reading</p>
@@ -75,6 +94,7 @@ export default async function GymReadingPage() {
         </section>
       ) : null}
 
+      {!enabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ. Gợi ý và tiến độ cá nhân tạm thời không khả dụng.</p> : null}
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {problems.map((problem) => (
           <Link key={problem.id} href={`/problems/${problem.slug}`} className="surface surface-hover rounded-2xl p-5">
@@ -90,8 +110,8 @@ export default async function GymReadingPage() {
         ))}
         {!problems.length ? (
           <div className="surface rounded-2xl p-6 md:col-span-2 xl:col-span-3">
-            <h2 className="text-xl font-semibold">Chưa có bài Reading đã xuất bản</h2>
-            <p className="mt-2 text-sm text-ink-soft">Khi nội dung Reading được review và publish, bài luyện sẽ xuất hiện tại đây.</p>
+            <h2 className="text-xl font-semibold">{enabled ? "Chưa có bài Reading đã xuất bản" : "Chưa tìm thấy bài Reading trong phạm vi đã kiểm tra"}</h2>
+            <p className="mt-2 text-sm text-ink-soft">{enabled ? "Khi nội dung Reading được duyệt và xuất bản, bài luyện sẽ xuất hiện tại đây." : "Danh sách có thể chưa đầy đủ. Hãy thử lại sau."}</p>
           </div>
         ) : null}
       </section>
