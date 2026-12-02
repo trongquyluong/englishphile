@@ -12,6 +12,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { DashboardStats } from "@/components/dashboard/DashboardStats";
+import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { ContentStatusBadge, DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
@@ -24,6 +25,7 @@ import {
 } from "@/lib/diagnostic";
 import { submissionHistorySummary, submissionStatusLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 type LifecycleCard = [string, number, ContentStatus];
 
@@ -41,6 +43,10 @@ function accuracyText(correct: number, total: number) {
 export default async function DashboardPage() {
   const user = await requireUser();
   const canManageContent = isContentAdminUser(user);
+
+  // Historic submissions and recommendation inputs have no immutable content
+  // provenance. Do not expose them while Listening delivery is disabled.
+  if (!canManageContent && !isListeningLearnerEnabled()) return <HistoryUnavailable showNavigation />;
 
   const [
     statuses,

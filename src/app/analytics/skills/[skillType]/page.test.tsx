@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: "student", role: "STUDENT" }) }));
 vi.mock("@/lib/prisma", () => ({ prisma: { userSkillProfile: { findUnique: async () => null } } }));
@@ -17,7 +17,9 @@ vi.mock("@/lib/analytics/skills", () => ({
 import SkillAnalyticsPage from "@/app/analytics/skills/[skillType]/page";
 
 describe("skill history", () => {
+  afterEach(() => vi.unstubAllEnvs());
   it("labels a random sample and uses neutral wording for unscored answers", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     const page = await SkillAnalyticsPage({ params: Promise.resolve({ skillType: "READING" }) });
     const html = renderToStaticMarkup(page);
     expect(html).toContain("Luyện ngẫu nhiên (các câu đã chọn)");

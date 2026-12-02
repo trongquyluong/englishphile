@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { AccuracyBar, MetricCard, StatusPill } from "@/components/analytics/AnalyticsCards";
+import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { DifficultyBadge, SkillBadge, TopicTag } from "@/components/ui/Badges";
 import { requireUser } from "@/lib/auth/session";
@@ -9,6 +10,7 @@ import { getSkillAnalyticsForStudent } from "@/lib/analytics/skills";
 import { percent } from "@/lib/analytics/student";
 import { skillOrder, submissionHistorySummary, submissionStatusLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import type { SkillType } from "@prisma/client";
 
 type PageProps = {
@@ -24,6 +26,7 @@ function formatAnswer(value: unknown) {
 export default async function SkillAnalyticsPage({ params }: PageProps) {
   const user = await requireUser();
   if (user.role !== "STUDENT") redirect("/dashboard");
+  if (!isListeningLearnerEnabled()) return <HistoryUnavailable />;
   const { skillType } = await params;
   if (!skillOrder.includes(skillType as SkillType)) notFound();
 
