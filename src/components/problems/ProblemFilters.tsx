@@ -41,7 +41,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         </select>
       </label>
 
-      <label className="grid gap-1.5 text-sm font-medium">
+      {listeningEnabled ? <label className="grid gap-1.5 text-sm font-medium">
         Gợi ý cá nhân
         <select
           name="personalized"
@@ -56,7 +56,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
           <option value="wrong">Đã sai</option>
           <option value="challenge">Thử thách</option>
         </select>
-      </label>
+      </label> : null}
 
       <label className="grid gap-1.5 text-sm font-medium">
         Kỹ năng
@@ -106,7 +106,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         </select>
       </label>
 
-      <label className="grid gap-1.5 text-sm font-medium">
+      {listeningEnabled ? <label className="grid gap-1.5 text-sm font-medium">
         Trạng thái luyện tập
         <select
           name="status"
@@ -120,7 +120,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
             </option>
           ))}
         </select>
-      </label>
+      </label> : null}
 
       {showContentToggle ? (
         <label className="flex min-h-10 items-start gap-2 rounded-md bg-panel-muted px-3 py-2 text-sm font-medium">

@@ -5,7 +5,7 @@ import { ProblemStatusIcon } from "@/components/problems/ProblemStatusIcon";
 import type { ProblemListItem } from "@/lib/problem-types";
 import { formatPercent } from "@/lib/utils";
 
-export function ProblemTable({ problems }: { problems: ProblemListItem[] }) {
+export function ProblemTable({ problems, showProgress = true }: { problems: ProblemListItem[]; showProgress?: boolean }) {
   return (
     <div className="surface overflow-hidden rounded-lg">
       <div className="hidden grid-cols-[48px_minmax(220px,1.4fr)_170px_1fr_96px_110px_92px] gap-3 border-b border-line px-4 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft lg:grid">
@@ -24,7 +24,7 @@ export function ProblemTable({ problems }: { problems: ProblemListItem[] }) {
             className="grid gap-3 px-4 py-4 transition-[background-color] duration-150 hover:bg-panel-muted/60 lg:grid-cols-[48px_minmax(220px,1.4fr)_170px_1fr_96px_110px_92px] lg:items-center"
           >
             <div className="flex items-center gap-3 lg:block">
-              <ProblemStatusIcon status={problem.status} />
+              {showProgress ? <ProblemStatusIcon status={problem.status} /> : null}
               <Link href={`/problems/${problem.slug}`} className="font-semibold tracking-tight lg:hidden">
                 {problem.title}
               </Link>

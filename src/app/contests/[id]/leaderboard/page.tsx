@@ -4,6 +4,7 @@ import { Medal } from "lucide-react";
 import { findContestByIdOrSlug } from "@/lib/contests";
 import { contestAttemptStatusLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -24,6 +25,18 @@ export default async function ContestLeaderboardPage({ params }: PageProps) {
   const { id } = await params;
   const contest = await findContestByIdOrSlug(id);
   if (!contest || contest.visibility !== "PUBLIC" || contest.status === "DRAFT" || contest.status === "ARCHIVED") notFound();
+
+  // Historic attempts do not record immutable content provenance; the current
+  // contest cannot establish whether an earlier attempt contained Listening.
+  if (!isListeningLearnerEnabled()) {
+    return (
+      <section className="surface rounded-2xl p-6">
+        <h1 className="text-2xl font-semibold">Bảng xếp hạng tạm thời chưa khả dụng</h1>
+        <p className="mt-2 text-sm text-ink-soft">Dữ liệu kết quả cũ đang được kiểm tra trước khi hiển thị.</p>
+        <Link href={`/contests/${contest.slug}`} className="mt-4 inline-flex min-h-10 items-center">Quay lại kỳ thi</Link>
+      </section>
+    );
+  }
 
   const attempts = await prisma.contestAttempt.findMany({
     where: {

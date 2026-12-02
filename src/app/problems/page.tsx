@@ -76,8 +76,8 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
     where.sourceCollectionId = source;
   }
 
-  let effectiveStatusFilter = statusFilter;
-  if (user && personalized) {
+  let effectiveStatusFilter = listeningEnabled ? statusFilter : undefined;
+  if (listeningEnabled && user && personalized) {
     if (personalized === "level" || personalized === "challenge") {
       const latestDiagnostic = await prisma.diagnosticAttempt.findFirst({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });
       const level = latestDiagnostic?.estimatedLevel ?? "B2";
@@ -134,7 +134,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
       orderBy: { name: "asc" },
       select: { id: true, name: true },
     }),
-    user
+    user && listeningEnabled
       ? prisma.userProblemStatus.findMany({
           where: { userId: user.id },
           select: { problemId: true, status: true },
@@ -183,7 +183,8 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
           <p className="mt-2 text-sm text-ink-soft">
             Tìm Reading, Writing{listeningEnabled ? ", Listening" : ""} hoặc Use of English theo topic, độ khó, nguồn và trạng thái luyện tập cá nhân.
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          {!listeningEnabled ? <p className="mt-4 text-sm text-ink-soft">Gợi ý và trạng thái cá nhân tạm thời chưa khả dụng.</p> : null}
+          {listeningEnabled ? <div className="mt-4 flex flex-wrap gap-2">
             {[
               ["/problems?personalized=level", "Phù hợp với trình độ"],
               ["/problems?personalized=weak-skill", "Dạng bài yếu"],
@@ -195,10 +196,10 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
                 {label}
               </a>
             ))}
-          </div>
+          </div> : null}
         </div>
         {items.length ? (
-          <ProblemTable problems={items} />
+          <ProblemTable problems={items} showProgress={listeningEnabled} />
         ) : (
           <EmptyState title="Không có bài phù hợp" description="Thử bỏ bớt bộ lọc hoặc chọn kỹ năng khác." />
         )}
