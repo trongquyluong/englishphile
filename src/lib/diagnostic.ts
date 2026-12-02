@@ -355,49 +355,57 @@ export async function createDiagnosticAttempt(userId: string) {
 }
 
 export async function getDiagnosticQuestionsForAttempt(attemptId: string, userId: string) {
-  const attempt = await prisma.diagnosticAttempt.findFirst({
-    where: { id: attemptId, userId },
-    select: { ...diagnosticAttemptSummarySelect, recommendationJson: true },
-  });
-  if (!attempt) return null;
-  const metadata = parseAttemptMetadata(attempt.recommendationJson);
-  const questionIds = metadata.questionIds;
-  const attemptSummary = toLearnerDiagnosticAttemptSummaryDTO(attempt);
-  if (!questionIds.length) {
-    return { attempt: attemptSummary, questions: [] as LearnerQuestionDTO[], sections: metadata.sections };
-  }
+  return prisma.$transaction(async (tx) => {
+    const attempt = await tx.diagnosticAttempt.findFirst({
+      where: { id: attemptId, userId },
+      select: { ...diagnosticAttemptSummarySelect, recommendationJson: true },
+    });
+    if (!attempt) return null;
+    const rawMetadata = attempt.recommendationJson;
+    if (!rawMetadata || typeof rawMetadata !== "object" || Array.isArray(rawMetadata) ||
+      !Array.isArray(rawMetadata.questionIds) ||
+      rawMetadata.questionIds.some((id) => typeof id !== "string" || !id.trim())) return null;
+    const metadata = parseAttemptMetadata(attempt.recommendationJson);
+    const questionIds = metadata.questionIds;
+    if (!questionIds.length || new Set(questionIds).size !== questionIds.length) return null;
 
-  try {
-    await requireLearnerQuestionsAvailable(prisma, questionIds);
-  } catch (error) {
-    if (error instanceof ListeningLearnerUnavailableError) return null;
-    throw error;
-  }
+    try {
+      await requireLearnerQuestionsAvailable(tx, questionIds);
+    } catch (error) {
+      if (error instanceof ListeningLearnerUnavailableError) return null;
+      throw error;
+    }
 
-  const questions = await prisma.question.findMany({
-    where: {
-      id: { in: questionIds },
-      contentStatus: "PUBLISHED",
-      problem: { contentStatus: "PUBLISHED" },
-    },
-    select: diagnosticPresentationQuestionSelect,
-  });
-  const order = new Map(questionIds.map((id, index) => [id, index]));
-  const sortedQuestions = questions.sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0));
-  const writingRubrics = await getLearnerWritingRubrics(
-    sortedQuestions.map((question) => question.id),
-  );
-  const learnerQuestions = sortedQuestions.map((question) =>
-    toLearnerQuestionDTO(
-      question,
-      writingRubrics.get(question.id) ?? null,
-    ),
-  );
-  return {
-    attempt: attemptSummary,
-    questions: learnerQuestions,
-    sections: metadata.sections.length ? metadata.sections : buildSectionsFromQuestions(learnerQuestions),
-  };
+    const questions = await tx.question.findMany({
+      where: {
+        id: { in: questionIds },
+        contentStatus: "PUBLISHED",
+        problem: { contentStatus: "PUBLISHED" },
+      },
+      select: diagnosticPresentationQuestionSelect,
+    });
+    const expectedIds = new Set(questionIds);
+    if (questions.length !== expectedIds.size || questions.some((question) => !expectedIds.delete(question.id)) || expectedIds.size !== 0) return null;
+    // Also check the rows being rendered; no unsafe result may reach the DTO.
+    if (!isListeningLearnerEnabled() && questions.some((question) => hasListeningContent({ skillType: "", questionType: "" }, [question]))) return null;
+
+    const order = new Map(questionIds.map((id, index) => [id, index]));
+    const sortedQuestions = questions.sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0));
+    const writingRubrics = await getLearnerWritingRubrics(
+      sortedQuestions.map((question) => question.id), tx,
+    );
+    const learnerQuestions = sortedQuestions.map((question) =>
+      toLearnerQuestionDTO(
+        question,
+        writingRubrics.get(question.id) ?? null,
+      ),
+    );
+    return {
+      attempt: toLearnerDiagnosticAttemptSummaryDTO(attempt),
+      questions: learnerQuestions,
+      sections: metadata.sections.length ? metadata.sections : buildSectionsFromQuestions(learnerQuestions),
+    };
+  }, { isolationLevel: "RepeatableRead" });
 }
 
 function buildSectionsFromQuestions(

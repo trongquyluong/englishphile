@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   projectWritingRubric,
@@ -29,11 +30,12 @@ export function projectWritingRubricRows(
  */
 export async function getLearnerWritingRubrics(
   questionIds: readonly string[],
+  client: Pick<Prisma.TransactionClient, "question"> = prisma,
 ): Promise<Map<string, WritingRubricPresentation>> {
   const uniqueQuestionIds = [...new Set(questionIds)].sort();
   if (uniqueQuestionIds.length === 0) return new Map();
 
-  const rows = await prisma.question.findMany({
+  const rows = await client.question.findMany({
     where: {
       id: { in: uniqueQuestionIds },
       type: "WRITING_PROMPT",

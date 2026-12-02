@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Prisma } from "@prisma/client";
 
 const mocks = vi.hoisted(() => ({
   findMany: vi.fn(),
@@ -55,6 +56,15 @@ describe("server-only learner Writing rubric source boundary", () => {
   it("does not query for an empty authorized ID set", async () => {
     await expect(getLearnerWritingRubrics([])).resolves.toEqual(new Map());
     expect(mocks.findMany).not.toHaveBeenCalled();
+  });
+
+  it("uses the provided transaction for authorized Writing rows", async () => {
+    const findMany = vi.fn().mockResolvedValue([{ id: "writing-1", answer: { rubric: ["Clarity"] } }]);
+    const tx = { question: { findMany } } as unknown as Pick<Prisma.TransactionClient, "question">;
+    const result = await getLearnerWritingRubrics(["writing-1"], tx);
+    expect(findMany).toHaveBeenCalledOnce();
+    expect(mocks.findMany).not.toHaveBeenCalled();
+    expect(result.get("writing-1")).toEqual({ criteria: ["Clarity"] });
   });
 
   it("drops malformed rows instead of returning partial or raw data", () => {

@@ -35,6 +35,14 @@ const row = { id: "q1", problemId: "p1", type: "MCQ", skillType: "MULTIPLE_CHOIC
   questions: [{ id: "q1", skillType: "MULTIPLE_CHOICE", type: "MCQ", metadata: null }],
 } };
 
+function useResumeTransaction() {
+  mocks.transaction.mockImplementation(async (callback) => callback({
+    diagnosticAttempt: { findFirst: mocks.attempt },
+    question: { findMany: mocks.questions },
+    problem: { findMany: mocks.problems },
+  }));
+}
+
 describe("diagnostic attempt Listening boundary", () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -51,6 +59,7 @@ describe("diagnostic attempt Listening boundary", () => {
   afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
   it("refuses to resume an existing unsafe attempt without silently shortening it", async () => {
+    useResumeTransaction();
     await expect(getDiagnosticQuestionsForAttempt("a1", "u1")).resolves.toBeNull();
     expect(mocks.dto).not.toHaveBeenCalled();
   });
@@ -61,12 +70,14 @@ describe("diagnostic attempt Listening boundary", () => {
   });
 
   it("keeps safe active attempts usable while disabled", async () => {
+    useResumeTransaction();
     mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", questions: [] }]);
     await expect(getDiagnosticQuestionsForAttempt("a1", "u1")).resolves.toBeTruthy();
     expect(mocks.dto).toHaveBeenCalledOnce();
   });
 
   it("allows existing Listening attempts when learner access is enabled", async () => {
+    useResumeTransaction();
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     await expect(getDiagnosticQuestionsForAttempt("a1", "u1")).resolves.toBeTruthy();
     expect(mocks.problems).not.toHaveBeenCalled();
