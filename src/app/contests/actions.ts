@@ -35,6 +35,9 @@ export async function submitAccessCodeAction(formData: FormData) {
   const rateLimitResult = await checkConfiguredRateLimit(RATE_LIMITS.CONTEST_ACCESS_CODE(user.id));
   if (rateLimitResult.status !== "allowed") redirect(genericFailure);
 
+  const contest = await findContestByIdOrSlug(contestId);
+  if (!contest) redirect(genericFailure);
+
   let authorization: Awaited<ReturnType<typeof authorizeContestAccess>>;
   try {
     authorization = await authorizeContestAccess(user.id, contestId, accessCode);
@@ -47,8 +50,6 @@ export async function submitAccessCodeAction(formData: FormData) {
   }
 
   if (!authorization.authorized) redirect(genericFailure);
-  const contest = await findContestByIdOrSlug(contestId);
-  if (!contest) redirect(genericFailure);
   redirect(`/contests/${contest.slug}`);
 }
 

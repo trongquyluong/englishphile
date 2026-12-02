@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ attempt: vi.fn(), questions: vi.fn(), problems: vi.fn(), transaction: vi.fn(), dto: vi.fn(), rubrics: vi.fn(), claim: vi.fn() }));
+const mocks = vi.hoisted(() => ({ attempt: vi.fn(), questions: vi.fn(), problems: vi.fn(), transaction: vi.fn(), dto: vi.fn(), rubrics: vi.fn(), claim: vi.fn(), score: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({ prisma: {
   diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions },
@@ -8,8 +8,8 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
 } }));
 vi.mock("@/lib/dto/learner-question", () => ({ learnerQuestionPresentationSelect: {}, normalizeLearnerOptions: vi.fn(), toLearnerQuestionDTO: mocks.dto }));
 vi.mock("@/lib/dto/learner-writing-rubric.server", () => ({ getLearnerWritingRubrics: mocks.rubrics }));
-vi.mock("@/lib/answer-checking", () => ({ checkQuestionAnswer: () => ({ isCorrect: true }), getAcceptedAnswers: vi.fn(), normalizeAnswer: vi.fn() }));
-vi.mock("@/lib/diagnostic-scoring", () => ({ calculateDiagnosticScore: () => ({ score: 1, total: 1, estimatedLevel: "B2", skillBreakdown: [], topicBreakdown: [] }), diagnosticLevelExplanation: vi.fn(), skillStatusLabel: vi.fn() }));
+vi.mock("@/lib/answer-checking", () => ({ checkQuestionAnswer: mocks.score, getAcceptedAnswers: vi.fn(), normalizeAnswer: vi.fn() }));
+vi.mock("@/lib/diagnostic-scoring", () => ({ calculateDiagnosticScore: (results: Array<{ isCorrect: boolean | null }>) => ({ score: results.filter((result) => result.isCorrect === true).length, total: results.filter((result) => result.isCorrect !== null).length, estimatedLevel: "B2", skillBreakdown: [], topicBreakdown: [] }), diagnosticLevelExplanation: vi.fn(), skillStatusLabel: vi.fn() }));
 import { getDiagnosticQuestionsForAttempt, scoreDiagnosticAttempt } from "@/lib/diagnostic";
 
 const now = new Date("2026-01-01T00:00:00Z");
@@ -17,9 +17,11 @@ const row = { id: "q1", problemId: "p1", type: "MCQ", skillType: "MULTIPLE_CHOIC
 
 describe("diagnostic attempt Listening boundary", () => {
   beforeEach(() => {
+    vi.resetAllMocks();
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
     mocks.attempt.mockResolvedValue({ id: "a1", status: "IN_PROGRESS", startedAt: now, completedAt: null, createdAt: now, updatedAt: now, recommendationJson: { questionIds: ["q1"] } });
     mocks.questions.mockResolvedValue([row]);
+    mocks.score.mockReturnValue({ isCorrect: true });
     mocks.problems.mockResolvedValue([{ id: "p1", skillType: "LISTENING", questionType: "LISTENING_MCQ", questions: [] }]);
     mocks.transaction.mockRejectedValue(new Error("transaction reached"));
     mocks.dto.mockReturnValue({ id: "q1" });
@@ -52,9 +54,36 @@ describe("diagnostic attempt Listening boundary", () => {
   it("rechecks current content inside the scoring transaction before claiming the attempt", async () => {
     mocks.problems.mockResolvedValueOnce([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", questions: [] }])
       .mockResolvedValueOnce([{ id: "p1", skillType: "LISTENING", questionType: "LISTENING_MCQ", questions: [] }]);
-    mocks.transaction.mockImplementation(async (callback) => callback({ question: { findMany: mocks.questions }, problem: { findMany: mocks.problems }, diagnosticAttempt: { updateMany: mocks.claim } }));
+    mocks.transaction.mockImplementation(async (callback) => callback({ question: { findMany: mocks.questions }, problem: { findMany: mocks.problems }, diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim } }));
     await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).rejects.toThrow();
     expect(mocks.transaction).toHaveBeenCalledOnce();
+    expect(mocks.claim).not.toHaveBeenCalled();
+  });
+
+  it("scores the current question inside the serializable transaction instead of stale pre-transaction data", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    const current = { ...row, answer: { correctOptionId: "B" } };
+    mocks.claim.mockResolvedValue({ count: 0 });
+    mocks.score.mockReturnValue({ isCorrect: false });
+    mocks.transaction.mockImplementation(async (callback) => callback({
+      question: { findMany: vi.fn().mockResolvedValue([current]) },
+      problem: { findMany: mocks.problems },
+      diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim },
+    }));
+    await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).rejects.toThrow();
+    expect(mocks.score).toHaveBeenCalledWith(current, "x");
+    expect(mocks.claim).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ score: 0, total: 1 }) }));
+    expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+  });
+
+  it("does not claim an attempt if a recorded question disappears before scoring", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    mocks.transaction.mockImplementation(async (callback) => callback({
+      question: { findMany: vi.fn().mockResolvedValue([]) },
+      problem: { findMany: mocks.problems },
+      diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim },
+    }));
+    await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).rejects.toThrow();
     expect(mocks.claim).not.toHaveBeenCalled();
   });
 });

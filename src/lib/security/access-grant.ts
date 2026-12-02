@@ -9,6 +9,7 @@ import { verifyAccessCode } from "@/lib/security/access-code";
 import { evaluateAccessGrant } from "@/lib/security/access-grant-decision";
 import type { CleanupOperationResult } from "@/lib/security/cleanup-core";
 import { decodeCanonicalBase64Url, signaturesMatch } from "@/lib/security/signature";
+import { contestListeningBoundarySelect, hasListeningContest, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export { constantTimeEquals, verifyAccessCode } from "@/lib/security/access-code";
 
@@ -106,6 +107,11 @@ export async function authorizeContestAccess(
       return { authorized: false } as const;
     }
 
+    if (!isListeningLearnerEnabled()) {
+      const current = await tx.contest.findUnique({ where: { id: contestId }, select: contestListeningBoundarySelect });
+      if (!current || hasListeningContest(current)) return { authorized: false } as const;
+    }
+
     await tx.contestAccessGrant.deleteMany({ where: { userId, contestId } });
     const createdAt = new Date();
     const grant = await tx.contestAccessGrant.create({
@@ -117,7 +123,7 @@ export async function authorizeContestAccess(
       },
     });
     return { authorized: true, grantId: grant.id } as const;
-  });
+  }, { isolationLevel: "Serializable" });
 
   if (result.authorized) await setGrantCookie(result.grantId);
   return result;

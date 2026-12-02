@@ -22,35 +22,32 @@ export default async function ProblemDetailPage({ params }: PageProps) {
   const user = await getCurrentUser();
   const canManageContent = isContentAdminUser(user);
 
-  const problem = await prisma.problem.findUnique({
-    where: { slug },
-    include: {
-      sourceCollection: { select: { name: true } },
-      problemTopics: { include: { topic: { select: { name: true, slug: true } } } },
-      questions: {
-        where: canManageContent ? undefined : { contentStatus: "PUBLISHED" },
-        orderBy: { orderIndex: "asc" },
-        select: { ...learnerQuestionPresentationSelect, contentStatus: true, updatedAt: true },
+  const problem = await prisma.$transaction(async (tx) => {
+    const current = await tx.problem.findUnique({
+      where: { slug },
+      include: {
+        sourceCollection: { select: { name: true } },
+        problemTopics: { include: { topic: { select: { name: true, slug: true } } } },
+        questions: {
+          where: canManageContent ? undefined : { contentStatus: "PUBLISHED" },
+          orderBy: { orderIndex: "asc" },
+          select: { ...learnerQuestionPresentationSelect, contentStatus: true, updatedAt: true },
+        },
       },
-    },
-  });
-
-  if (!problem) {
-    notFound();
-  }
-
-  if (problem.contentStatus !== "PUBLISHED" && !canManageContent) {
-    notFound();
-  }
-
-  if (!isListeningLearnerEnabled()) {
-    if (hasListeningContent(problem, [])) notFound();
-    const boundaryQuestions = await prisma.question.findMany({
-      where: { problemId: problem.id },
-      select: { skillType: true, type: true, metadata: true },
     });
-    if (hasListeningContent(problem, boundaryQuestions)) notFound();
-  }
+    if (!current || (current.contentStatus !== "PUBLISHED" && !canManageContent)) return null;
+    if (!isListeningLearnerEnabled()) {
+      if (hasListeningContent(current, current.questions)) return null;
+      const boundaryQuestions = await tx.question.findMany({
+        where: { problemId: current.id },
+        select: { skillType: true, type: true, metadata: true },
+      });
+      if (hasListeningContent(current, boundaryQuestions)) return null;
+    }
+    return current;
+  }, { isolationLevel: "RepeatableRead" });
+
+  if (!problem) notFound();
 
   const history = user
     ? await prisma.submission.findMany({

@@ -82,7 +82,8 @@ function publishedListeningQuestion(
 }
 
 const transactionClient = {
-  diagnosticAttempt: { updateMany: mocks.diagnosticAttemptUpdateMany },
+  diagnosticAttempt: { findFirst: mocks.diagnosticAttemptFindFirst, updateMany: mocks.diagnosticAttemptUpdateMany },
+  question: { findMany: mocks.questionFindMany },
   userSkillProfile: { upsert: mocks.skillProfileUpsert },
   userTopicProfile: { upsert: mocks.topicProfileUpsert },
   learningRecommendation: {

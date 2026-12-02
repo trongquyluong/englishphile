@@ -29,6 +29,8 @@ const mocks = vi.hoisted(() => ({
   existing: null as Record<string, unknown> | null,
   create: vi.fn(),
   redirect: vi.fn(),
+  txQuestions: vi.fn(),
+  txProblems: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -55,6 +57,8 @@ vi.mock("@/lib/prisma", () => ({
     },
     $transaction: async (fn: (tx: unknown) => unknown) => fn({
       $queryRaw: async () => [],
+      question: { findMany: mocks.txQuestions },
+      problem: { findMany: mocks.txProblems },
       diagnosticAttempt: { findFirst: async () => mocks.existing, create: mocks.create },
     }),
   },
@@ -92,6 +96,34 @@ describe("diagnostic sparse-bank readiness", () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
     mocks.questions = [question("listening", "LISTENING_MCQ", "LISTENING")];
     expect((await selectDiagnosticQuestions()).questions.map((item) => item.id)).not.toContain("listening");
+  });
+
+  it("excludes a candidate whose parent contains a Listening sibling without losing safe fallback", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    const safe = sparseBank(13).map((q) => ({ ...q, metadata: null, problem: { ...q.problem, skillType: q.skillType, questionType: q.type, questions: [{ skillType: q.skillType, type: q.type, metadata: null }] } }));
+    const mixed = { ...safe[0], id: "mixed", problem: { ...safe[0].problem, questions: [{ skillType: "LISTENING", type: "LISTENING_MCQ", metadata: null }] } };
+    mocks.questions = [mixed, ...safe];
+    const selection = await selectDiagnosticQuestions();
+    expect(selection.questions.map((q) => q.id)).not.toContain("mixed");
+    expect(isDiagnosticSelectionReady(selection)).toBe(true);
+  });
+
+  it("rechecks selected parent content inside creation transaction and creates no stranded attempt", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    mocks.questions = sparseBank(12).map((q) => ({ ...q, metadata: null, problem: { ...q.problem, skillType: q.skillType, questionType: q.type, questions: [{ skillType: q.skillType, type: q.type, metadata: null }] } }));
+    mocks.txQuestions.mockImplementation(async (query: { where: { id: { in: string[] } } }) => query.where.id.in.map((id) => ({ id, problemId: `p-${id}` })));
+    mocks.txProblems.mockImplementation(async (query: { where: { id: { in: string[] } } }) => query.where.id.in.map((id, index) => ({ id, skillType: index === 0 ? "LISTENING" : "READING", questionType: "READING_MCQ", questions: [] })));
+    await expect(createDiagnosticAttempt("learner")).rejects.toThrow();
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it("creates an attempt from a safe fallback when Listening is disabled", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    mocks.questions = sparseBank(12).map((q) => ({ ...q, metadata: null, problem: { ...q.problem, skillType: q.skillType, questionType: q.type, questions: [{ skillType: q.skillType, type: q.type, metadata: null }] } }));
+    mocks.txQuestions.mockImplementation(async (query: { where: { id: { in: string[] } } }) => query.where.id.in.map((id) => ({ id, problemId: `p-${id}` })));
+    mocks.txProblems.mockImplementation(async (query: { where: { id: { in: string[] } } }) => query.where.id.in.map((id) => ({ id, skillType: "READING", questionType: "READING_MCQ", questions: [] })));
+    await expect(createDiagnosticAttempt("learner")).resolves.toMatchObject({ id: "attempt-1" });
+    expect(mocks.create).toHaveBeenCalledOnce();
   });
 
   it("offers and creates an attempt from eligible-short published fallback questions", async () => {

@@ -55,6 +55,9 @@ const diagnosticSelectionQuestionSelect = {
     select: {
       isDiagnosticEligible: true,
       diagnosticWeight: true,
+      skillType: true,
+      questionType: true,
+      questions: { select: { skillType: true, type: true, metadata: true } },
     },
   },
 } as const;
@@ -101,7 +104,9 @@ const diagnosticResultSelect = {
 } as const;
 
 type DiagnosticCandidate = Prisma.QuestionGetPayload<{ select: typeof diagnosticSelectionQuestionSelect }>;
-type DiagnosticSelectionQuestion = Omit<DiagnosticCandidate, "answer" | "options" | "prompt" | "metadata">;
+type DiagnosticSelectionQuestion = Omit<DiagnosticCandidate, "answer" | "options" | "prompt" | "metadata" | "problem"> & {
+  problem: Pick<DiagnosticCandidate["problem"], "isDiagnosticEligible" | "diagnosticWeight">;
+};
 type DiagnosticScoringQuestion = Prisma.QuestionGetPayload<{ select: typeof diagnosticScoringQuestionSelect }>;
 
 export type DiagnosticAttemptMetadata = LearnerDiagnosticMetadataDTO;
@@ -153,7 +158,7 @@ function selectionQuestion(question: DiagnosticCandidate): DiagnosticSelectionQu
     difficulty: question.difficulty,
     rootWord: question.rootWord,
     orderIndex: question.orderIndex,
-    problem: question.problem,
+    problem: { isDiagnosticEligible: question.problem.isDiagnosticEligible, diagnosticWeight: question.problem.diagnosticWeight },
   };
 }
 
@@ -195,7 +200,7 @@ async function findQuestionsForBlueprintItem(
   const candidates = [...eligible, ...fallback]
     .filter((question, index, array) => array.findIndex((item) => item.id === question.id) === index)
     .filter(hasUsableDiagnosticAnswer)
-    .filter((question) => isListeningLearnerEnabled() || !hasListeningContent({ skillType: "", questionType: "" }, [question]))
+    .filter((question) => isListeningLearnerEnabled() || (!hasListeningContent(question.problem, question.problem.questions) && !hasListeningContent({ skillType: "", questionType: "" }, [question])))
     .filter((question) => isAutoMarkableDiagnosticType(question.type) || question.type === "WRITING_PROMPT")
     .sort((left, right) => {
       const eligibleDelta = Number(right.problem.isDiagnosticEligible) - Number(left.problem.isDiagnosticEligible);
@@ -273,7 +278,7 @@ export async function selectDiagnosticQuestions() {
   ]);
 
   const fallbackSection = sections.find((section) => section.id === "use-of-english-core");
-  for (const candidate of [...eligibleFallback, ...fallback].filter(hasUsableDiagnosticAnswer).filter((question) => isListeningLearnerEnabled() || !hasListeningContent({ skillType: "", questionType: "" }, [question]))) {
+  for (const candidate of [...eligibleFallback, ...fallback].filter(hasUsableDiagnosticAnswer).filter((question) => isListeningLearnerEnabled() || (!hasListeningContent(question.problem, question.problem.questions) && !hasListeningContent({ skillType: "", questionType: "" }, [question])))) {
     const question = selectionQuestion(candidate);
     if (used.has(question.id)) continue;
     selected.push(question);
@@ -322,6 +327,13 @@ export async function createDiagnosticAttempt(userId: string) {
 
     if (!isDiagnosticSelectionReady(selection)) throw new DiagnosticBankUnavailableError();
 
+    try {
+      await requireLearnerQuestionsAvailable(tx, selection.questions.map((question) => question.id));
+    } catch (error) {
+      if (error instanceof ListeningLearnerUnavailableError) throw new DiagnosticBankUnavailableError();
+      throw error;
+    }
+
     const created = await tx.diagnosticAttempt.create({
       data: {
         userId,
@@ -335,7 +347,7 @@ export async function createDiagnosticAttempt(userId: string) {
       select: diagnosticAttemptSummarySelect,
     });
     return toLearnerDiagnosticAttemptSummaryDTO(created);
-  });
+  }, { isolationLevel: "Serializable" });
 }
 
 export async function getDiagnosticQuestionsForAttempt(attemptId: string, userId: string) {
@@ -410,23 +422,7 @@ async function getDiagnosticScoringDataForAttempt(attemptId: string, userId: str
   });
   if (!attempt) return null;
   const metadata = parseAttemptMetadata(attempt.recommendationJson);
-  const questionIds = metadata.questionIds;
-  const questions: DiagnosticScoringQuestion[] = questionIds.length
-    ? await prisma.question.findMany({
-        where: {
-          id: { in: questionIds },
-          contentStatus: "PUBLISHED",
-          problem: { contentStatus: "PUBLISHED" },
-        },
-        select: diagnosticScoringQuestionSelect,
-      })
-    : [];
-  const order = new Map(questionIds.map((id, index) => [id, index]));
-  return {
-    attempt,
-    metadata,
-    questions: questions.sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0)),
-  };
+  return { attempt, metadata };
 }
 
 export async function scoreDiagnosticAttempt(attemptId: string, userId: string, answers: Record<string, unknown>) {
@@ -439,22 +435,7 @@ export async function scoreDiagnosticAttempt(attemptId: string, userId: string, 
     throw error;
   }
 
-  const results = data.questions.map((question) => {
-    const studentAnswer = Object.hasOwn(answers, question.id) ? answers[question.id] : undefined;
-    const result = checkQuestionAnswer(question, studentAnswer);
-    return {
-      questionId: question.id,
-      problemId: question.problemId,
-      skillType: question.skillType,
-      difficulty: question.difficulty,
-      isCorrect: result.isCorrect,
-      diagnosticWeight: question.problem.diagnosticWeight,
-      topics: question.problem.problemTopics.map(({ topic }) => topic),
-    };
-  });
-
-  const scoreSummary = calculateDiagnosticScore(results);
-  const estimatedLevel = scoreSummary.estimatedLevel;
+  let scoring: { scoreSummary: DiagnosticScoreSummary; estimatedLevel: Difficulty } | undefined;
 
   // Use a transaction to atomically:
   // 1. Check attempt is still IN_PROGRESS
@@ -464,13 +445,40 @@ export async function scoreDiagnosticAttempt(attemptId: string, userId: string, 
   // The conditional UPDATE ensures only one concurrent request wins.
   // If the attempt was already finalized by another request, updateMany returns 0
   // and we throw an error.
-  const finalStatus = results.some((result) => result.isCorrect === null) ? "NEEDS_REVIEW" : "COMPLETED";
-  const existingMetadata = data.metadata;
-
   await runSingleWinnerTransaction<Prisma.TransactionClient, void>(
-    (operation) => prisma.$transaction(operation),
+    (operation) => prisma.$transaction(operation, { isolationLevel: "Serializable" }),
     async (tx) => {
+      const currentAttempt = await tx.diagnosticAttempt.findFirst({
+        where: { id: attemptId, userId, status: "IN_PROGRESS" },
+        select: { id: true, status: true, recommendationJson: true },
+      });
+      if (!currentAttempt) return 0;
+      const existingMetadata = parseAttemptMetadata(currentAttempt.recommendationJson);
       await requireLearnerQuestionsAvailable(tx, existingMetadata.questionIds);
+      const ids = existingMetadata.questionIds;
+      if (!ids.length || new Set(ids).size !== ids.length) throw new Error(DIAGNOSTIC_UNAVAILABLE_MESSAGE);
+      const questions: DiagnosticScoringQuestion[] = await tx.question.findMany({
+        where: { id: { in: ids }, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
+        select: diagnosticScoringQuestionSelect,
+      });
+      if (questions.length !== ids.length || new Set(questions.map((question) => question.id)).size !== ids.length) {
+        throw new Error(DIAGNOSTIC_UNAVAILABLE_MESSAGE);
+      }
+      const order = new Map(ids.map((id, index) => [id, index]));
+      const results = questions.sort((left, right) => (order.get(left.id) ?? 0) - (order.get(right.id) ?? 0)).map((question) => {
+        const studentAnswer = Object.hasOwn(answers, question.id) ? answers[question.id] : undefined;
+        const result = checkQuestionAnswer(question, studentAnswer);
+        return {
+          questionId: question.id, problemId: question.problemId, skillType: question.skillType,
+          difficulty: question.difficulty, isCorrect: result.isCorrect,
+          diagnosticWeight: question.problem.diagnosticWeight,
+          topics: question.problem.problemTopics.map(({ topic }) => topic),
+        };
+      });
+      const scoreSummary = calculateDiagnosticScore(results);
+      const estimatedLevel = scoreSummary.estimatedLevel;
+      const finalStatus = results.some((result) => result.isCorrect === null) ? "NEEDS_REVIEW" : "COMPLETED";
+      scoring = { scoreSummary, estimatedLevel };
       const claimed = await tx.diagnosticAttempt.updateMany({
         where: {
           id: attemptId,
@@ -513,6 +521,8 @@ export async function scoreDiagnosticAttempt(attemptId: string, userId: string, 
       return claimed.count;
     },
     async (tx) => {
+      if (!scoring) throw new Error(DIAGNOSTIC_UNAVAILABLE_MESSAGE);
+      const { scoreSummary, estimatedLevel } = scoring;
       for (const item of scoreSummary.skillBreakdown) {
         await tx.userSkillProfile.upsert({
           where: { userId_skillType: { userId, skillType: item.skillType } },
