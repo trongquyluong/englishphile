@@ -99,8 +99,45 @@ describe("diagnostic attempt Listening boundary", () => {
     mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
     mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
       recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] } });
-    mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", questions: [] }]);
+    mocks.questions.mockResolvedValue([{ id: "q1", problemId: "p1", skillType: "READING", updatedAt: now }]);
+    mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", updatedAt: now, questions: [{ id: "q1", skillType: "READING", type: "READING_MCQ", metadata: null, updatedAt: now }] }]);
     await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toMatchObject({ id: "a1" });
+  });
+
+  it("preserves an archived non-Listening result with complete matching historical classification", async () => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
+      recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] } });
+    mocks.questions.mockImplementation(async (query) => query.where.contentStatus ? [] : [{ id: "q1", problemId: "p1", skillType: "READING", updatedAt: now }]);
+    mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", updatedAt: now, questions: [{ id: "q1", skillType: "READING", type: "READING_MCQ", metadata: null, updatedAt: now }] }]);
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toMatchObject({ id: "a1" });
+  });
+
+  it.each(["deleted", "mismatched parent", "mixed Listening"])("hides an ambiguous %s historical result", async (kind) => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
+      recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] } });
+    mocks.questions.mockResolvedValue(kind === "deleted" ? [] : [{ id: "q1", problemId: kind === "mismatched parent" ? "p2" : "p1", skillType: "READING", updatedAt: now }]);
+    mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", updatedAt: now, questions: kind === "mixed Listening" ? [{ skillType: "LISTENING", type: "LISTENING_MCQ", metadata: null, updatedAt: now }] : [] }]);
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
+  });
+
+  it("hides history if current content changed after completion", async () => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
+      recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] } });
+    mocks.questions.mockResolvedValue([{ id: "q1", problemId: "p1", skillType: "READING", updatedAt: new Date(now.getTime() + 1) }]);
+    mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", updatedAt: now, questions: [] }]);
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
+  });
+
+  it("does not infer historic safety when a parent was archived after completion", async () => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
+      recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] } });
+    mocks.questions.mockResolvedValue([{ id: "q1", problemId: "p1", skillType: "READING", updatedAt: now }]);
+    mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", updatedAt: new Date(now.getTime() + 1), questions: [{ id: "q1", skillType: "READING", type: "READING_MCQ", metadata: null, updatedAt: now }] }]);
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
   });
 
   it("fails closed for incomplete historical metadata while disabled", async () => {

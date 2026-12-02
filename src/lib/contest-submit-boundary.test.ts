@@ -6,7 +6,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
   $transaction: mocks.transaction,
   contestAttempt: { findFirst: mocks.attempt, updateMany: mocks.update, findUniqueOrThrow: mocks.result },
 } }));
-import { submitContestAttempt, type ContestWithProblems } from "@/lib/contests";
+import { ContestSubmissionConflict, submitContestAttempt, type ContestWithProblems } from "@/lib/contests";
 
 function fixture(answer = "A", skillType = "READING") {
   return {
@@ -60,5 +60,19 @@ describe("contest submission current-content boundary", () => {
     mocks.attempt.mockResolvedValueOnce(null);
     await expect(submitContestAttempt(fixture(), "attempt", "other", {}, {})).rejects.toThrow();
     expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("maps a serialization conflict to a controlled retryable failure without retrying", async () => {
+    mocks.transaction.mockRejectedValueOnce(Object.assign(new Error("conflict"), { code: "P2034" }));
+    await expect(submitContestAttempt(fixture(), "attempt", "user", {}, {})).rejects.toBeInstanceOf(ContestSubmissionConflict);
+    expect(mocks.transaction).toHaveBeenCalledOnce();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("propagates unrelated failures unchanged", async () => {
+    const error = Object.assign(new Error("other"), { code: "OTHER" });
+    mocks.transaction.mockRejectedValueOnce(error);
+    await expect(submitContestAttempt(fixture(), "attempt", "user", {}, {})).rejects.toBe(error);
+    expect(mocks.transaction).toHaveBeenCalledOnce();
   });
 });

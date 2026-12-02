@@ -684,12 +684,28 @@ async function safeDiagnosticResult(
     const ids = new Set(recorded.questionIds);
     if (ids.size === 0 || ids.size !== recorded.questionIds.length || recorded.results.length !== ids.size ||
       recorded.results.some((result) => result.skillType === "LISTENING" || !ids.delete(result.questionId)) || ids.size !== 0) return null;
-    try {
-      await requireLearnerQuestionsAvailable(tx, recorded.questionIds);
-    } catch (error) {
-      if (error instanceof ListeningLearnerUnavailableError) return null;
-      throw error;
-    }
+    if (!(attempt.completedAt instanceof Date) || !Number.isFinite(attempt.completedAt.getTime())) return null;
+    const completedAt = attempt.completedAt.getTime();
+    const unchangedAtCompletion = (value: Date) => value instanceof Date && Number.isFinite(value.getTime()) && value.getTime() <= completedAt;
+    const questions = await tx.question.findMany({
+      where: { id: { in: recorded.questionIds } },
+      select: { id: true, problemId: true, skillType: true, updatedAt: true },
+    });
+    if (questions.length !== recorded.questionIds.length) return null;
+    const recordedById = new Map(recorded.results.map((result) => [result.questionId, result]));
+    if (questions.some((question) => {
+      const result = recordedById.get(question.id);
+      return !result || result.problemId !== question.problemId || result.skillType !== question.skillType || !unchangedAtCompletion(question.updatedAt);
+    })) return null;
+    const parentIds = [...new Set(questions.map((question) => question.problemId))];
+    const parents = await tx.problem.findMany({
+      where: { id: { in: parentIds } },
+      select: { id: true, skillType: true, questionType: true, updatedAt: true, questions: { select: { id: true, skillType: true, type: true, metadata: true, updatedAt: true } } },
+    });
+    if (parents.length !== parentIds.length || parents.some((parent) => !unchangedAtCompletion(parent.updatedAt) ||
+      parent.questions.some((question) => !unchangedAtCompletion(question.updatedAt)) || hasListeningContent(parent, parent.questions))) return null;
+    const parentsById = new Map(parents.map((parent) => [parent.id, parent]));
+    if (questions.some((question) => !parentsById.get(question.problemId)?.questions.some((child) => child.id === question.id))) return null;
   }
   return toLearnerDiagnosticResultDTO(attempt);
 }

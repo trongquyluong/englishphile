@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
-import { createContestAttempt, findContestByIdOrSlug, getContestAvailability, submitContestAttempt } from "@/lib/contests";
+import { ContestSubmissionConflict, createContestAttempt, findContestByIdOrSlug, getContestAvailability, submitContestAttempt } from "@/lib/contests";
 import {
   authorizeContestAccess,
   getContestAccessGrantIdFromCookie,
@@ -133,6 +133,13 @@ export async function submitContestAction(formData: FormData) {
     sectionQuestions: sectionQuestionIds,
   });
 
-  await submitContestAttempt(contest, attemptId, user.id, answersByProblem, answersBySection);
+  try {
+    await submitContestAttempt(contest, attemptId, user.id, answersByProblem, answersBySection);
+  } catch (error) {
+    if (error instanceof ContestSubmissionConflict) {
+      redirect(`/contests/${contest.slug}/start?attempt=${attemptId}&error=${encodeURIComponent(error.message)}`);
+    }
+    throw error;
+  }
   redirect(`/contests/${contest.slug}/result?attempt=${attemptId}`);
 }
