@@ -102,7 +102,7 @@ function hasAudioMetadata(value: unknown, budget: MetadataBudget): boolean {
 }
 
 function isDenseArray(value: unknown, limit: number): value is readonly unknown[] {
-  if (!Array.isArray(value) || value.length > limit || Object.getOwnPropertySymbols(value).length ||
+  if (!Array.isArray(value) || Object.getPrototypeOf(value) !== Array.prototype || value.length > limit || Object.getOwnPropertySymbols(value).length ||
       Object.getOwnPropertyNames(value).length !== value.length + 1) return false;
   for (let index = 0; index < value.length; index += 1) {
     const descriptor = Object.getOwnPropertyDescriptor(value, String(index));

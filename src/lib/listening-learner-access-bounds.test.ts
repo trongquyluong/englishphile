@@ -73,6 +73,22 @@ describe("bounded Listening metadata boundary", () => {
     expect(hasListeningContest({ problems: [], sections: Array.from({ length: 201 }, () => section) })).toBe(true);
   });
 
+  it("rejects array prototypes that spoof iteration to hide Listening content", () => {
+    const spoof = <T>(values: T[]): T[] => {
+      const prototype = Object.create(Array.prototype) as object;
+      Object.defineProperty(prototype, "some", { value: () => false });
+      Object.setPrototypeOf(values, prototype);
+      return values;
+    };
+    const listeningQuestion = { skillType: "LISTENING", type: "LISTENING_MCQ", metadata: null };
+    expect(hasListeningContent(problem, spoof([listeningQuestion]))).toBe(true);
+    const listeningProblem = { problem: { ...problem, questions: [listeningQuestion] } };
+    expect(hasListeningContest({ problems: spoof([listeningProblem]), sections: [] })).toBe(true);
+    const listeningSection = { skillType: "LISTENING", audioUrl: null, transcript: null, metadata: null, questions: [] };
+    expect(hasListeningContest({ problems: [], sections: spoof([listeningSection]) })).toBe(true);
+    expect(classify(spoof([{ audio: "present" }]))).toBe(true);
+  });
+
   it("fails closed on more than 200 question children without traversing an incomplete set", () => {
     expect(hasListeningContent(problem, Array.from({ length: 201 }, () => question(null)))).toBe(true);
     expect(hasListeningContent(problem, Array.from({ length: 200 }, () => question(null)))).toBe(false);
