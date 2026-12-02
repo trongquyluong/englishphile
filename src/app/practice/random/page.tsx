@@ -10,6 +10,7 @@ import {
 import { getLearnerWritingRubrics } from "@/lib/dto/learner-writing-rubric.server";
 import { difficultyLabels, difficultyOrder, skillLabels, skillOrder } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
+import { hasListeningContent, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -57,7 +58,7 @@ export default async function RandomPracticePage({ searchParams }: PageProps) {
           <div>
             <p className="text-sm font-semibold">Skill types</p>
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              {skillOrder.map((skill) => (
+              {skillOrder.filter((skill) => isListeningLearnerEnabled() || skill !== "LISTENING").map((skill) => (
                 <label key={skill} className="flex min-h-10 items-center gap-2 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                   <input type="checkbox" name="skill" value={skill} className="accent-[var(--accent)]" />
                   {skillLabels[skill]}
@@ -96,17 +97,21 @@ export default async function RandomPracticePage({ searchParams }: PageProps) {
     );
   }
 
-  const questions = await prisma.question.findMany({
+  const questions = await prisma.$transaction((tx) => tx.question.findMany({
     where: {
       contentStatus: "PUBLISHED",
       problem: { contentStatus: "PUBLISHED" },
       ...(selectedSkills.length ? { skillType: { in: selectedSkills } } : {}),
       ...(selectedDifficulties.length ? { difficulty: { in: selectedDifficulties } } : {}),
     },
-    select: learnerQuestionPresentationSelect,
-  });
+    select: { ...learnerQuestionPresentationSelect, problem: { select: { skillType: true, questionType: true, questions: { select: { skillType: true, type: true, metadata: true } } } } },
+  }), { isolationLevel: "RepeatableRead" });
 
-  const selectedQuestions = shuffleWithCrypto(questions).slice(0, take);
+  const eligible = questions.filter((question) => isListeningLearnerEnabled() || !hasListeningContent(question.problem, question.problem.questions));
+  const selectedQuestions = shuffleWithCrypto(eligible).slice(0, take).map(({ problem: _problem, ...question }) => {
+    void _problem;
+    return question;
+  });
   const writingRubrics = await getLearnerWritingRubrics(
     selectedQuestions.map((question) => question.id),
   );

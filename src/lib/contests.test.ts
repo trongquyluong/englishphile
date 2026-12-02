@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
@@ -132,6 +132,8 @@ describe("contest scoring", () => {
 });
 
 describe("contest Listening boundaries", () => {
+  beforeEach(() => vi.stubEnv("LISTENING_LEARNER_ENABLED", "1"));
+  afterEach(() => vi.unstubAllEnvs());
   beforeEach(() => {
     vi.clearAllMocks();
     const tx = {

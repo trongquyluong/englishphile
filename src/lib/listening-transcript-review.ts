@@ -1,6 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import {
   projectListeningTranscriptReview,
   validateListeningMetadata,
@@ -359,6 +360,7 @@ export async function getPracticeListeningTranscriptReviews(
   input: { submissionId: string; userId: string },
   db?: ListeningTranscriptReviewDb,
 ): Promise<ListeningTranscriptReviewDTO[]> {
+  if (!isListeningLearnerEnabled()) return [];
   const client = database(db);
   if (!identifier(input.submissionId) || !identifier(input.userId)) return [];
   const submission = await client.submission.findFirst({
@@ -403,6 +405,7 @@ export async function getDiagnosticListeningTranscriptReviews(
   input: { attemptId: string; userId: string },
   db?: ListeningTranscriptReviewDb,
 ): Promise<ListeningTranscriptReviewDTO[]> {
+  if (!isListeningLearnerEnabled()) return [];
   const client = database(db);
   if (!identifier(input.attemptId) || !identifier(input.userId)) return [];
   const attempt = await client.diagnosticAttempt.findFirst({
@@ -449,6 +452,7 @@ export async function getContestListeningTranscriptReviews(
   input: { attemptId: string; contestId: string; userId: string },
   db?: ListeningTranscriptReviewDb,
 ): Promise<ListeningTranscriptReviewDTO[]> {
+  if (!isListeningLearnerEnabled()) return [];
   const client = database(db);
   if (!identifier(input.attemptId) || !identifier(input.contestId) || !identifier(input.userId)) {
     return [];

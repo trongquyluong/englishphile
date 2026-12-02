@@ -456,41 +456,52 @@ export async function submitContestAttempt(
   answersByProblem: Record<string, Record<string, unknown>>,
   answersBySection: Record<string, Record<string, unknown>> = {},
 ) {
-  if (!isListeningLearnerEnabled() && hasListeningContest(contest)) throw new Error("Contest không khả dụng.");
-  // First validate attempt exists and belongs to user
-  const attempt = await prisma.contestAttempt.findFirst({
-    where: { id: attemptId, contestId: contest.id, userId },
-  });
-  if (!attempt) throw new Error("Không tìm thấy lượt làm contest.");
-  if (attempt.status !== "IN_PROGRESS") throw new Error("Lượt làm này đã nộp.");
-
-  const now = new Date();
-  const scored = scoreContest(contest, answersByProblem, answersBySection);
-  const overTimeLimit = Boolean(contest.durationMinutes && now.getTime() - attempt.startedAt.getTime() > contest.durationMinutes * 60 * 1000);
-  const late = Boolean((contest.endsAt && contest.endsAt < now) || overTimeLimit);
-  const status: ContestAttemptStatus = late ? "LATE" : scored.status;
-
-  // Use conditional UPDATE to prevent race: only update if still IN_PROGRESS.
-  // This ensures exactly one concurrent request wins.
-  await claimSingleWinner(async () => {
-    const updated = await prisma.contestAttempt.updateMany({
-      where: {
-        id: attemptId,
-        contestId: contest.id,
-        userId,
-        status: "IN_PROGRESS",
-      },
-      data: {
-        status,
-        submittedAt: now,
-        score: scored.score,
-        total: scored.total,
-        timeSpentSeconds: Math.max(0, Math.round((now.getTime() - attempt.startedAt.getTime()) / 1000)),
-        answersJson: toJson(toStoredContestAttemptResult(scored)),
+  return prisma.$transaction(async (tx) => {
+    const locked = await tx.$queryRaw<Array<{ id: string }>>`
+      SELECT "id" FROM "Contest" WHERE "id" = ${contest.id} FOR UPDATE
+    `;
+    if (!locked.length) throw new Error("Contest không khả dụng.");
+    const current = await tx.contest.findUnique({
+      where: { id: contest.id },
+      include: {
+        problems: { orderBy: { orderIndex: "asc" }, include: { problem: { include: { questions: { orderBy: { orderIndex: "asc" } } } } } },
+        sections: { orderBy: { orderIndex: "asc" }, include: { questions: { orderBy: { orderIndex: "asc" } } } },
       },
     });
-    return updated.count;
-  }, "Lượt làm này đã nộp.");
+    if (!current || (!isListeningLearnerEnabled() && hasListeningContest(current))) throw new Error("Contest không khả dụng.");
+    const attempt = await tx.contestAttempt.findFirst({
+      where: { id: attemptId, contestId: contest.id, userId },
+    });
+    if (!attempt) throw new Error("Không tìm thấy lượt làm contest.");
+    if (attempt.status !== "IN_PROGRESS") throw new Error("Lượt làm này đã nộp.");
 
-  return prisma.contestAttempt.findUniqueOrThrow({ where: { id: attemptId } });
+    const now = new Date();
+    const scored = scoreContest(current, answersByProblem, answersBySection);
+    const overTimeLimit = Boolean(current.durationMinutes && now.getTime() - attempt.startedAt.getTime() > current.durationMinutes * 60 * 1000);
+    const late = Boolean((current.endsAt && current.endsAt < now) || overTimeLimit);
+    const status: ContestAttemptStatus = late ? "LATE" : scored.status;
+
+    // Conditional claim preserves the existing single-winner semantics.
+    await claimSingleWinner(async () => {
+      const updated = await tx.contestAttempt.updateMany({
+        where: {
+          id: attemptId,
+          contestId: contest.id,
+          userId,
+          status: "IN_PROGRESS",
+        },
+        data: {
+          status,
+          submittedAt: now,
+          score: scored.score,
+          total: scored.total,
+          timeSpentSeconds: Math.max(0, Math.round((now.getTime() - attempt.startedAt.getTime()) / 1000)),
+          answersJson: toJson(toStoredContestAttemptResult(scored)),
+        },
+      });
+      return updated.count;
+    }, "Lượt làm này đã nộp.");
+
+    return tx.contestAttempt.findUniqueOrThrow({ where: { id: attemptId } });
+  }, { isolationLevel: "Serializable" });
 }

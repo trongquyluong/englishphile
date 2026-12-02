@@ -10,7 +10,7 @@ vi.mock("@/lib/dto/learner-question", () => ({ learnerQuestionPresentationSelect
 vi.mock("@/lib/dto/learner-writing-rubric.server", () => ({ getLearnerWritingRubrics: mocks.rubrics }));
 vi.mock("@/lib/answer-checking", () => ({ checkQuestionAnswer: mocks.score, getAcceptedAnswers: vi.fn(), normalizeAnswer: vi.fn() }));
 vi.mock("@/lib/diagnostic-scoring", () => ({ calculateDiagnosticScore: (results: Array<{ isCorrect: boolean | null }>) => ({ score: results.filter((result) => result.isCorrect === true).length, total: results.filter((result) => result.isCorrect !== null).length, estimatedLevel: "B2", skillBreakdown: [], topicBreakdown: [] }), diagnosticLevelExplanation: vi.fn(), skillStatusLabel: vi.fn() }));
-import { getDiagnosticQuestionsForAttempt, scoreDiagnosticAttempt } from "@/lib/diagnostic";
+import { getDiagnosticQuestionsForAttempt, getLearnerDiagnosticResult, scoreDiagnosticAttempt } from "@/lib/diagnostic";
 
 const now = new Date("2026-01-01T00:00:00Z");
 const row = { id: "q1", problemId: "p1", type: "MCQ", skillType: "MULTIPLE_CHOICE", difficulty: "B2", problem: { diagnosticWeight: 1, problemTopics: [] } };
@@ -85,5 +85,34 @@ describe("diagnostic attempt Listening boundary", () => {
     }));
     await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).rejects.toThrow();
     expect(mocks.claim).not.toHaveBeenCalled();
+  });
+
+  it("hides a completed historical result whose recorded question belonged to Listening", async () => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
+      recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "LISTENING", difficulty: "B2", isCorrect: true }] } });
+    mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", questions: [] }]);
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
+  });
+
+  it("keeps a verified non-Listening completed result visible", async () => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
+      recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] } });
+    mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", questions: [] }]);
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toMatchObject({ id: "a1" });
+  });
+
+  it("fails closed for incomplete historical metadata while disabled", async () => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now, recommendationJson: { questionIds: ["q1"] } });
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
+  });
+
+  it("keeps historical Listening results visible when the mode is enabled", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt } }));
+    mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now, recommendationJson: { questionIds: ["q1"], results: [] } });
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toMatchObject({ id: "a1" });
   });
 });

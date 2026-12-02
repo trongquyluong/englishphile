@@ -135,7 +135,10 @@ function resultAttempt(overrides: Record<string, unknown> = {}) {
 }
 
 describe("diagnostic presentation and result Phase 1D-A runtime regressions", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.transaction.mockImplementation(async (operation: (tx: typeof transactionClient) => Promise<unknown>) => operation(transactionClient));
+  });
 
   it("returns learner-safe presentation DTOs even when mocks over-return legacy fields", async () => {
     mocks.diagnosticAttemptFindFirst.mockResolvedValue({

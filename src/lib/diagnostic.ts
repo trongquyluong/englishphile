@@ -674,6 +674,26 @@ export async function getLatestDiagnosticAttempt(userId: string, status?: "IN_PR
 // finished: the auto-scored result exists; non-auto-scored content remains pending review.
 const FINISHED_DIAGNOSTIC_STATUSES = ["COMPLETED", "NEEDS_REVIEW"] as const;
 
+async function safeDiagnosticResult(
+  tx: Prisma.TransactionClient,
+  attempt: Prisma.DiagnosticAttemptGetPayload<{ select: typeof diagnosticResultSelect }> | null,
+) {
+  if (!attempt) return null;
+  if (!isListeningLearnerEnabled()) {
+    const recorded = parseAttemptMetadata(attempt.recommendationJson);
+    const ids = new Set(recorded.questionIds);
+    if (ids.size === 0 || ids.size !== recorded.questionIds.length || recorded.results.length !== ids.size ||
+      recorded.results.some((result) => result.skillType === "LISTENING" || !ids.delete(result.questionId)) || ids.size !== 0) return null;
+    try {
+      await requireLearnerQuestionsAvailable(tx, recorded.questionIds);
+    } catch (error) {
+      if (error instanceof ListeningLearnerUnavailableError) return null;
+      throw error;
+    }
+  }
+  return toLearnerDiagnosticResultDTO(attempt);
+}
+
 export async function getLatestFinishedDiagnosticAttempt(userId: string) {
   const attempt = await prisma.diagnosticAttempt.findFirst({
     where: {
@@ -691,31 +711,35 @@ export async function getLearnerDiagnosticResult(
   attemptId: string,
   userId: string,
 ): Promise<LearnerDiagnosticResultDTO | null> {
-  const attempt = await prisma.diagnosticAttempt.findFirst({
-    where: {
-      id: attemptId,
-      userId,
-      status: { in: [...FINISHED_DIAGNOSTIC_STATUSES] },
-      completedAt: { not: null },
-    },
-    select: diagnosticResultSelect,
-  });
-  return attempt ? toLearnerDiagnosticResultDTO(attempt) : null;
+  return prisma.$transaction(async (tx) => {
+    const attempt = await tx.diagnosticAttempt.findFirst({
+      where: {
+        id: attemptId,
+        userId,
+        status: { in: [...FINISHED_DIAGNOSTIC_STATUSES] },
+        completedAt: { not: null },
+      },
+      select: diagnosticResultSelect,
+    });
+    return safeDiagnosticResult(tx, attempt);
+  }, { isolationLevel: "RepeatableRead" });
 }
 
 export async function getLatestLearnerDiagnosticResult(
   userId: string,
 ): Promise<LearnerDiagnosticResultDTO | null> {
-  const attempt = await prisma.diagnosticAttempt.findFirst({
-    where: {
-      userId,
-      status: { in: [...FINISHED_DIAGNOSTIC_STATUSES] },
-      completedAt: { not: null },
-    },
-    orderBy: { createdAt: "desc" },
-    select: diagnosticResultSelect,
-  });
-  return attempt ? toLearnerDiagnosticResultDTO(attempt) : null;
+  return prisma.$transaction(async (tx) => {
+    const attempt = await tx.diagnosticAttempt.findFirst({
+      where: {
+        userId,
+        status: { in: [...FINISHED_DIAGNOSTIC_STATUSES] },
+        completedAt: { not: null },
+      },
+      orderBy: { createdAt: "desc" },
+      select: diagnosticResultSelect,
+    });
+    return safeDiagnosticResult(tx, attempt);
+  }, { isolationLevel: "RepeatableRead" });
 }
 
 export async function hasCompletedDiagnostic(userId: string) {
