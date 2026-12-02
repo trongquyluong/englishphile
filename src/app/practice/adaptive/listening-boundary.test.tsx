@@ -34,6 +34,7 @@ describe("adaptive practice Listening boundary", () => {
     const html = renderToStaticMarkup(await AdaptivePracticePage({ searchParams: Promise.resolve({ skill: "READING" }) }));
     expect(html).toContain("safe");
     expect(html).not.toContain("mixed");
+    expect(html).not.toContain("Danh sách có thể chưa đầy đủ");
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "RepeatableRead" });
     expect(mocks.findMany.mock.calls[0][0].take).toBeLessThanOrEqual(25);
   });
@@ -78,16 +79,64 @@ describe("adaptive practice Listening boundary", () => {
     expect(mocks.findMany.mock.calls[1][0].cursor).toEqual({ id: "unsafe-24" });
   });
 
-  it("stops the explicit safety scan at 500 rows without exposing an unsafe row", async () => {
-    const all = Array.from({ length: 501 }, (_, i) => item(`unsafe-${i}`, true));
+  it("reports an incomplete search when the first safe row is beyond the 500-row cap", async () => {
+    const all = [...Array.from({ length: 500 }, (_, i) => item(`unsafe-${i}`, true)), item("safe-after-cap")];
     mocks.findMany.mockImplementation(async (args: { take: number; cursor?: { id: string } }) => {
       const start = args.cursor ? all.findIndex((row) => row.id === args.cursor?.id) + 1 : 0;
       return all.slice(start, start + args.take);
     });
     const html = renderToStaticMarkup(await AdaptivePracticePage({ searchParams: Promise.resolve({ skill: "READING" }) }));
     expect(html).not.toContain("unsafe-");
+    expect(html).not.toContain("safe-after-cap");
+    expect(html).not.toContain("Chưa tìm thấy bài phù hợp");
+    expect(html).toContain("Chưa kiểm tra hết ngân hàng bài");
     expect(mocks.findMany).toHaveBeenCalledTimes(20);
     expect(mocks.findMany.mock.calls.every(([args]) => args.take === 25)).toBe(true);
+  });
+
+  it("reports an incomplete search alongside a partial safe list at the cap", async () => {
+    const all = [...Array.from({ length: 499 }, (_, i) => item(`unsafe-${i}`, true)), item("safe-before-cap"), item("safe-after-cap")];
+    mocks.findMany.mockImplementation(async (args: { take: number; cursor?: { id: string } }) => {
+      const start = args.cursor ? all.findIndex((row) => row.id === args.cursor?.id) + 1 : 0;
+      return all.slice(start, start + args.take);
+    });
+    const html = renderToStaticMarkup(await AdaptivePracticePage({ searchParams: Promise.resolve({ skill: "READING", minutes: "20" }) }));
+    expect(html).toContain("safe-before-cap");
+    expect(html).not.toContain("safe-after-cap");
+    expect(html).toContain("Danh sách có thể chưa đầy đủ");
+    expect(html.replace(/<[^>]*>/g, "")).toContain("Đã tìm thấy 1/4 bài.");
+    expect(mocks.findMany).toHaveBeenCalledTimes(20);
+  });
+
+  it("fails closed on a problem with too many child questions and reports incomplete results", async () => {
+    const oversized = { ...item("oversized"), questions: Array.from({ length: 201 }, () => ({ skillType: "READING", type: "READING_MCQ", metadata: null })) };
+    mocks.findMany.mockResolvedValue([oversized, item("safe")]);
+    const html = renderToStaticMarkup(await AdaptivePracticePage({ searchParams: Promise.resolve({ skill: "READING", minutes: "20" }) }));
+    expect(html).not.toContain("oversized");
+    expect(html).toContain("safe");
+    expect(html).toContain("Danh sách có thể chưa đầy đủ");
+    expect(mocks.findMany.mock.calls[0][0].include.questions.take).toBe(201);
+  });
+
+  it("reports an incomplete automatic fallback when its safe result is beyond the cap", async () => {
+    const all = [...Array.from({ length: 500 }, (_, i) => item(`unsafe-${i}`, true)), item("safe-after-cap")];
+    mocks.recommend.mockResolvedValue([]);
+    mocks.findMany.mockImplementation(async (args: { take: number; cursor?: { id: string } }) => {
+      const start = args.cursor ? all.findIndex((row) => row.id === args.cursor?.id) + 1 : 0;
+      return all.slice(start, start + args.take);
+    });
+    const html = renderToStaticMarkup(await AdaptivePracticePage({ searchParams: Promise.resolve({ minutes: "20" }) }));
+    expect(html).not.toContain("Chưa tìm thấy bài phù hợp");
+    expect(html).toContain("Chưa kiểm tra hết ngân hàng bài");
+    expect(mocks.findMany).toHaveBeenCalledTimes(20);
+  });
+
+  it("reports incomplete when the ranked recommendation source reaches its cap", async () => {
+    mocks.recommend.mockResolvedValue(Array.from({ length: 100 }, (_, i) => item(`unsafe-${i}`, true)));
+    mocks.findMany.mockResolvedValue([]);
+    const html = renderToStaticMarkup(await AdaptivePracticePage({ searchParams: Promise.resolve({ minutes: "20" }) }));
+    expect(html).toContain("Chưa kiểm tra hết ngân hàng bài");
+    expect(html).not.toContain("Chưa tìm thấy bài phù hợp");
   });
 
   it("checks automatic candidates in batches and retains their original order", async () => {
