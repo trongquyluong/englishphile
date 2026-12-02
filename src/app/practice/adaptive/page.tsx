@@ -3,8 +3,9 @@ import type { Prisma, SkillType } from "@prisma/client";
 import { ArrowRight, SlidersHorizontal } from "lucide-react";
 import { DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
 import { requireUser } from "@/lib/auth/session";
-import { getRecommendedProblemsForStudent } from "@/lib/analytics/recommendations";
+import { getRecommendedProblemsForStudent, type RecommendedProblem } from "@/lib/analytics/recommendations";
 import { skillLabels, skillOrder } from "@/lib/labels";
+import { hasListeningContent, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = {
@@ -23,6 +24,18 @@ const focusLabels = {
   challenge: "Thử thách nâng cao",
 };
 
+function toAdaptiveProblem(problem: Omit<RecommendedProblem, "reason">, reason: string): RecommendedProblem {
+  return {
+    id: problem.id,
+    title: problem.title,
+    slug: problem.slug,
+    skillType: problem.skillType,
+    difficulty: problem.difficulty,
+    problemTopics: problem.problemTopics,
+    reason,
+  };
+}
+
 export default async function AdaptivePracticePage({ searchParams }: PageProps) {
   const user = await requireUser();
   const params = await searchParams;
@@ -31,20 +44,40 @@ export default async function AdaptivePracticePage({ searchParams }: PageProps) 
   const skill = getParam(params, "skill") as SkillType | undefined;
   const requested = Boolean(params.minutes || params.focus || params.skill);
   const take = Math.max(4, Math.min(14, Math.round(minutes / 5)));
+  const listeningEnabled = isListeningLearnerEnabled();
+  const explicitlyDisabled = !listeningEnabled && skill === "LISTENING";
 
-  let problems = requested ? await getRecommendedProblemsForStudent(user.id, take) : [];
-  if (requested && skill && skillOrder.includes(skill)) {
+  let problems: RecommendedProblem[] = [];
+  if (requested && !explicitlyDisabled && skill && skillOrder.includes(skill)) {
     const where: Prisma.ProblemWhereInput = {
       contentStatus: "PUBLISHED",
       skillType: skill,
       userStatuses: { none: { userId: user.id, status: "SOLVED" } },
     };
-    problems = await prisma.problem.findMany({
-      where,
-      include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } } },
-      orderBy: focus === "challenge" ? [{ difficulty: "desc" }, { orderIndex: "asc" }] : [{ difficulty: "asc" }, { orderIndex: "asc" }],
-      take,
-    }).then((items) => items.map((problem) => ({ ...problem, reason: `Buổi luyện ${focusLabels[focus].toLowerCase()} trong ${minutes} phút.` })));
+    const orderBy: Prisma.ProblemOrderByWithRelationInput[] = focus === "challenge" ? [{ difficulty: "desc" }, { orderIndex: "asc" }] : [{ difficulty: "asc" }, { orderIndex: "asc" }];
+    if (listeningEnabled) {
+      problems = await prisma.problem.findMany({ where, include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } } }, orderBy, take })
+        .then((items) => items.map((problem) => ({ ...problem, reason: `Buổi luyện ${(focusLabels[focus] ?? focusLabels.auto).toLowerCase()} trong ${minutes} phút.` })));
+    } else {
+      problems = await prisma.$transaction(async (tx) => {
+        const items = await tx.problem.findMany({ where, include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } }, questions: { select: { skillType: true, type: true, metadata: true } } }, orderBy });
+        return items.filter((item) => !hasListeningContent(item, item.questions)).slice(0, take).map((item) => toAdaptiveProblem(item, `Buổi luyện ${(focusLabels[focus] ?? focusLabels.auto).toLowerCase()} trong ${minutes} phút.`));
+      }, { isolationLevel: "RepeatableRead" });
+    }
+  } else if (requested && !explicitlyDisabled) {
+    const candidates = await getRecommendedProblemsForStudent(user.id, take);
+    if (listeningEnabled || candidates.length === 0) {
+      problems = candidates;
+    } else {
+      problems = await prisma.$transaction(async (tx) => {
+        const current = await tx.problem.findMany({ where: { id: { in: candidates.map((item) => item.id) }, contentStatus: "PUBLISHED" }, include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } }, questions: { select: { skillType: true, type: true, metadata: true } } } });
+        const safe = new Map(current.filter((item) => !hasListeningContent(item, item.questions)).map((item) => [item.id, item]));
+        return candidates.flatMap((candidate) => {
+          const item = safe.get(candidate.id);
+          return item ? [toAdaptiveProblem(item, "Bài đã xuất bản phù hợp để bạn luyện tập.")] : [];
+        });
+      }, { isolationLevel: "RepeatableRead" });
+    }
   }
 
   return (
@@ -81,7 +114,7 @@ export default async function AdaptivePracticePage({ searchParams }: PageProps) 
           <span className="font-semibold">Kỹ năng</span>
           <select name="skill" defaultValue={skill ?? ""} className="field min-h-11">
             <option value="">Tự động chọn</option>
-            {skillOrder.map((item) => <option key={item} value={item}>{skillLabels[item]}</option>)}
+            {skillOrder.filter((item) => listeningEnabled || item !== "LISTENING").map((item) => <option key={item} value={item}>{skillLabels[item]}</option>)}
           </select>
         </label>
         <button className="btn btn-primary self-end">
