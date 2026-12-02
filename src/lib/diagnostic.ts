@@ -368,6 +368,23 @@ export async function getDiagnosticQuestionsForAttempt(attemptId: string, userId
     const metadata = parseAttemptMetadata(attempt.recommendationJson);
     const questionIds = metadata.questionIds;
     if (!questionIds.length || new Set(questionIds).size !== questionIds.length) return null;
+    // The form renders sections, so a sanitized partial partition cannot be
+    // allowed to hide or duplicate questions that the scorer will process.
+    if ("sections" in rawMetadata) {
+      if (!Array.isArray(rawMetadata.sections)) return null;
+      if (rawMetadata.sections.length) {
+        if (metadata.sections.length !== rawMetadata.sections.length ||
+          new Set(metadata.sections.map((section) => section.id)).size !== metadata.sections.length) return null;
+        const remaining = new Set(questionIds);
+        for (const section of rawMetadata.sections) {
+          if (!section || typeof section !== "object" || Array.isArray(section) || !Array.isArray(section.questionIds)) return null;
+          for (const id of section.questionIds) {
+            if (typeof id !== "string" || !id.trim() || !remaining.delete(id)) return null;
+          }
+        }
+        if (remaining.size !== 0) return null;
+      }
+    }
 
     try {
       await requireLearnerQuestionsAvailable(tx, questionIds);
