@@ -6,7 +6,10 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/session", () => ({ requireUser: vi.fn().mockResolvedValue({ id: "user" }) }));
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: mocks.transaction, question: { findMany: mocks.findMany } } }));
 vi.mock("@/lib/dto/learner-writing-rubric.server", () => ({ getLearnerWritingRubrics: vi.fn().mockResolvedValue(new Map()) }));
-vi.mock("@/lib/dto/learner-question", () => ({ learnerQuestionPresentationSelect: {}, toLearnerQuestionDTO: mocks.dto }));
+vi.mock("@/lib/dto/learner-question", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/dto/learner-question")>();
+  return { ...actual, toLearnerQuestionDTO: mocks.dto };
+});
 vi.mock("@/components/practice/PracticeClient", () => ({ PracticeClient: ({ questions }: { questions: Array<{ id: string }> }) => <p>{questions.map((q) => q.id).join(",")}</p> }));
 import RandomPracticePage from "@/app/practice/random/page";
 
@@ -27,5 +30,19 @@ describe("random practice Listening boundary", () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     const html = renderToStaticMarkup(await RandomPracticePage({ searchParams: Promise.resolve({ start: "1" }) }));
     expect(html).toContain("unsafe");
+  });
+
+  it("loads the explicit learner presentation allowlist and strips parent safety metadata before DTO mapping", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/dto/learner-question")>("@/lib/dto/learner-question");
+    await RandomPracticePage({ searchParams: Promise.resolve({ start: "1" }) });
+    const query = mocks.findMany.mock.calls[0][0];
+    expect(query.select).toEqual({
+      ...actual.learnerQuestionPresentationSelect,
+      problem: { select: { skillType: true, questionType: true, questions: { select: { skillType: true, type: true, metadata: true } } } },
+    });
+    expect(query.select).not.toHaveProperty("answer");
+    expect(query.select).not.toHaveProperty("explanation");
+    expect(mocks.dto).toHaveBeenCalledTimes(1);
+    expect(mocks.dto.mock.calls[0][0]).not.toHaveProperty("problem");
   });
 });

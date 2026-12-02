@@ -19,7 +19,8 @@ describe("Phase 1D-A static wiring checks (not runtime/browser evidence)", () =>
 
   it("uses an explicit question select before random-practice Client Component props", () => {
     const content = source("src/app/practice/random/page.tsx");
-    expect(content).toContain("select: learnerQuestionPresentationSelect");
+    expect(content).toMatch(/select:\s*\{\s*\.\.\.learnerQuestionPresentationSelect\s*,\s*problem:\s*\{\s*select:/);
+    expect(content).toMatch(/\.map\(\(\{\s*problem:\s*_problem\s*,\s*\.\.\.question\s*\}\)/);
     expect(content).not.toContain("answer: question.answer");
     expect(content).not.toContain("explanation: question.explanation");
   });
