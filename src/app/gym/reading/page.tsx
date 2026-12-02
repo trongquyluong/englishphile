@@ -8,7 +8,6 @@ import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export default async function GymReadingPage() {
-  const user = await getCurrentUser();
   const enabled = isListeningLearnerEnabled();
   if (!enabled) {
     return (
@@ -19,6 +18,7 @@ export default async function GymReadingPage() {
       </section>
     );
   }
+  const user = await getCurrentUser();
   const [problems, profile, recommendations, diagnosticCompleted] = await Promise.all([
     prisma.problem.findMany({
       where: { contentStatus: "PUBLISHED", skillType: "READING" },

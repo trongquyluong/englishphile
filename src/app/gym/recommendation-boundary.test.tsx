@@ -41,7 +41,7 @@ const mixed = { ...safe, id: "mixed", slug: "mixed", title: "MIXED_SECRET", ques
 describe("disabled learner Listening recommendation boundaries", () => {
   beforeEach(() => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
-    mocks.user.mockResolvedValue(user); mocks.requireUser.mockResolvedValue(user);
+    mocks.user.mockReset().mockResolvedValue(user); mocks.requireUser.mockResolvedValue(user);
     mocks.latest.mockResolvedValue(null); mocks.completed.mockResolvedValue(false);
     mocks.active.mockResolvedValue([]); mocks.fallback.mockResolvedValue([]); mocks.personalized.mockResolvedValue([]);
     mocks.skills.mockResolvedValue([]); mocks.wrong.mockResolvedValue([]); mocks.findMany.mockResolvedValue([]);
@@ -99,6 +99,24 @@ describe("disabled learner Listening recommendation boundaries", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
     expect(html).toContain("Danh sách bài đọc tạm thời không khả dụng");
     expect(html).not.toContain("SAFE_READING");
+  });
+
+  it("shows the disabled Reading notice before authentication or data access", async () => {
+    mocks.user.mockRejectedValueOnce(new Error("synthetic auth failure"));
+    const html = renderToStaticMarkup(await GymReadingPage());
+    expect(html).toContain("Danh sách bài đọc tạm thời không khả dụng");
+    expect(mocks.user).not.toHaveBeenCalled();
+    expect(mocks.findMany).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("still authenticates and loads Reading normally when enabled", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    mocks.findMany.mockResolvedValue([safe]);
+    const html = renderToStaticMarkup(await GymReadingPage());
+    expect(mocks.user).toHaveBeenCalledOnce();
+    expect(mocks.findMany).toHaveBeenCalledOnce();
+    expect(html).toContain("SAFE_READING");
   });
 
   it("does not report unverified Use of English counts or skill histories", async () => {
