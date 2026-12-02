@@ -118,7 +118,8 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   // entire question set is metadata-free can be admitted. SQL NULL is the
   // only accepted metadata representation; JSON null is deliberately excluded.
   // The 51st row is a sentinel for the visible result limit, not a table row.
-  const disabledProblems = !listeningEnabled ? await prisma.$transaction((tx) => tx.problem.findMany({
+  const disabledResult = !listeningEnabled ? await prisma.$transaction(async (tx) => {
+    const problems = await tx.problem.findMany({
     where: {
       AND: [
         where,
@@ -141,8 +142,24 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
       problemTopics: { take: 2, orderBy: { topicId: "asc" }, select: { topicId: true, topic: { select: { name: true, slug: true } } } },
     },
     orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
-    take: 51,
-  }), { isolationLevel: "RepeatableRead" }) : null;
+      take: 51,
+    });
+    const visibleProblems = problems.slice(0, 50);
+    // A selected topic may sort after the two topic labels shown on a row.
+    // Only recover its label from an association to an already-visible safe
+    // problem, in the same snapshot used for the listing.
+    const selectedTopicAlreadyVisible = visibleProblems.some((problem) =>
+      problem.problemTopics.some((entry) => entry.topic.slug === topic),
+    );
+    const selectedTopic = topic && visibleProblems.length > 0 && !selectedTopicAlreadyVisible
+      ? await tx.problemTopic.findFirst({
+        where: { problemId: { in: visibleProblems.map((problem) => problem.id) }, topic: { slug: topic } },
+        select: { topicId: true, topic: { select: { name: true, slug: true } } },
+      })
+      : null;
+    return { problems, selectedTopic };
+  }, { isolationLevel: "RepeatableRead" }) : null;
+  const disabledProblems = disabledResult?.problems;
 
   const [problems, topics, sources, statuses] = listeningEnabled ? await Promise.all([
     prisma.problem.findMany({
@@ -174,7 +191,11 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
 
   const statusByProblem = new Map(statuses.map((item) => [item.problemId, item.status]));
   const visibleProblems = listeningEnabled ? problems : (disabledProblems ?? []).slice(0, 50);
-  const safeTopics = listeningEnabled ? topics : [...new Map(visibleProblems.flatMap((problem) => problem.problemTopics.map((entry) => [entry.topicId, { id: entry.topicId, ...entry.topic }] as const))).values()];
+  const safeTopics = listeningEnabled ? topics : [...new Map([
+    ...visibleProblems.flatMap((problem) => problem.problemTopics.map((entry) => [entry.topicId, { id: entry.topicId, ...entry.topic }] as const)),
+    ...(disabledResult?.selectedTopic ? [[disabledResult.selectedTopic.topicId, { id: disabledResult.selectedTopic.topicId, ...disabledResult.selectedTopic.topic }] as const] : []),
+  ]).values()];
+  const selectedTopicAvailable = !topic || safeTopics.some((item) => item.slug === topic);
   const safeSources = listeningEnabled ? sources : [...new Map(visibleProblems.flatMap((problem) => problem.sourceCollectionId && problem.sourceCollection ? [[problem.sourceCollectionId, { id: problem.sourceCollectionId, name: problem.sourceCollection.name }] as const] : [])).values()];
   const items: ProblemListItem[] = listeningEnabled ? problems
       .map(({ questions, ...problem }) => {
@@ -198,7 +219,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
           q,
           skill,
           difficulty,
-          topic,
+          topic: listeningEnabled || selectedTopicAvailable ? topic : undefined,
           status: effectiveStatusFilter,
           source,
           mode,
@@ -215,6 +236,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
             Tìm Reading, Writing{listeningEnabled ? ", Listening" : ""} hoặc Use of English theo topic, độ khó, nguồn và trạng thái luyện tập cá nhân.
           </p>
           {!listeningEnabled ? <p className="mt-4 text-sm text-ink-soft">Gợi ý và trạng thái cá nhân tạm thời chưa khả dụng. Một số bài và bộ lọc có thể chưa hiển thị; mỗi bài hiện tối đa hai topic.</p> : null}
+          {!listeningEnabled && !selectedTopicAvailable ? <p className="mt-4 text-sm text-ink-soft">Topic đã chọn không khả dụng trong phạm vi hiển thị. Hãy chọn topic khác.</p> : null}
           {!listeningEnabled && (disabledProblems?.length ?? 0) > 50 ? <p className="mt-4 text-sm text-ink-soft">Kết quả có thể chưa đầy đủ; hãy thu hẹp bộ lọc.</p> : null}
           {listeningEnabled ? <div className="mt-4 flex flex-wrap gap-2">
             {[

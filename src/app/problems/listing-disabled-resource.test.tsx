@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  user: vi.fn(), problem: vi.fn(), topic: vi.fn(), source: vi.fn(), transaction: vi.fn(), table: vi.fn(),
+  user: vi.fn(), problem: vi.fn(), topic: vi.fn(), source: vi.fn(), transaction: vi.fn(), table: vi.fn(), selectedTopic: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.user, isContentAdminUser: () => false }));
@@ -65,5 +65,66 @@ describe("disabled problem bank resource boundary", () => {
 
     expect(html).toContain("Kết quả có thể chưa đầy đủ");
     expect(mocks.table.mock.calls[0][0].problems).toHaveLength(50);
+  });
+
+  it("retains a selected topic beyond the two displayed topics when linked to a visible safe problem", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    mocks.user.mockResolvedValue(null);
+    mocks.problem.mockResolvedValue([{
+      id: "safe-problem", title: "Bài an toàn", slug: "bai-an-toan", skillType: "READING", difficulty: "B2",
+      contentStatus: "PUBLISHED", acceptanceRate: null, sourceCollectionId: null, sourceCollection: null,
+      problemTopics: [
+        { topicId: "topic-a", topic: { name: "Topic A", slug: "topic-a" } },
+        { topicId: "topic-b", topic: { name: "Topic B", slug: "topic-b" } },
+      ],
+    }]);
+    mocks.selectedTopic.mockResolvedValue({ topicId: "topic-third", topic: { name: "Topic thứ ba", slug: "topic-third" } });
+    mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn({
+      problem: { findMany: mocks.problem }, problemTopic: { findFirst: mocks.selectedTopic },
+    }));
+
+    const html = renderToStaticMarkup(await ProblemsPage({ searchParams: Promise.resolve({ topic: "topic-third" }) }));
+
+    expect(mocks.selectedTopic).toHaveBeenCalledWith({
+      where: { problemId: { in: ["safe-problem"] }, topic: { slug: "topic-third" } },
+      select: { topicId: true, topic: { select: { name: true, slug: true } } },
+    });
+    expect(html).toContain('<option value="topic-third" selected="">Topic thứ ba</option>');
+  });
+
+  it("treats an inaccessible selected topic as unavailable without inventing its name", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    mocks.user.mockResolvedValue(null);
+    mocks.problem.mockResolvedValue([]);
+    mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn({
+      problem: { findMany: mocks.problem }, problemTopic: { findFirst: mocks.selectedTopic },
+    }));
+
+    const html = renderToStaticMarkup(await ProblemsPage({ searchParams: Promise.resolve({ topic: "hidden-topic" }) }));
+
+    expect(mocks.selectedTopic).not.toHaveBeenCalled();
+    expect(html).toContain("Topic đã chọn không khả dụng trong phạm vi hiển thị");
+    expect(html).not.toContain('value="hidden-topic"');
+  });
+
+  it("never looks up a selected topic using the non-displayed sentinel problem", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    mocks.user.mockResolvedValue(null);
+    mocks.problem.mockResolvedValue(Array.from({ length: 51 }, (_, index) => ({
+      id: `test-${index}`, title: `Bài ${index}`, slug: `bai-${index}`, skillType: "READING", difficulty: "B2",
+      contentStatus: "PUBLISHED", acceptanceRate: null, sourceCollectionId: null, sourceCollection: null, problemTopics: [],
+    })));
+    mocks.selectedTopic.mockResolvedValue(null);
+    mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn({
+      problem: { findMany: mocks.problem }, problemTopic: { findFirst: mocks.selectedTopic },
+    }));
+
+    const html = renderToStaticMarkup(await ProblemsPage({ searchParams: Promise.resolve({ topic: "hidden-topic" }) }));
+
+    const ids = mocks.selectedTopic.mock.calls[0][0].where.problemId.in;
+    expect(ids).toHaveLength(50);
+    expect(ids).not.toContain("test-50");
+    expect(html).toContain("Topic đã chọn không khả dụng trong phạm vi hiển thị");
+    expect(html).not.toContain('value="hidden-topic"');
   });
 });
