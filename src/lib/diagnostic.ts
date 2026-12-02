@@ -39,6 +39,7 @@ import { validateErrorIdentificationContract } from "@/lib/questions/error-ident
 import { validateListeningMCQContract, validateListeningShortAnswerContract } from "@/lib/questions/listening-contract";
 import { validatePronunciationContract } from "@/lib/questions/pronunciation-contract";
 import { validateTriosContract } from "@/lib/questions/trios-contract";
+import { signDiagnosticSafety, verifyDiagnosticSafety } from "@/lib/diagnostic-safety-proof";
 
 const diagnosticSelectionQuestionSelect = {
   id: true,
@@ -450,7 +451,7 @@ export async function scoreDiagnosticAttempt(attemptId: string, userId: string, 
     async (tx) => {
       const currentAttempt = await tx.diagnosticAttempt.findFirst({
         where: { id: attemptId, userId, status: "IN_PROGRESS" },
-        select: { id: true, status: true, recommendationJson: true },
+        select: { id: true, status: true, startedAt: true, createdAt: true, recommendationJson: true },
       });
       if (!currentAttempt) return 0;
       const existingMetadata = parseAttemptMetadata(currentAttempt.recommendationJson);
@@ -479,6 +480,35 @@ export async function scoreDiagnosticAttempt(attemptId: string, userId: string, 
       const estimatedLevel = scoreSummary.estimatedLevel;
       const finalStatus = results.some((result) => result.isCorrect === null) ? "NEEDS_REVIEW" : "COMPLETED";
       scoring = { scoreSummary, estimatedLevel };
+      const completedAt = new Date();
+      const recommendationJson = JSON.parse(JSON.stringify({
+        questionIds: existingMetadata.questionIds,
+        sections: existingMetadata.sections,
+        coverageWarnings: existingMetadata.coverageWarnings,
+        results: results.map((result) => ({
+          questionId: result.questionId, problemId: result.problemId, skillType: result.skillType,
+          difficulty: result.difficulty, isCorrect: result.isCorrect,
+        })),
+        scoring: {
+          weightedAccuracy: scoreSummary.weightedAccuracy, rawCorrect: scoreSummary.rawCorrect,
+          rawAttempted: scoreSummary.rawAttempted, confidence: scoreSummary.confidence,
+          confidenceLabel: scoreSummary.confidenceLabel, confidenceReason: scoreSummary.confidenceReason,
+          strengths: scoreSummary.strengths, weakAreas: scoreSummary.weakAreas,
+          levelExplanation: diagnosticLevelExplanation(estimatedLevel),
+        },
+      }));
+      const listeningEnabled = isListeningLearnerEnabled();
+      const storedRecommendation = listeningEnabled ? recommendationJson : {
+        ...recommendationJson,
+        listeningSafetyProof: { version: 1, signature: signDiagnosticSafety({
+          attemptId, userId, status: finalStatus, completedAt: completedAt.toISOString(),
+          startedAt: currentAttempt.startedAt.toISOString(), createdAt: currentAttempt.createdAt.toISOString(),
+          updatedAt: completedAt.toISOString(),
+          score: scoreSummary.score, total: scoreSummary.total, estimatedLevel,
+          skillBreakdownJson: scoreSummary.skillBreakdown, topicBreakdownJson: scoreSummary.topicBreakdown,
+          recommendationJson,
+        }) },
+      };
       const claimed = await tx.diagnosticAttempt.updateMany({
         where: {
           id: attemptId,
@@ -487,35 +517,14 @@ export async function scoreDiagnosticAttempt(attemptId: string, userId: string, 
         },
         data: {
           status: finalStatus,
-          completedAt: new Date(),
+          completedAt,
+          ...(!listeningEnabled ? { updatedAt: completedAt } : {}),
           score: scoreSummary.score,
           total: scoreSummary.total,
           estimatedLevel,
           skillBreakdownJson: scoreSummary.skillBreakdown,
           topicBreakdownJson: scoreSummary.topicBreakdown,
-          recommendationJson: {
-            questionIds: existingMetadata.questionIds,
-            sections: existingMetadata.sections,
-            coverageWarnings: existingMetadata.coverageWarnings,
-            results: results.map((result) => ({
-              questionId: result.questionId,
-              problemId: result.problemId,
-              skillType: result.skillType,
-              difficulty: result.difficulty,
-              isCorrect: result.isCorrect,
-            })),
-            scoring: {
-              weightedAccuracy: scoreSummary.weightedAccuracy,
-              rawCorrect: scoreSummary.rawCorrect,
-              rawAttempted: scoreSummary.rawAttempted,
-              confidence: scoreSummary.confidence,
-              confidenceLabel: scoreSummary.confidenceLabel,
-              confidenceReason: scoreSummary.confidenceReason,
-              strengths: scoreSummary.strengths,
-              weakAreas: scoreSummary.weakAreas,
-              levelExplanation: diagnosticLevelExplanation(estimatedLevel),
-            },
-          },
+          recommendationJson: storedRecommendation,
         },
       });
       return claimed.count;
@@ -675,7 +684,7 @@ export async function getLatestDiagnosticAttempt(userId: string, status?: "IN_PR
 const FINISHED_DIAGNOSTIC_STATUSES = ["COMPLETED", "NEEDS_REVIEW"] as const;
 
 async function safeDiagnosticResult(
-  tx: Prisma.TransactionClient,
+  userId: string,
   attempt: Prisma.DiagnosticAttemptGetPayload<{ select: typeof diagnosticResultSelect }> | null,
 ) {
   if (!attempt) return null;
@@ -684,28 +693,18 @@ async function safeDiagnosticResult(
     const ids = new Set(recorded.questionIds);
     if (ids.size === 0 || ids.size !== recorded.questionIds.length || recorded.results.length !== ids.size ||
       recorded.results.some((result) => result.skillType === "LISTENING" || !ids.delete(result.questionId)) || ids.size !== 0) return null;
-    if (!(attempt.completedAt instanceof Date) || !Number.isFinite(attempt.completedAt.getTime())) return null;
-    const completedAt = attempt.completedAt.getTime();
-    const unchangedAtCompletion = (value: Date) => value instanceof Date && Number.isFinite(value.getTime()) && value.getTime() <= completedAt;
-    const questions = await tx.question.findMany({
-      where: { id: { in: recorded.questionIds } },
-      select: { id: true, problemId: true, skillType: true, updatedAt: true },
-    });
-    if (questions.length !== recorded.questionIds.length) return null;
-    const recordedById = new Map(recorded.results.map((result) => [result.questionId, result]));
-    if (questions.some((question) => {
-      const result = recordedById.get(question.id);
-      return !result || result.problemId !== question.problemId || result.skillType !== question.skillType || !unchangedAtCompletion(question.updatedAt);
-    })) return null;
-    const parentIds = [...new Set(questions.map((question) => question.problemId))];
-    const parents = await tx.problem.findMany({
-      where: { id: { in: parentIds } },
-      select: { id: true, skillType: true, questionType: true, updatedAt: true, questions: { select: { id: true, skillType: true, type: true, metadata: true, updatedAt: true } } },
-    });
-    if (parents.length !== parentIds.length || parents.some((parent) => !unchangedAtCompletion(parent.updatedAt) ||
-      parent.questions.some((question) => !unchangedAtCompletion(question.updatedAt)) || hasListeningContent(parent, parent.questions))) return null;
-    const parentsById = new Map(parents.map((parent) => [parent.id, parent]));
-    if (questions.some((question) => !parentsById.get(question.problemId)?.questions.some((child) => child.id === question.id))) return null;
+    const summaryDates = [attempt.startedAt, attempt.createdAt, attempt.updatedAt];
+    if (!(attempt.completedAt instanceof Date) || !Number.isFinite(attempt.completedAt.getTime()) ||
+      summaryDates.some((value) => !(value instanceof Date) || !Number.isFinite(value.getTime())) ||
+      !attempt.recommendationJson || typeof attempt.recommendationJson !== "object" || Array.isArray(attempt.recommendationJson)) return null;
+    const { listeningSafetyProof, ...recommendationJson } = attempt.recommendationJson;
+    if (!verifyDiagnosticSafety({
+      attemptId: attempt.id, userId, status: attempt.status, completedAt: attempt.completedAt.toISOString(),
+      startedAt: attempt.startedAt.toISOString(), createdAt: attempt.createdAt.toISOString(),
+      updatedAt: attempt.updatedAt.toISOString(),
+      score: attempt.score, total: attempt.total, estimatedLevel: attempt.estimatedLevel,
+      skillBreakdownJson: attempt.skillBreakdownJson, topicBreakdownJson: attempt.topicBreakdownJson, recommendationJson,
+    }, listeningSafetyProof)) return null;
   }
   return toLearnerDiagnosticResultDTO(attempt);
 }
@@ -737,7 +736,7 @@ export async function getLearnerDiagnosticResult(
       },
       select: diagnosticResultSelect,
     });
-    return safeDiagnosticResult(tx, attempt);
+    return safeDiagnosticResult(userId, attempt);
   }, { isolationLevel: "RepeatableRead" });
 }
 
@@ -754,7 +753,7 @@ export async function getLatestLearnerDiagnosticResult(
       orderBy: { createdAt: "desc" },
       select: diagnosticResultSelect,
     });
-    return safeDiagnosticResult(tx, attempt);
+    return safeDiagnosticResult(userId, attempt);
   }, { isolationLevel: "RepeatableRead" });
 }
 

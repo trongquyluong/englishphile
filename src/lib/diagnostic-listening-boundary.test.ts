@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createHmac } from "node:crypto";
 
 const mocks = vi.hoisted(() => ({ attempt: vi.fn(), questions: vi.fn(), problems: vi.fn(), transaction: vi.fn(), dto: vi.fn(), rubrics: vi.fn(), claim: vi.fn(), score: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -13,12 +14,29 @@ vi.mock("@/lib/diagnostic-scoring", () => ({ calculateDiagnosticScore: (results:
 import { getDiagnosticQuestionsForAttempt, getLearnerDiagnosticResult, scoreDiagnosticAttempt } from "@/lib/diagnostic";
 
 const now = new Date("2026-01-01T00:00:00Z");
+const syntheticKey = "synthetic-diagnostic-proof-key";
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, child]) => [key, canonical(child)]));
+  return value;
+}
+function signedAttempt() {
+  const recommendationJson = { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] };
+  const attempt = { id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
+    score: 1, total: 1, estimatedLevel: "B2", skillBreakdownJson: [], topicBreakdownJson: [], recommendationJson };
+  const payload = { attemptId: "a1", userId: "u1", status: attempt.status, completedAt: now.toISOString(),
+    startedAt: now.toISOString(), createdAt: now.toISOString(), updatedAt: now.toISOString(), score: 1, total: 1,
+    estimatedLevel: "B2", skillBreakdownJson: [], topicBreakdownJson: [], recommendationJson };
+  const signature = createHmac("sha256", syntheticKey).update("englishphile:diagnostic-safety:v1\0").update(JSON.stringify(canonical(payload))).digest("base64url");
+  return { ...attempt, recommendationJson: { ...recommendationJson, listeningSafetyProof: { version: 1, signature } } };
+}
 const row = { id: "q1", problemId: "p1", type: "MCQ", skillType: "MULTIPLE_CHOICE", difficulty: "B2", problem: { diagnosticWeight: 1, problemTopics: [] } };
 
 describe("diagnostic attempt Listening boundary", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    vi.stubEnv("SESSION_SECRET", syntheticKey);
     mocks.attempt.mockResolvedValue({ id: "a1", status: "IN_PROGRESS", startedAt: now, completedAt: null, createdAt: now, updatedAt: now, recommendationJson: { questionIds: ["q1"] } });
     mocks.questions.mockResolvedValue([row]);
     mocks.score.mockReturnValue({ isCorrect: true });
@@ -73,6 +91,7 @@ describe("diagnostic attempt Listening boundary", () => {
     await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).rejects.toThrow();
     expect(mocks.score).toHaveBeenCalledWith(current, "x");
     expect(mocks.claim).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ score: 0, total: 1 }) }));
+    expect(mocks.claim.mock.calls[0][0].data.recommendationJson).not.toHaveProperty("listeningSafetyProof");
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
   });
 
@@ -95,21 +114,88 @@ describe("diagnostic attempt Listening boundary", () => {
     await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
   });
 
-  it("keeps a verified non-Listening completed result visible", async () => {
+  it("keeps a signed safe completed result visible even after current content is deleted", async () => {
     mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
-    mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
-      recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] } });
-    mocks.questions.mockResolvedValue([{ id: "q1", problemId: "p1", skillType: "READING", updatedAt: now }]);
-    mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", updatedAt: now, questions: [{ id: "q1", skillType: "READING", type: "READING_MCQ", metadata: null, updatedAt: now }] }]);
-    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toMatchObject({ id: "a1" });
+    mocks.attempt.mockResolvedValue(signedAttempt());
+    mocks.questions.mockResolvedValue([]);
+    mocks.problems.mockResolvedValue([]);
+    const result = await getLearnerDiagnosticResult("a1", "u1");
+    expect(result).toMatchObject({ id: "a1" });
+    expect(result).not.toHaveProperty("listeningSafetyProof");
+    expect(JSON.stringify(result)).not.toContain(signedAttempt().recommendationJson.listeningSafetyProof.signature);
   });
 
-  it("preserves an archived non-Listening result with complete matching historical classification", async () => {
+  it("fails closed for unsigned archived history even if current rows appear safe", async () => {
     mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
     mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
       recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] } });
     mocks.questions.mockImplementation(async (query) => query.where.contentStatus ? [] : [{ id: "q1", problemId: "p1", skillType: "READING", updatedAt: now }]);
     mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", updatedAt: now, questions: [{ id: "q1", skillType: "READING", type: "READING_MCQ", metadata: null, updatedAt: now }] }]);
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
+  });
+
+  it.each(["deleted sibling", "same-millisecond edit", "preserved timestamp"])("does not infer safety from an unsigned %s", async () => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    const { listeningSafetyProof: _proof, ...legacy } = signedAttempt().recommendationJson;
+    void _proof;
+    mocks.attempt.mockResolvedValue({ ...signedAttempt(), recommendationJson: legacy });
+    mocks.questions.mockResolvedValue([{ id: "q1", problemId: "p1", skillType: "READING", updatedAt: now }]);
+    mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", updatedAt: now, questions: [{ id: "q1", skillType: "READING", type: "READING_MCQ", metadata: null, updatedAt: now }] }]);
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
+  });
+
+  it("rejects a signed result if a displayed score or owner is changed", async () => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt } }));
+    mocks.attempt.mockResolvedValue({ ...signedAttempt(), score: 0 });
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
+    mocks.attempt.mockResolvedValue(signedAttempt());
+    await expect(getLearnerDiagnosticResult("a1", "other")).resolves.toBeNull();
+  });
+
+  it.each(["startedAt", "createdAt", "updatedAt"] as const)("rejects a signed result if its %s summary is changed", async (field) => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt } }));
+    mocks.attempt.mockResolvedValue({ ...signedAttempt(), [field]: new Date(now.getTime() + 1) });
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
+  });
+
+  it.each([
+    ["status", { status: "NEEDS_REVIEW" }],
+    ["completion time", { completedAt: new Date(now.getTime() + 1) }],
+    ["total", { total: 2 }],
+    ["level", { estimatedLevel: "C1" }],
+    ["skill summary", { skillBreakdownJson: [{ skillType: "READING", correct: 0 }] }],
+    ["topic summary", { topicBreakdownJson: [{ topicId: "other" }] }],
+  ])("rejects a signed result if its %s changes", async (_field, change) => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt } }));
+    mocks.attempt.mockResolvedValue({ ...signedAttempt(), ...change });
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
+  });
+
+  it("fails closed when the proof key has changed", async () => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt } }));
+    mocks.attempt.mockResolvedValue(signedAttempt());
+    vi.stubEnv("SESSION_SECRET", "different-synthetic-proof-key");
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
+  });
+
+  it("rejects a signed result if recorded classification or proof version changes", async () => {
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt } }));
+    const attempt = signedAttempt();
+    mocks.attempt.mockResolvedValue({ ...attempt, recommendationJson: { ...attempt.recommendationJson, results: [{ ...attempt.recommendationJson.results[0], skillType: "LISTENING" }] } });
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
+    mocks.attempt.mockResolvedValue({ ...attempt, recommendationJson: { ...attempt.recommendationJson, listeningSafetyProof: { ...attempt.recommendationJson.listeningSafetyProof, version: 2 } } });
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
+  });
+
+  it("creates a non-disclosing proof only after the disabled-mode safety check and can verify it on result read", async () => {
+    mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", questions: [] }]);
+    mocks.claim.mockResolvedValue({ count: 0 });
+    mocks.transaction.mockImplementation(async (callback) => callback({ question: { findMany: mocks.questions }, problem: { findMany: mocks.problems }, diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim } }));
+    await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).rejects.toThrow();
+    const data = mocks.claim.mock.calls[0][0].data;
+    expect(data.recommendationJson.listeningSafetyProof).toMatchObject({ version: 1, signature: expect.stringMatching(/^[A-Za-z0-9_-]+$/) });
+    expect(Object.keys(data.recommendationJson.listeningSafetyProof).sort()).toEqual(["signature", "version"]);
+    mocks.attempt.mockResolvedValue({ id: "a1", startedAt: now, createdAt: now, updatedAt: now, ...data });
     await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toMatchObject({ id: "a1" });
   });
 
