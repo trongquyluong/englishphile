@@ -3,13 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   user: vi.fn(), problems: vi.fn(), topics: vi.fn(), sources: vi.fn(), statuses: vi.fn(),
-  diagnostic: vi.fn(), skills: vi.fn(), weakTopics: vi.fn(), table: vi.fn(),
+  diagnostic: vi.fn(), skills: vi.fn(), weakTopics: vi.fn(), table: vi.fn(), transaction: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.user, isContentAdminUser: () => false }));
 vi.mock("@/lib/prisma", () => ({ prisma: {
   problem: { findMany: mocks.problems }, topic: { findMany: mocks.topics }, sourceCollection: { findMany: mocks.sources },
   userProblemStatus: { findMany: mocks.statuses }, diagnosticAttempt: { findFirst: mocks.diagnostic },
   userSkillProfile: { findMany: mocks.skills }, userTopicProfile: { findMany: mocks.weakTopics },
+  $transaction: mocks.transaction,
 } }));
 vi.mock("@/components/problems/ProblemTable", () => ({ ProblemTable: (props: unknown) => { mocks.table(props); return null; } }));
 import ProblemsPage from "./page";
@@ -20,7 +21,14 @@ describe("problem personalization Listening boundary", () => {
   beforeEach(() => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
     mocks.user.mockResolvedValue({ id: "test-user" });
-    mocks.problems.mockResolvedValue([safe]); mocks.topics.mockResolvedValue([]); mocks.sources.mockResolvedValue([]);
+    mocks.problems.mockImplementation(async (query: { where: { AND?: unknown } }) => {
+      if (!query.where.AND) return [safe];
+      const { questions, ...safeRow } = safe;
+      void questions;
+      return [safeRow];
+    });
+    mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn({ problem: { findMany: mocks.problems } }));
+    mocks.topics.mockResolvedValue([]); mocks.sources.mockResolvedValue([]);
     mocks.statuses.mockResolvedValue([{ problemId: "safe", status: "SOLVED" }]);
     mocks.diagnostic.mockResolvedValue({ estimatedLevel: "B2" }); mocks.skills.mockResolvedValue([]); mocks.weakTopics.mockResolvedValue([]);
   });

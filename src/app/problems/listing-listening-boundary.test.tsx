@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ getCurrentUser: vi.fn(), problems: vi.fn(), topics: vi.fn(), sources: vi.fn(), table: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getCurrentUser: vi.fn(), problems: vi.fn(), topics: vi.fn(), sources: vi.fn(), table: vi.fn(), transaction: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.getCurrentUser, isContentAdminUser: () => false }));
 vi.mock("@/lib/prisma", () => ({ prisma: {
-  problem: { findMany: mocks.problems }, topic: { findMany: mocks.topics }, sourceCollection: { findMany: mocks.sources },
+  problem: { findMany: mocks.problems }, topic: { findMany: mocks.topics }, sourceCollection: { findMany: mocks.sources }, $transaction: mocks.transaction,
 } }));
 vi.mock("@/components/problems/ProblemTable", () => ({ ProblemTable: (props: unknown) => { mocks.table(props); return null; } }));
 import ProblemsPage from "@/app/problems/page";
@@ -25,7 +25,13 @@ describe("problem discovery Listening boundary", () => {
   beforeEach(() => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
     mocks.getCurrentUser.mockResolvedValue(null);
-    mocks.problems.mockResolvedValue([safe, hidden]);
+    mocks.problems.mockImplementation(async (query: { where: { AND?: unknown } }) => {
+      if (!query.where.AND) return [safe, hidden];
+      const { questions, ...safeRow } = safe;
+      void questions;
+      return [safeRow];
+    });
+    mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn({ problem: { findMany: mocks.problems } }));
     mocks.topics.mockResolvedValue([{ id: "hidden-topic", name: "Hidden audio topic", slug: "hidden" }]);
     mocks.sources.mockResolvedValue([{ id: "hidden-source", name: "Hidden audio source" }]);
   });

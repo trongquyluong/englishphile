@@ -1,4 +1,4 @@
-import type { Difficulty, Prisma, ProblemStatus, SkillType } from "@prisma/client";
+import { Prisma, type Difficulty, type ProblemStatus, type SkillType } from "@prisma/client";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ProblemFilters } from "@/components/problems/ProblemFilters";
 import { ProblemTable } from "@/components/problems/ProblemTable";
@@ -6,7 +6,7 @@ import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
 import { difficultyOrder, skillOrder } from "@/lib/labels";
 import type { ProblemListItem } from "@/lib/problem-types";
 import { prisma } from "@/lib/prisma";
-import { hasListeningContent, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -114,7 +114,37 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
     where.OR = [{ title: { contains: q } }, { statement: { contains: q } }];
   }
 
-  const [problems, topics, sources, statuses] = await Promise.all([
+  // While the complete release boundary is unavailable, only rows whose
+  // entire question set is metadata-free can be admitted. SQL NULL is the
+  // only accepted metadata representation; JSON null is deliberately excluded.
+  // The 51st row is a sentinel for the visible result limit, not a table row.
+  const disabledProblems = !listeningEnabled ? await prisma.$transaction((tx) => tx.problem.findMany({
+    where: {
+      AND: [
+        where,
+        { skillType: { not: "LISTENING" } },
+        { questionType: { notIn: ["LISTENING_MCQ", "LISTENING_SHORT_ANSWER"] } },
+        { questions: {
+          some: { contentStatus: "PUBLISHED" },
+          none: { OR: [
+            { skillType: "LISTENING" },
+            { type: { in: ["LISTENING_MCQ", "LISTENING_SHORT_ANSWER"] } },
+            { metadata: { not: Prisma.DbNull } },
+          ] },
+        } },
+      ],
+    },
+    select: {
+      id: true, title: true, slug: true, skillType: true, difficulty: true, contentStatus: true,
+      acceptanceRate: true, sourceCollectionId: true,
+      sourceCollection: { select: { name: true } },
+      problemTopics: { take: 2, orderBy: { topicId: "asc" }, select: { topicId: true, topic: { select: { name: true, slug: true } } } },
+    },
+    orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
+    take: 51,
+  }), { isolationLevel: "RepeatableRead" }) : null;
+
+  const [problems, topics, sources, statuses] = listeningEnabled ? await Promise.all([
     prisma.problem.findMany({
       where,
       include: {
@@ -140,13 +170,13 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
           select: { problemId: true, status: true },
         })
       : Promise.resolve([]),
-  ]);
+  ]) : [[], [], [], []];
 
   const statusByProblem = new Map(statuses.map((item) => [item.problemId, item.status]));
-  const visibleProblems = listeningEnabled ? problems : problems.filter((problem) => !hasListeningContent(problem, problem.questions));
+  const visibleProblems = listeningEnabled ? problems : (disabledProblems ?? []).slice(0, 50);
   const safeTopics = listeningEnabled ? topics : [...new Map(visibleProblems.flatMap((problem) => problem.problemTopics.map((entry) => [entry.topicId, { id: entry.topicId, ...entry.topic }] as const))).values()];
   const safeSources = listeningEnabled ? sources : [...new Map(visibleProblems.flatMap((problem) => problem.sourceCollectionId && problem.sourceCollection ? [[problem.sourceCollectionId, { id: problem.sourceCollectionId, name: problem.sourceCollection.name }] as const] : [])).values()];
-  const items: ProblemListItem[] = visibleProblems
+  const items: ProblemListItem[] = listeningEnabled ? problems
       .map(({ questions, ...problem }) => {
         void questions;
         return {
@@ -155,7 +185,8 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
           status: statusByProblem.get(problem.id) ?? "NOT_ATTEMPTED",
         };
       })
-    .filter((problem) => !effectiveStatusFilter || problem.status === effectiveStatusFilter);
+    .filter((problem) => !effectiveStatusFilter || problem.status === effectiveStatusFilter) :
+    visibleProblems.map((problem) => ({ ...problem, status: "NOT_ATTEMPTED" }));
 
   return (
     <div className="grid gap-5 lg:grid-cols-[280px_1fr]">
@@ -183,7 +214,8 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
           <p className="mt-2 text-sm text-ink-soft">
             Tìm Reading, Writing{listeningEnabled ? ", Listening" : ""} hoặc Use of English theo topic, độ khó, nguồn và trạng thái luyện tập cá nhân.
           </p>
-          {!listeningEnabled ? <p className="mt-4 text-sm text-ink-soft">Gợi ý và trạng thái cá nhân tạm thời chưa khả dụng.</p> : null}
+          {!listeningEnabled ? <p className="mt-4 text-sm text-ink-soft">Gợi ý và trạng thái cá nhân tạm thời chưa khả dụng. Một số bài và bộ lọc có thể chưa hiển thị; mỗi bài hiện tối đa hai topic.</p> : null}
+          {!listeningEnabled && (disabledProblems?.length ?? 0) > 50 ? <p className="mt-4 text-sm text-ink-soft">Kết quả có thể chưa đầy đủ; hãy thu hẹp bộ lọc.</p> : null}
           {listeningEnabled ? <div className="mt-4 flex flex-wrap gap-2">
             {[
               ["/problems?personalized=level", "Phù hợp với trình độ"],
@@ -201,7 +233,10 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
         {items.length ? (
           <ProblemTable problems={items} showProgress={listeningEnabled} />
         ) : (
-          <EmptyState title="Không có bài phù hợp" description="Thử bỏ bớt bộ lọc hoặc chọn kỹ năng khác." />
+          <EmptyState
+            title={listeningEnabled ? "Không có bài phù hợp" : "Chưa có bài trong phạm vi hiển thị"}
+            description={listeningEnabled ? "Thử bỏ bớt bộ lọc hoặc chọn kỹ năng khác." : "Một số bài có thể chưa hiển thị. Thử thay đổi bộ lọc."}
+          />
         )}
       </section>
     </div>
