@@ -81,6 +81,9 @@ const diagnosticScoringQuestionSelect = {
     select: {
       diagnosticWeight: true,
       problemTopics: { include: { topic: { select: { id: true, name: true, slug: true } } } },
+      skillType: true,
+      questionType: true,
+      questions: { select: { id: true, skillType: true, type: true, metadata: true } },
     },
   },
 } as const;
@@ -497,8 +500,17 @@ export async function scoreDiagnosticAttempt(attemptId: string, userId: string, 
           levelExplanation: diagnosticLevelExplanation(estimatedLevel),
         },
       }));
-      const listeningEnabled = isListeningLearnerEnabled();
-      const storedRecommendation = listeningEnabled ? recommendationJson : {
+      const safetyProven = questions.every((question) => {
+        const parent = question.problem;
+        return parent && typeof parent.skillType === "string" && typeof parent.questionType === "string" &&
+          Array.isArray(parent.questions) && parent.questions.some((sibling) => sibling.id === question.id &&
+            sibling.skillType === question.skillType && sibling.type === question.type) &&
+          parent.questions.every((sibling) => typeof sibling.id === "string" && typeof sibling.skillType === "string" &&
+            typeof sibling.type === "string" && Object.hasOwn(sibling, "metadata")) &&
+          !hasListeningContent(parent, parent.questions);
+      });
+      if (!isListeningLearnerEnabled() && !safetyProven) throw new Error(DIAGNOSTIC_UNAVAILABLE_MESSAGE);
+      const storedRecommendation = !safetyProven ? recommendationJson : {
         ...recommendationJson,
         listeningSafetyProof: { version: 1, signature: signDiagnosticSafety({
           attemptId, userId, status: finalStatus, completedAt: completedAt.toISOString(),
@@ -518,7 +530,7 @@ export async function scoreDiagnosticAttempt(attemptId: string, userId: string, 
         data: {
           status: finalStatus,
           completedAt,
-          ...(!listeningEnabled ? { updatedAt: completedAt } : {}),
+          ...(safetyProven ? { updatedAt: completedAt } : {}),
           score: scoreSummary.score,
           total: scoreSummary.total,
           estimatedLevel,

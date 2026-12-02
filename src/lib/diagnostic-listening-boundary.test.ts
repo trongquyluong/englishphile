@@ -10,7 +10,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
 vi.mock("@/lib/dto/learner-question", () => ({ learnerQuestionPresentationSelect: {}, normalizeLearnerOptions: vi.fn(), toLearnerQuestionDTO: mocks.dto }));
 vi.mock("@/lib/dto/learner-writing-rubric.server", () => ({ getLearnerWritingRubrics: mocks.rubrics }));
 vi.mock("@/lib/answer-checking", () => ({ checkQuestionAnswer: mocks.score, getAcceptedAnswers: vi.fn(), normalizeAnswer: vi.fn() }));
-vi.mock("@/lib/diagnostic-scoring", () => ({ calculateDiagnosticScore: (results: Array<{ isCorrect: boolean | null }>) => ({ score: results.filter((result) => result.isCorrect === true).length, total: results.filter((result) => result.isCorrect !== null).length, estimatedLevel: "B2", skillBreakdown: [], topicBreakdown: [] }), diagnosticLevelExplanation: vi.fn(), skillStatusLabel: vi.fn() }));
+vi.mock("@/lib/diagnostic-scoring", () => ({ calculateDiagnosticScore: (results: Array<{ isCorrect: boolean | null }>) => ({ score: results.filter((result) => result.isCorrect === true).length, total: results.filter((result) => result.isCorrect !== null).length, estimatedLevel: "B2", skillBreakdown: [], topicBreakdown: [], weakAreas: [] }), diagnosticLevelExplanation: vi.fn(), skillStatusLabel: vi.fn() }));
 import { getDiagnosticQuestionsForAttempt, getLearnerDiagnosticResult, scoreDiagnosticAttempt } from "@/lib/diagnostic";
 
 const now = new Date("2026-01-01T00:00:00Z");
@@ -30,7 +30,10 @@ function signedAttempt() {
   const signature = createHmac("sha256", syntheticKey).update("englishphile:diagnostic-safety:v1\0").update(JSON.stringify(canonical(payload))).digest("base64url");
   return { ...attempt, recommendationJson: { ...recommendationJson, listeningSafetyProof: { version: 1, signature } } };
 }
-const row = { id: "q1", problemId: "p1", type: "MCQ", skillType: "MULTIPLE_CHOICE", difficulty: "B2", problem: { diagnosticWeight: 1, problemTopics: [] } };
+const row = { id: "q1", problemId: "p1", type: "MCQ", skillType: "MULTIPLE_CHOICE", difficulty: "B2", problem: {
+  diagnosticWeight: 1, problemTopics: [], skillType: "MULTIPLE_CHOICE", questionType: "MCQ",
+  questions: [{ id: "q1", skillType: "MULTIPLE_CHOICE", type: "MCQ", metadata: null }],
+} };
 
 describe("diagnostic attempt Listening boundary", () => {
   beforeEach(() => {
@@ -91,7 +94,7 @@ describe("diagnostic attempt Listening boundary", () => {
     await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).rejects.toThrow();
     expect(mocks.score).toHaveBeenCalledWith(current, "x");
     expect(mocks.claim).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ score: 0, total: 1 }) }));
-    expect(mocks.claim.mock.calls[0][0].data.recommendationJson).not.toHaveProperty("listeningSafetyProof");
+    expect(Object.hasOwn(mocks.claim.mock.calls[0][0].data.recommendationJson, "listeningSafetyProof")).toBe(true);
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
   });
 
@@ -197,6 +200,58 @@ describe("diagnostic attempt Listening boundary", () => {
     expect(Object.keys(data.recommendationJson.listeningSafetyProof).sort()).toEqual(["signature", "version"]);
     mocks.attempt.mockResolvedValue({ id: "a1", startedAt: now, createdAt: now, updatedAt: now, ...data });
     await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toMatchObject({ id: "a1" });
+  });
+
+  it("retains an enabled-mode safe result after Listening is disabled", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    const safe = { ...row, skillType: "READING", type: "READING_MCQ", problem: { ...row.problem, skillType: "READING", questionType: "READING_MCQ",
+      questions: [{ id: "q1", skillType: "READING", type: "READING_MCQ", metadata: null }] } };
+    mocks.questions.mockResolvedValue([safe]);
+    mocks.claim.mockResolvedValue({ count: 1 });
+    const tx = { question: { findMany: mocks.questions }, problem: { findMany: mocks.problems, findFirst: vi.fn().mockResolvedValue(null) },
+      diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim },
+      learningRecommendation: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      userProblemStatus: { findMany: vi.fn().mockResolvedValue([]) } };
+    mocks.transaction.mockImplementation(async (callback) => callback(tx));
+    await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).resolves.toBeUndefined();
+    const data = mocks.claim.mock.calls[0][0].data;
+    expect(data.recommendationJson).toHaveProperty("listeningSafetyProof");
+    mocks.attempt.mockResolvedValue({ id: "a1", startedAt: now, createdAt: now, ...data });
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toMatchObject({ id: "a1" });
+  });
+
+  it.each([
+    ["Listening", "LISTENING", "LISTENING_MCQ"],
+    ["mixed sibling", "READING", "READING_MCQ"],
+  ])("allows enabled %s completion without issuing a safety proof", async (_label, skillType, type) => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    const unsafe = { ...row, skillType, type, problem: { ...row.problem, skillType, questionType: type,
+      questions: [{ id: "q1", skillType: "LISTENING", type: "LISTENING_MCQ", metadata: null }] } };
+    mocks.questions.mockResolvedValue([unsafe]);
+    mocks.claim.mockResolvedValue({ count: 1 });
+    const tx = { question: { findMany: mocks.questions }, problem: { findMany: mocks.problems, findFirst: vi.fn().mockResolvedValue(null) },
+      diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim },
+      learningRecommendation: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      userProblemStatus: { findMany: vi.fn().mockResolvedValue([]) } };
+    mocks.transaction.mockImplementation(async (callback) => callback(tx));
+    await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).resolves.toBeUndefined();
+    const data = mocks.claim.mock.calls[0][0].data;
+    expect(data.recommendationJson).not.toHaveProperty("listeningSafetyProof");
+  });
+
+  it("does not sign an enabled result if selected and sibling classifications disagree", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    const unsafe = { ...row, skillType: "LISTENING", type: "LISTENING_MCQ" };
+    mocks.questions.mockResolvedValue([unsafe]);
+    mocks.claim.mockResolvedValue({ count: 1 });
+    const tx = { question: { findMany: mocks.questions }, problem: { findMany: mocks.problems, findFirst: vi.fn().mockResolvedValue(null) },
+      diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim },
+      learningRecommendation: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
+      userProblemStatus: { findMany: vi.fn().mockResolvedValue([]) } };
+    mocks.transaction.mockImplementation(async (callback) => callback(tx));
+    await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).resolves.toBeUndefined();
+    expect(Object.hasOwn(mocks.claim.mock.calls[0][0].data.recommendationJson, "listeningSafetyProof")).toBe(false);
   });
 
   it.each(["deleted", "mismatched parent", "mixed Listening"])("hides an ambiguous %s historical result", async (kind) => {
