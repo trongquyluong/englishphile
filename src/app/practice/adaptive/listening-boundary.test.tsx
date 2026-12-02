@@ -35,7 +35,7 @@ describe("adaptive practice Listening boundary", () => {
     expect(html).toContain("safe");
     expect(html).not.toContain("mixed");
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "RepeatableRead" });
-    expect(mocks.findMany.mock.calls[0][0].take).toBeUndefined();
+    expect(mocks.findMany.mock.calls[0][0].take).toBeLessThanOrEqual(25);
   });
 
   it("revalidates automatic recommendations before display", async () => {
@@ -49,5 +49,65 @@ describe("adaptive practice Listening boundary", () => {
     const html = renderToStaticMarkup(await AdaptivePracticePage({ searchParams: Promise.resolve({ skill: "READING" }) }));
     expect(html).toContain("mixed");
     expect(html).toContain('value="LISTENING"');
+  });
+
+  it("does not let unsafe automatic candidates displace later safe recommendations", async () => {
+    const all = [...Array.from({ length: 8 }, (_, i) => item(`unsafe-${i}`, true)), ...Array.from({ length: 4 }, (_, i) => item(`later-safe-${i}`))];
+    mocks.recommend.mockImplementation(async (_user: string, take: number) => all.slice(0, take));
+    mocks.findMany.mockImplementation(async (args: { where: { id: { in: string[] } } }) => all.filter((row) => args.where.id.in.includes(row.id)));
+    const html = renderToStaticMarkup(await AdaptivePracticePage({ searchParams: Promise.resolve({ minutes: "20" }) }));
+    expect(html).toContain("later-safe-0");
+    expect(html).toContain("later-safe-3");
+    expect(html).not.toContain("unsafe-0");
+    expect(mocks.recommend.mock.calls[0][1]).toBe(100);
+  });
+
+  it("scans explicit skill candidates in bounded stable pages before taking safe rows", async () => {
+    const all = [...Array.from({ length: 25 }, (_, i) => item(`unsafe-${i}`, true)), ...Array.from({ length: 4 }, (_, i) => item(`safe-later-${i}`))];
+    mocks.findMany.mockImplementation(async (args: { take: number; cursor?: { id: string } }) => {
+      const start = args.cursor ? all.findIndex((row) => row.id === args.cursor?.id) + 1 : 0;
+      return all.slice(start, start + args.take);
+    });
+    const html = renderToStaticMarkup(await AdaptivePracticePage({ searchParams: Promise.resolve({ skill: "READING", minutes: "20" }) }));
+    expect(html).toContain("safe-later-0");
+    expect(html).toContain("safe-later-3");
+    expect(html.indexOf("safe-later-0")).toBeLessThan(html.indexOf("safe-later-3"));
+    expect(html).not.toContain("unsafe-0");
+    expect(mocks.findMany).toHaveBeenCalledTimes(2);
+    expect(mocks.findMany.mock.calls.every(([args]) => args.take <= 25)).toBe(true);
+    expect(mocks.findMany.mock.calls[1][0].cursor).toEqual({ id: "unsafe-24" });
+  });
+
+  it("stops the explicit safety scan at 500 rows without exposing an unsafe row", async () => {
+    const all = Array.from({ length: 501 }, (_, i) => item(`unsafe-${i}`, true));
+    mocks.findMany.mockImplementation(async (args: { take: number; cursor?: { id: string } }) => {
+      const start = args.cursor ? all.findIndex((row) => row.id === args.cursor?.id) + 1 : 0;
+      return all.slice(start, start + args.take);
+    });
+    const html = renderToStaticMarkup(await AdaptivePracticePage({ searchParams: Promise.resolve({ skill: "READING" }) }));
+    expect(html).not.toContain("unsafe-");
+    expect(mocks.findMany).toHaveBeenCalledTimes(20);
+    expect(mocks.findMany.mock.calls.every(([args]) => args.take === 25)).toBe(true);
+  });
+
+  it("checks automatic candidates in batches and retains their original order", async () => {
+    const all = [...Array.from({ length: 25 }, (_, i) => item(`unsafe-${i}`, true)), ...Array.from({ length: 4 }, (_, i) => item(`safe-batch-${i}`))];
+    mocks.recommend.mockResolvedValue(all);
+    mocks.findMany.mockImplementation(async (args: { where: { id: { in: string[] } } }) => all.filter((row) => args.where.id.in.includes(row.id)).reverse());
+    const html = renderToStaticMarkup(await AdaptivePracticePage({ searchParams: Promise.resolve({ minutes: "20" }) }));
+    expect(mocks.findMany).toHaveBeenCalledTimes(2);
+    expect(mocks.findMany.mock.calls.every(([args]) => args.where.id.in.length <= 25)).toBe(true);
+    expect(html.indexOf("safe-batch-0")).toBeLessThan(html.indexOf("safe-batch-3"));
+  });
+
+  it("uses bounded safe fallback when a recommendation source omitted later safe problems", async () => {
+    mocks.recommend.mockResolvedValue([item("unsafe-source", true)]);
+    mocks.findMany.mockImplementation(async (args: { where: { id?: { in?: string[] } } }) =>
+      args.where.id?.in ? [item("unsafe-source", true)] : [item("safe-fallback")]);
+    const html = renderToStaticMarkup(await AdaptivePracticePage({ searchParams: Promise.resolve({ minutes: "20" }) }));
+    expect(html).toContain("safe-fallback");
+    expect(html).not.toContain("unsafe-source");
+    expect(mocks.findMany.mock.calls[1][0].take).toBeLessThanOrEqual(25);
+    expect(mocks.findMany.mock.calls[1][0].where.userStatuses).toEqual({ none: { userId: "learner", status: "SOLVED" } });
   });
 });

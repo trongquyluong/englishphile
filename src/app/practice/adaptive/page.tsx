@@ -24,6 +24,12 @@ const focusLabels = {
   challenge: "Thử thách nâng cao",
 };
 
+// Bound the safety scan while allowing later safe candidates to replace
+// unsafe candidates before applying the visible result limit.
+const SAFETY_SCAN_BATCH = 25;
+const EXPLICIT_SAFETY_SCAN_LIMIT = 500;
+const AUTO_CANDIDATE_SCAN_LIMIT = 100;
+
 function toAdaptiveProblem(problem: Omit<RecommendedProblem, "reason">, reason: string): RecommendedProblem {
   return {
     id: problem.id,
@@ -60,22 +66,67 @@ export default async function AdaptivePracticePage({ searchParams }: PageProps) 
         .then((items) => items.map((problem) => ({ ...problem, reason: `Buổi luyện ${(focusLabels[focus] ?? focusLabels.auto).toLowerCase()} trong ${minutes} phút.` })));
     } else {
       problems = await prisma.$transaction(async (tx) => {
-        const items = await tx.problem.findMany({ where, include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } }, questions: { select: { skillType: true, type: true, metadata: true } } }, orderBy });
-        return items.filter((item) => !hasListeningContent(item, item.questions)).slice(0, take).map((item) => toAdaptiveProblem(item, `Buổi luyện ${(focusLabels[focus] ?? focusLabels.auto).toLowerCase()} trong ${minutes} phút.`));
+        const results: RecommendedProblem[] = [];
+        let cursorId: string | undefined;
+        for (let scanned = 0; scanned < EXPLICIT_SAFETY_SCAN_LIMIT && results.length < take;) {
+          const batchSize = Math.min(SAFETY_SCAN_BATCH, EXPLICIT_SAFETY_SCAN_LIMIT - scanned);
+          const items = await tx.problem.findMany({ where, include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } }, questions: { select: { skillType: true, type: true, metadata: true } } }, orderBy: [...orderBy, { id: "asc" }], take: batchSize, ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}) });
+          scanned += items.length;
+          for (const item of items) {
+            if (!hasListeningContent(item, item.questions)) results.push(toAdaptiveProblem(item, `Buổi luyện ${(focusLabels[focus] ?? focusLabels.auto).toLowerCase()} trong ${minutes} phút.`));
+            if (results.length === take) break;
+          }
+          if (items.length < batchSize) break;
+          cursorId = items[items.length - 1].id;
+        }
+        return results;
       }, { isolationLevel: "RepeatableRead" });
     }
   } else if (requested && !explicitlyDisabled) {
-    const candidates = await getRecommendedProblemsForStudent(user.id, take);
-    if (listeningEnabled || candidates.length === 0) {
+    const candidates = (await getRecommendedProblemsForStudent(user.id, listeningEnabled ? take : AUTO_CANDIDATE_SCAN_LIMIT)).slice(0, listeningEnabled ? take : AUTO_CANDIDATE_SCAN_LIMIT);
+    if (listeningEnabled) {
       problems = candidates;
     } else {
       problems = await prisma.$transaction(async (tx) => {
-        const current = await tx.problem.findMany({ where: { id: { in: candidates.map((item) => item.id) }, contentStatus: "PUBLISHED" }, include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } }, questions: { select: { skillType: true, type: true, metadata: true } } } });
-        const safe = new Map(current.filter((item) => !hasListeningContent(item, item.questions)).map((item) => [item.id, item]));
-        return candidates.flatMap((candidate) => {
-          const item = safe.get(candidate.id);
-          return item ? [toAdaptiveProblem(item, "Bài đã xuất bản phù hợp để bạn luyện tập.")] : [];
-        });
+        const results: RecommendedProblem[] = [];
+        const seen = new Set<string>();
+        for (let offset = 0; offset < candidates.length && results.length < take; offset += SAFETY_SCAN_BATCH) {
+          const batch = candidates.slice(offset, offset + SAFETY_SCAN_BATCH);
+          const current = await tx.problem.findMany({ where: { id: { in: batch.map((item) => item.id) }, contentStatus: "PUBLISHED" }, include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } }, questions: { select: { skillType: true, type: true, metadata: true } } } });
+          const safe = new Map(current.filter((item) => !hasListeningContent(item, item.questions)).map((item) => [item.id, item]));
+          for (const candidate of batch) {
+            const item = safe.get(candidate.id);
+            if (item && !seen.has(item.id)) {
+              seen.add(item.id);
+              results.push(toAdaptiveProblem(item, "Bài đã xuất bản phù hợp để bạn luyện tập."));
+            }
+            if (results.length === take) break;
+          }
+        }
+        // A recommender source may itself return only an unsafe prefix. Scan a
+        // bounded published, unsolved fallback under the same snapshot.
+        let cursorId: string | undefined;
+        for (let scanned = 0; scanned < EXPLICIT_SAFETY_SCAN_LIMIT && results.length < take;) {
+          const batchSize = Math.min(SAFETY_SCAN_BATCH, EXPLICIT_SAFETY_SCAN_LIMIT - scanned);
+          const items = await tx.problem.findMany({
+            where: { contentStatus: "PUBLISHED", userStatuses: { none: { userId: user.id, status: "SOLVED" } } },
+            include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } }, questions: { select: { skillType: true, type: true, metadata: true } } },
+            orderBy: [{ difficulty: "asc" }, { orderIndex: "asc" }, { id: "asc" }],
+            take: batchSize,
+            ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+          });
+          scanned += items.length;
+          for (const item of items) {
+            if (!seen.has(item.id) && !hasListeningContent(item, item.questions)) {
+              seen.add(item.id);
+              results.push(toAdaptiveProblem(item, "Bài đã xuất bản phù hợp để bạn luyện tập."));
+            }
+            if (results.length === take) break;
+          }
+          if (items.length < batchSize) break;
+          cursorId = items[items.length - 1].id;
+        }
+        return results;
       }, { isolationLevel: "RepeatableRead" });
     }
   }
