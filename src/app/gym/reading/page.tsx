@@ -12,9 +12,9 @@ export default async function GymReadingPage() {
   if (!enabled) {
     return (
       <section className="surface rounded-2xl p-6">
-        <h1 className="text-2xl font-semibold">Danh sách bài đọc tạm thời không khả dụng</h1>
-        <p className="mt-3 text-sm text-ink-soft">Chúng tôi đang kiểm tra nội dung trước khi hiển thị. Vui lòng quay lại sau.</p>
-        <Link href="/gym" className="btn btn-secondary mt-5 inline-flex">Quay lại Gym</Link>
+        <h1 className="text-2xl font-semibold">Luyện đọc hiểu</h1>
+        <p className="mt-3 text-sm text-ink-soft">Chọn bài đọc trong kho luyện tập. Một số bài và gợi ý cá nhân có thể chưa hiển thị.</p>
+        <Link href="/problems?mode=reading" className="btn btn-secondary mt-5 inline-flex">Xem bài đọc</Link>
       </section>
     );
   }
