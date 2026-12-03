@@ -5,6 +5,7 @@ import {
   resolveRemainingAttempts,
   WritingGraderForm,
 } from "@/components/writing/WritingGraderForm";
+import type { WritingPrompt } from "@/lib/writing-prompts";
 
 describe("Writing grader immediate quota transition", () => {
   it("uses the successful API remaining count immediately", () => {
@@ -80,7 +81,7 @@ describe("Writing grader immediate quota transition", () => {
 });
 
 describe("Writing grader availability", () => {
-  const prompt = {
+  const prompt: WritingPrompt = {
     slug: "practice-prompt",
     title: "Practice prompt",
     statement: "Describe your preferred study routine.",
