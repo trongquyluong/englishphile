@@ -23,11 +23,11 @@ describe("Writing grader immediate quota transition", () => {
     expect(resolveRemainingAttempts(-1, 2, 2)).toBe(2);
   });
 
-  it("renders the persisted essay, feedback, and current quota after a refresh", () => {
+  it.each([true, false])("renders persisted feedback after refresh when enabled is %s", (enabled) => {
     const essayText = "PERSISTED-ESSAY-SENTINEL";
     const html = renderToStaticMarkup(
       createElement(WritingGraderForm, {
-        enabled: true,
+        enabled,
         isAuthenticated: true,
         prompt: {
           slug: "machines-at-home",
@@ -77,4 +77,55 @@ describe("Writing grader immediate quota transition", () => {
     expect(html).not.toContain("Đáp án đúng");
     expect(html).not.toContain("Bài viết chính xác");
   });
+});
+
+describe("Writing grader availability", () => {
+  const prompt = {
+    slug: "practice-prompt",
+    title: "Practice prompt",
+    statement: "Describe your preferred study routine.",
+    essayType: "Opinion essay",
+    targetWordCount: "250–300 từ",
+    difficulty: "Chuyên",
+  };
+
+  it.each([true, false])(
+    "explains why submission is unavailable when authenticated is %s",
+    (isAuthenticated) => {
+      const html = renderToStaticMarkup(
+        createElement(WritingGraderForm, {
+          enabled: false,
+          isAuthenticated,
+          prompt,
+          quota: null,
+          draftKey: null,
+          initialReview: null,
+        }),
+      );
+
+      expect(html).toContain("Tính năng chấm bài Writing chưa sẵn sàng.");
+      expect(html).toMatch(/<fieldset[^>]* disabled=""/);
+      expect(html).not.toContain("Cloudflare");
+      expect(html).not.toContain("Workers AI");
+    },
+  );
+
+  it.each([true, false])(
+    "does not show an unavailable notice when enabled and authenticated is %s",
+    (isAuthenticated) => {
+      const html = renderToStaticMarkup(
+        createElement(WritingGraderForm, {
+          enabled: true,
+          isAuthenticated,
+          prompt,
+          quota: null,
+          draftKey: null,
+          initialReview: null,
+        }),
+      );
+
+      expect(html).not.toContain("Tính năng chấm bài Writing chưa sẵn sàng.");
+      if (!isAuthenticated) expect(html).toContain('href="/auth/sign-in"');
+    },
+  );
 });
