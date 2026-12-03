@@ -1,137 +1,172 @@
 # Englishphile public-launch readiness
 
-Status: **BLOCKED — not a release decision**. This report records local
-evidence and outstanding gates, not Production inspection, publication
-approval, accessibility certification, or authorization for PR22.
+**Decision: NO-GO.** The local candidate has unfinished release boundaries,
+unverified content and human evidence, and unresolved security and recovery
+risks. This is not a Production inspection, publication approval,
+accessibility certification, or authorization for PR22.
 
-## Candidate scope
+The code baseline for this report is `cad044b9e7dc7fc85e2345afb2c7527fc9bcd9b1`;
+the report itself and any subsequent changes must be included in the final
+candidate and verified at its exact commit. Local changes after the earlier
+Preview have not been deployed. An older isolated Preview was verified for
+uploaded-file parity, but that evidence does not verify this candidate.
 
-- Intended learner journeys are signup, diagnostic, Gym practice, progress,
-  Contests, and Wiki. Repository routes and checks exist, but the currently
-  deployed content inventory and end-to-end public journeys have not been
-  verified in this assessment. No mode is declared ready to publish here.
-- Unapproved packs must remain unpublished. The repository audit establishes
-  structural properties, not human approval or current database state.
-- Listening pilot content remains outside the public-release candidate while
-  its independent human review, delivery evidence, and separate publication
-  gates remain incomplete. The existing Preview session must be preserved.
+## Scope and mode decisions
 
-## Listening separation blocker
+`FIX_IN_SCOPE` means additional fixes or verification are required before
+release; it is not an assertion that a deployed mode is safe. `KEEP_DISABLED`
+is the proposed release treatment, subject to verifying an effective control.
+No mode is currently declared READY.
 
-The internal Listening review flag is not a learner-delivery kill switch.
-Gym and the problem bank expose Listening entry points; diagnostic selection
-can use published Listening, including fallback candidates; and contests can
-contain both linked problems and standalone Listening sections. Existing
-contests and static media require separate consideration. Publication status
-alone is therefore not sufficient evidence that every learner route, API,
-resume path, contest format, and direct media URL is disabled. Before a
-Listening-disabled public release, implement or demonstrate a unified,
-fail-closed boundary and test it end-to-end against approved launch scope.
-Actual Production content, configuration, and exposure were not inspected.
+| Mode or journey | Decision | Evidence and open gate |
+| --- | --- | --- |
+| Signup, sign-in, learner/admin permissions | FIX_IN_SCOPE | Existing permission boundaries and synthetic security tests need exact-candidate browser, session and authorization verification. Public signup must remain learner-only. |
+| Diagnostic | FIX_IN_SCOPE | Published fallback, question readiness, answer validation and bounded candidate selection have local tests. Actual database concurrency, complete end-to-end scoring and result review remain unverified; separate candidate scans do not share one snapshot. See `src/lib/diagnostic.ts` and `src/lib/diagnostic-safety-proof.ts`. |
+| Gym and Use of English practice | FIX_IN_SCOPE | Practice retry, scoring validation and question revision checks have local tests; full learner journeys, content approval and real database concurrency remain open. Scope includes Pronunciation, Multiple Choice, Open Cloze, Guided Cloze, Word Formation, Sentence Transformation, Error Identification, Trios / Gapped Sentences, Collocations, Phrasal Verbs, Transitions and Grammar Focus. |
+| Reading | KEEP_DISABLED | With Listening disabled, a conservative local guard makes Reading unavailable, including non-Listening material. Verify the intended scope and its content before enabling it. |
+| Writing | FIX_IN_SCOPE | Ordinary practice and stored results need end-to-end verification and approved content. Optional grader availability and authorization need an explicit release decision; do not expose an unverified grader. |
+| Listening | KEEP_DISABLED | The existing pilot's human decisions and required evidence have not been reconciled. The learner-wide disabled boundary is incomplete, so this status is an intention, not proof that all routes, APIs and media are inaccessible. |
+| Contests | FIX_IN_SCOPE | Listing and content checks have local guard tests, but learner start, submit, scoring, private access, results and leaderboard need exact-candidate end-to-end and real-database verification. Some historical results and leaderboards are unavailable when Listening is disabled. |
+| Wiki | FIX_IN_SCOPE | Discovery, navigation and mobile/keyboard behavior require exact-candidate smoke testing. Confirm legacy `/theory` handling. |
+| Progress, history, analytics and recommendations | FIX_IN_SCOPE | Conservative Listening-disabled guards make parts of history, analytics, wrong-answer review, recommendations and Gym progress/counts unavailable. These are material launch-scope regressions, not completed journeys. |
 
-The most recent direct, read-only Preview reconciliation recorded in the
+## Listening review and isolation
+
+The most recent recorded direct Preview observation in the
 [PR21B ledger](superpowers/2026-08-24-phase2-pr21b-listening-human-review-ledger.md)
-showed the existing session as `IN_REVIEW`, a current eight-question snapshot,
-and delivery coverage `0/19` at that observation.
-The assigned Content reviewer’s results were not visible from the Delivery
-reviewer’s role-filtered view. BrowserStack was previously reported
-`BLOCKED_FREE_TIER`; its saved state has not been verified. Human reviewers
-must submit their own real results and server-verified evidence; no PASS is
-inferred from these notes.
+showed the existing session `IN_REVIEW`, a current eight-question snapshot and
+delivery coverage of `0/19` **at that observation**, not necessarily now. The
+Content reviewer's role-filtered results were not visible to the Delivery
+reviewer. Later reports of human approval must be reconciled with the saved
+decisions and server-verified evidence. BrowserStack was reported
+`BLOCKED_FREE_TIER`; its current persisted status is unverified. Never count a
+blocked cell as PASS or infer an outcome from chat.
 
-## Local evidence and remaining gates
+Preserve the existing session, snapshot and distinct reviewer assignments.
+First reconcile and reuse saved valid decisions and matching server-verified
+evidence; the assigned reviewers submit only missing or invalid items after
+performing their own checks. Finalization requires eight of eight effective
+content decisions at PASS, all 19 delivery requirements backed by VERIFIED
+evidence, distinct assigned reviewers and a current snapshot, with no
+unresolved BLOCKED or NEEDS_CHANGES decisions. Only then perform the approved
+finalization, export and SHA-256 verification, retention dry-run and Preview
+teardown/fail-closed checks. These are separate from Production readiness.
 
-- Repository content audit: 3 packs, 19 split files, 103 problems, 503
-  questions; zero manifest mismatches or inventory errors. These counts are
-  repository-only and do not show approved or published database inventory.
-- Focused Listening player, transcript, contract, evidence policy/service and
-  upload-route tests: 252/252 passed with synthetic loopback database settings
-  and provider credentials removed. These tests do not establish real-device
-  playback, accessibility certification, or a human review outcome.
-- The complete suite subsequently passed 2,279 tests with 22 database tests
-  skipped, using a restricted synthetic environment. A prior accidentally
-  started suite inherited the process environment and was immediately
-  interrupted; no database or provider request was intended, but incidental
-  access during that brief interval cannot be ruled out from the evidence.
-- Scoped lint (`src scripts`) and typecheck using the isolated verification
-  configuration passed. The normal root configuration also traverses an
-  unrelated untracked duplicate directory and produces errors there; no files
-  in that directory were changed for this assessment. The standard
-  `npm run build` compiled but failed typechecking that duplicate directory;
-  the isolated production Next.js build in the artifact test passed.
-- Production-scope dependency audit returned non-zero with critical and high
-  advisory findings, including direct Next.js and other dependencies. One run
-  reported 19 advisory summary entries: one critical, 13 high and five
-  moderate. These figures are time-sensitive and package/advisory counts have
-  different meanings. The installed Next.js version falls within the affected
-  ranges of [the `next/og` advisory](https://github.com/advisories/GHSA-vcvr-r3jv-pc5j)
-  and [the typed-array cache advisory](https://github.com/advisories/GHSA-673q-mjm6-r5xr).
-  The recommended direct Next.js update in that audit was 16.4.6; other direct
-  and transitive packages have separate findings and upgrade constraints.
-  Triage, update, and re-audit the actual release candidate before public
-  launch; do not infer deployed exploitability from the audit alone. A
-  dependency implementation/review attempt was interrupted by the agent
-  usage limit; no dependency change or successful remediation is claimed.
-- A local diagnostic fix aligns the entry check and server guard with usable
-  published-content fallback, a minimum of 12 distinct required scored
-  questions, and type-correct controls. Focused synthetic tests and independent
-  review passed; full candidate checks and real browser/database verification
-  remain open. This local fix is not deployed.
-- Generic objective scoring had fail-open cases for malformed stored keys and
-  empty responses. Local corrections reject empty normalized answers and
-  non-scalar option IDs; the first correction passed independent review. A
-  follow-up correction rejects non-scalar exact answers; independent review
-  passed for both. Neither is deployed. Values already converted to strings at import
-  require separate content validation because scoring cannot recover their
-  original types.
-- Verify signup, authentication, diagnostic, practice submission, progress,
-  contest, Wiki, admin access boundaries, keyboard operation, and mobile layout
-  in a separately authorized representative environment. Review approved
-  content, accessibility, legal/support pages, and current provider/free-tier
-  configuration with accountable humans.
-- Complete all eight content decisions, 19/19 delivery codes and
-  server-verified evidence before a passing Listening finalization. If a
-  required device or free-tier cloud cell is unavailable, record the real
-  blocker and do not force completion. After the gates pass, reconcile the
-  registry export/hash, retention dry-run, and Preview fail-closed teardown.
+The local `LISTENING_LEARNER_ENABLED` control and guards cover several
+navigation, problem, practice, diagnostic, contest and media paths; they do
+not yet prove one complete release boundary. See
+`src/lib/listening-learner-access.ts`, `src/proxy.ts`,
+`src/lib/diagnostic.ts` and `src/lib/contests.ts`. Legacy metadata with
+unrecognized audio-bearing keys, resource limits and deployed media/CDN
+behavior remain open. Some disabled-mode query paths use conservative SQL
+null checks and bounded scans; they can exclude otherwise safe content and
+limit discovery. Synthetic PGlite checks are not proof of real PostgreSQL
+semantics, concurrency or performance. Actual enabled and disabled behavior
+must be checked on the exact candidate in an independently authorized isolated
+Preview before claiming a safe Listening-disabled launch.
 
-## Consolidated human review checklist
+## Content inventory and approval
 
-- The assigned Content reviewer signs in and reviews each of the eight
-  existing snapshot questions for audio/transcript agreement, clarity,
-  answer and accepted variants, distractors, explanation, dialect,
-  naturalness, ambiguity, and learner suitability. Submit the actual
-  decision and its own minimized evidence through the normal workflow.
-- The assigned Delivery reviewer completes the required combinations:
-  physical Android/Chrome/TalkBack with Practice and Listening MCQ;
-  physical iPhone or iPad/Safari/VoiceOver with Diagnostic and Listening
-  short answer; BrowserStack Android/Firefox with Contest and Listening
-  MCQ; physical Windows/Edge/NVDA with Practice and Listening short answer.
-  Check playback, pause/resume/replay, no autoplay, operation and focus,
-  accessible labels, unavailable states, correct assets and question types,
-  and a null transcript before submission. Use the required representative
-  catalog and record actual failures or blocks, including a payment prompt
-  as `BLOCKED_FREE_TIER`.
-- For each submission, redact personal data, upload matching evidence and
-  wait for server-side `VERIFIED` status; use the current session version
-  and the normal UI's fresh idempotency key. Reconcile eight latest effective
-  decisions and all 19 delivery requirements before finalization. No chat
-  report or callback alone substitutes for a saved decision and verified
-  evidence.
+The repository-only structural audit found 103 problems and 503 questions:
+101/495 classified CHUYEN, and one four-question Listening problem at each
+of B2 and C1. No C2 or HSG items were found. CHUYEN is not a CEFR level.
+Reading has 2 problems/10 questions, Writing 1/5 and Listening 2/8. The Use of
+English breakdown is Pronunciation 6/30, Multiple Choice 19/95, Open Cloze
+4/15, Guided Cloze 4/15, Word Formation 20/100, Sentence Transformation 15/75,
+Error Identification 11/55, Trios 3/15, Phrasal Verbs 8/40, Transitions 4/20
+and Grammar Focus 4/20. No separate Collocations skill was found; some related
+material is classified as Multiple Choice. Short-explanation and duplicate
+prompt signals require review.
 
-## Migration, backup, and rollback planning
+These counts do not establish current database inventory, sufficient coverage
+at each level, publication rights, human approval or published status. Obtain
+the approved, publishable bank by type and level through the normal content
+workflow; do not publish or import on the strength of repository counts.
+Future Listening sources must follow `docs/PHASE_2_CONTENT_QA_WORKFLOW.md` and
+the source-rights policy; the active pilot snapshot remains unchanged. Source
+links are editorial provenance only. Current runtime delivery requires a
+permitted, validated same-origin versioned MP3 and a reviewed transcript;
+external-link playback and YouTube embeds are not supported. Link-only sources
+remain blocked until a separate delivery contract and rights basis are
+approved.
 
-No schema migration, backup, import, seed, publication, or Production change
-was executed as part of this assessment. Before a separately authorized
-release, identify pending migrations and reviewed data changes, confirm the
-correct isolated target, and obtain a verified restorable backup and recovery
-plan. The repository's `build` script generates Prisma Client and builds
-Next.js; migration deployment is a separate command, not an implicit proof of
-an applied migration.
+## Local changes and verification status
 
-For rollback, preserve the last verified deployment and its compatible
-configuration. Under separate operational authorization, revert application
-traffic to that deployment and disable the affected feature using a verified
-fail-closed control. Assess database compatibility before any rollback; do not
-reset, seed, or delete user data as a rollback shortcut. Validate core routes
-and review data after recovery. No rollback has been performed or tested here.
+- Local changes add defensive scoring/validation, retry and stale-question
+  handling, diagnostic fallback and candidate bounds, partial Listening
+  isolation, content-source guidance and targeted dependency updates. Focused
+  synthetic tests and independent reviews exist for individual slices; they
+  do not establish the complete deployed journey.
+- The question revision fingerprint requires older clients to reload. Its
+  timestamp-based version can miss same-precision edits, out-of-band writes
+  or restored timestamps; concurrent real PostgreSQL edit/submit behavior has
+  not been verified. See `src/lib/question-set-version.ts` and
+  `src/app/api/submissions/route.ts`.
+- The signed diagnostic proof fails closed for unsigned legacy data, after
+  authentication-key rotation, and across the existing portable export/restore
+  path where proof or its binding is not preserved. This is a recovery and
+  accessibility-of-results blocker, not a verified restore. See
+  `src/lib/diagnostic-safety-proof.ts` and the portable backup workflow.
+- The latest recorded production-scope dependency audit after targeted updates
+  reported 15 package-graph entries: **0 critical, 8 high, 7 moderate**. The
+  high findings involve Prisma-related and Blob/OIDC-related dependency
+  graphs. Counts do not prove exploitability; triage applicability, safe
+  remediation and a fresh audit on the final candidate remain required.
+- A prior restricted synthetic run at an intermediate commit recorded 2,458
+  passes, 22 skipped database tests and one stale assertion later corrected.
+  It is not a full-suite pass for this candidate. A clean raw-blob export
+  build also passed at an earlier commit only. Final-candidate full suite,
+  skipped-test accounting, clean tracked-only export build, lint, typecheck,
+  real database tests and browser smoke tests: **PENDING**.
+- An earlier test invocation inherited the process environment and was
+  interrupted. No database or provider request was intended, but incidental
+  access during that interval cannot be excluded from the available evidence.
+  Subsequent reported focused tests used isolated synthetic configuration.
+
+## Consolidated reviewer checklist
+
+- First reconcile existing saved results and their matching VERIFIED evidence;
+  reuse every valid item. The assigned reviewer performs and submits only
+  checks or evidence that are missing or invalid.
+- The assigned Content reviewer checks all eight existing questions for
+  audio/transcript agreement, prompt clarity, answer and accepted variants,
+  distractors, explanation, dialect, naturalness, ambiguity and learner
+  suitability. Save each actual decision with its own minimized evidence and
+  wait for server verification.
+- The assigned Delivery reviewer completes the required matrix:
+  physical Android/Chrome/TalkBack in Practice with asset 01 and Listening
+  MCQ; physical iPhone or iPad/Safari/VoiceOver in Diagnostic with asset 02
+  and Listening short answer; BrowserStack Android/Firefox in Contest with
+  asset 01 and Listening MCQ; and physical Windows/Edge/NVDA in Practice
+  with asset 02 and Listening short answer. Check playback,
+  pause/resume/replay, no autoplay, keyboard or touch, labels and focus,
+  unavailable states, correct asset and question type, and null transcript
+  before submission. Record a genuine free-tier payment blocker as
+  `BLOCKED_FREE_TIER`.
+- Reconcile the saved state, current session version, assigned roles and
+  server-verified evidence before any finalization. Require eight effective
+  PASS decisions, 19/19 VERIFIED delivery evidence, the current snapshot and
+  distinct reviewers, with no unresolved blocked or needs-changes item. No
+  operator substitutes a judgment or submits an invented outcome for either
+  reviewer.
+
+## Backup, migrations and rollback
+
+No Production access, migration, backup, import, seed, publication or
+deployment is established by this report. Before any separately authorized
+release, identify the target and its migration state, verify a restorable
+backup including the diagnostic-proof limitations above, and rehearse recovery
+in isolation. The repository build generates Prisma Client and builds Next.js;
+it is not evidence that migrations were deployed. Use the approved production
+migration workflow only after backup and explicit authorization.
+
+Preserve the last verified compatible deployment and configuration. Under
+separate operational authorization, restore traffic to it and use a verified
+fail-closed feature control; assess schema compatibility and validate core
+routes and review data afterward. Do not reset, seed or delete user data as a
+rollback shortcut. No backup restoration or rollback has been proven here.
+
+The next release decision requires a separately authorized isolated Preview of
+the exact final candidate, complete local and environment-specific checks,
+content approvals, reconciled human evidence, a resolved or accepted security
+and recovery posture, and an explicit decision about any disabled scope.
