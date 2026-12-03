@@ -72,11 +72,11 @@ describe("disabled learner Listening recommendation boundaries", () => {
     expect(html).toContain("Kết quả diagnostic"); expect(html).toContain("Gợi ý cá nhân tạm thời không khả dụng"); expect(mocks.active).not.toHaveBeenCalled();
   });
 
-  it("fails closed without loading an oversized Reading child set", async () => {
+  it("links to the Reading bank without loading an oversized child set", async () => {
     mocks.findMany.mockResolvedValue([{ ...safe, questions: Array.from({ length: 201 }, () => ({ skillType: "READING", type: "READING_MCQ", metadata: null })) }]);
     const html = renderToStaticMarkup(await GymReadingPage());
     expect(html).not.toContain("SAFE_READING");
-    expect(html).toContain("Danh sách bài đọc tạm thời không khả dụng");
+    expect(html).toContain('href="/problems?mode=reading"');
     expect(mocks.findMany).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
@@ -89,7 +89,7 @@ describe("disabled learner Listening recommendation boundaries", () => {
     expect(mocks.profileOne).not.toHaveBeenCalled(); expect(mocks.completed).not.toHaveBeenCalled();
   });
 
-  it("does not read adversarial unbounded child metadata when Reading is disabled", async () => {
+  it("does not read adversarial unbounded child metadata from the Reading entry", async () => {
     const oversized = "x".repeat(2_000_000);
     let deeplyNested: unknown = { audio: "synthetic" };
     for (let index = 0; index < 20_000; index++) deeplyNested = { child: deeplyNested };
@@ -97,14 +97,14 @@ describe("disabled learner Listening recommendation boundaries", () => {
     const html = renderToStaticMarkup(await GymReadingPage());
     expect(mocks.findMany).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
-    expect(html).toContain("Danh sách bài đọc tạm thời không khả dụng");
+    expect(html).toContain('href="/problems?mode=reading"');
     expect(html).not.toContain("SAFE_READING");
   });
 
-  it("shows the disabled Reading notice before authentication or data access", async () => {
+  it("shows the Reading bank link before authentication or data access", async () => {
     mocks.user.mockRejectedValueOnce(new Error("synthetic auth failure"));
     const html = renderToStaticMarkup(await GymReadingPage());
-    expect(html).toContain("Danh sách bài đọc tạm thời không khả dụng");
+    expect(html).toContain('href="/problems?mode=reading"');
     expect(mocks.user).not.toHaveBeenCalled();
     expect(mocks.findMany).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
