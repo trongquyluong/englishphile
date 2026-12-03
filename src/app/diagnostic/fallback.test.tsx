@@ -13,7 +13,7 @@ type TestQuestion = {
   metadata: unknown;
   orderIndex: number;
   contentStatus: string;
-  problem: { contentStatus: string; isDiagnosticEligible: boolean; diagnosticWeight: number };
+  problem: { contentStatus: string; isDiagnosticEligible: boolean; diagnosticWeight: number; skillType?: string; questionType?: string; questions?: Array<{ skillType: string; type: string; metadata: unknown }> };
 };
 type QuestionWhere = {
   contentStatus: string;
@@ -22,6 +22,7 @@ type QuestionWhere = {
   type?: { in: string[] };
   id?: { notIn?: string[] };
   OR?: Array<{ type: string; skillType: string | { in: string[] } }>;
+  AND?: Array<{ problem?: { is?: { questions?: { none?: unknown } } } }>;
 };
 
 const mocks = vi.hoisted(() => ({
@@ -51,8 +52,12 @@ vi.mock("@/lib/prisma", async () => {
       (!where.skillType || where.skillType.in.includes(q.skillType)) &&
       (!where.type || where.type.in.includes(q.type)) &&
       (!where.OR || where.OR.some((entry) => entry.type === q.type && (typeof entry.skillType === "string" ? entry.skillType === q.skillType : entry.skillType.in.includes(q.skillType)))) &&
-      (!where.id?.notIn || !where.id.notIn.includes(q.id)),
-    ).slice(0, take) },
+      (!where.id?.notIn || !where.id.notIn.includes(q.id)) &&
+      (!where.AND?.some((part) => part.problem?.is?.questions?.none) || (
+        (q.problem.skillType ?? q.skillType) !== "LISTENING" && !(q.problem.questionType ?? q.type).startsWith("LISTENING_") &&
+        (q.problem.questions ?? [q]).every((child) => child.skillType !== "LISTENING" && !child.type.startsWith("LISTENING_") && child.metadata === null)
+      )),
+    ).slice(0, take).map((q) => ({ ...q, problem: { ...q.problem, _count: { questions: q.problem.questions?.length ?? 1 } } })) },
     diagnosticAttempt: {
       findFirst: async () => mocks.existing,
       count: async () => 0,

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Difficulty, Prisma, QuestionType, SkillType } from "@prisma/client";
+import { Prisma, QuestionType, type Difficulty, type SkillType } from "@prisma/client";
 import { checkQuestionAnswer, getAcceptedAnswers, normalizeAnswer } from "@/lib/answer-checking";
 import {
   diagnosticBlueprint,
@@ -63,6 +63,29 @@ const diagnosticSelectionQuestionSelect = {
   },
 } as const;
 
+// While learner Listening is disabled, the DB excludes every parent with a
+// Listening child or non-SQL-NULL child metadata. Do not transfer any sibling
+// rows or metadata to Node merely to classify candidates.
+const diagnosticDisabledCandidateSelect = {
+  id: true, type: true, skillType: true, difficulty: true, rootWord: true,
+  orderIndex: true, answer: true, options: true, prompt: true,
+  problem: { select: { isDiagnosticEligible: true, diagnosticWeight: true,
+    _count: { select: { questions: true } } } },
+} as const;
+
+const listeningQuestionTypes = Object.values(QuestionType).filter((type) => type.startsWith("LISTENING_"));
+const disabledCandidateBoundary: Prisma.QuestionWhereInput = {
+  problem: { is: {
+    skillType: { not: "LISTENING" },
+    questionType: { notIn: listeningQuestionTypes },
+    questions: { none: { OR: [
+      { skillType: "LISTENING" },
+      { type: { in: listeningQuestionTypes } },
+      { metadata: { not: Prisma.DbNull } },
+    ] } },
+  } },
+};
+
 const diagnosticPresentationQuestionSelect = {
   ...learnerQuestionPresentationSelect,
   problem: { select: { title: true } },
@@ -107,7 +130,11 @@ const diagnosticResultSelect = {
   recommendationJson: true,
 } as const;
 
-type DiagnosticCandidate = Prisma.QuestionGetPayload<{ select: typeof diagnosticSelectionQuestionSelect }>;
+type DisabledDiagnosticCandidate = Prisma.QuestionGetPayload<{ select: typeof diagnosticDisabledCandidateSelect }>;
+type DiagnosticCandidate = Omit<DisabledDiagnosticCandidate, "problem"> & {
+  metadata: Prisma.JsonValue | null;
+  problem: Pick<DisabledDiagnosticCandidate["problem"], "isDiagnosticEligible" | "diagnosticWeight">;
+};
 type DiagnosticSelectionQuestion = Omit<DiagnosticCandidate, "answer" | "options" | "prompt" | "metadata" | "problem"> & {
   problem: Pick<DiagnosticCandidate["problem"], "isDiagnosticEligible" | "diagnosticWeight">;
 };
@@ -166,6 +193,18 @@ function selectionQuestion(question: DiagnosticCandidate): DiagnosticSelectionQu
   };
 }
 
+async function queryDiagnosticCandidates(where: Prisma.QuestionWhereInput, take: number): Promise<DiagnosticCandidate[]> {
+  const orderBy: Prisma.QuestionOrderByWithRelationInput[] = [{ difficulty: "asc" }, { orderIndex: "asc" }];
+  if (isListeningLearnerEnabled()) {
+    return prisma.question.findMany({ where, select: diagnosticSelectionQuestionSelect, orderBy, take });
+  }
+  const rows = await prisma.question.findMany({ where: { ...where, AND: [
+    ...((Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : [])),
+    disabledCandidateBoundary,
+  ] }, select: diagnosticDisabledCandidateSelect, orderBy, take });
+  return rows.filter((row) => row.problem._count.questions <= 200).map((row) => ({ ...row, metadata: null }));
+}
+
 async function findQuestionsForBlueprintItem(
   item: (typeof diagnosticBlueprint)[number]["items"][number],
   usedQuestionIds: Set<string>,
@@ -180,31 +219,20 @@ async function findQuestionsForBlueprintItem(
   };
 
   const [eligible, fallback] = await Promise.all([
-    prisma.question.findMany({
-      where: {
+    queryDiagnosticCandidates({
         ...baseWhere,
         id: { notIn: [...usedQuestionIds] },
         problem: { ...baseWhere.problem, isDiagnosticEligible: true },
-      },
-      select: diagnosticSelectionQuestionSelect,
-      orderBy: [{ difficulty: "asc" }, { orderIndex: "asc" }],
-      take: item.targetCount * 3,
-    }),
-    prisma.question.findMany({
-      where: {
+      }, item.targetCount * 3),
+    queryDiagnosticCandidates({
         ...baseWhere,
         id: { notIn: [...usedQuestionIds] },
-      },
-      select: diagnosticSelectionQuestionSelect,
-      orderBy: [{ difficulty: "asc" }, { orderIndex: "asc" }],
-      take: item.targetCount * 4,
-    }),
+      }, item.targetCount * 4),
   ]);
 
   const candidates = [...eligible, ...fallback]
     .filter((question, index, array) => array.findIndex((item) => item.id === question.id) === index)
     .filter(hasUsableDiagnosticAnswer)
-    .filter((question) => isListeningLearnerEnabled() || (!hasListeningContent(question.problem, question.problem.questions) && !hasListeningContent({ skillType: "", questionType: "" }, [question])))
     .filter((question) => isAutoMarkableDiagnosticType(question.type) || question.type === "WRITING_PROMPT")
     .sort((left, right) => {
       const eligibleDelta = Number(right.problem.isDiagnosticEligible) - Number(left.problem.isDiagnosticEligible);
@@ -277,12 +305,12 @@ export async function selectDiagnosticQuestions() {
       AND: [diagnosticQuestionDataWhere],
   };
   const [eligibleFallback, fallback] = await Promise.all([
-    prisma.question.findMany({ where: { ...fallbackWhere, problem: { ...fallbackWhere.problem, isDiagnosticEligible: true } }, select: diagnosticSelectionQuestionSelect, orderBy: [{ difficulty: "asc" }, { orderIndex: "asc" }], take: 20 - scoredCount }),
-    prisma.question.findMany({ where: fallbackWhere, select: diagnosticSelectionQuestionSelect, orderBy: [{ difficulty: "asc" }, { orderIndex: "asc" }], take: 20 - scoredCount }),
+    queryDiagnosticCandidates({ ...fallbackWhere, problem: { ...fallbackWhere.problem, isDiagnosticEligible: true } }, 20 - scoredCount),
+    queryDiagnosticCandidates(fallbackWhere, 20 - scoredCount),
   ]);
 
   const fallbackSection = sections.find((section) => section.id === "use-of-english-core");
-  for (const candidate of [...eligibleFallback, ...fallback].filter(hasUsableDiagnosticAnswer).filter((question) => isListeningLearnerEnabled() || (!hasListeningContent(question.problem, question.problem.questions) && !hasListeningContent({ skillType: "", questionType: "" }, [question])))) {
+  for (const candidate of [...eligibleFallback, ...fallback].filter(hasUsableDiagnosticAnswer)) {
     const question = selectionQuestion(candidate);
     if (used.has(question.id)) continue;
     selected.push(question);
