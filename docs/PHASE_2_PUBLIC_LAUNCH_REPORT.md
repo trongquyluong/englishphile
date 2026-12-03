@@ -13,19 +13,19 @@ uploaded-file parity, but that evidence does not verify this candidate.
 
 ## Scope and mode decisions
 
-`FIX_IN_SCOPE` means additional fixes or verification are required before
-release; it is not an assertion that a deployed mode is safe. `KEEP_DISABLED`
-is the proposed release treatment, subject to verifying an effective control.
-No mode is currently declared READY.
+The owner requires all listed modes in one public release. `FIX_IN_SCOPE`
+means additional fixes or verification are required before release; it is not
+an assertion that a deployed mode is safe. No mode is currently declared READY,
+and disabling a mode does not satisfy this launch scope.
 
 | Mode or journey | Decision | Evidence and open gate |
 | --- | --- | --- |
 | Signup, sign-in, learner/admin permissions | FIX_IN_SCOPE | Existing permission boundaries and synthetic security tests need exact-candidate browser, session and authorization verification. Public signup must remain learner-only. |
-| Diagnostic | FIX_IN_SCOPE | Published fallback, question readiness, answer validation and bounded candidate selection have local tests. Actual database concurrency, complete end-to-end scoring and result review remain unverified; separate candidate scans do not share one snapshot. See `src/lib/diagnostic.ts` and `src/lib/diagnostic-safety-proof.ts`. |
+| Diagnostic | FIX_IN_SCOPE | Published fallback, question readiness, answer validation and bounded candidate selection have local tests. An implementer reported a disposable local PostgreSQL probe of concurrent scoring-service submissions; complete end-to-end scoring and result review remain unverified, and separate candidate scans do not share one snapshot. See `src/lib/diagnostic.ts` and `src/lib/diagnostic-safety-proof.ts`. |
 | Gym and Use of English practice | FIX_IN_SCOPE | Practice retry, scoring validation and question revision checks have local tests; full learner journeys, content approval and real database concurrency remain open. Scope includes Pronunciation, Multiple Choice, Open Cloze, Guided Cloze, Word Formation, Sentence Transformation, Error Identification, Trios / Gapped Sentences, Collocations, Phrasal Verbs, Transitions and Grammar Focus. |
-| Reading | KEEP_DISABLED | With Listening disabled, a conservative local guard makes Reading unavailable, including non-Listening material. Verify the intended scope and its content before enabling it. |
-| Writing | FIX_IN_SCOPE | Ordinary practice and stored results need end-to-end verification and approved content. Optional grader availability and authorization need an explicit release decision; do not expose an unverified grader. |
-| Listening | KEEP_DISABLED | The existing pilot's human decisions and required evidence have not been reconciled. The learner-wide disabled boundary is incomplete, so this status is an intention, not proof that all routes, APIs and media are inaccessible. |
+| Reading | FIX_IN_SCOPE | With Listening disabled, Reading discovery now links to the conservative published bank. Its caps and metadata exclusions can omit legitimate material, and actual learner journeys and content approval remain unverified. |
+| Writing | FIX_IN_SCOPE | A local fix explains when feedback is unavailable while preserving saved feedback. Ordinary practice, the configured grader and stored results still need browser/end-to-end verification and approved content. |
+| Listening | FIX_IN_SCOPE | The existing pilot's human decisions and required evidence have not been reconciled. Playback and the full learner journey need exact-candidate verification; no completion or accessibility certification is claimed. |
 | Contests | FIX_IN_SCOPE | Listing and content checks have local guard tests, but learner start, submit, scoring, private access, results and leaderboard need exact-candidate end-to-end and real-database verification. Some historical results and leaderboards are unavailable when Listening is disabled. |
 | Wiki | FIX_IN_SCOPE | Discovery, navigation and mobile/keyboard behavior require exact-candidate smoke testing. Confirm legacy `/theory` handling. |
 | Progress, history, analytics and recommendations | FIX_IN_SCOPE | Conservative Listening-disabled guards make parts of history, analytics, wrong-answer review, recommendations and Gym progress/counts unavailable. These are material launch-scope regressions, not completed journeys. |
@@ -82,6 +82,10 @@ These counts do not establish current database inventory, sufficient coverage
 at each level, publication rights, human approval or published status. Obtain
 the approved, publishable bank by type and level through the normal content
 workflow; do not publish or import on the strength of repository counts.
+Two original four-question Reading drafts, estimated B2 and C2, were prepared
+locally and passed structural normalization. They are not approved, imported
+or published. Human editorial and level review, rights/originality checks and
+database-backed duplicate checks remain necessary.
 Future Listening sources must follow `docs/PHASE_2_CONTENT_QA_WORKFLOW.md` and
 the source-rights policy; the active pilot snapshot remains unchanged. Source
 links are editorial provenance only. Current runtime delivery requires a
@@ -97,6 +101,18 @@ approved.
   isolation, content-source guidance and targeted dependency updates. Focused
   synthetic tests and independent reviews exist for individual slices; they
   do not establish the complete deployed journey.
+- When the Writing grader is unavailable, its form now displays a Vietnamese
+  explanation for signed-in learners and guests while keeping submission
+  disabled. Nine focused component tests and an independent scoped review
+  passed; the configured grader and browser accessibility remain unverified.
+- Local synthetic PostgreSQL 17 testing used a new loopback-only database and
+  the existing versioned migrations. A service-level concurrent Diagnostic
+  submission probe reported one accepted result, one rejection and one saved
+  skill profile. Its execution result has not been independently reproduced
+  from a retained receipt. These checks do not validate Preview or Production, the
+  practice submission route, operational backup readiness, or every
+  application concurrency path. See the sanitized local verification receipt
+  for evidence and independent-review limits.
 - The question revision fingerprint requires older clients to reload. Its
   timestamp-based version can miss same-precision edits, out-of-band writes
   or restored timestamps; concurrent real PostgreSQL edit/submit behavior has
@@ -107,11 +123,13 @@ approved.
   path where proof or its binding is not preserved. This is a recovery and
   accessibility-of-results blocker, not a verified restore. See
   `src/lib/diagnostic-safety-proof.ts` and the portable backup workflow.
-- The latest recorded production-scope dependency audit after targeted updates
-  reported 15 package-graph entries: **0 critical, 8 high, 7 moderate**. The
-  high findings involve Prisma-related and Blob/OIDC-related dependency
-  graphs. Counts do not prove exploitability; triage applicability, safe
-  remediation and a fresh audit on the final candidate remain required.
+- The latest production-scope dependency audit after targeted updates reported
+  **0 critical, 3 high, 7 moderate** package-graph entries. Remaining high
+  entries involve Prisma and `deepmerge-ts`; a tested major override changes
+  Map semantics and is not an accepted fix. The two new scoped overrides cross
+  upstream exact pins, so focused compatibility checks do not prove complete
+  integration compatibility. Counts do not establish deployed exploitability;
+  final-candidate audit and triage remain required.
 - A prior restricted synthetic run at an intermediate commit recorded 2,458
   passes, 22 skipped database tests and one stale assertion later corrected.
   It is not a full-suite pass for this candidate. A clean raw-blob export
@@ -169,4 +187,4 @@ rollback shortcut. No backup restoration or rollback has been proven here.
 The next release decision requires a separately authorized isolated Preview of
 the exact final candidate, complete local and environment-specific checks,
 content approvals, reconciled human evidence, a resolved or accepted security
-and recovery posture, and an explicit decision about any disabled scope.
+and recovery posture, and passing checks for every in-scope mode.
