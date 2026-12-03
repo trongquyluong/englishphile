@@ -1,10 +1,10 @@
 import { Prisma } from "@prisma/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ findMany: vi.fn() }));
+const mocks = vi.hoisted(() => ({ findMany: vi.fn(), transaction: vi.fn() }));
 
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/prisma", () => ({ prisma: { question: { findMany: mocks.findMany } } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { question: { findMany: mocks.findMany }, $transaction: mocks.transaction } }));
 vi.mock("@/lib/diagnostic-blueprint", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/diagnostic-blueprint")>();
   return { ...actual, getDiagnosticCoverage: async () => ({ sections: [], warnings: [] }) };
@@ -13,7 +13,10 @@ vi.mock("@/lib/diagnostic-blueprint", async (importOriginal) => {
 import { isDiagnosticSelectionReady, selectDiagnosticQuestions } from "@/lib/diagnostic";
 
 describe("bounded diagnostic candidate queries", () => {
-  beforeEach(() => mocks.findMany.mockResolvedValue([]));
+  beforeEach(() => {
+    mocks.findMany.mockResolvedValue([]);
+    mocks.transaction.mockImplementation(async (callback) => callback({ question: { findMany: mocks.findMany } }));
+  });
   afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
   it("uses a conservative database parent-and-sibling boundary and excludes metadata from every disabled candidate projection", async () => {
@@ -112,5 +115,39 @@ describe("bounded diagnostic candidate queries", () => {
     expect(scans).toHaveLength(20);
     expect(scans.every((query) => query.take <= 50 && query.orderBy.at(-1).id === "asc")).toBe(true);
     expect(scans.filter((query) => query.cursor).every((query) => query.skip === 1)).toBe(true);
+  });
+
+  it("keeps the cursor scan consistent when a cursor row is deleted between pages", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    const make = (id: string, questions: number) => ({
+      id, type: "MCQ", skillType: "MULTIPLE_CHOICE", difficulty: "B2", rootWord: null,
+      orderIndex: 0, prompt: "Choose", options: [{ id: "A", text: "One" }, { id: "B", text: "Two" }],
+      answer: { correctOptionId: "A" }, problem: { isDiagnosticEligible: true, diagnosticWeight: 1, _count: { questions } },
+    });
+    let live = [
+      ...Array.from({ length: 60 }, (_, i) => make(`a${String(i).padStart(3, "0")}`, 201)),
+      ...Array.from({ length: 8 }, (_, i) => make(`b${i}`, 1)),
+    ];
+    const fetch = async (query: { where: { skillType?: { in: string[] } }; cursor?: { id: string }; take: number }, snapshot?: typeof live) => {
+      if (!query?.where?.skillType?.in?.includes("MULTIPLE_CHOICE")) return [];
+      const source = snapshot ?? live;
+      const index = query.cursor ? source.findIndex((row) => row.id === query.cursor?.id) : -1;
+      if (query.cursor && index < 0) return [];
+      const page = source.slice(index + 1, index + 1 + query.take);
+      if (!query.cursor && page.length === 50) {
+        const removed = page[49].id;
+        live = live.filter((row) => row.id !== removed);
+      }
+      return page;
+    };
+    mocks.findMany.mockImplementation((query) => fetch(query));
+    mocks.transaction.mockImplementation(async (callback, options) => {
+      expect(options).toEqual({ isolationLevel: "RepeatableRead" });
+      const snapshot = [...live];
+      return callback({ question: { findMany: (query: Parameters<typeof fetch>[0]) => fetch(query, snapshot) } });
+    });
+    const selection = await selectDiagnosticQuestions();
+    expect(selection.questions.filter((question) => question.type === "MCQ")).toHaveLength(8);
+    expect(mocks.transaction).toHaveBeenCalled();
   });
 });

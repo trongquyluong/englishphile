@@ -32,6 +32,9 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn(),
   txQuestions: vi.fn(),
   txProblems: vi.fn(),
+  activeCandidateReads: 0,
+  candidateReadTransactions: 0,
+  writeWhileCandidateReadActive: false,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -43,10 +46,7 @@ vi.mock("@/lib/security/rate-limit", () => ({
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/prisma", async () => {
   const { emulateProblemAvailabilityQuery } = await import("@/lib/listening-learner-test-support");
-  return {
-  prisma: {
-    problem: { groupBy: async () => [] },
-    question: { findMany: async ({ where, take, cursor }: { where: QuestionWhere; take?: number; cursor?: { id: string } }) => {
+  const findCandidates = async ({ where, take, cursor }: { where: QuestionWhere; take?: number; cursor?: { id: string } }) => {
       const rows = mocks.questions.filter((q) =>
       q.contentStatus === where.contentStatus && q.problem.contentStatus === where.problem.contentStatus &&
       (!where.problem.isDiagnosticEligible || q.problem.isDiagnosticEligible) &&
@@ -62,17 +62,30 @@ vi.mock("@/lib/prisma", async () => {
       const offset = cursor ? rows.findIndex((q) => q.id === cursor.id) + 1 : 0;
       return rows.slice(offset, take === undefined ? undefined : offset + take)
         .map((q) => ({ ...q, problem: { ...q.problem, _count: { questions: q.problem.questions?.length ?? 1 } } }));
-    } },
+    };
+  return {
+  prisma: {
+    problem: { groupBy: async () => [] },
+    question: { findMany: findCandidates },
     diagnosticAttempt: {
       findFirst: async () => mocks.existing,
       count: async () => 0,
     },
-    $transaction: async (fn: (tx: unknown) => unknown) => fn({
+    $transaction: async (fn: (tx: unknown) => unknown, options?: { isolationLevel?: string }) => {
+      if (options?.isolationLevel === "RepeatableRead") {
+        mocks.activeCandidateReads += 1;
+        mocks.candidateReadTransactions += 1;
+        try { return await fn({ question: { findMany: findCandidates } }); }
+        finally { mocks.activeCandidateReads -= 1; }
+      }
+      if (mocks.activeCandidateReads > 0) mocks.writeWhileCandidateReadActive = true;
+      return fn({
       $queryRaw: async () => [],
       question: { findMany: mocks.txQuestions },
       problem: { findMany: emulateProblemAvailabilityQuery(mocks.txProblems) },
       diagnosticAttempt: { findFirst: async () => mocks.existing, create: mocks.create },
-    }),
+      });
+    },
   },
 };
 });
@@ -98,6 +111,9 @@ async function html() {
 describe("diagnostic sparse-bank readiness", () => {
   beforeEach(() => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    mocks.activeCandidateReads = 0;
+    mocks.candidateReadTransactions = 0;
+    mocks.writeWhileCandidateReadActive = false;
     mocks.questions = [];
     mocks.existing = null;
     mocks.create.mockReset().mockResolvedValue(attempt);
@@ -137,6 +153,8 @@ describe("diagnostic sparse-bank readiness", () => {
     mocks.txProblems.mockImplementation(async (query: { where: { AND: [{ id: { in: string[] } }] } }) => query.where.AND[0].id.in.map((id) => ({ id, skillType: "READING", questionType: "READING_MCQ", questions: [] })));
     await expect(createDiagnosticAttempt("learner")).resolves.toMatchObject({ id: "attempt-1" });
     expect(mocks.create).toHaveBeenCalledOnce();
+    expect(mocks.candidateReadTransactions).toBeGreaterThan(0);
+    expect(mocks.writeWhileCandidateReadActive).toBe(false);
   });
 
   it("offers and creates an attempt from eligible-short published fallback questions", async () => {

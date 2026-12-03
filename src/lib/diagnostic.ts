@@ -207,29 +207,31 @@ async function queryDiagnosticCandidates(where: Prisma.QuestionWhereInput, take:
     ...((Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : [])),
     disabledCandidateBoundary,
   ] };
-  const accepted: DiagnosticCandidate[] = [];
-  let scanned = 0;
-  let cursor: string | undefined;
-  while (scanned < DIAGNOSTIC_SCAN_LIMIT && accepted.length < take) {
-    const batchSize = Math.min(DIAGNOSTIC_SCAN_BATCH, DIAGNOSTIC_SCAN_LIMIT - scanned);
-    const rows = await prisma.question.findMany({
-      where: safeWhere, select: diagnosticDisabledCandidateSelect,
-      orderBy: [...orderBy, { id: "asc" }], take: batchSize,
-      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-    });
-    scanned += rows.length;
-    for (const row of rows) {
-      const candidate = { ...row, metadata: null };
-      if (row.problem._count.questions <= 200 && hasUsableDiagnosticAnswer(candidate)) accepted.push(candidate);
-      if (accepted.length >= take) break;
+  return prisma.$transaction(async (tx) => {
+    const accepted: DiagnosticCandidate[] = [];
+    let scanned = 0;
+    let cursor: string | undefined;
+    while (scanned < DIAGNOSTIC_SCAN_LIMIT && accepted.length < take) {
+      const batchSize = Math.min(DIAGNOSTIC_SCAN_BATCH, DIAGNOSTIC_SCAN_LIMIT - scanned);
+      const rows = await tx.question.findMany({
+        where: safeWhere, select: diagnosticDisabledCandidateSelect,
+        orderBy: [...orderBy, { id: "asc" }], take: batchSize,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+      });
+      scanned += rows.length;
+      for (const row of rows) {
+        const candidate = { ...row, metadata: null };
+        if (row.problem._count.questions <= 200 && hasUsableDiagnosticAnswer(candidate)) accepted.push(candidate);
+        if (accepted.length >= take) break;
+      }
+      if (rows.length < batchSize) break;
+      const lastId = rows[rows.length - 1]?.id;
+      if (!lastId || lastId === cursor) { scan.incomplete = true; break; }
+      cursor = lastId;
     }
-    if (rows.length < batchSize) break;
-    const lastId = rows[rows.length - 1]?.id;
-    if (!lastId || lastId === cursor) { scan.incomplete = true; break; }
-    cursor = lastId;
-  }
-  if (scanned >= DIAGNOSTIC_SCAN_LIMIT && accepted.length < take) scan.incomplete = true;
-  return accepted;
+    if (scanned >= DIAGNOSTIC_SCAN_LIMIT && accepted.length < take) scan.incomplete = true;
+    return accepted;
+  }, { isolationLevel: "RepeatableRead" });
 }
 
 async function findQuestionsForBlueprintItem(
