@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { emulateProblemAvailabilityQuery } from "@/lib/listening-learner-test-support";
 
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
@@ -46,7 +47,7 @@ describe("diagnostic resume consistent snapshot", () => {
     mocks.transaction.mockImplementation(async (callback) => callback({
       diagnosticAttempt: { findFirst: mocks.insideAttempt },
       question: { findMany: mocks.insideQuestions },
-      problem: { findMany: mocks.insideProblems },
+      problem: { findMany: emulateProblemAvailabilityQuery(mocks.insideProblems) },
     }));
   });
   afterEach(() => vi.unstubAllEnvs());

@@ -170,20 +170,47 @@ export function hasListeningContest(contest: ContestBoundary): boolean {
     return true;
   }
 }
-import type { Prisma } from "@prisma/client";
+import { Prisma, QuestionType } from "@prisma/client";
 
 
 export class ListeningLearnerUnavailableError extends Error {}
 
+const MAX_AVAILABILITY_IDS = 500;
+const MAX_AVAILABILITY_ID_BYTES = 128;
+const listeningQuestionTypes = Object.values(QuestionType).filter((type) => type.startsWith("LISTENING_"));
+
+function validAvailabilityId(id: unknown): id is string {
+  return typeof id === "string" && id.length > 0 && id.length <= MAX_AVAILABILITY_ID_BYTES &&
+    Boolean(id.trim()) && encoder.encode(id).byteLength <= MAX_AVAILABILITY_ID_BYTES;
+}
+
 /** Must run within the caller's transaction before any learner write. */
 export async function requireLearnerProblemsAvailable(tx: Pick<Prisma.TransactionClient, "problem">, problemIds: readonly string[]): Promise<void> {
   if (isListeningLearnerEnabled()) return;
+  if (problemIds.length > MAX_AVAILABILITY_IDS || problemIds.some((id) => !validAvailabilityId(id))) {
+    throw new ListeningLearnerUnavailableError();
+  }
   const ids = [...new Set(problemIds)];
+  if (!ids.length) return;
   const problems = await tx.problem.findMany({
-    where: { id: { in: ids } },
-    select: { id: true, skillType: true, questionType: true, questions: { select: { skillType: true, type: true, metadata: true } } },
+    where: { AND: [
+      { id: { in: ids } },
+      { skillType: { not: "LISTENING" } },
+      { questionType: { notIn: listeningQuestionTypes } },
+      { questions: { none: { OR: [
+        { skillType: "LISTENING" },
+        { type: { in: listeningQuestionTypes } },
+        { metadata: { not: Prisma.DbNull } },
+      ] } } },
+    ] },
+    // Keep the pre-existing 200-child fail-closed limit without transferring
+    // any child rows or metadata into the application process.
+    select: { id: true, _count: { select: { questions: true } } },
+    take: ids.length,
   });
-  if (problems.length !== ids.length || problems.some((problem) => hasListeningContent(problem, problem.questions))) {
+  const returnedIds = new Set(problems.map((problem) => problem.id));
+  if (problems.length !== ids.length || returnedIds.size !== ids.length || ids.some((id) => !returnedIds.has(id)) ||
+      problems.some((problem) => !Number.isSafeInteger(problem._count?.questions) || problem._count.questions < 0 || problem._count.questions > MAX_QUESTION_CHILDREN)) {
     throw new ListeningLearnerUnavailableError();
   }
 }
@@ -191,12 +218,17 @@ export async function requireLearnerProblemsAvailable(tx: Pick<Prisma.Transactio
 /** Require every recorded question to remain available; never silently shrink an attempt. */
 export async function requireLearnerQuestionsAvailable(tx: Pick<Prisma.TransactionClient, "question" | "problem">, questionIds: readonly string[]): Promise<void> {
   if (isListeningLearnerEnabled() || questionIds.length === 0) return;
+  if (questionIds.length > MAX_AVAILABILITY_IDS || questionIds.some((id) => !validAvailabilityId(id))) {
+    throw new ListeningLearnerUnavailableError();
+  }
   const ids = [...new Set(questionIds)];
   const questions = await tx.question.findMany({
     where: { id: { in: ids }, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
     select: { id: true, problemId: true },
+    take: ids.length,
   });
-  if (questions.length !== ids.length || new Set(questions.map((question) => question.id)).size !== ids.length) {
+  const returnedIds = new Set(questions.map((question) => question.id));
+  if (questions.length !== ids.length || returnedIds.size !== ids.length || ids.some((id) => !returnedIds.has(id))) {
     throw new ListeningLearnerUnavailableError();
   }
   await requireLearnerProblemsAvailable(tx, questions.map((question) => question.problemId));

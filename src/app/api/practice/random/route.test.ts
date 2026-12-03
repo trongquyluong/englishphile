@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { emulateProblemAvailabilityQuery } from "@/lib/listening-learner-test-support";
 
 const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
@@ -43,7 +44,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
-    mocks.boundaryProblems.mockImplementation(async (query: { where: { id: { in: string[] } } }) => query.where.id.in.map((id) => ({ id, skillType: "READING", questionType: "READING_MCQ", questions: [] })));
+    mocks.boundaryProblems.mockImplementation(async (query: { where: { AND: [{ id: { in: string[] } }] } }) => query.where.AND[0].id.in.map((id) => ({ id, skillType: "READING", questionType: "READING_MCQ", questions: [] })));
     mocks.validateRequestOrigin.mockResolvedValue({ valid: true });
     mocks.getCurrentUser.mockResolvedValue({ id: "user-1", role: "STUDENT" });
     mocks.checkConfiguredRateLimit.mockResolvedValue({ status: "allowed" });
@@ -66,7 +67,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     mocks.upsertProblemStatus.mockResolvedValue({ id: "progress-1" });
     mocks.transaction.mockImplementation(async (callback) => callback({
       submission: { create: mocks.createSubmission },
-      problem: { findMany: mocks.boundaryProblems },
+      problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
       question: { findMany: (query: { select?: unknown }) => query.select ? mocks.findPublishedQuestions(query) : mocks.findQuestions(query) },
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
     }));
@@ -196,7 +197,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
       try {
         const result = await callback({
           submission: { create: mocks.createSubmission },
-          problem: { findMany: mocks.boundaryProblems },
+          problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
           question: { findMany: (query: { select?: unknown }) => query.select ? mocks.findPublishedQuestions(query) : mocks.findQuestions(query) },
           userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
         });

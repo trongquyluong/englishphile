@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHmac } from "node:crypto";
+import { emulateProblemAvailabilityQuery } from "@/lib/listening-learner-test-support";
 
 const mocks = vi.hoisted(() => ({ attempt: vi.fn(), questions: vi.fn(), problems: vi.fn(), transaction: vi.fn(), dto: vi.fn(), rubrics: vi.fn(), claim: vi.fn(), score: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/prisma", () => ({ prisma: {
-  diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions },
-  problem: { findMany: mocks.problems }, $transaction: mocks.transaction,
-} }));
+vi.mock("@/lib/prisma", async () => {
+  const { emulateProblemAvailabilityQuery: adapt } = await import("@/lib/listening-learner-test-support");
+  return { prisma: { diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions },
+    problem: { findMany: adapt(mocks.problems) }, $transaction: mocks.transaction } };
+});
 vi.mock("@/lib/dto/learner-question", () => ({ learnerQuestionPresentationSelect: {}, normalizeLearnerOptions: vi.fn(), toLearnerQuestionDTO: mocks.dto }));
 vi.mock("@/lib/dto/learner-writing-rubric.server", () => ({ getLearnerWritingRubrics: mocks.rubrics }));
 vi.mock("@/lib/answer-checking", () => ({ checkQuestionAnswer: mocks.score, getAcceptedAnswers: vi.fn(), normalizeAnswer: vi.fn() }));
@@ -40,7 +42,7 @@ function useResumeTransaction() {
   mocks.transaction.mockImplementation(async (callback) => callback({
     diagnosticAttempt: { findFirst: mocks.attempt },
     question: { findMany: mocks.questions },
-    problem: { findMany: mocks.problems },
+    problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) },
   }));
 }
 
@@ -87,7 +89,7 @@ describe("diagnostic attempt Listening boundary", () => {
   it("rechecks current content inside the scoring transaction before claiming the attempt", async () => {
     mocks.problems.mockResolvedValueOnce([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", questions: [] }])
       .mockResolvedValueOnce([{ id: "p1", skillType: "LISTENING", questionType: "LISTENING_MCQ", questions: [] }]);
-    mocks.transaction.mockImplementation(async (callback) => callback({ question: { findMany: mocks.questions }, problem: { findMany: mocks.problems }, diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim } }));
+    mocks.transaction.mockImplementation(async (callback) => callback({ question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) }, diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim } }));
     await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).rejects.toThrow();
     expect(mocks.transaction).toHaveBeenCalledOnce();
     expect(mocks.claim).not.toHaveBeenCalled();
@@ -100,7 +102,7 @@ describe("diagnostic attempt Listening boundary", () => {
     mocks.score.mockReturnValue({ isCorrect: false });
     mocks.transaction.mockImplementation(async (callback) => callback({
       question: { findMany: vi.fn().mockResolvedValue([current]) },
-      problem: { findMany: mocks.problems },
+      problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) },
       diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim },
     }));
     await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).rejects.toThrow();
@@ -114,7 +116,7 @@ describe("diagnostic attempt Listening boundary", () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     mocks.transaction.mockImplementation(async (callback) => callback({
       question: { findMany: vi.fn().mockResolvedValue([]) },
-      problem: { findMany: mocks.problems },
+      problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) },
       diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim },
     }));
     await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).rejects.toThrow();
@@ -122,7 +124,7 @@ describe("diagnostic attempt Listening boundary", () => {
   });
 
   it("hides a completed historical result whose recorded question belonged to Listening", async () => {
-    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) } }));
     mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
       recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "LISTENING", difficulty: "B2", isCorrect: true }] } });
     mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", questions: [] }]);
@@ -130,7 +132,7 @@ describe("diagnostic attempt Listening boundary", () => {
   });
 
   it("keeps a signed safe completed result visible even after current content is deleted", async () => {
-    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) } }));
     mocks.attempt.mockResolvedValue(signedAttempt());
     mocks.questions.mockResolvedValue([]);
     mocks.problems.mockResolvedValue([]);
@@ -141,7 +143,7 @@ describe("diagnostic attempt Listening boundary", () => {
   });
 
   it("fails closed for unsigned archived history even if current rows appear safe", async () => {
-    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) } }));
     mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
       recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] } });
     mocks.questions.mockImplementation(async (query) => query.where.contentStatus ? [] : [{ id: "q1", problemId: "p1", skillType: "READING", updatedAt: now }]);
@@ -150,7 +152,7 @@ describe("diagnostic attempt Listening boundary", () => {
   });
 
   it.each(["deleted sibling", "same-millisecond edit", "preserved timestamp"])("does not infer safety from an unsigned %s", async () => {
-    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) } }));
     const { listeningSafetyProof: _proof, ...legacy } = signedAttempt().recommendationJson;
     void _proof;
     mocks.attempt.mockResolvedValue({ ...signedAttempt(), recommendationJson: legacy });
@@ -205,7 +207,7 @@ describe("diagnostic attempt Listening boundary", () => {
   it("creates a non-disclosing proof only after the disabled-mode safety check and can verify it on result read", async () => {
     mocks.problems.mockResolvedValue([{ id: "p1", skillType: "READING", questionType: "READING_MCQ", questions: [] }]);
     mocks.claim.mockResolvedValue({ count: 0 });
-    mocks.transaction.mockImplementation(async (callback) => callback({ question: { findMany: mocks.questions }, problem: { findMany: mocks.problems }, diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim } }));
+    mocks.transaction.mockImplementation(async (callback) => callback({ question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) }, diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim } }));
     await expect(scoreDiagnosticAttempt("a1", "u1", { q1: "x" })).rejects.toThrow();
     const data = mocks.claim.mock.calls[0][0].data;
     expect(data.recommendationJson.listeningSafetyProof).toMatchObject({ version: 1, signature: expect.stringMatching(/^[A-Za-z0-9_-]+$/) });
@@ -220,7 +222,7 @@ describe("diagnostic attempt Listening boundary", () => {
       questions: [{ id: "q1", skillType: "READING", type: "READING_MCQ", metadata: null }] } };
     mocks.questions.mockResolvedValue([safe]);
     mocks.claim.mockResolvedValue({ count: 1 });
-    const tx = { question: { findMany: mocks.questions }, problem: { findMany: mocks.problems, findFirst: vi.fn().mockResolvedValue(null) },
+    const tx = { question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems), findFirst: vi.fn().mockResolvedValue(null) },
       diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim },
       learningRecommendation: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
       userProblemStatus: { findMany: vi.fn().mockResolvedValue([]) } };
@@ -242,7 +244,7 @@ describe("diagnostic attempt Listening boundary", () => {
       questions: [{ id: "q1", skillType: "LISTENING", type: "LISTENING_MCQ", metadata: null }] } };
     mocks.questions.mockResolvedValue([unsafe]);
     mocks.claim.mockResolvedValue({ count: 1 });
-    const tx = { question: { findMany: mocks.questions }, problem: { findMany: mocks.problems, findFirst: vi.fn().mockResolvedValue(null) },
+    const tx = { question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems), findFirst: vi.fn().mockResolvedValue(null) },
       diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim },
       learningRecommendation: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
       userProblemStatus: { findMany: vi.fn().mockResolvedValue([]) } };
@@ -257,7 +259,7 @@ describe("diagnostic attempt Listening boundary", () => {
     const unsafe = { ...row, skillType: "LISTENING", type: "LISTENING_MCQ" };
     mocks.questions.mockResolvedValue([unsafe]);
     mocks.claim.mockResolvedValue({ count: 1 });
-    const tx = { question: { findMany: mocks.questions }, problem: { findMany: mocks.problems, findFirst: vi.fn().mockResolvedValue(null) },
+    const tx = { question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems), findFirst: vi.fn().mockResolvedValue(null) },
       diagnosticAttempt: { findFirst: mocks.attempt, updateMany: mocks.claim },
       learningRecommendation: { updateMany: vi.fn().mockResolvedValue({ count: 0 }) },
       userProblemStatus: { findMany: vi.fn().mockResolvedValue([]) } };
@@ -267,7 +269,7 @@ describe("diagnostic attempt Listening boundary", () => {
   });
 
   it.each(["deleted", "mismatched parent", "mixed Listening"])("hides an ambiguous %s historical result", async (kind) => {
-    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) } }));
     mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
       recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] } });
     mocks.questions.mockResolvedValue(kind === "deleted" ? [] : [{ id: "q1", problemId: kind === "mismatched parent" ? "p2" : "p1", skillType: "READING", updatedAt: now }]);
@@ -276,7 +278,7 @@ describe("diagnostic attempt Listening boundary", () => {
   });
 
   it("hides history if current content changed after completion", async () => {
-    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) } }));
     mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
       recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] } });
     mocks.questions.mockResolvedValue([{ id: "q1", problemId: "p1", skillType: "READING", updatedAt: new Date(now.getTime() + 1) }]);
@@ -285,7 +287,7 @@ describe("diagnostic attempt Listening boundary", () => {
   });
 
   it("does not infer historic safety when a parent was archived after completion", async () => {
-    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) } }));
     mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now,
       recommendationJson: { questionIds: ["q1"], results: [{ questionId: "q1", problemId: "p1", skillType: "READING", difficulty: "B2", isCorrect: true }] } });
     mocks.questions.mockResolvedValue([{ id: "q1", problemId: "p1", skillType: "READING", updatedAt: now }]);
@@ -294,7 +296,7 @@ describe("diagnostic attempt Listening boundary", () => {
   });
 
   it("fails closed for incomplete historical metadata while disabled", async () => {
-    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: mocks.problems } }));
+    mocks.transaction.mockImplementation(async (callback) => callback({ diagnosticAttempt: { findFirst: mocks.attempt }, question: { findMany: mocks.questions }, problem: { findMany: emulateProblemAvailabilityQuery(mocks.problems) } }));
     mocks.attempt.mockResolvedValue({ id: "a1", status: "COMPLETED", startedAt: now, completedAt: now, createdAt: now, updatedAt: now, recommendationJson: { questionIds: ["q1"] } });
     await expect(getLearnerDiagnosticResult("a1", "u1")).resolves.toBeNull();
   });

@@ -40,7 +40,9 @@ vi.mock("@/lib/security/rate-limit", () => ({
   RATE_LIMITS: { DIAGNOSTIC_START: () => ({}), DIAGNOSTIC_SUBMIT: () => ({}) },
 }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
-vi.mock("@/lib/prisma", () => ({
+vi.mock("@/lib/prisma", async () => {
+  const { emulateProblemAvailabilityQuery } = await import("@/lib/listening-learner-test-support");
+  return {
   prisma: {
     problem: { groupBy: async () => [] },
     question: { findMany: async ({ where, take }: { where: QuestionWhere; take?: number }) => mocks.questions.filter((q) =>
@@ -58,11 +60,12 @@ vi.mock("@/lib/prisma", () => ({
     $transaction: async (fn: (tx: unknown) => unknown) => fn({
       $queryRaw: async () => [],
       question: { findMany: mocks.txQuestions },
-      problem: { findMany: mocks.txProblems },
+      problem: { findMany: emulateProblemAvailabilityQuery(mocks.txProblems) },
       diagnosticAttempt: { findFirst: async () => mocks.existing, create: mocks.create },
     }),
   },
-}));
+};
+});
 
 import DiagnosticPage from "@/app/diagnostic/page";
 import { startDiagnosticAction } from "@/app/diagnostic/actions";
@@ -112,7 +115,7 @@ describe("diagnostic sparse-bank readiness", () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
     mocks.questions = sparseBank(12).map((q) => ({ ...q, metadata: null, problem: { ...q.problem, skillType: q.skillType, questionType: q.type, questions: [{ skillType: q.skillType, type: q.type, metadata: null }] } }));
     mocks.txQuestions.mockImplementation(async (query: { where: { id: { in: string[] } } }) => query.where.id.in.map((id) => ({ id, problemId: `p-${id}` })));
-    mocks.txProblems.mockImplementation(async (query: { where: { id: { in: string[] } } }) => query.where.id.in.map((id, index) => ({ id, skillType: index === 0 ? "LISTENING" : "READING", questionType: "READING_MCQ", questions: [] })));
+    mocks.txProblems.mockImplementation(async (query: { where: { AND: [{ id: { in: string[] } }] } }) => query.where.AND[0].id.in.map((id, index) => ({ id, skillType: index === 0 ? "LISTENING" : "READING", questionType: "READING_MCQ", questions: [] })));
     await expect(createDiagnosticAttempt("learner")).rejects.toThrow();
     expect(mocks.create).not.toHaveBeenCalled();
   });
@@ -121,7 +124,7 @@ describe("diagnostic sparse-bank readiness", () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
     mocks.questions = sparseBank(12).map((q) => ({ ...q, metadata: null, problem: { ...q.problem, skillType: q.skillType, questionType: q.type, questions: [{ skillType: q.skillType, type: q.type, metadata: null }] } }));
     mocks.txQuestions.mockImplementation(async (query: { where: { id: { in: string[] } } }) => query.where.id.in.map((id) => ({ id, problemId: `p-${id}` })));
-    mocks.txProblems.mockImplementation(async (query: { where: { id: { in: string[] } } }) => query.where.id.in.map((id) => ({ id, skillType: "READING", questionType: "READING_MCQ", questions: [] })));
+    mocks.txProblems.mockImplementation(async (query: { where: { AND: [{ id: { in: string[] } }] } }) => query.where.AND[0].id.in.map((id) => ({ id, skillType: "READING", questionType: "READING_MCQ", questions: [] })));
     await expect(createDiagnosticAttempt("learner")).resolves.toMatchObject({ id: "attempt-1" });
     expect(mocks.create).toHaveBeenCalledOnce();
   });

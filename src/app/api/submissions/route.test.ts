@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { emulateProblemAvailabilityQuery } from "@/lib/listening-learner-test-support";
 import { createHmac } from "node:crypto";
 
 const mocks = vi.hoisted(() => ({
@@ -63,7 +64,7 @@ describe("independent-practice submission route runtime", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
-    mocks.boundaryProblems.mockImplementation(async (query: { where: { id: { in: string[] } } }) => query.where.id.in.map((id) => ({ id, skillType: "READING", questionType: "READING_MCQ", questions: [] })));
+    mocks.boundaryProblems.mockImplementation(async (query: { where: { AND: [{ id: { in: string[] } }] } }) => query.where.AND[0].id.in.map((id) => ({ id, skillType: "READING", questionType: "READING_MCQ", questions: [] })));
     mocks.validateRequestOrigin.mockResolvedValue({ valid: true });
     mocks.getCurrentUser.mockResolvedValue({
       id: "user-1",
@@ -86,7 +87,7 @@ describe("independent-practice submission route runtime", () => {
     mocks.getPracticeListeningTranscriptReviews.mockResolvedValue([]);
     mocks.transaction.mockImplementation(async (callback) => callback({
       question: { findMany: mocks.findQuestions },
-      problem: { findMany: mocks.boundaryProblems },
+      problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
       submission: { create: mocks.createSubmission },
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
       learningRecommendation: { updateMany: vi.fn() },
@@ -224,7 +225,7 @@ describe("independent-practice submission route runtime", () => {
       try {
         const result = await callback({
           question: { findMany: mocks.findQuestions },
-          problem: { findMany: mocks.boundaryProblems },
+          problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
           submission: { create: mocks.createSubmission },
           userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
           learningRecommendation: { updateMany: vi.fn() },
@@ -273,7 +274,7 @@ describe("independent-practice submission route runtime", () => {
     mocks.transaction.mockImplementationOnce(async (callback) => {
       const result = await callback({
         question: { findMany: mocks.findQuestions },
-        problem: { findMany: mocks.boundaryProblems },
+        problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
         submission: { create: mocks.createSubmission },
         userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
         learningRecommendation: { updateMany: vi.fn() },
@@ -385,7 +386,7 @@ describe("independent-practice submission route runtime", () => {
     const current = [{ id: "question-1", type: "MULTIPLE_CHOICE", updatedAt: renderedAt, answer: { value: "current" } }];
     mocks.transaction.mockImplementationOnce(async (callback) => callback({
       question: { findMany: vi.fn().mockResolvedValue(current) },
-      problem: { findMany: mocks.boundaryProblems },
+      problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
       submission: { create: mocks.createSubmission },
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
       learningRecommendation: { updateMany: vi.fn() },
