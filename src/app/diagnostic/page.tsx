@@ -64,8 +64,11 @@ export default async function DiagnosticPage({ searchParams }: PageProps) {
   if (completed && !isInProgress) redirect("/gym");
 
   let canStart = true;
+  let searchIncomplete = false;
   if (!isInProgress) {
-    canStart = isDiagnosticSelectionReady(await selectDiagnosticQuestions());
+    const selection = await selectDiagnosticQuestions();
+    canStart = isDiagnosticSelectionReady(selection);
+    searchIncomplete = selection.searchIncomplete;
   }
 
   return (
@@ -92,6 +95,12 @@ export default async function DiagnosticPage({ searchParams }: PageProps) {
         <p className="mt-2 max-w-2xl text-sm leading-7 text-ink-soft">
           Nội dung và số câu hỏi có thể thay đổi theo ngân hàng đề.
         </p>
+
+        {searchIncomplete ? (
+          <p role="status" className="mt-3 max-w-2xl text-sm leading-7 text-ink-soft">
+            Hệ thống chưa kiểm tra hết ngân hàng câu hỏi; kết quả tìm kiếm có thể chưa đầy đủ.
+          </p>
+        ) : null}
 
         {isInProgress ? (
           <Link href="/diagnostic/start" className="btn btn-primary mt-7">

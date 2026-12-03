@@ -193,21 +193,49 @@ function selectionQuestion(question: DiagnosticCandidate): DiagnosticSelectionQu
   };
 }
 
-async function queryDiagnosticCandidates(where: Prisma.QuestionWhereInput, take: number): Promise<DiagnosticCandidate[]> {
+const DIAGNOSTIC_SCAN_BATCH = 50;
+const DIAGNOSTIC_SCAN_LIMIT = 500;
+export const DIAGNOSTIC_SEARCH_INCOMPLETE = "Hệ thống chưa kiểm tra hết ngân hàng câu hỏi; kết quả tìm kiếm có thể chưa đầy đủ.";
+type DiagnosticScan = { incomplete: boolean };
+
+async function queryDiagnosticCandidates(where: Prisma.QuestionWhereInput, take: number, scan: DiagnosticScan): Promise<DiagnosticCandidate[]> {
   const orderBy: Prisma.QuestionOrderByWithRelationInput[] = [{ difficulty: "asc" }, { orderIndex: "asc" }];
   if (isListeningLearnerEnabled()) {
     return prisma.question.findMany({ where, select: diagnosticSelectionQuestionSelect, orderBy, take });
   }
-  const rows = await prisma.question.findMany({ where: { ...where, AND: [
+  const safeWhere: Prisma.QuestionWhereInput = { ...where, AND: [
     ...((Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : [])),
     disabledCandidateBoundary,
-  ] }, select: diagnosticDisabledCandidateSelect, orderBy, take });
-  return rows.filter((row) => row.problem._count.questions <= 200).map((row) => ({ ...row, metadata: null }));
+  ] };
+  const accepted: DiagnosticCandidate[] = [];
+  let scanned = 0;
+  let cursor: string | undefined;
+  while (scanned < DIAGNOSTIC_SCAN_LIMIT && accepted.length < take) {
+    const batchSize = Math.min(DIAGNOSTIC_SCAN_BATCH, DIAGNOSTIC_SCAN_LIMIT - scanned);
+    const rows = await prisma.question.findMany({
+      where: safeWhere, select: diagnosticDisabledCandidateSelect,
+      orderBy: [...orderBy, { id: "asc" }], take: batchSize,
+      ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+    });
+    scanned += rows.length;
+    for (const row of rows) {
+      const candidate = { ...row, metadata: null };
+      if (row.problem._count.questions <= 200 && hasUsableDiagnosticAnswer(candidate)) accepted.push(candidate);
+      if (accepted.length >= take) break;
+    }
+    if (rows.length < batchSize) break;
+    const lastId = rows[rows.length - 1]?.id;
+    if (!lastId || lastId === cursor) { scan.incomplete = true; break; }
+    cursor = lastId;
+  }
+  if (scanned >= DIAGNOSTIC_SCAN_LIMIT && accepted.length < take) scan.incomplete = true;
+  return accepted;
 }
 
 async function findQuestionsForBlueprintItem(
   item: (typeof diagnosticBlueprint)[number]["items"][number],
   usedQuestionIds: Set<string>,
+  scan: DiagnosticScan,
 ) {
   if (!isListeningLearnerEnabled() && (item.skillTypes.includes("LISTENING") || item.questionTypes.some((type) => type.startsWith("LISTENING_")))) return [];
   const baseWhere = {
@@ -223,11 +251,11 @@ async function findQuestionsForBlueprintItem(
         ...baseWhere,
         id: { notIn: [...usedQuestionIds] },
         problem: { ...baseWhere.problem, isDiagnosticEligible: true },
-      }, item.targetCount * 3),
+      }, item.targetCount * 3, scan),
     queryDiagnosticCandidates({
         ...baseWhere,
         id: { notIn: [...usedQuestionIds] },
-      }, item.targetCount * 4),
+      }, item.targetCount * 4, scan),
   ]);
 
   const candidates = [...eligible, ...fallback]
@@ -249,6 +277,7 @@ export async function selectDiagnosticQuestions() {
   const selected: DiagnosticSelectionQuestion[] = [];
   const used = new Set<string>();
   const sections: DiagnosticSectionPlan[] = [];
+  const scan: DiagnosticScan = { incomplete: false };
   const coverage = await getDiagnosticCoverage();
 
   for (const section of diagnosticBlueprint) {
@@ -258,7 +287,7 @@ export async function selectDiagnosticQuestions() {
     const targetCount = section.items.reduce((sum, item) => sum + item.targetCount, 0);
 
     for (const item of section.items) {
-      const questions = await findQuestionsForBlueprintItem(item, used);
+      const questions = await findQuestionsForBlueprintItem(item, used, scan);
       for (const question of questions) {
         if (used.has(question.id)) continue;
         selected.push(question);
@@ -288,7 +317,10 @@ export async function selectDiagnosticQuestions() {
   }
 
   const scoredCount = sections.filter((section) => section.scored && !section.optional).reduce((sum, section) => sum + section.questionIds.length, 0);
-  if (scoredCount >= MINIMUM_DIAGNOSTIC_SCORED_QUESTIONS) return { questions: selected, sections, coverageWarnings: coverage.warnings };
+  if (scoredCount >= MINIMUM_DIAGNOSTIC_SCORED_QUESTIONS) return {
+    questions: selected, sections, searchIncomplete: scan.incomplete,
+    coverageWarnings: scan.incomplete ? [...new Set([...coverage.warnings, DIAGNOSTIC_SEARCH_INCOMPLETE])] : coverage.warnings,
+  };
 
   const fallbackWhere = {
       id: { notIn: [...used] },
@@ -305,8 +337,8 @@ export async function selectDiagnosticQuestions() {
       AND: [diagnosticQuestionDataWhere],
   };
   const [eligibleFallback, fallback] = await Promise.all([
-    queryDiagnosticCandidates({ ...fallbackWhere, problem: { ...fallbackWhere.problem, isDiagnosticEligible: true } }, 20 - scoredCount),
-    queryDiagnosticCandidates(fallbackWhere, 20 - scoredCount),
+    queryDiagnosticCandidates({ ...fallbackWhere, problem: { ...fallbackWhere.problem, isDiagnosticEligible: true } }, 20 - scoredCount, scan),
+    queryDiagnosticCandidates(fallbackWhere, 20 - scoredCount, scan),
   ]);
 
   const fallbackSection = sections.find((section) => section.id === "use-of-english-core");
@@ -319,7 +351,10 @@ export async function selectDiagnosticQuestions() {
     if (selected.length >= 20) break;
   }
 
-  return { questions: selected.slice(0, 35), sections, coverageWarnings: coverage.warnings };
+  return {
+    questions: selected.slice(0, 35), sections, searchIncomplete: scan.incomplete,
+    coverageWarnings: scan.incomplete ? [...new Set([...coverage.warnings, DIAGNOSTIC_SEARCH_INCOMPLETE])] : coverage.warnings,
+  };
 }
 
 export function isDiagnosticSelectionReady(selection: Awaited<ReturnType<typeof selectDiagnosticQuestions>>) {

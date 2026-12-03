@@ -46,7 +46,8 @@ vi.mock("@/lib/prisma", async () => {
   return {
   prisma: {
     problem: { groupBy: async () => [] },
-    question: { findMany: async ({ where, take }: { where: QuestionWhere; take?: number }) => mocks.questions.filter((q) =>
+    question: { findMany: async ({ where, take, cursor }: { where: QuestionWhere; take?: number; cursor?: { id: string } }) => {
+      const rows = mocks.questions.filter((q) =>
       q.contentStatus === where.contentStatus && q.problem.contentStatus === where.problem.contentStatus &&
       (!where.problem.isDiagnosticEligible || q.problem.isDiagnosticEligible) &&
       (!where.skillType || where.skillType.in.includes(q.skillType)) &&
@@ -57,7 +58,11 @@ vi.mock("@/lib/prisma", async () => {
         (q.problem.skillType ?? q.skillType) !== "LISTENING" && !(q.problem.questionType ?? q.type).startsWith("LISTENING_") &&
         (q.problem.questions ?? [q]).every((child) => child.skillType !== "LISTENING" && !child.type.startsWith("LISTENING_") && child.metadata === null)
       )),
-    ).slice(0, take).map((q) => ({ ...q, problem: { ...q.problem, _count: { questions: q.problem.questions?.length ?? 1 } } })) },
+      );
+      const offset = cursor ? rows.findIndex((q) => q.id === cursor.id) + 1 : 0;
+      return rows.slice(offset, take === undefined ? undefined : offset + take)
+        .map((q) => ({ ...q, problem: { ...q.problem, _count: { questions: q.problem.questions?.length ?? 1 } } }));
+    } },
     diagnosticAttempt: {
       findFirst: async () => mocks.existing,
       count: async () => 0,
