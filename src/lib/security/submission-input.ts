@@ -162,12 +162,14 @@ function requireOnlyKeys(value: Record<string, unknown>, allowed: ReadonlySet<st
 
 export function parseSingleProblemSubmissionBody(rawBody: string) {
   const body = parseBody(rawBody);
-  requireOnlyKeys(body, new Set(["problemId", "questionSetVersion", "answers"]));
+  requireOnlyKeys(body, new Set(["problemId", "questionSetVersion", "answers", "attemptId"]));
   if (typeof body.questionSetVersion !== "string" || !/^[a-f0-9]{64}$/.test(body.questionSetVersion)) return invalid();
+  if (body.attemptId !== undefined && (typeof body.attemptId !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.attemptId))) return invalid();
   return {
     problemId: parseIdentifier(body.problemId),
     questionSetVersion: body.questionSetVersion,
     answers: parseAnswerMap(body.answers ?? {}),
+    attemptId: body.attemptId as string | undefined,
   };
 }
 

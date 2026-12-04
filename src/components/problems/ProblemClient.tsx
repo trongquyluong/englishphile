@@ -25,6 +25,7 @@ type ProblemClientProps = {
   problem: ClientProblem;
   history: HistoryItem[];
   isAuthenticated: boolean;
+  learnerId?: string;
   previewMode?: boolean;
   questionSetVersion?: string;
 };
@@ -58,7 +59,7 @@ export function parseDraft(raw: string | null, questionIds: string[]): AnswerMap
   } catch { return {}; }
 }
 
-export function ProblemClient({ problem, history, isAuthenticated, previewMode = false, questionSetVersion }: ProblemClientProps) {
+export function ProblemClient({ problem, history, isAuthenticated, learnerId, previewMode = false, questionSetVersion }: ProblemClientProps) {
   const [editedAnswers, setAnswers] = useState<AnswerMap | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("Đề bài");
   const [result, setResult] = useState<SubmissionResultPayload | null>(null);
@@ -67,11 +68,17 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
   const [error, setError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [draftUnavailable, setDraftUnavailable] = useState(false);
+  const [pendingInMemory, setPendingInMemory] = useState(false);
   const draftKey = !previewMode && questionSetVersion ? `englishphile:practice-draft:${problem.id}:${questionSetVersion}` : null;
+  const pendingKey = draftKey && isAuthenticated ? `${draftKey}:pending:${learnerId ?? "learner"}` : null;
 
   const storedDraft = useSyncExternalStore(noDraftSubscription, () => {
     try { return draftKey ? window.sessionStorage.getItem(draftKey) : null; } catch { return null; }
   }, () => null);
+  const storedPending = useSyncExternalStore(noDraftSubscription, () => {
+    try { return pendingKey ? window.sessionStorage.getItem(pendingKey) : null; } catch { return null; }
+  }, () => null);
+  const pending = pendingInMemory || Boolean(storedPending);
   const answers = editedAnswers ?? parseDraft(storedDraft, problem.questions.map((question) => question.id));
 
   const answeredCount = useMemo(
@@ -87,6 +94,7 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
   );
 
   const handleChange = (questionId: string, value: unknown) => {
+    if (pending) return;
     const next = { ...answers, [questionId]: value };
     setAnswers(next);
     if (draftKey) {
@@ -111,10 +119,17 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
     setError(null);
     setResult(null);
     try {
+      if (!pendingKey) throw new Error("Pending submission storage unavailable");
+      let payload = window.sessionStorage.getItem(pendingKey);
+      if (!payload) {
+        payload = JSON.stringify({ problemId: problem.id, questionSetVersion, answers, attemptId: crypto.randomUUID() });
+        window.sessionStorage.setItem(pendingKey, payload);
+      }
+      setPendingInMemory(true);
       const response = await requestProblemSubmission(previewMode, () => fetch("/api/submissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ problemId: problem.id, questionSetVersion, answers }),
+        body: payload,
       }));
       if (!response) return;
       if (!response.ok) {
@@ -135,9 +150,11 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
       if (draftKey) {
         try { window.sessionStorage.removeItem(draftKey); } catch { /* Result has already been persisted. */ }
       }
+      try { window.sessionStorage.removeItem(pendingKey); } catch { /* Retrying the same result remains safe. */ }
+      setPendingInMemory(false);
       setActiveTab("Lời giải");
     } catch {
-      setError("Không thể xác nhận kết quả. Hãy tải lại trang và kiểm tra lịch sử trước khi nộp lại.");
+      setError("Không thể xác nhận kết quả hoặc lưu lượt nộp trong thẻ này. Hãy giữ thẻ và thử nộp lại.");
     } finally {
       setIsSubmitting(false);
     }
@@ -175,7 +192,7 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
                   {problem.instructions}
                 </div>
               ) : null}
-              <QuestionRenderer problem={problem} answers={answers} onChange={handleChange} disabled={isSubmitting} />
+              <QuestionRenderer problem={problem} answers={answers} onChange={handleChange} disabled={isSubmitting || pending} />
             </div>
           ) : null}
 
@@ -241,6 +258,7 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
         </p>
 
         {error ? <p role="alert" className="mt-4 rounded-2xl bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+        {pending ? <p className="mt-3 text-sm text-ink-soft">Lượt nộp đang chờ xác nhận. Hãy thử nộp lại để nhận kết quả đã lưu.</p> : null}
 
         {isAuthenticated && !sessionExpired ? (
           <button

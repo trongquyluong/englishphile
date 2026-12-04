@@ -1,5 +1,96 @@
 # Englishphile public-launch readiness
 
+## Release work update — 2026-12-04, submission recovery
+
+**Decision: NO-GO for the commit containing this update.** Determine that
+commit's SHA with `git rev-parse HEAD`; this text cannot embed its own commit
+hash. It is a candidate, not evidence that a deployment from that commit was
+tested. The separately modified Listening ledger remains outside the commit.
+
+### Practice submission and recovery
+
+- A single-problem attempt now carries a random client-generated attempt ID.
+  The browser retains the frozen request in session storage for that learner
+  and question-set version until a result is confirmed. The server scopes a
+  deterministic submission ID to the authenticated user and attempt, stores a
+  keyed fingerprint of the request, and replays the saved result on retry.
+  Conflicting payloads using the same ID receive 409. The unique primary key
+  arbitrates concurrent writes; retryable database conflicts are bounded.
+  No schema change or migration was added.
+- A new disposable PostgreSQL 17 cluster on loopback received the repository's
+  18 migrations. With synthetic users and published questions, the actual route
+  was exercised with a committed response discarded, then retried; it returned
+  the original result with exactly one submission. Two simultaneous requests
+  for a fresh attempt both returned that result and increased the submission
+  and progress-attempt counts only once. Authentication, origin and rate
+  limiting were mocked for that route test. The server was stopped afterward.
+  This is local synthetic evidence, not a Preview smoke or a browser test.
+- Older clients that omit the optional attempt ID retain the old non-idempotent
+  behavior. Storage is limited to the same browser tab and question-set version;
+  if session storage is unavailable, submission is held rather than sent without
+  a recoverable ID. Rotating the authentication secret makes an existing request
+  fingerprint fail closed. These boundaries and the cross-version recovery path
+  require further release validation.
+- The actual result DTO and component currently show generic per-question
+  correctness feedback, not the promised authored explanations or answer
+  details. The history list also does not itself reopen a full practice result.
+  These remain learner-facing release blockers.
+
+### Content and Listening
+
+- The locally supplied XL001 archive contains 35 JSON files, 735 problems and
+  2,625 questions. It has seven categories: Reading, Writing, Multiple Choice,
+  Guided Cloze, Open Cloze, Word Formation and Sentence Transformation. Each
+  category contains 21 problems at each of B2, C1, C2, CHUYEN and HSG. Its
+  problem records do not specify editorial status. These counts are not a
+  database inventory, duplicate check, rights review or publishing approval.
+  It does not provide Listening or every public Use of English type.
+- The owner's confirmation of two completed Listening reviews and waiver of
+  additional evidence remains in force. Learner runtime access is controlled
+  by `LISTENING_LEARNER_ENABLED` plus published-content checks, rather than the
+  review session's finalization status. The existing internal review workflow
+  still enforces its recorded finalization gates; no reviewer decision or PASS
+  was fabricated and its history was not changed. Rights, approved published
+  inventory and actual playback on the candidate remain to be established.
+- Reading discovery and history remain conservatively restricted when
+  Listening is disabled for historical records whose safety cannot be verified;
+  affected learners can miss otherwise safe history and recommendations.
+
+### Dependencies and operational gates
+
+- Updated `baseline-browser-mapping` within Next's declared compatible range
+  from 2.10.42 to 2.11.42. The subsequent production-scope audit reported zero
+  critical, three high and six moderate dependency-graph entries. The high
+  Prisma/config/deepmerge chain concerns recursive input; Prisma loads it in
+  configuration and earlier function traces did not include it, but that does
+  not prove deployed non-exposure. The remaining moderate glob/minimatch chain
+  is present through ExcelJS in the admin contest-import function trace; the
+  applicable input path and compatible remediation still need review. These
+  graph entries are not a count of independent vulnerabilities.
+- The isolated Vercel project and prior READY Preview were identified read-only;
+  the prior deployment came from CLI upload without provider-attested Git SHA.
+  An existing tester-admin session on that older deployment displayed no entries
+  in both the content-pack list and the unfiltered problem-management list.
+  This UI observation is not an independently verified database inventory and
+  does not establish the state of the new candidate.
+  Its database isolation for the new tests has not been established. No new
+  Preview write, content import, publication, Production change, or production
+  migration is evidenced here. A Preview dry-run and database duplicate/count
+  reconciliation, seven-mode desktop/mobile/keyboard journeys, migration status
+  at the release target, restorable backup and schema-compatible rollback remain
+  required. The 22 extended PostgreSQL tests remain skipped; they may be deferred
+  only after the requested Preview PostgreSQL smoke passes.
+- Local `npm run lint` and `npm run typecheck` passed. The full suite with two
+  workers passed 2,573 tests and skipped 23: the 22 extended database tests and
+  the new opt-in submission PostgreSQL test, which separately passed on the
+  disposable real PostgreSQL cluster described above. One earlier full run
+  while build and database setup were concurrent failed two dependency tests
+  due to 3-second/5-second timeouts; those tests passed 4/4 in isolation and
+  in the later full run without that concurrent workload. `npm run build`
+  passed with deliberately unreachable synthetic database settings and logged
+  the expected database failure during page generation; this is compilation
+  evidence only. The exact candidate still needs isolated Preview verification.
+
 ## Release work update — 2026-12-04
 
 **Full release: NO-GO.** This update records partial fixes, not an exact-Preview

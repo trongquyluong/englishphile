@@ -1,2 +1,8 @@
 /%D%/
 /walkthrough.md
+/.superpowers/
+/.local/
+/.env*
+/.vercel/
+/.next-dev*.log
+/docs/superpowers/

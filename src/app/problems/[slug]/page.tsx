@@ -75,6 +75,7 @@ export default async function ProblemDetailPage({ params }: PageProps) {
         key={`${problem.id}:${currentQuestionSetVersion}`}
         problem={clientProblem}
         isAuthenticated={Boolean(user)}
+        learnerId={user?.id}
         questionSetVersion={currentQuestionSetVersion}
         previewMode={problem.contentStatus !== "PUBLISHED"}
         history={history.map((submission) => ({

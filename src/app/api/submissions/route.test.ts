@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   checkConfiguredRateLimit: vi.fn(),
   findQuestions: vi.fn(),
   createSubmission: vi.fn(),
+  findSubmission: vi.fn(),
   findProblemStatus: vi.fn(),
   upsertProblemStatus: vi.fn(),
   completeRecommendations: vi.fn(),
@@ -35,6 +36,7 @@ vi.mock("@/lib/security/rate-limit", () => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     question: { findMany: mocks.findQuestions },
+    submission: { findUnique: mocks.findSubmission },
     $transaction: mocks.transaction,
   },
 }));
@@ -81,6 +83,7 @@ describe("independent-practice submission route runtime", () => {
       correctAnswer: "H10_CANONICAL_SENTINEL",
     });
     mocks.createSubmission.mockResolvedValue({ id: "submission-1" });
+    mocks.findSubmission.mockResolvedValue(null);
     mocks.findProblemStatus.mockResolvedValue(null);
     mocks.upsertProblemStatus.mockResolvedValue({ id: "progress-1" });
     mocks.completeRecommendations.mockResolvedValue(undefined);
@@ -94,6 +97,44 @@ describe("independent-practice submission route runtime", () => {
     }));
   });
   afterEach(() => vi.unstubAllEnvs());
+
+  it("returns the saved result when a committed request is retried after its response is lost", async () => {
+    const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+    let stored: Record<string, unknown> | null = null;
+    mocks.createSubmission.mockImplementation(async ({ data }) => {
+      stored = { id: data.id, userId: data.userId, problemId: data.problemId, mode: data.mode, status: data.status, score: data.score, total: data.total, answers: data.answers, submissionAnswers: data.submissionAnswers.create };
+      return { id: data.id };
+    });
+    mocks.findSubmission.mockImplementation(async () => stored);
+    const request = () => new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) });
+    const first = await POST(request());
+    expect(first.status).toBe(200);
+    const retried = await POST(request());
+    expect(retried.status).toBe(200);
+    expect(await retried.json()).toEqual(await first.json());
+    expect(mocks.createSubmission).toHaveBeenCalledTimes(1);
+    expect(mocks.upsertProblemStatus).toHaveBeenCalledTimes(1);
+    const different = await POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify({ ...body, answers: { "question-1": "different" } }) }));
+    expect(different.status).toBe(409);
+    expect(mocks.createSubmission).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns the winning result after a concurrent unique-key conflict", async () => {
+    const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+    let winner: Record<string, unknown> | null = null;
+    mocks.createSubmission.mockImplementation(async ({ data }) => {
+      winner = { id: data.id, userId: data.userId, problemId: data.problemId, mode: data.mode, status: data.status, score: data.score, total: data.total, answers: data.answers, submissionAnswers: data.submissionAnswers.create };
+      return { id: data.id };
+    });
+    const request = () => new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) });
+    const first = await POST(request());
+    mocks.findSubmission.mockResolvedValueOnce(null).mockImplementation(async () => winner);
+    mocks.transaction.mockRejectedValueOnce({ code: "P2002" });
+    const second = await POST(request());
+    expect(second.status).toBe(200);
+    expect(await second.json()).toEqual(await first.json());
+    expect(mocks.createSubmission).toHaveBeenCalledTimes(1);
+  });
 
   it("rejects a problem containing a Listening child before any write when Listening is disabled", async () => {
     mocks.boundaryProblems.mockResolvedValue([{ id: "problem-1", skillType: "READING", questionType: "READING_MCQ", questions: [{ skillType: "LISTENING", type: "LISTENING_MCQ", metadata: null }] }]);

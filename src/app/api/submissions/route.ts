@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash, createHmac } from "node:crypto";
 import { checkQuestionAnswer, getProblemStatusFromSubmission, getSubmissionStatus } from "@/lib/answer-checking";
 import { getCurrentUser } from "@/lib/auth/session";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
@@ -27,6 +28,12 @@ function toJson(value: unknown) {
 }
 
 class QuestionSetChangedError extends Error {}
+
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => [key, canonical(entry)]));
+  return value;
+}
 
 function questionSetChangedResponse() {
   return NextResponse.json({ code: "QUESTION_SET_CHANGED", error: "Nội dung bài đã thay đổi. Hãy tải lại trang trước khi làm lại." }, { status: 409 });
@@ -62,6 +69,23 @@ export async function POST(request: Request) {
     }
     throw error;
   }
+
+  const submissionId = body.attemptId ? `practice_${createHash("sha256").update(JSON.stringify([user.id, body.attemptId.toLowerCase()])).digest("hex")}` : undefined;
+  const fingerprint = submissionId ? createHmac("sha256", getAuthSecret()).update(JSON.stringify(canonical({ problemId: body.problemId, questionSetVersion: body.questionSetVersion, answers: body.answers }))).digest("hex") : undefined;
+  async function replay() {
+    if (!submissionId) return null;
+    const saved = await prisma.submission.findUnique({ where: { id: submissionId }, include: { submissionAnswers: { orderBy: { question: { orderIndex: "asc" } } } } });
+    if (!saved) return null;
+    const metadata = saved.answers;
+    if (saved.userId !== user!.id || saved.problemId !== body.problemId || saved.mode !== "SINGLE_PROBLEM" || !metadata || typeof metadata !== "object" || Array.isArray(metadata) || !("fingerprint" in metadata) || metadata.fingerprint !== fingerprint || saved.score === null || saved.total === null) {
+      return NextResponse.json({ code: "ATTEMPT_CONFLICT", error: "Lượt nộp không khớp. Vui lòng tải lại trang." }, { status: 409 });
+    }
+    let listeningTranscripts: ListeningTranscriptReviewDTO[] = [];
+    try { listeningTranscripts = await getPracticeListeningTranscriptReviews({ submissionId, userId: user!.id }); } catch { console.error("LISTENING_TRANSCRIPT_REVIEW_FAILED"); }
+    return NextResponse.json(toSubmissionResultDTO({ submissionId, status: saved.status, score: saved.score, total: saved.total, answers: saved.submissionAnswers, listeningTranscripts }));
+  }
+  const previous = await replay();
+  if (previous) return previous;
 
   const questions = await prisma.question.findMany({
     where: {
@@ -115,13 +139,14 @@ export async function POST(request: Request) {
     const bestScore = total > 0 ? score / total : null;
     const created = await tx.submission.create({
       data: {
+        ...(submissionId ? { id: submissionId } : {}),
         userId: user.id,
         problemId: body.problemId,
         mode: "SINGLE_PROBLEM",
         status,
         score,
         total,
-        answers: toJson(MINIMIZED_SUBMISSION_ANSWERS),
+        answers: toJson(fingerprint ? { version: 1, fingerprint } : MINIMIZED_SUBMISSION_ANSWERS),
         submissionAnswers: {
           create: results.map((result) => ({
             questionId: result.question.id,
@@ -157,6 +182,14 @@ export async function POST(request: Request) {
     return { submission: created, results, total, score, status };
     }, { isolationLevel: "Serializable" });
   } catch (error) {
+    if (submissionId && error && typeof error === "object" && "code" in error && (error.code === "P2002" || error.code === "P2034")) {
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const saved = await replay();
+        if (saved) return saved;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return NextResponse.json({ error: "Chưa thể xác nhận kết quả. Hãy thử nộp lại." }, { status: 503 });
+    }
     if (error instanceof QuestionSetChangedError) return questionSetChangedResponse();
     if (error instanceof ListeningLearnerUnavailableError) return NextResponse.json({ error: "Bài luyện không khả dụng." }, { status: 404 });
     if (error instanceof PracticeSubmissionInputError) {

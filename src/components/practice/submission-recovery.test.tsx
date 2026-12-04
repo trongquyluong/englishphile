@@ -83,3 +83,19 @@ it("sends the rendered question-set version and asks for reload when it becomes 
   expect(JSON.stringify(alert.props.children)).toContain("tải lại");
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
+
+it("reuses the same frozen attempt after a response is lost", async () => {
+  hooks.values = []; hooks.cursor = 0;
+  vi.restoreAllMocks();
+  const storage = new Map<string, string>();
+  vi.stubGlobal("window", { sessionStorage: { setItem: (key: string, value: string) => storage.set(key, value), getItem: (key: string) => storage.get(key) ?? null, removeItem: (key: string) => storage.delete(key) } });
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockRejectedValueOnce(new Error("response lost"))
+    .mockResolvedValueOnce(new Response(JSON.stringify(success), { status: 200 }));
+  enterAnswer(render("single"));
+  await submit(render("single"));
+  await submit(render("single"));
+  const first = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+  const second = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+  expect(first.attemptId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(second).toEqual(first);
+});
