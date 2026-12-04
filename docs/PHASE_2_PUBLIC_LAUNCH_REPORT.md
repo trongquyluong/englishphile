@@ -1,5 +1,125 @@
 # Englishphile public-launch readiness
 
+## Preview 7-mode completion & Production approval gate — 2026-12-04, candidate `cd3ed68e58b3c474b7f70f38d83cea54792a5e54`
+
+**Preview 7-mode readiness for `cd3ed68e58b3c474b7f70f38d83cea54792a5e54`: PASS (all 7 modes verified on isolated Preview).**
+**Production public-launch decision for `cd3ed68e58b3c474b7f70f38d83cea54792a5e54`: NO-GO pending Production release gates below**
+(zero application code changes since `cd3ed68e58b3c474b7f70f38d83cea54792a5e54`;
+this docs-only update records the final isolated Preview verification of
+Diagnostic >=12 questions, real Cloudflare Writing AI grading, same-database
+rollback reading, and the consolidated Production approval gate).
+
+### Isolated Preview deployment & Neon branch validity
+
+- **New Cloudflare-enabled Preview deployment (same clean SHA `cd3ed68e58b3c474b7f70f38d83cea54792a5e54`, 582 files):**
+  - Deployment ID: `dpl_6f6yXWATuBWYUK9dF7seEcLL5rVC` (`READY`, Preview target only)
+  - URL: `https://englishphile-pr21b-preview-mt6zt72bvaztzy-mxkgrv3zj.vercel.app`
+  - Project: `englishphile-pr21b-preview-mt6zt72bvaztzy` (`prj_BDoCwaz5vzl7aN4Se8uY5xvOX6q6`, strictly isolated from Production `englishphile`).
+  - Verified env metadata (no secret values printed): `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (both Preview, Sensitive), `DATABASE_URL` and `DIRECT_URL` (Preview, Sensitive), `LISTENING_LEARNER_ENABLED` (Preview).
+  - `/api/health`: `200 OK` (`database: "connected"`).
+- **Neon temporary branches still within expiration at verification time (`2026-12-04 16:44–16:54 +07`):**
+  - `preview-smoke-732c179`: expires `2026-12-05 12:44` Asia/Bangkok (~20h remaining).
+  - `verify-recovery-732c179`: expires `2026-12-05 12:33` Asia/Bangkok (~19h40m remaining).
+
+### Diagnostic E2E (>= 12 scored questions) — PASS
+
+- Added isolated synthetic supplement pack `preview_smoke_diagnostic_12plus.json`
+  (`cmx8sucq70001mb0257d45obc`: 3 `[PREVIEW-SMOKE]` problems / 10 scored
+  non-Listening questions; QA 3/3 publishable, 0 critical errors) on temporary
+  branch `preview-smoke-732c179`, bringing published non-Listening scored
+  questions to `14 >= 12` (`MINIMUM_DIAGNOSTIC_SCORED_QUESTIONS = 12`).
+- Fresh isolated learner `smoke_dw_1869` (`smoke-dw-1869@example.invalid`) on
+  `mxkgrv3zj`:
+  - `/diagnostic` enabled `"Làm bài kiểm tra đầu vào"`.
+  - Started attempt `cmx8sy37k0003ru02m5gidfpd` (`/diagnostic/start`) with
+    **18 questions** (`10` Use of English, `4` Reading, `1` Writing, `3` Listening)
+    and submitted all 18 answers.
+  - `/diagnostic/result?attempt=cmx8sy37k0003ru02m5gidfpd` rendered estimated
+    level `HSG`, weighted score `18.05/18.05` (`100%`, confidence `Trung bình`),
+    full skill/topic breakdowns, post-submit Listening `"Xem transcript"` toggles,
+    and zero leaked answer keys.
+  - Reloading `/diagnostic/result?attempt=cmx8sy37k0003ru02m5gidfpd` persisted
+    identically; `/dashboard` reflected `Level: HSG`, `18.05/18.05`, and 2 Gym
+    recommendations.
+
+### Real Cloudflare Writing AI Grade, Quota, Draft Recovery & Reopen — PASS
+
+- On `mxkgrv3zj` (`/gym/writing/grader?prompt=machines-at-home`) as `smoke_dw_1869`:
+  - Initial quota: `Còn 2/2 lượt chấm bài hôm nay`; unavailable banner absent;
+    submit enabled.
+  - Submitted 170-word essay (`150–200 từ`) with **1 real Cloudflare Workers AI call**
+    (`POST /api/writing/grade` HTTP `200`, zero `INVALID_RESPONSE`):
+    - Total score `28.5/30` (`Nội dung 8.5/9`, `Bố cục 8.5/9`, `Ngôn ngữ 8.5/9`,
+      `Chính tả & trình bày 3/3`), plus `Nhận xét chung`, `Điểm mạnh`,
+      `Cần ưu tiên sửa`, `Nhận xét theo trích dẫn`, `Gợi ý viết lại`, and
+      `Bài luyện tiếp theo`.
+    - Quota decremented immediately to `Còn 1/2 lượt chấm bài hôm nay`.
+  - Reload persisted `1/2` quota, essay, and `28.5/30` review.
+  - `/gym/writing` displayed `"Xem lại"` for `machines-at-home`, reopening the
+    saved `28.5/30` review at `1/2` quota with zero extra AI calls.
+  - **Draft recovery & `"Bỏ bản nháp"` (0 extra AI calls):** appended sentinel
+    sentence, expired session via sign-out in a second tab, submitted -> HTTP `401`
+    preserved the draft in `sessionStorage` (`"Bản nháp chưa được chấm đã được giữ trong phiên này."`,
+    quota stayed `1/2`). After signing back in as `smoke_dw_1869` in the same tab,
+    the draft sentinel restored and stale feedback cleared while the draft was
+    active; clicking `"Bỏ bản nháp"` cleared the draft and restored the saved
+    `28.5/30` server review with quota still `1/2`.
+
+### Same-database rollback read verification — PASS (with snapshot boundary noted)
+
+- **Important earlier finding on `qdaeeh59v` (`732c179`):** authenticated read
+  testing proved `qdaeeh59v` was frozen to the pre-12:50 deployment-time env
+  snapshot (old Neon branch & `LISTENING_LEARNER_ENABLED` unset; returned
+  `NEXT_HTTP_ERROR_FALLBACK;404` for `preview-smoke-cd3ed68-mcq-b2` and
+  `/gym/listening`). Therefore `qdaeeh59v` could not verify rollback on
+  `preview-smoke-732c179`.
+- **Verified same-database rollback read (`mxkgrv3zj` <-> `pvjhy2xl0`, both bound
+  to `preview-smoke-732c179`):**
+  - Signed in as `smoke_dw_1869` (created & graded on `mxkgrv3zj`) on previous
+    deployment `pvjhy2xl0` (`dpl_FKmchmAzKib97ofDsvdgeGhG5ZcN`):
+    - `/diagnostic/result?attempt=cmx8sy37k0003ru02m5gidfpd`: HTTP `200`, rendered
+      `HSG`, `18.05/18.05`, and Listening `"Xem transcript"` toggle.
+    - `/dashboard`: HTTP `200`, rendered `HSG` and `18.05/18.05`.
+    - `/gym/writing/grader?prompt=machines-at-home`: HTTP `200`, rendered saved
+      `28.5/30` review and `1/2` quota while failing closed on new AI grading
+      (since `pvjhy2xl0` predates Cloudflare env).
+  - Forward check: `smoke_rb_1473cb85` (submitted Gym MCQ on `pvjhy2xl0`) signed
+    in on `mxkgrv3zj` -> `/problems/preview-smoke-cd3ed68-mcq-b2` HTTP `200`
+    (`historyCount: 1`), `GET /api/submissions/:id` HTTP `200` (`2/2`, authored
+    explanations intact).
+  - Schema delta `732c179..cd3ed68 -- prisma/` remains empty (18 identical migrations).
+
+### Proposed opening Contest & Collocations classification (ready for owner sign-off)
+
+- **Collocations (`pack-002-collocation-and-vocabulary-mcq-002-set-01`):**
+  Reclassify `skillType` from `MULTIPLE_CHOICE` -> `COLLOCATIONS` while keeping
+  `questionType: "MCQ"`. Verified locally through `normalizeJsonText`,
+  `enforceImportPublicationContract`, `toLearnerProblemDTO`, `QuestionRenderer`,
+  and `checkQuestionAnswer`: `0` errors, `pubOk: true`, `20` radios, `5/5` right
+  and `5/5` wrong scored accurately, `0` answer leaks, fills all `12/12` Use of
+  English cards on `/gym/use-of-english` without reducing Diagnostic MCQ bank
+  (XL001 provides 5 MCQ problems / 20 questions).
+- **Opening Contest (5 problems / 20 auto-scored questions, 30 min, `PRACTICE_CONTEST`,
+  `PUBLIC`, 100% from the 44 already-approved XL001 batch):**
+  - Recommended Chuyên set: `xl001-mcq-chuyen-01`, `xl001-word-formation-chuyen-01`,
+    `xl001-guided-cloze-chuyen-01`, `xl001-open-cloze-chuyen-01`, `xl001-reading-chuyen-01`
+    (or matching B2 set `xl001-*-b2-01` for an easier entry contest).
+
+### Remaining Production release approval gate (single consolidated checklist)
+
+1. Confirm Production database backup (`npm run db:backup` / `db:export:portable` +
+   Neon PITR restore verification, acknowledging `diagnostic-safety-proof`
+   limitations across portable export/import if `SESSION_SECRET` changes) and
+   verify Production 18-migration status (`npm run prisma:deploy`).
+2. Confirm Production environment variables (`DATABASE_URL`, `DIRECT_URL`,
+   `SESSION_SECRET`, `OWNER_EMAIL`, `LISTENING_LEARNER_ENABLED=1`,
+   `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, Writing site daily cap) and
+   rotate the Preview Automation Protection Bypass secret.
+3. Approve opening content publication scope (44 approved problems, `COLLOCATIONS`
+   `skillType` reclassification, and chosen 20-question opening Contest set).
+4. Grant separate authorization to push/merge to `main`, deploy Production
+   (`englishphile`), and publish the approved opening batch + Contest.
+
 ## Preview verification & verdict — 2026-12-04, candidate `cd3ed68e58b3c474b7f70f38d83cea54792a5e54`
 
 **Decision for `cd3ed68e58b3c474b7f70f38d83cea54792a5e54` (7-mode public launch): NO-GO.**
