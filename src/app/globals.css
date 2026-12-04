@@ -16,6 +16,7 @@
   --background: #f4faf5;
   --foreground: var(--lush-deep-forest);
   --panel: #ffffff;
+  --paper: #f8f6ee;
   --panel-muted: #e9f6ec;
   --ink-soft: #4d6857;
   --line: rgba(37, 61, 44, 0.12);
@@ -44,6 +45,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-panel: var(--panel);
+  --color-paper: var(--paper);
   --color-panel-muted: var(--panel-muted);
   --color-ink-soft: var(--ink-soft);
   --color-line: var(--line);
@@ -58,7 +60,12 @@
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --font-sans: var(--font-lexend);
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --font-mono: var(--font-geist-mono);
+}
+
+html {
+  scroll-padding-top: 5.5rem;
 }
 
 body {

@@ -298,17 +298,37 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
         </div>
       </section>
 
-      <aside className="surface h-fit rounded-3xl p-6 lg:sticky lg:top-24">
-        <div className="flex items-center gap-2">
-          <Sparkles className="size-5 text-accent" aria-hidden="true" />
-          <h2 className="text-lg font-semibold">Bảng trả lời</h2>
+      <aside className="surface h-fit rounded-2xl p-6 lg:sticky lg:top-24">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="size-4 text-accent" aria-hidden="true" />
+            <h2 className="text-base font-semibold">Tiến độ & nộp bài</h2>
+          </div>
+          <span className="tabular text-sm font-semibold text-foreground">
+            {answeredCount}/{problem.questions.length}
+          </span>
         </div>
-        <p className="mt-2 text-sm leading-6 text-ink-soft">
+        <div
+          className="mt-3 h-2 overflow-hidden rounded-full bg-panel-muted"
+          role="progressbar"
+          aria-label="Tiến độ trả lời"
+          aria-valuemin={0}
+          aria-valuemax={problem.questions.length}
+          aria-valuenow={answeredCount}
+        >
+          <div
+            className="h-full rounded-full bg-accent transition-[width] duration-150"
+            style={{
+              width: `${problem.questions.length > 0 ? Math.round((answeredCount / problem.questions.length) * 100) : 0}%`,
+            }}
+          />
+        </div>
+        <p className="mt-2.5 text-sm leading-6 text-ink-soft">
           Đã trả lời <span className="tabular font-semibold text-foreground">{answeredCount}</span>/
           <span className="tabular">{problem.questions.length}</span> câu.
         </p>
 
-        {error ? <p role="alert" className="mt-4 rounded-2xl bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+        {error ? <p role="alert" className="mt-4 rounded-xl border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
         {pending ? <p className="mt-3 text-sm text-ink-soft">Lượt nộp đang chờ xác nhận. Hãy thử nộp lại để nhận kết quả đã lưu.</p> : null}
 
         {isAuthenticated && !sessionExpired ? (
@@ -316,22 +336,29 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
             type="button"
             onClick={handleSubmit}
             disabled={isSubmitting}
-            className="btn btn-primary mt-5 w-full"
+            className="btn btn-primary mt-5 w-full rounded-lg"
           >
             <Send className="size-4" aria-hidden="true" />
             {previewMode ? "Không lưu kết quả ở chế độ xem trước" : isSubmitting ? "Đang nộp..." : "Nộp bài"}
           </button>
         ) : (
-          <Link href={authUrl("/auth/sign-in", `/problems/${encodeURIComponent(problem.slug)}`)} className="btn btn-primary mt-5 w-full">
+          <Link href={authUrl("/auth/sign-in", `/problems/${encodeURIComponent(problem.slug)}`)} className="btn btn-primary mt-5 w-full rounded-lg">
             Đăng nhập để nộp bài
           </Link>
         )}
 
-        {draftUnavailable ? <p role="alert" className="mt-3 text-sm text-warning">Không thể giữ câu trả lời trong thẻ này. Hãy sao chép câu trả lời trước khi rời trang.</p> : draftKey ? <p className="mt-3 text-xs text-ink-soft">Câu trả lời được giữ tạm trong thẻ này cho đến khi nộp bài; hãy dùng cùng thẻ để tiếp tục.</p> : null}
+        {draftUnavailable ? (
+          <p role="alert" className="mt-3 text-xs font-medium text-warning">
+            Không thể giữ câu trả lời trong thẻ này. Hãy sao chép câu trả lời trước khi rời trang.
+          </p>
+        ) : draftKey ? (
+          <p className="mt-3 text-xs text-ink-soft" aria-live="polite">
+            {answeredCount > 0 ? "Đã giữ nháp trong thẻ này cho đến khi nộp bài." : "Câu trả lời được giữ tạm trong thẻ này cho đến khi nộp bài."}
+          </p>
+        ) : null}
 
-        <p className="mt-4 text-xs leading-5 text-ink-soft">
-          MCQ, cloze, word formation, reading và trios được chấm tự động. Bài viết và những câu biến đổi chưa khớp
-          đáp án được ghi nhận để xem lại, không tính đúng hoặc sai.
+        <p className="mt-4 border-t border-line pt-3 text-xs leading-5 text-ink-soft">
+          MCQ, cloze, word formation, reading và trios được chấm tự động. Bài viết và câu biến đổi chưa khớp đáp án được lưu để xem lại.
         </p>
       </aside>
     </div>

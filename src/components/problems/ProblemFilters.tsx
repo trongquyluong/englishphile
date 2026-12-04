@@ -1,6 +1,7 @@
+import Link from "next/link";
 import type { SourceCollection, Topic } from "@prisma/client";
 import { Search } from "lucide-react";
-import { difficultyLabels, difficultyOrder, problemStatusLabels, skillLabels, skillOrder } from "@/lib/labels";
+import { difficultyLabels, difficultyOrder, problemStatusLabels, questionTypeLabels, skillLabels, skillOrder } from "@/lib/labels";
 
 type ProblemFiltersProps = {
   topics: Pick<Topic, "id" | "name" | "slug">[];
@@ -8,11 +9,12 @@ type ProblemFiltersProps = {
   values: Record<string, string | undefined>;
   showContentToggle?: boolean;
   listeningEnabled: boolean;
+  hasActiveFilters?: boolean;
 };
 
-export function ProblemFilters({ topics, sources, values, listeningEnabled, showContentToggle = false }: ProblemFiltersProps) {
+export function ProblemFilters({ topics, sources, values, listeningEnabled, showContentToggle = false, hasActiveFilters = false }: ProblemFiltersProps) {
   return (
-    <form className="surface grid gap-3 rounded-lg p-4 lg:sticky lg:top-24" action="/problems">
+    <form className="rounded-2xl border border-line bg-paper grid gap-3 p-4 lg:sticky lg:top-24" action="/problems">
       <label className="grid gap-1.5 text-sm font-medium">
         Tìm kiếm
         <div className="relative">
@@ -63,7 +65,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         <select
           name="skill"
           defaultValue={values.skill ?? ""}
-          className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]"
+          className="min-h-11 rounded-lg bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--line-strong)]"
         >
           <option value="">Tất cả</option>
           {skillOrder.filter((skill) => listeningEnabled || skill !== "LISTENING").map((skill) => (
@@ -71,6 +73,24 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
               {skillLabels[skill]}
             </option>
           ))}
+        </select>
+      </label>
+
+      <label className="grid gap-1.5 text-sm font-medium">
+        Dạng bài
+        <select
+          name="type"
+          defaultValue={values.type ?? ""}
+          className="min-h-11 rounded-lg bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--line-strong)]"
+        >
+          <option value="">Tất cả</option>
+          {Object.entries(questionTypeLabels)
+            .filter(([type]) => listeningEnabled || !type.startsWith("LISTENING_"))
+            .map(([type, label]) => (
+              <option key={type} value={type}>
+                {label}
+              </option>
+            ))}
         </select>
       </label>
 
@@ -154,12 +174,22 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         </select>
       </label>
 
-      <button
-        type="submit"
-        className="min-h-10 rounded-md bg-foreground px-4 text-sm font-semibold text-background transition-transform duration-150 ease-out active:scale-[0.96]"
-      >
-        Lọc bài
-      </button>
+      <div className="grid gap-2 pt-1">
+        <button
+          type="submit"
+          className="btn btn-primary w-full rounded-lg"
+        >
+          Lọc bài
+        </button>
+        {hasActiveFilters ? (
+          <Link
+            href="/problems"
+            className="btn btn-sm btn-ghost w-full rounded-lg text-ink-soft"
+          >
+            Xóa bộ lọc
+          </Link>
+        ) : null}
+      </div>
     </form>
   );
 }

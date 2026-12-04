@@ -33,6 +33,7 @@ export type ProblemListItem = {
   skillType: SkillType;
   difficulty: Difficulty;
   contentStatus?: ContentStatus;
+  questionCount?: number;
   acceptanceRate: number | null;
   sourceCollection: { name: string } | null;
   problemTopics: Array<{ topic: { name: string; slug: string } }>;

@@ -6,7 +6,7 @@ vi.mock("@/app/auth/actions", () => ({ signOutAction: vi.fn() }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
 describe("Navbar", () => {
-  it("gives the icon-only main menu a Vietnamese accessible name while keeping other dropdown names", () => {
+  it("shows the main menu below the desktop breakpoint and keeps the account dropdowns named", () => {
     const html = renderToStaticMarkup(
       <Navbar
         user={{
@@ -24,10 +24,40 @@ describe("Navbar", () => {
     const menu = buttons.find((button) => /aria-label="Menu chính"/.test(button));
 
     expect(menu).toBeDefined();
+    expect(html).toMatch(/class="lg:hidden"><div class="relative"><button[^>]*aria-label="Menu chính"/);
+    expect(html).toMatch(/<nav class="hidden [^"]* lg:flex" aria-label="Điều hướng chính"/);
+    expect(menu).toContain("aria-expanded=\"false\"");
+    expect(menu).not.toContain("aria-haspopup");
     const menuIcons = menu?.match(/<svg\b[^>]*>/g) ?? [];
     expect(menuIcons).toHaveLength(2);
     expect(menuIcons.every((icon) => /aria-hidden="true"/.test(icon))).toBe(true);
     expect(buttons.some((button) => />Cá nhân<svg/.test(button))).toBe(true);
     expect(buttons.some((button) => />Quản trị<svg/.test(button))).toBe(true);
+  });
+
+  it("truncates long display names and hides duplicate header auth controls on narrow viewports", () => {
+    const longName = "Nguyễn Hoàng Minh Phương Chuyên Anh";
+    const studentHtml = renderToStaticMarkup(
+      <Navbar
+        user={{
+          id: "student-long",
+          email: "long@example.test",
+          username: "minhphuong",
+          displayName: longName,
+          fullName: longName,
+          role: "STUDENT",
+        }}
+        canAdmin={false}
+      />,
+    );
+    expect(studentHtml).toContain(`class="max-w-28 truncate">${longName}</span>`);
+    expect(studentHtml).not.toContain(">Quản trị<");
+    expect(studentHtml).toMatch(/<form[^>]*class="hidden sm:block"[^>]*>[\s\S]*Đăng xuất/);
+
+    const guestHtml = renderToStaticMarkup(<Navbar user={null} canAdmin={false} />);
+    expect(guestHtml).toContain('aria-label="Menu chính"');
+    expect(guestHtml).toMatch(/class="hidden items-center gap-2 whitespace-nowrap sm:flex"/);
+    expect(guestHtml).not.toContain(">Cá nhân<");
+    expect(guestHtml).not.toContain(">Quản trị<");
   });
 });

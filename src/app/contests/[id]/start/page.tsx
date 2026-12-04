@@ -314,6 +314,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
     return offset;
   });
 
+  const renderedAtMs = new Date().getTime();
   const examContent = (
     <>
       {/* Problem-based content (backwards compatible) */}
@@ -365,6 +366,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
             returnHref={`/contests/${contest.slug}`}
             startedAt={attempt.startedAt.toISOString()}
             durationMinutes={contest.durationMinutes}
+            initialNowMs={renderedAtMs}
           />
         </form>
       ) : (

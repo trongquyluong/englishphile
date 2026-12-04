@@ -6,7 +6,7 @@ import { signOutAction } from "@/app/auth/actions";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { NavLinks } from "@/components/layout/NavLinks";
 import { roleLabels } from "@/lib/labels";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { Role } from "@prisma/client";
 
 type NavbarProps = {
@@ -54,9 +54,8 @@ const adminLinks = [
 ];
 
 const summaryPillClass =
-  "flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-full px-3.5 text-sm font-medium text-ink-soft transition-[background-color,color] duration-150 hover:bg-panel-muted hover:text-foreground";
+  "flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-ink-soft transition-colors hover:bg-panel-muted hover:text-foreground";
 
-// Dropdown component with click-outside and escape handling
 function Dropdown({
   trigger,
   children,
@@ -71,12 +70,17 @@ function Dropdown({
   ariaLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const panelId = useId();
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
-  // Close on escape
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      if (dropdownRef.current?.contains(document.activeElement)) {
+        triggerRef.current?.focus();
+      }
+      setOpen(false);
     };
     if (open) {
       document.addEventListener("keydown", handleEscape);
@@ -98,21 +102,33 @@ function Dropdown({
   }, [open]);
 
   return (
-    <div ref={dropdownRef} className="relative">
+    <div
+      ref={dropdownRef}
+      className="relative"
+      onBlur={(event) => {
+        if (!open) return;
+        const nextFocused = event.relatedTarget as Node | null;
+        if (nextFocused && !dropdownRef.current?.contains(nextFocused)) {
+          setOpen(false);
+        }
+      }}
+    >
       <button
+        ref={triggerRef}
         type="button"
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpen((wasOpen) => !wasOpen)}
         className={summaryPillClass}
         aria-label={ariaLabel}
         aria-expanded={open}
-        aria-haspopup="true"
+        aria-controls={open ? panelId : undefined}
       >
         {trigger}
         <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {open && (
         <div
-          className={`surface absolute left-0 z-50 mt-2 grid gap-1 rounded-2xl p-2 ${className} ${alignRight ? "right-0 left-auto" : ""}`}
+          id={panelId}
+          className={`surface absolute z-50 mt-2 grid max-h-[calc(100dvh-5rem)] gap-1 overflow-y-auto rounded-xl border border-line p-2 ${className} ${alignRight ? "right-0" : "left-0"}`}
           onClick={(event) => {
             // Client-side navigation keeps the navbar mounted, so close the menu when an item is chosen.
             if ((event.target as HTMLElement).closest("a")) setOpen(false);
@@ -132,14 +148,14 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
     : userLinks.filter((link) => link.href !== "/diagnostic");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-background/85 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line bg-panel">
       <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex min-h-11 items-center gap-2.5 rounded-full pr-2 font-semibold">
+        <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg pr-2 font-semibold">
           <BrandMark />
           <span className="text-base tracking-tight">Englishphile</span>
         </Link>
 
-        <nav className="hidden flex-wrap items-center gap-1 md:flex" aria-label="Điều hướng chính">
+        <nav className="hidden flex-wrap items-center gap-0.5 lg:flex" aria-label="Điều hướng chính">
           <NavLinks links={mainLinks} />
           {user ? (
             <Dropdown trigger="Cá nhân" className="w-56">
@@ -162,17 +178,48 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
-          <Dropdown trigger={<Menu className="size-5" aria-hidden="true" />} ariaLabel="Menu chính" className="w-60" alignRight>
-            {[
-              ...mainLinks,
-              ...(user ? visibleUserLinks : [{ href: "/auth/sign-in", label: "Đăng nhập" }]),
-              ...(canAdmin ? adminLinks : []),
-            ].map((link) => (
-              <Link key={link.href} href={link.href} className="rounded-xl px-3 py-2.5 text-sm hover:bg-panel-muted">
-                {link.label}
-              </Link>
-            ))}
-          </Dropdown>
+          <div className="lg:hidden">
+            <Dropdown
+              trigger={<><Menu className="size-5" aria-hidden="true" /><span>Menu</span></>}
+              ariaLabel="Menu chính"
+              className="w-[min(15rem,calc(100vw-2rem))]"
+              alignRight
+            >
+              <nav className="grid gap-1" aria-label="Điều hướng chính">
+                <NavLinks links={mainLinks} />
+              </nav>
+              {user ? (
+                <>
+                  <Link href="/dashboard" className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted sm:hidden">
+                    Tiến độ học tập
+                  </Link>
+                  {[...visibleUserLinks, ...(canAdmin ? adminLinks : [])].map((link) => (
+                    <Link key={link.href} href={link.href} className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
+                      {link.label}
+                    </Link>
+                  ))}
+                  <form action={signOutAction} className="border-t border-line pt-1 sm:hidden">
+                    <button
+                      type="submit"
+                      className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-panel-muted"
+                    >
+                      <LogOut className="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
+                      Đăng xuất
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <div className="grid gap-1 border-t border-line pt-1 sm:hidden">
+                  <Link href="/auth/sign-in" className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
+                    Đăng nhập
+                  </Link>
+                  <Link href="/auth/sign-up" className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
+                    Tạo tài khoản
+                  </Link>
+                </div>
+              )}
+            </Dropdown>
+          </div>
 
           {user ? (
             <>
@@ -181,21 +228,21 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
                 className="hidden min-h-11 items-center gap-2 rounded-full px-3.5 text-sm text-ink-soft transition-[background-color,color] duration-150 hover:bg-panel-muted hover:text-foreground sm:flex"
               >
                 <UserRound className="size-4" aria-hidden="true" />
-                <span>{user.displayName}</span>
+                <span className="max-w-28 truncate">{user.displayName}</span>
                 <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong">
                   {roleLabels[user.role]}
                 </span>
               </Link>
-              <form action={signOutAction}>
+              <form action={signOutAction} className="hidden sm:block">
                 <button type="submit" className="btn btn-sm btn-secondary">
                   <LogOut className="size-4" aria-hidden="true" />
-                  <span className="sr-only sm:not-sr-only">Đăng xuất</span>
+                  <span>Đăng xuất</span>
                 </button>
               </form>
             </>
           ) : (
-            <div className="flex items-center gap-2">
-              <Link href="/auth/sign-in" className="btn btn-sm btn-ghost hidden text-ink-soft sm:inline-flex">
+            <div className="hidden items-center gap-2 whitespace-nowrap sm:flex">
+              <Link href="/auth/sign-in" className="btn btn-sm btn-ghost text-ink-soft">
                 Đăng nhập
               </Link>
               <Link href="/auth/sign-up" className="btn btn-sm btn-primary">
