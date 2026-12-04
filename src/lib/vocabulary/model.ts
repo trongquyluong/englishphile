@@ -1,0 +1,123 @@
+export const vocabularyLevels = ["B1", "B2", "C1", "C2"] as const;
+export const vocabularyKinds = ["word", "collocation", "phrasal", "expression"] as const;
+
+export type Level = (typeof vocabularyLevels)[number];
+export type Kind = (typeof vocabularyKinds)[number];
+export type KindFilter = Kind | "all";
+export type Mode = "review" | "flashcards" | "match" | "recall";
+
+export const kindLabels: Record<KindFilter, string> = {
+  all: "Tất cả",
+  word: "Từ đơn",
+  collocation: "Kết hợp từ",
+  phrasal: "Cụm động từ",
+  expression: "Cụm cố định",
+};
+
+export type Gap = {
+  sentence: string;
+  answers: string[];
+};
+
+export type VocabularyItem = {
+  id: string;
+  level: Level;
+  kind: Kind;
+  topic: string;
+  term: string;
+  meaning: string;
+  note: string;
+  gaps: [Gap, Gap];
+};
+
+export type Outcome = "again" | "recognized" | "recalled";
+export type Progress = Record<string, { stage: number; dueAt: number; attempts: number }>;
+
+const day = 24 * 60 * 60 * 1000;
+const reviewIntervals = [1, 3, 7, 14];
+
+export function isLevel(value: unknown): value is Level {
+  return vocabularyLevels.some((level) => level === value);
+}
+
+export function isKind(value: unknown): value is Kind {
+  return vocabularyKinds.some((kind) => kind === value);
+}
+
+export function normalizeAnswer(value: string) {
+  return value.normalize("NFKC").toLowerCase().replace(/[‘’]/g, "'").trim().replace(/[.!?]+$/, "").trim().replace(/\s+/g, " ");
+}
+
+export function matchesAnswer(input: string, answers: string[]) {
+  const normalized = normalizeAnswer(input);
+  return normalized.length > 0 && answers.some((answer) => normalizeAnswer(answer) === normalized);
+}
+
+export function readProgress(raw: string): Progress {
+  try {
+    const rows: unknown = JSON.parse(raw);
+    if (!rows || typeof rows !== "object" || Array.isArray(rows)) return {};
+    return Object.fromEntries(Object.entries(rows).filter(([id, row]) =>
+      /^[a-z][a-z0-9-]{2,80}$/.test(id) &&
+      row && typeof row === "object" &&
+      Number.isInteger(row.stage) && row.stage >= 0 && row.stage <= reviewIntervals.length &&
+      Number.isFinite(row.dueAt) && row.dueAt >= 0 &&
+      Number.isSafeInteger(row.attempts) && row.attempts >= 1
+    ));
+  } catch {
+    return {};
+  }
+}
+
+export function nextReview(previous: Progress[string] | undefined, outcome: Outcome, now: number): Progress[string] {
+  const attempts = (previous?.attempts ?? 0) + 1;
+  if (outcome === "again") {
+    return { stage: 0, dueAt: now + 10 * 60 * 1000, attempts };
+  }
+  if (previous && previous.dueAt > now) {
+    return { ...previous, attempts };
+  }
+  if (outcome === "recognized") {
+    return { stage: previous?.stage ?? 0, dueAt: now + day, attempts };
+  }
+  const stage = Math.min((previous?.stage ?? 0) + 1, reviewIntervals.length);
+  return { stage, dueAt: now + reviewIntervals[stage - 1] * day, attempts };
+}
+
+export type PracticeStep = { item: VocabularyItem; activity: "flashcard" | "recall"; gapIndex: 0 | 1 };
+
+export function shuffle<T>(items: readonly T[], random = Math.random) {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index--) {
+    const swap = Math.floor(random() * (index + 1));
+    [copy[index], copy[swap]] = [copy[swap], copy[index]];
+  }
+  return copy;
+}
+
+export function buildSession(items: readonly VocabularyItem[], progress: Progress, mode: Mode, now: number, random = Math.random) {
+  const due = items.filter((item) => progress[item.id] && progress[item.id].dueAt <= now);
+  due.sort((left, right) => progress[left.id].dueAt - progress[right.id].dueAt);
+  const fresh = shuffle(items.filter((item) => !progress[item.id]), random);
+  const future = shuffle(items.filter((item) => progress[item.id]?.dueAt > now), random);
+  if (mode === "review") {
+    const active = due.slice(0, 5);
+    const newItems = fresh.slice(0, Math.min(4, 8 - active.length));
+    if (!active.length && !newItems.length) {
+      return future.slice(0, 5).map((item): PracticeStep => ({ item, activity: "recall", gapIndex: 1 }));
+    }
+    return [
+      ...newItems.map((item): PracticeStep => ({ item, activity: "flashcard", gapIndex: 0 })),
+      ...active.map((item): PracticeStep => ({
+        item, activity: "recall", gapIndex: progress[item.id].attempts % 2 === 0 ? 0 : 1,
+      })),
+      ...shuffle(newItems, random).map((item): PracticeStep => ({ item, activity: "recall", gapIndex: 1 })),
+    ];
+  }
+  const limit = mode === "match" ? 8 : 10;
+  return [...due, ...fresh, ...future].slice(0, limit).map((item): PracticeStep => ({
+    item,
+    activity: mode === "flashcards" ? "flashcard" : "recall",
+    gapIndex: (progress[item.id]?.attempts ?? 0) % 2 === 0 ? 0 : 1,
+  }));
+}
