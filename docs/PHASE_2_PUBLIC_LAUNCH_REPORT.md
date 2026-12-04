@@ -1,5 +1,106 @@
 # Englishphile public-launch readiness
 
+## Preview verification & verdict — 2026-12-04, candidate `cd3ed68e58b3c474b7f70f38d83cea54792a5e54`
+
+**Decision for `cd3ed68e58b3c474b7f70f38d83cea54792a5e54` (7-mode public launch): NO-GO.**
+This docs-only update records the isolated Preview verification of exact deployed
+source `cd3ed68e58b3c474b7f70f38d83cea54792a5e54` (zero application code changes
+since deployment). No Production project, Production database, merge, push, or
+Production exam publication was touched.
+
+### Deployment, database isolation & env audit
+
+- **Preview project:** `englishphile-pr21b-preview-mt6zt72bvaztzy`
+  (`prj_BDoCwaz5vzl7aN4Se8uY5xvOX6q6`, strictly separate from Production `englishphile`).
+- **Deployment:** `dpl_FKmchmAzKib97ofDsvdgeGhG5ZcN` (`READY`, Preview target only),
+  URL: `https://englishphile-pr21b-preview-mt6zt72bvaztzy-pvjhy2xl0.vercel.app`.
+  Clean-source archive upload from `git archive cd3ed68e58b3c474b7f70f38d83cea54792a5e54`
+  (582 deployed files; excluded `%D%/`, `walkthrough.md`, `.next-dev*.log`,
+  `.env*`, `.vercel/`, `.local/`, `.superpowers/`, `docs/superpowers/`).
+- **Database & branch confirmation:** Owner confirmed Neon password rotation and
+  updated both Preview-only `DATABASE_URL` and `DIRECT_URL` to isolated branch
+  `preview-smoke-732c179` (expiring `2026-12-05 12:44` Asia/Bangkok; recovery
+  branch `verify-recovery-732c179` expiring `2026-12-05 12:33` Asia/Bangkok).
+  Before any test write, `/api/health` returned `200 OK` (`database: "connected"`),
+  and `/dashboard`, `/admin/problems`, and `/admin/content-packs` confirmed an
+  empty Preview inventory (`0` problems, `0` content packs, `0` contests, `3` users,
+  `0` diagnostic attempts).
+- **`LEGACY_NEON_*` audit:** Zero references to `LEGACY_NEON_*`, `POSTGRES_*`,
+  `PGHOST`, `PGUSER`, `PGPASSWORD`, `PGDATABASE`, `NEON_AUTH*`, or `NEON_PROJECT_ID`
+  exist anywhere in `src/`, `scripts/`, `prisma/schema.prisma`, `vercel.json`, or
+  `next.config.ts` (app uses only `DATABASE_URL` and `DIRECT_URL`). Per owner
+  instruction, no `LEGACY_NEON_*` variables were bulk-deleted.
+- **Operational note:** Passing `-d` to `vercel curl` triggered CLI debug output
+  that printed the Preview project's Vercel Automation Protection Bypass token in
+  a local task log (never repeated in chat or reports). Rotate the Preview
+  Automation Protection Bypass secret in Vercel project settings.
+
+### Content dry-run, duplicate detection & Collocations check
+
+- **Approved 44-problem opening batch (`approved_44_opening_batch.json` — DRY-RUN ONLY,
+  NOT committed or published):** Executed on live Preview `/admin/import`. Result:
+  `1` valid file, `44` new problems, `168` new questions, `0` duplicates skipped
+  (`Exact: 0`, `High: 0`, `Possible: 0`), `0` errors, `0` warnings.
+- **Collocations candidate (`pack-002-collocation-and-vocabulary-mcq-002-set-01`):**
+  Retained as `skillType: "MULTIPLE_CHOICE"` during dry-run per instruction.
+  Renderer & scoring verified locally (`QuestionRenderer` renders 20 radio inputs
+  across 5 questions; 5/5 correct answers score `true`, 5/5 wrong answers score
+  `false`, zero `correctOptionId` leaks in HTML). Because `skillType` remains
+  `MULTIPLE_CHOICE`, `/gym/use-of-english` counts it under `MULTIPLE_CHOICE` rather
+  than `COLLOCATIONS` (`0 bài` under `COLLOCATIONS` until reclassified).
+- **Isolated Preview smoke pack (`preview_smoke_isolated_test.json` — 6 synthetic
+  `[PREVIEW-SMOKE]` problems / 9 questions on temporary branch `preview-smoke-732c179`
+  only):** First import succeeded at default `NEEDS_REVIEW` (`cmx8lw4mz0001t702uwfoacf8`);
+  second `/admin/import` dry-run detected and skipped all `6` duplicates
+  (`Trùng bỏ qua: 6`, `0` errors, `6` slug-exists warnings). Content QA checked `6/6`
+  publishable (`0` critical errors) and published them on the temporary Preview branch.
+
+### Live Preview PostgreSQL retry & concurrency smoke (PASS)
+
+- Exercised against live Preview `pvjhy2xl0` + Neon branch `preview-smoke-732c179`
+  using a fresh authenticated learner session (`smoke_pg_7ec0a119`) on
+  `/problems/preview-smoke-cd3ed68-mcq-b2`:
+  - **Lost-response retry (`attemptA`):** POST 1 returned `200` (committed); exact
+    retry POST 2 returned `200` with identical `submissionId`, score `2/2`, and
+    both authored `Lời giải` explanations preserved.
+  - **Conflict guard (`attemptA` mutated answers):** POST 3 returned `409`
+    (`ATTEMPT_CONFLICT`).
+  - **Concurrent race (`attemptB`, 2 simultaneous POSTs):** Both returned `200`
+    with identical `submissionId` (single winner).
+  - **Owned reopen (`GET /api/submissions/:id`):** Returned `200`,
+    `Cache-Control: no-store`, score `2/2`, and both authored explanations.
+  - **Database deduplication:** Problem history showed **exact count = 2** after
+    5 total POSTs (`attemptA` + `attemptB` only).
+- Because this real Preview PostgreSQL smoke passed, the 22 extended local
+  PostgreSQL integration tests are formally eligible for deferral.
+
+### Mode-by-mode Preview verification results (`cd3ed68e`)
+
+| Mode / Area | Preview Result | Evidence & Remaining Gate |
+| --- | --- | --- |
+| Auth, Signup, Permissions & Isolation | **PASS (Preview)** | Learner-only `/auth/sign-up` preserves `?next=%2Fdiagnostic`; Learner denied on `/admin` & `/admin/wiki` (`/unauthorized`); missing-Origin `POST /api/submissions` -> `403`, same-origin unauth -> `401`; unauth `GET /api/submissions/:id` -> `401 no-store`; cross-user `GET /api/submissions/:id` (Learner 2 reading Learner 1) -> `404 no-store`; cross-user `?submission=` & contest result URLs leak zero data. |
+| Diagnostic | **BLOCKED / PARTIAL** | Unauthenticated `/diagnostic` -> `/auth/sign-in?next=%2Fdiagnostic` -> `/auth/sign-up?next=%2Fdiagnostic` PASS; graceful fail-closed banner `"Bài kiểm tra đang được chuẩn bị"` verified when <12 scored questions (`MINIMUM_DIAGNOSTIC_SCORED_QUESTIONS = 12`). Full start -> submit -> result -> reload E2E was NOT exercised on Preview because only 4 non-Listening scored smoke questions were published. |
+| Gym / Use of English | **PASS (Preview smoke)** | MCQ (`2/2`) & Word Formation (`1/1`) submitted, authored `Lời giải` rendered, `Lịch sử nộp bài` -> `Xem kết quả` and Dashboard `?submission=` reopened saved results cleanly; live Neon retry/conflict/concurrency smoke PASS. Note: full 12-subtype bank & Collocations `skillType` reclassification remain content-release prerequisites. |
+| Reading | **PASS (Preview smoke)** | `/gym/reading` -> `/problems/preview-smoke-cd3ed68-reading-b2` submitted `1/1` with authored `Lời giải` and persisted in history/dashboard. |
+| Listening | **PASS (Preview smoke)** | `/gym/listening` HTTP `200` (`Luyện nghe Listening`, 2 problems); both same-origin MP3s served `200`/`206` (`audio/mpeg`, `Accept-Ranges: bytes`, exact sizes `2906532` & `950648`); no `autoplay`; zero transcript exposure before submit; MCQ (`2/2`) & Short Answer (`1/2`) scored with authored `Lời giải` and expandable VOA transcript after submit. |
+| Contests | **PASS (with minor warning)** | Timed contest (`15 phút`, `cmx8lyuld0001p3028yxxiqh3`) started with ticking countdown (`Còn lại 14:52`), submitted `3/3`, result persisted on reload, leaderboard showed username only (zero email/PII). Non-blocking React `#418` hydration warning observed on `/start` due to `Date.now()` in `ContestSubmitBar` `useState` initializer. |
+| Wiki | **PASS (Preview)** | Published article (`cach-lam-cloze-test-open-cloze-guided-cloze`) readable; unknown/draft slug renders `"Không tìm thấy trang này."` with zero draft leak (`src/app/wiki/[slug]/page.tsx` serves static published `wikiArticles` only; note Next.js App Router streams HTTP `200` soft-not-found on unknown slug). `/admin/wiki` is read-only placeholder and blocked for learners (`/unauthorized`). |
+| Writing | **BLOCKED (GO Blocker)** | `/problems/preview-smoke-cd3ed68-writing-c1` saves neutral `Cần xem lại` (`0/0`) with self-review rubric; `/gym/writing/grader` fails closed cleanly (`"Tính năng chấm bài Writing chưa sẵn sàng. Vui lòng thử lại sau."`, submit disabled). **Real Cloudflare AI grading remains unverified** pending `CLOUDFLARE_ACCOUNT_ID` & `CLOUDFLARE_API_TOKEN` on Preview. |
+| Desktop / Mobile / Keyboard | **PASS (Preview)** | Desktop `1440×900` & mobile `375×812` checked across `/`, `/gym`, `/wiki`, `/auth/sign-in`, `/problems/...`, `/contests/...`: zero horizontal overflow (`maxRightEdge <= 360 <= 375`), `Menu chính` works, `Tab` focus traverses nav, tabs, and answer controls cleanly. |
+
+### Migration, restore & rollback rehearsal (isolated Preview)
+
+- **Migrations:** Zero Prisma schema/migration diff (`git diff 732c179..cd3ed68 -- prisma/` empty); all 18 versioned migrations match and all core Prisma tables operated cleanly on `preview-smoke-732c179`.
+- **Isolated rollback rehearsal (PASS):** Prior compatible Preview deployment `dpl_8eoLH1zm19RZXuSeLjTSBxuVEVci` (`https://englishphile-pr21b-preview-mt6zt72bvaztzy-qdaeeh59v.vercel.app`) remained `READY` and passed `/api/health` (`200 OK`, `database: "connected"`) AFTER `cd3ed68e` wrote problems, contests, users, and submissions to `preview-smoke-732c179` — confirming zero-downtime schema-compatible rollback path between the two deployments.
+- **Restore rehearsal (LIMITED):** Prior read-only inspection on point-in-time branch `verify-recovery-732c179` (expiring `2026-12-05 12:33` Asia/Bangkok) confirmed matching 18 migrations and row digests on the 7 Listening review tables. Full Production backup/restore rehearsal and `diagnostic-safety-proof` preservation across `db:export:portable` -> `db:import:portable` remain open before Production GO.
+
+### Remaining blockers preventing 7-mode GO
+
+1. **Writing AI grader (`CLOUDFLARE_ACCOUNT_ID` & `CLOUDFLARE_API_TOKEN`)**: absent on Preview; real grading, quota decrement, draft recovery, and stored review reopen remain untested on `cd3ed68e`.
+2. **Diagnostic full E2E on Preview**: requires >=12 published non-Listening scored questions (`MINIMUM_DIAGNOSTIC_SCORED_QUESTIONS = 12`) to rehearse start -> submit -> score -> reload on Preview.
+3. **Production release prerequisites**: verified Production DB migration status (`npm run prisma:deploy` after backup), independently verified restorable Production backup (including `diagnostic-safety-proof` behavior), approved content publication plan (including Collocations `skillType` decision and contest set), and explicit owner approval for merge/push/Production deploy/exam publication.
+4. **Minor non-blocking polish items noted**: rotate Preview Vercel Automation Protection Bypass secret (exposed once in local CLI debug log); fix React `#418` hydration warning in `ContestSubmitBar` (`Date.now()` in initial state); optionally check HTTP 404 vs streamed 200 status on unknown `/wiki/[slug]`.
+
 ## Follow-up — 2026-12-04, Gym explanations, reopening & Preview metadata audit
 
 **Decision: NO-GO for the commit containing this update.** Determine the exact
