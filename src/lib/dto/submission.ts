@@ -28,6 +28,22 @@ export interface QuestionResultDTO {
   questionId: string;
   isCorrect: boolean | null;
   feedback: string;
+  /** Authored explanation shown only after submission when available */
+  explanation?: string;
+}
+
+export const MAX_LEARNER_EXPLANATION_LENGTH = 4_000;
+
+export function normalizeLearnerExplanation(explanation?: string | null): string | null {
+  if (typeof explanation !== "string") return null;
+  const cleaned = explanation
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, "")
+    .trim();
+  if (!cleaned) return null;
+  return cleaned.length > MAX_LEARNER_EXPLANATION_LENGTH
+    ? cleaned.slice(0, MAX_LEARNER_EXPLANATION_LENGTH).trimEnd()
+    : cleaned;
 }
 
 export const LEARNER_FEEDBACK = {
@@ -60,7 +76,7 @@ type SubmissionResultSource = {
   status: SubmissionStatus;
   score: number;
   total: number;
-  answers: Array<{ questionId: string; isCorrect: boolean | null }>;
+  answers: Array<{ questionId: string; isCorrect: boolean | null; explanation?: string | null }>;
   listeningTranscripts?: ListeningTranscriptReviewDTO[];
 };
 
@@ -73,8 +89,15 @@ type RandomPracticeResultSource = Omit<SubmissionResultSource, "submissionId">;
 export function toQuestionResult(
   questionId: string,
   isCorrect: boolean | null,
+  explanation?: string | null,
 ): QuestionResultDTO {
-  return { questionId, isCorrect, feedback: learnerFeedbackForCorrectness(isCorrect) };
+  const normalizedExplanation = normalizeLearnerExplanation(explanation);
+  return {
+    questionId,
+    isCorrect,
+    feedback: learnerFeedbackForCorrectness(isCorrect),
+    ...(normalizedExplanation ? { explanation: normalizedExplanation } : {}),
+  };
 }
 
 export function toSubmissionResultDTO(source: SubmissionResultSource): SubmissionResultDTO {
@@ -83,7 +106,9 @@ export function toSubmissionResultDTO(source: SubmissionResultSource): Submissio
     status: source.status,
     score: source.score,
     total: source.total,
-    answers: source.answers.map(({ questionId, isCorrect }) => toQuestionResult(questionId, isCorrect)),
+    answers: source.answers.map(({ questionId, isCorrect, explanation }) =>
+      toQuestionResult(questionId, isCorrect, explanation),
+    ),
     listeningTranscripts: source.listeningTranscripts?.map((transcript) => ({
       partLabel: transcript.partLabel,
       languageTag: transcript.languageTag,
@@ -99,6 +124,8 @@ export function toRandomPracticeResultDTO(
     status: source.status,
     score: source.score,
     total: source.total,
-    answers: source.answers.map(({ questionId, isCorrect }) => toQuestionResult(questionId, isCorrect)),
+    answers: source.answers.map(({ questionId, isCorrect, explanation }) =>
+      toQuestionResult(questionId, isCorrect, explanation),
+    ),
   };
 }

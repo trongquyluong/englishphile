@@ -1,5 +1,112 @@
 # Englishphile public-launch readiness
 
+## Follow-up — 2026-12-04, Gym explanations, reopening & Preview metadata audit
+
+**Decision: NO-GO for the commit containing this update.** Determine the exact
+candidate SHA with `git rev-parse HEAD`. This update completes the independent
+local Gym explanation/reopen fixes, reconciles the owner-approved 44-problem
+opening content batch, and records read-only Preview infrastructure metadata.
+No Neon connection, Preview deployment, import, publication, or Production
+change was executed while awaiting Neon credential rotation and Preview
+environment updates.
+
+### Independent local fixes completed
+
+- **Authored Gym explanations without canonical-answer exposure:** `QuestionResultDTO`
+  and `toQuestionResult` (`src/lib/dto/submission.ts`) now project a normalized,
+  bounded (<= 4,000 chars) authored `explanation` from `Question.explanation`
+  only after submission for `PUBLISHED` problem/questions. Both
+  `POST /api/submissions` (including idempotent `replay()`) and
+  `POST /api/practice/random` pass `question.explanation`, while retaining fixed
+  generic correctness `feedback` at rest and never returning `correctAnswer`,
+  raw `answer`, or `checkQuestionAnswer().feedback`. `SubmissionResult` renders
+  a dedicated Vietnamese `Lời giải` block when an authored explanation is
+  present and omits it when absent.
+- **Reopening owned saved practice results:** Added server-only
+  `getLearnerSubmissionResult` (`src/lib/learner-submission-review.ts`) and
+  `GET /api/submissions/[id]` (`Cache-Control: no-store`), strictly scoped to
+  `userId` with no cross-user/admin bypass, enforcing the Listening availability
+  boundary, returning published-only authored explanations plus post-submit
+  Listening transcripts. `src/app/api/submissions/route.ts` retains no `GET`
+  export. `ProblemClient` adds a `Xem kết quả` action on each item in
+  `Lịch sử nộp bài` to reopen owned saved results in `Lời giải`, `/problems/[slug]`
+  supports `?submission=<id>` preloading for owned submissions, and `/dashboard`
+  recent submissions now link directly to `/problems/[slug]?submission=<id>`.
+  `GymListeningPage` heading/copy now reflects published Listening availability
+  when problems exist.
+- **Idempotent submission evidence:** Reuses the passing local PostgreSQL 17
+  retry/concurrency evidence from `732c1797d2ab265ce5354e0604f3685ae4d48c22`.
+  Preview verification with a real authenticated learner session and
+  response-loss retry remains open until post-rotation Preview deployment.
+
+### Owner-approved opening content batch reconciliation (44 problems, 168 questions)
+
+- **35 XL001 problems** (1 per category × level from `englishphile-bank-xl-001.zip`,
+  archive total 35 files / 735 problems / 2,625 questions, 0 normalizer errors/warnings):
+  125 questions across Reading, Writing, Multiple Choice, Guided Cloze, Open
+  Cloze, Word Formation, and Sentence Transformation at B2, C1, C2, CHUYEN, and
+  HSG. **0 missing answers, 0 missing explanations, 0 short explanations (<45 chars),
+  0 publication contract errors.**
+- **6 additional repository problems** (1 each for Pronunciation, Error
+  Identification, Trios, Phrasal Verbs, Transitions, Grammar Focus from
+  `pilot-pack-001` and `content-pack-002`): 30 questions, all classified
+  `CHUYEN`. **0 missing answers, 0 missing explanations, 0 publication contract
+  errors**; 20/30 questions have short explanations (<45 chars).
+- **1 Collocations candidate** (`content-packs/content-pack-002/03-collocation-mcq-pack-002.json`,
+  `pack-002-collocation-and-vocabulary-mcq-002-set-01`): 5 questions (`CHUYEN`),
+  0 missing answers, 0 missing explanations, 0 publication contract errors (2/5
+  short explanations). Note: currently classified as `skillType: "MULTIPLE_CHOICE"`
+  rather than `COLLOCATIONS`.
+- **2 Listening pilot problems** (`content-packs/phase2-listening-pilot-001/01-listening-mcq.json`
+  B2 and `02-listening-short-answer.json` C1): 8 questions, 0 missing answers,
+  0 missing explanations, 0 short explanations, 0 publication contract errors.
+  `scripts/verify-listening-media.ts` passed (`verified=2; status=PASS`),
+  confirming both MP3 assets and transcript hashes match `rights-evidence.json`.
+  The owner's approval of audio rights and waiver of additional reviewer
+  evidence remain recorded unchanged; stored review workflow state was not
+  altered.
+- Combined 44-problem opening batch has **0 duplicate slugs** and **0 fatal
+  normalizer/publication errors**. Repository audit (`npm run audit:content-packs`)
+  remains clean (3 packs, 19 split files, 103 problems, 503 questions, `HỢP LỆ`).
+  Coverage gaps remain outside the 7 XL001 skills (the 6 additional Use of
+  English skills and Collocations candidate only cover `CHUYEN`; Listening covers
+  B2/C1; no verified contest set or calibrated diagnostic set is included yet).
+  Preview `/admin/import` dry-run and database duplicate check remain pending.
+
+### Read-only Preview metadata and security blockers
+
+- Verified via read-only Vercel CLI metadata (no secret values printed or
+  pulled): isolated Preview project is `englishphile-pr21b-preview-mt6zt72bvaztzy`
+  (separate from Production `englishphile`). Note: local `.vercel/repo.json`
+  points to Production `englishphile`, so Preview deploys MUST run from a clean
+  staging directory explicitly linked to `englishphile-pr21b-preview-mt6zt72bvaztzy`
+  and excluding `%D%/`, `walkthrough.md`, `.next-dev*.log`, `.env*`, `.vercel/`,
+  `.local/`, and `docs/superpowers/`.
+- Latest existing Preview deployment
+  `https://englishphile-pr21b-preview-mt6zt72bvaztzy-qdaeeh59v.vercel.app` is
+  pre-fix and pre-rotation; it does not cover this candidate SHA.
+- **Database credential & `DIRECT_URL` mismatch blocker:** Neon role password
+  rotation by the owner is still required before any Preview DB connection or
+  deployment. In `englishphile-pr21b-preview-mt6zt72bvaztzy`, `DATABASE_URL`
+  was updated ~22m before inspection, **but `DIRECT_URL` is still 101d old**
+  (still pointing to the old Neon branch/credential). Both `DATABASE_URL` and
+  `DIRECT_URL` (Preview-only, Sensitive) must be updated to the rotated
+  credential on the isolated branch, and the 18 `LEGACY_NEON_*` Preview
+  variables should be removed after rotation.
+- **Neon branch expirations:** `preview-smoke-732c179` expires `2026-12-05 12:44`
+  and `verify-recovery-732c179` expires `2026-12-05 12:33` Asia/Bangkok (~23h
+  remaining at inspection time).
+- **Writing blocker:** `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` are
+  absent from `englishphile-pr21b-preview-mt6zt72bvaztzy`; real Writing grader
+  verification on Preview remains blocked until configured by the owner.
+- **Local verification (this candidate):** `npx prisma validate` (synthetic
+  loopback URLs) PASS; `npm run lint` PASS; `npm run typecheck` PASS;
+  `npx vitest run --maxWorkers=2` PASS (176 files passed, 2 skipped; 2,585 tests
+  passed, 23 skipped); `scripts/verify-listening-media.ts` PASS; `npm run audit:content-packs`
+  PASS; `npm audit --omit=dev` unchanged (`0 critical, 3 high, 6 moderate`);
+  `npm run build` with synthetic unreachable loopback DB PASS (compilation only);
+  18 versioned Prisma migrations verified on disk (no new schema/migration added).
+
 ## Follow-up — 2026-12-04, isolated Preview preparation
 
 **Decision: NO-GO for the commit containing this update.** The previously

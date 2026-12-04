@@ -74,7 +74,16 @@ export async function POST(request: Request) {
   const fingerprint = submissionId ? createHmac("sha256", getAuthSecret()).update(JSON.stringify(canonical({ problemId: body.problemId, questionSetVersion: body.questionSetVersion, answers: body.answers }))).digest("hex") : undefined;
   async function replay() {
     if (!submissionId) return null;
-    const saved = await prisma.submission.findUnique({ where: { id: submissionId }, include: { submissionAnswers: { orderBy: { question: { orderIndex: "asc" } } } } });
+    const saved = await prisma.submission.findUnique({
+      where: { id: submissionId },
+      include: {
+        problem: { select: { contentStatus: true } },
+        submissionAnswers: {
+          orderBy: { question: { orderIndex: "asc" } },
+          include: { question: { select: { contentStatus: true, explanation: true } } },
+        },
+      },
+    });
     if (!saved) return null;
     const metadata = saved.answers;
     if (saved.userId !== user!.id || saved.problemId !== body.problemId || saved.mode !== "SINGLE_PROBLEM" || !metadata || typeof metadata !== "object" || Array.isArray(metadata) || !("fingerprint" in metadata) || metadata.fingerprint !== fingerprint || saved.score === null || saved.total === null) {
@@ -82,7 +91,22 @@ export async function POST(request: Request) {
     }
     let listeningTranscripts: ListeningTranscriptReviewDTO[] = [];
     try { listeningTranscripts = await getPracticeListeningTranscriptReviews({ submissionId, userId: user!.id }); } catch { console.error("LISTENING_TRANSCRIPT_REVIEW_FAILED"); }
-    return NextResponse.json(toSubmissionResultDTO({ submissionId, status: saved.status, score: saved.score, total: saved.total, answers: saved.submissionAnswers, listeningTranscripts }));
+    const problemPublished = saved.problem?.contentStatus === "PUBLISHED";
+    return NextResponse.json(toSubmissionResultDTO({
+      submissionId,
+      status: saved.status,
+      score: saved.score,
+      total: saved.total,
+      answers: saved.submissionAnswers.map((answer) => ({
+        questionId: answer.questionId,
+        isCorrect: answer.isCorrect,
+        explanation:
+          problemPublished && answer.question?.contentStatus === "PUBLISHED"
+            ? answer.question.explanation
+            : null,
+      })),
+      listeningTranscripts,
+    }));
   }
   const previous = await replay();
   if (previous) return previous;
@@ -219,6 +243,7 @@ export async function POST(request: Request) {
     answers: results.map((result) => ({
       questionId: result.question.id,
       isCorrect: result.isCorrect,
+      explanation: result.question.explanation,
     })),
     listeningTranscripts,
   });

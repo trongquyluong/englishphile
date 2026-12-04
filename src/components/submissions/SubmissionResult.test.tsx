@@ -67,4 +67,35 @@ describe("Writing submission result presentation", () => {
 
     expect(html).not.toContain("Xem transcript");
   });
+
+  it("renders authored explanation when present and omits the explanation box when absent", () => {
+    const html = renderToStaticMarkup(
+      <SubmissionResult
+        result={{
+          submissionId: "submission-3",
+          status: "PARTIAL",
+          score: 1,
+          total: 2,
+          answers: [
+            {
+              questionId: "q-1",
+              isCorrect: true,
+              feedback: "Chính xác.",
+              explanation: "Dùng thì hiện tại hoàn thành với mốc thời gian since.",
+            },
+            {
+              questionId: "q-2",
+              isCorrect: false,
+              feedback: "Chưa chính xác. Hãy xem lại kiến thức liên quan.",
+            },
+          ],
+          listeningTranscripts: [],
+        }}
+      />,
+    );
+
+    expect(html.match(/Lời giải/g)).toHaveLength(1);
+    expect(html).toContain("Dùng thì hiện tại hoàn thành với mốc thời gian since.");
+    expect(html).toContain("Chưa chính xác. Hãy xem lại kiến thức liên quan.");
+  });
 });

@@ -7,6 +7,7 @@ import {
   toLearnerProblemDTO,
 } from "@/lib/dto/learner-question";
 import { getLearnerWritingRubrics } from "@/lib/dto/learner-writing-rubric.server";
+import { getLearnerSubmissionResult } from "@/lib/learner-submission-review";
 import { submissionStatusLabels } from "@/lib/labels";
 import { questionSetVersion } from "@/lib/question-set-version";
 import { getAuthSecret } from "@/lib/config";
@@ -15,10 +16,18 @@ import { hasListeningContent, isListeningLearnerEnabled } from "@/lib/listening-
 
 type PageProps = {
   params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ submission?: string | string[] }>;
 };
 
-export default async function ProblemDetailPage({ params }: PageProps) {
+export default async function ProblemDetailPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
+  const resolvedSearchParams = searchParams ? await searchParams : undefined;
+  const requestedSubmissionId =
+    typeof resolvedSearchParams?.submission === "string"
+      ? resolvedSearchParams.submission.trim()
+      : Array.isArray(resolvedSearchParams?.submission)
+        ? (resolvedSearchParams.submission[0]?.trim() ?? "")
+        : "";
   const user = await getCurrentUser();
   const canManageContent = isContentAdminUser(user);
 
@@ -49,13 +58,22 @@ export default async function ProblemDetailPage({ params }: PageProps) {
 
   if (!problem) notFound();
 
-  const history = user
-    ? await prisma.submission.findMany({
-        where: { userId: user.id, problemId: problem.id },
-        orderBy: { createdAt: "desc" },
-        take: 8,
-      })
-    : [];
+  const [history, initialResult] = user
+    ? await Promise.all([
+        prisma.submission.findMany({
+          where: { userId: user.id, problemId: problem.id },
+          orderBy: { createdAt: "desc" },
+          take: 8,
+        }),
+        problem.contentStatus === "PUBLISHED" && requestedSubmissionId
+          ? getLearnerSubmissionResult({
+              submissionId: requestedSubmissionId,
+              userId: user.id,
+              problemId: problem.id,
+            })
+          : Promise.resolve(null),
+      ])
+    : [[], null];
 
   // The learner submission API scores only published questions. An admin can
   // inspect an unpublished problem, but cannot persist its preview.
@@ -78,6 +96,7 @@ export default async function ProblemDetailPage({ params }: PageProps) {
         learnerId={user?.id}
         questionSetVersion={currentQuestionSetVersion}
         previewMode={problem.contentStatus !== "PUBLISHED"}
+        initialResult={initialResult ?? undefined}
         history={history.map((submission) => ({
           id: submission.id,
           status: submissionStatusLabels[submission.status],

@@ -70,4 +70,47 @@ describe("problem client production preview guard", () => {
     expect(submissionHistorySummary("Đã đúng", "RANDOM_PRACTICE", 1, 1)).toContain("Luyện ngẫu nhiên (các câu đã chọn)");
     expect(submissionHistorySummary("Đã đúng", "SINGLE_PROBLEM", 1, 1)).not.toContain("Luyện ngẫu nhiên");
   });
+
+  it("opens the solution tab immediately when an owned initialResult is provided", () => {
+    const html = renderToStaticMarkup(
+      <ProblemClient
+        problem={{
+          id: "p1",
+          slug: "reading-test",
+          title: "Reading",
+          skillType: "READING",
+          questionType: "READING_MCQ",
+          difficulty: "B2",
+          contentStatus: "PUBLISHED",
+          statement: "Test",
+          instructions: null,
+          estimatedMinutes: null,
+          acceptanceRate: null,
+          sourceCollection: null,
+          problemTopics: [],
+          questions: [],
+        }}
+        history={[]}
+        isAuthenticated
+        initialResult={{
+          submissionId: "sub-owned-1",
+          status: "ACCEPTED",
+          score: 1,
+          total: 1,
+          answers: [
+            {
+              questionId: "q1",
+              isCorrect: true,
+              feedback: "Chính xác.",
+              explanation: "Giải thích đã lưu cho câu 1.",
+            },
+          ],
+          listeningTranscripts: [],
+        }}
+      />,
+    );
+
+    expect(html).toContain("Giải thích đã lưu cho câu 1.");
+    expect(html).toContain("Lời giải");
+  });
 });

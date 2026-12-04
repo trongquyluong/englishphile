@@ -99,3 +99,48 @@ it("reuses the same frozen attempt after a response is lost", async () => {
   expect(first.attemptId).toMatch(/^[0-9a-f-]{36}$/);
   expect(second).toEqual(first);
 });
+
+it("reopens an owned saved submission from the history tab and displays its authored explanation", async () => {
+  hooks.values = [];
+  hooks.cursor = 0;
+  vi.restoreAllMocks();
+  vi.stubGlobal("window", { sessionStorage: { setItem: vi.fn(), removeItem: vi.fn(), getItem: vi.fn() } });
+  const savedPayload = {
+    submissionId: "saved-history-1",
+    status: "ACCEPTED",
+    score: 1,
+    total: 1,
+    answers: [{ questionId: "q1", isCorrect: true, feedback: "Chính xác.", explanation: "Lời giải đã biên soạn." }],
+    listeningTranscripts: [],
+  };
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    new Response(JSON.stringify(savedPayload), { status: 200 }),
+  );
+  const renderWithHistory = () => {
+    hooks.cursor = 0;
+    return ProblemClient({
+      problem,
+      history: [{ id: "saved-history-1", status: "Đã đúng", mode: "SINGLE_PROBLEM", score: 1, total: 1, createdAt: "2026-12-04T00:00:00.000Z" }],
+      isAuthenticated: true,
+      questionSetVersion: "a".repeat(64),
+    });
+  };
+  const initialTree = renderWithHistory();
+  const historyTabButton = findElements(initialTree, (el) => el.type === "button" && el.props.children === "Lịch sử nộp bài")[0];
+  expect(historyTabButton).toBeDefined();
+  (historyTabButton.props.onClick as () => void)();
+
+  const historyTree = renderWithHistory();
+  const reopenButton = findElements(historyTree, (el) => el.type === "button" && el.props.children === "Xem kết quả")[0];
+  expect(reopenButton).toBeDefined();
+  await (reopenButton.props.onClick as () => Promise<void>)();
+
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/api/submissions/saved-history-1",
+    expect.objectContaining({ method: "GET" }),
+  );
+  const reopenedTree = renderWithHistory();
+  const resultNode = findElements(reopenedTree, (el) => typeof el.type === "function" && (el.type as { name?: string }).name === "SubmissionResult")[0];
+  expect(resultNode).toBeDefined();
+  expect((resultNode.props.result as { answers: Array<{ explanation?: string }> }).answers[0].explanation).toBe("Lời giải đã biên soạn.");
+});

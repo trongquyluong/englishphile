@@ -360,7 +360,11 @@ export default async function DashboardPage() {
           </div>
           <div className="mt-4 grid gap-2">
             {recentSubmissions.map((submission) => (
-              <Link key={submission.id} href={`/problems/${submission.problem.slug}`} className="rounded-xl bg-white px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
+              <Link
+                key={submission.id}
+                href={`/problems/${submission.problem.slug}?submission=${encodeURIComponent(submission.id)}`}
+                className="rounded-xl bg-white px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]"
+              >
                 <span className="font-semibold">{submission.problem.title}</span>
                 <span className="text-ink-soft">
                   {" "}· {submissionHistorySummary(submissionStatusLabels[submission.status], submission.mode, submission.score, submission.total)}

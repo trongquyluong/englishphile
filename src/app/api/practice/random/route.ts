@@ -173,6 +173,7 @@ export async function POST(request: Request) {
     answers: results.map((result) => ({
       questionId: result.question.id,
       isCorrect: result.isCorrect,
+      explanation: result.question.explanation,
     })),
   });
 

@@ -12,6 +12,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
 } }));
 vi.mock("@/lib/dto/learner-question", () => ({ learnerQuestionPresentationSelect: { id: true }, toLearnerProblemDTO: mocks.dto }));
 vi.mock("@/lib/dto/learner-writing-rubric.server", () => ({ getLearnerWritingRubrics: mocks.rubrics }));
+vi.mock("@/lib/learner-submission-review", () => ({ getLearnerSubmissionResult: vi.fn().mockResolvedValue(null) }));
 import ProblemDetailPage from "@/app/problems/[slug]/page";
 
 const baseProblem = {

@@ -402,6 +402,38 @@ describe("independent-practice submission route runtime", () => {
     expect(JSON.stringify(payload)).not.toContain("H10_EXPLANATION_SENTINEL");
   });
 
+  it("returns authored question explanations after submission without leaking checker feedback or canonical answers", async () => {
+    mocks.findQuestions.mockResolvedValue([
+      {
+        id: "question-1",
+        orderIndex: 0,
+        contentStatus: "PUBLISHED",
+        updatedAt: renderedAt,
+        explanation: "  Dùng giới từ on trước ngày cụ thể.  ",
+      },
+    ]);
+    const response = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        problemId: "problem-1",
+        questionSetVersion: renderedVersion,
+        answers: { "question-1": "answer" },
+      }),
+    }));
+    const payload = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(payload.answers).toEqual([{
+      questionId: "question-1",
+      isCorrect: true,
+      feedback: "Chính xác.",
+      explanation: "Dùng giới từ on trước ngày cụ thể.",
+    }]);
+    expect(JSON.stringify(payload)).not.toContain("H10_CANONICAL_SENTINEL");
+    expect(JSON.stringify(payload)).not.toContain("H10_EXPLANATION_SENTINEL");
+  });
+
   it.each([
     ["added", [{ id: "question-1", type: "MULTIPLE_CHOICE", updatedAt: renderedAt }, { id: "question-2", type: "MULTIPLE_CHOICE", updatedAt: renderedAt }]],
     ["withdrawn", []],

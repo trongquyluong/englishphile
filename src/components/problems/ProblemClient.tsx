@@ -8,7 +8,7 @@ import { SubmissionResult } from "@/components/submissions/SubmissionResult";
 import type { AnswerMap, ClientProblem, SubmissionResultPayload } from "@/lib/problem-types";
 import type { SubmissionStatus } from "@prisma/client";
 import { cn } from "@/lib/utils";
-import { parseSubmissionResult } from "@/lib/submission-result-client";
+import { parseSavedSubmissionResult, parseSubmissionResult } from "@/lib/submission-result-client";
 import { submissionHistorySummary, submissionStatusLabels } from "@/lib/labels";
 import { authUrl } from "@/lib/auth/return-destination";
 
@@ -28,6 +28,7 @@ type ProblemClientProps = {
   learnerId?: string;
   previewMode?: boolean;
   questionSetVersion?: string;
+  initialResult?: SubmissionResultPayload;
 };
 
 /** Production Client Component guard: preview must return before fetch/persistence. */
@@ -59,16 +60,18 @@ export function parseDraft(raw: string | null, questionIds: string[]): AnswerMap
   } catch { return {}; }
 }
 
-export function ProblemClient({ problem, history, isAuthenticated, learnerId, previewMode = false, questionSetVersion }: ProblemClientProps) {
+export function ProblemClient({ problem, history, isAuthenticated, learnerId, previewMode = false, questionSetVersion, initialResult }: ProblemClientProps) {
   const [editedAnswers, setAnswers] = useState<AnswerMap | null>(null);
-  const [activeTab, setActiveTab] = useState<Tab>("Đề bài");
-  const [result, setResult] = useState<SubmissionResultPayload | null>(null);
+  const [activeTab, setActiveTab] = useState<Tab>(initialResult ? "Lời giải" : "Đề bài");
+  const [result, setResult] = useState<SubmissionResultPayload | null>(initialResult ?? null);
   const [visibleHistory, setVisibleHistory] = useState(history);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [draftUnavailable, setDraftUnavailable] = useState(false);
   const [pendingInMemory, setPendingInMemory] = useState(false);
+  const [loadingSubmissionId, setLoadingSubmissionId] = useState<string | null>(null);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const draftKey = !previewMode && questionSetVersion ? `englishphile:practice-draft:${problem.id}:${questionSetVersion}` : null;
   const pendingKey = draftKey && isAuthenticated ? `${draftKey}:pending:${learnerId ?? "learner"}` : null;
 
@@ -160,6 +163,34 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
     }
   };
 
+  const handleOpenSubmission = async (submissionId: string) => {
+    if (previewMode || !isAuthenticated || loadingSubmissionId) return;
+    setLoadingSubmissionId(submissionId);
+    setHistoryError(null);
+    try {
+      const response = await fetch(`/api/submissions/${encodeURIComponent(submissionId)}`, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+      });
+      if (!response.ok) {
+        if (response.status === 401) {
+          setSessionExpired(true);
+          setHistoryError("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để xem kết quả.");
+        } else {
+          setHistoryError("Không thể mở kết quả bài làm này. Vui lòng thử lại.");
+        }
+        return;
+      }
+      const saved = parseSavedSubmissionResult(await response.json());
+      setResult(saved);
+      setActiveTab("Lời giải");
+    } catch {
+      setHistoryError("Không thể mở kết quả bài làm này. Vui lòng thử lại.");
+    } finally {
+      setLoadingSubmissionId(null);
+    }
+  };
+
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
       {previewMode ? (
@@ -212,7 +243,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
               <SubmissionResult result={result} />
             ) : (
               <div className="rounded-2xl bg-panel-muted p-5 text-sm leading-7 text-ink-soft">
-                Hãy nộp bài để mở kết quả, đáp án đúng và giải thích cho từng câu.
+                Hãy nộp bài để mở kết quả và lời giải cho từng câu, hoặc chọn một lượt nộp trong mục Lịch sử nộp bài.
               </div>
             )
           ) : null}
@@ -229,14 +260,34 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
 
           {activeTab === "Lịch sử nộp bài" ? (
             <div className="grid gap-2">
+              {historyError ? (
+                <p role="alert" className="rounded-2xl bg-danger-soft px-3 py-2 text-sm font-medium text-danger">
+                  {historyError}
+                </p>
+              ) : null}
               {visibleHistory.length > 0 ? (
                 visibleHistory.map((item) => (
-                  <div key={item.id} className="rounded-2xl bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
-                    <span className="font-semibold">{submissionHistorySummary(item.status, item.mode ?? "SINGLE_PROBLEM", item.score, item.total)}</span>
-                    <span className="text-ink-soft">
-                      {" "}
-                      · {new Date(item.createdAt).toLocaleString("vi-VN")}
-                    </span>
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]"
+                  >
+                    <div>
+                      <span className="font-semibold">{submissionHistorySummary(item.status, item.mode ?? "SINGLE_PROBLEM", item.score, item.total)}</span>
+                      <span className="text-ink-soft">
+                        {" "}
+                        · {new Date(item.createdAt).toLocaleString("vi-VN")}
+                      </span>
+                    </div>
+                    {isAuthenticated && !previewMode && !sessionExpired ? (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenSubmission(item.id)}
+                        disabled={loadingSubmissionId !== null}
+                        className="inline-flex min-h-9 items-center rounded-full bg-panel-muted px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent-soft hover:text-accent-strong disabled:opacity-60"
+                      >
+                        {loadingSubmissionId === item.id ? "Đang mở..." : "Xem kết quả"}
+                      </button>
+                    ) : null}
                   </div>
                 ))
               ) : (
