@@ -1,5 +1,52 @@
 # Englishphile public-launch readiness
 
+## Follow-up — 2026-12-04, isolated Preview preparation
+
+**Decision: NO-GO for the commit containing this update.** The previously
+verified deployment used source `732c1797d2ab265ce5354e0604f3685ae4d48c22`;
+this report-only follow-up changes the commit SHA and has not been deployed or
+rehearsed on an isolated Preview. Later statements here supersede older
+observations below where they differ.
+
+- The owner approved the proposed 35 XL001 problems, the named repository
+  candidates and the two Listening recordings for the proposed web use. This
+  is owner approval of that selection, not evidence that importer duplicate
+  checks or content QA passed. No content was imported or published. The
+  selection still lacks complete type-by-level coverage, a verified contest
+  set and diagnostic calibration; the collocations candidate is currently
+  classified as multiple choice.
+- The original Preview's Neon `main` branch was labeled Production by the
+  provider, and the separate release database identity could not be compared.
+  Read-only inspection found zero problems and contests, and 18 completed
+  migrations. No importer dry-run or write smoke was run there. The owner then
+  authorized a separate child branch `preview-smoke-732c179`, expiring
+  2026-12-05 12:44 Asia/Bangkok. Preview-only connection variables were set to
+  that branch and Listening's opt-in flag was set for Preview; no deployment
+  using these settings has been verified. The Neon integration's original
+  variables were renamed with the `LEGACY_NEON` prefix for the Preview project.
+- A Neon database connection credential was inadvertently exposed in a tool
+  output while saving the Preview secret. Treat it as compromised, rotate it
+  in Neon and update all affected connections before using or releasing the
+  candidate. This requires owner action; do not repeat the credential in logs,
+  reports or chat. No Production deployment or migration was performed.
+- A second temporary point-in-time branch, `verify-recovery-732c179`, expires
+  2026-12-05 12:33 Asia/Bangkok. Read-only counts and row digests of the seven
+  Listening review tables matched the source, as did the 18 finished migration
+  records and empty problem/contest counts. This checks a limited restore of
+  the Preview-connected Neon project, not production backup recovery, a full
+  database comparison or application rollback.
+- Listening returned 404 because its runtime opt-in was absent. Both pilot
+  recordings played in the private review desk, not the learner player.
+  Writing lacks the Cloudflare account ID and API token for its configured
+  grader; the owner does not currently have test credentials. Real feedback,
+  saved-result reopening and learner audio/transcript behavior remain untested.
+- Before release, complete a fresh deployment from the final SHA after the
+  credential rotation, prove its database binding, run Preview import dry-run
+  and PostgreSQL retry smoke, and rehearse all seven journeys. Also verify the
+  release database migration status, an independently restorable backup and
+  schema-compatible rollback. The local synthetic retry test and the older
+  Preview evidence do not substitute for these checks.
+
 ## Release work update — 2026-12-04, submission recovery
 
 **Decision: NO-GO for the commit containing this update.** Determine that
