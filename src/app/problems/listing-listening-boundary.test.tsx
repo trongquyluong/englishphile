@@ -54,4 +54,17 @@ describe("problem discovery Listening boundary", () => {
     expect(mocks.table.mock.calls[0][0].problems.map((item: { id: string }) => item.id)).toEqual(["safe", "hidden"]);
     expect(html).toContain('value="listening"');
   });
+
+  it("paginates enabled Reading results with stable order and preserved filters", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    mocks.problems.mockResolvedValue(Array.from({ length: 51 }, (_, index) => ({
+      ...safe, id: `reading-${index}`, slug: `reading-${index}`, difficulty: "B2", acceptanceRate: null,
+    })));
+    const html = renderToStaticMarkup(await ProblemsPage({ searchParams: Promise.resolve({ mode: "reading", difficulty: "B2" }) }));
+    expect(mocks.problems.mock.calls[0][0]).toMatchObject({ take: 51, orderBy: [{ orderIndex: "asc" }, { id: "asc" }] });
+    expect(mocks.table.mock.calls[0][0].problems).toHaveLength(50);
+    expect(html).toContain('href="/problems?mode=reading&amp;difficulty=B2&amp;after=reading-49"');
+    await ProblemsPage({ searchParams: Promise.resolve({ mode: "reading", difficulty: "B2", after: "reading-49" }) });
+    expect(mocks.problems.mock.calls[1][0]).toMatchObject({ cursor: { id: "reading-49" }, skip: 1, take: 51 });
+  });
 });

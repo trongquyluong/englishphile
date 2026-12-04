@@ -31,17 +31,17 @@ describe("disabled Listening contest discovery resource boundary", () => {
         { questions: { some: { OR: [
           { skillType: "LISTENING" },
           { type: { in: ["LISTENING_MCQ", "LISTENING_SHORT_ANSWER"] } },
-          { metadata: { not: Prisma.DbNull } },
+          { metadata: { not: Prisma.AnyNull } },
         ] } } },
       ] } } } } },
       { sections: { none: { OR: [
         { skillType: "LISTENING" },
         { audioUrl: { not: null } },
         { transcript: { not: null } },
-        { metadata: { not: Prisma.DbNull } },
+        { metadata: { not: Prisma.AnyNull } },
         { questions: { some: { OR: [
           { type: { in: ["LISTENING_MCQ", "LISTENING_SHORT_ANSWER"] } },
-          { metadata: { not: Prisma.DbNull } },
+          { metadata: { not: Prisma.AnyNull } },
         ] } } },
       ] } } },
     ]));

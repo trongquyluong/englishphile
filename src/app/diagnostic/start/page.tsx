@@ -38,8 +38,9 @@ const TEXT_QUESTION_TYPES = [
 const SENTENCE_TRANSFORMATION_TYPES = ["SENTENCE_TRANSFORMATION"];
 
 export default async function DiagnosticStartPage({ searchParams }: PageProps) {
-  const user = await requireUser();
   const params = await searchParams;
+  const returnQuery = typeof params.attempt === "string" ? `?${new URLSearchParams({ attempt: params.attempt })}` : "";
+  const user = await requireUser(`/diagnostic/start${returnQuery}`);
   const error = typeof params.error === "string" ? params.error : "";
 
   let attemptId = typeof params.attempt === "string" ? params.attempt : "";

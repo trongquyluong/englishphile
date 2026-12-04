@@ -64,7 +64,7 @@ const diagnosticSelectionQuestionSelect = {
 } as const;
 
 // While learner Listening is disabled, the DB excludes every parent with a
-// Listening child or non-SQL-NULL child metadata. Do not transfer any sibling
+// Listening child or non-null child metadata. Do not transfer any sibling
 // rows or metadata to Node merely to classify candidates.
 const diagnosticDisabledCandidateSelect = {
   id: true, type: true, skillType: true, difficulty: true, rootWord: true,
@@ -81,7 +81,7 @@ const disabledCandidateBoundary: Prisma.QuestionWhereInput = {
     questions: { none: { OR: [
       { skillType: "LISTENING" },
       { type: { in: listeningQuestionTypes } },
-      { metadata: { not: Prisma.DbNull } },
+      { metadata: { not: Prisma.AnyNull } },
     ] } },
   } },
 };

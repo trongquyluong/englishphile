@@ -55,4 +55,26 @@ describe("problem personalization Listening boundary", () => {
     expect(mocks.diagnostic).toHaveBeenCalledOnce(); expect(mocks.statuses).toHaveBeenCalledOnce();
     expect(mocks.table.mock.calls[0][0]).toMatchObject({ showProgress: true });
   });
+
+  it("filters status in the database before paginating, and bounds the progress lookup", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    await ProblemsPage({ searchParams: Promise.resolve({ mode: "reading", status: "WRONG" }) });
+    expect(mocks.problems.mock.calls[0][0]).toMatchObject({
+      take: 51,
+      where: { AND: [{ userStatuses: { some: { userId: "test-user", status: "WRONG" } } }] },
+    });
+    expect(mocks.statuses).toHaveBeenCalledWith({
+      where: { userId: "test-user", problemId: { in: ["safe"] } },
+      select: { problemId: true, status: true },
+    });
+  });
+
+  it("treats rows without a status as not attempted before pagination", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    await ProblemsPage({ searchParams: Promise.resolve({ status: "NOT_ATTEMPTED" }) });
+    expect(mocks.problems.mock.calls[0][0].where.AND).toEqual([{ OR: [
+      { userStatuses: { none: { userId: "test-user" } } },
+      { userStatuses: { some: { userId: "test-user", status: "NOT_ATTEMPTED" } } },
+    ] }]);
+  });
 });

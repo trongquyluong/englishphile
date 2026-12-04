@@ -3,6 +3,7 @@ import { randomInt } from "crypto";
 import Link from "next/link";
 import { PracticeClient } from "@/components/practice/PracticeClient";
 import { requireUser } from "@/lib/auth/session";
+import { returnPath } from "@/lib/auth/return-destination";
 import {
   learnerQuestionPresentationSelect,
   toLearnerQuestionDTO,
@@ -33,8 +34,8 @@ function shuffleWithCrypto<T>(items: T[]) {
 }
 
 export default async function RandomPracticePage({ searchParams }: PageProps) {
-  await requireUser();
   const params = await searchParams;
+  await requireUser(returnPath("/practice/random", params));
   const started = params.start === "1";
   const selectedSkills = values(params, "skill").filter((skill): skill is SkillType =>
     skillOrder.includes(skill as SkillType),
@@ -117,8 +118,8 @@ export default async function RandomPracticePage({ searchParams }: PageProps) {
       return { randomQuestions: selected.map((question) => toLearnerQuestionDTO(question, writingRubrics.get(question.id) ?? null)), truncated: false };
     }
 
-    // SQL NULL is the only metadata representation this conservative query
-    // admits. Every sibling is checked, including unpublished siblings.
+    // Both null representations mean absent metadata. Every sibling is
+    // checked, including unpublished siblings; objects remain excluded.
     const rows = await tx.question.findMany({
       where: { AND: [
         baseWhere,
@@ -131,7 +132,7 @@ export default async function RandomPracticePage({ searchParams }: PageProps) {
           questions: { none: { OR: [
             { skillType: "LISTENING" },
             { type: { in: ["LISTENING_MCQ", "LISTENING_SHORT_ANSWER"] } },
-            { metadata: { not: Prisma.DbNull } },
+            { metadata: { not: Prisma.AnyNull } },
           ] } },
         } } },
       ] },

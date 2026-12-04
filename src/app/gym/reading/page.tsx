@@ -106,6 +106,8 @@ export default async function GymReadingPage() {
           </div>
         ) : null}
       </section>
+
+      <Link href="/problems?mode=reading" className="btn btn-secondary justify-self-start">Xem tất cả bài đọc</Link>
     </div>
   );
 }

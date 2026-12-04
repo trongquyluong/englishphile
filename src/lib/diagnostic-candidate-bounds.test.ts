@@ -32,7 +32,7 @@ describe("bounded diagnostic candidate queries", () => {
           questions: { none: { OR: expect.arrayContaining([
             { skillType: "LISTENING" },
             expect.objectContaining({ type: expect.any(Object) }),
-            { metadata: { not: Prisma.DbNull } },
+            { metadata: { not: Prisma.AnyNull } },
           ]) } },
         }) } }),
       ]));

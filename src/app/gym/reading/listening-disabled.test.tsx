@@ -19,4 +19,12 @@ describe("Reading access when Listening is disabled", () => {
     expect(html).not.toContain("Danh sách bài đọc tạm thời không khả dụng");
     expect(mocks.query).not.toHaveBeenCalled();
   });
+
+  it("links to the full Reading bank when the featured list is capped", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    mocks.query.mockResolvedValueOnce(null).mockResolvedValueOnce([]);
+    const html = renderToStaticMarkup(await GymReadingPage());
+    expect(html).toContain('href="/problems?mode=reading"');
+    expect(html).toContain("Xem tất cả bài đọc");
+  });
 });

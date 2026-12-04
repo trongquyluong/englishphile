@@ -4,6 +4,7 @@ import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscr
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { contestAttemptStatusLabels } from "@/lib/labels";
 import { requireUser } from "@/lib/auth/session";
+import { returnPath } from "@/lib/auth/return-destination";
 import {
   findContestByIdOrSlug,
 } from "@/lib/contests";
@@ -28,7 +29,9 @@ function answerText(value: unknown) {
 }
 
 export default async function ContestResultPage({ params, searchParams }: PageProps) {
-  const user = await requireUser();
+  const { id } = await params;
+  const query = await searchParams;
+  const user = await requireUser(returnPath(`/contests/${encodeURIComponent(id)}/result`, query));
   // Historical attempt payloads predate immutable content classification.
   // Current contest contents cannot prove what an earlier attempt contained.
   if (!isListeningLearnerEnabled()) {
@@ -40,8 +43,6 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
       </section>
     );
   }
-  const { id } = await params;
-  const query = await searchParams;
   const attemptId = typeof query.attempt === "string" ? query.attempt : "";
   const contest = await findContestByIdOrSlug(id);
   if (!contest || !attemptId) redirect("/contests");

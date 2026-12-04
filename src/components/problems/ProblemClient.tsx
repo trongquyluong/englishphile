@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { MessageSquare, Send, Sparkles } from "lucide-react";
 import { QuestionRenderer } from "@/components/questions/QuestionRenderer";
 import { SubmissionResult } from "@/components/submissions/SubmissionResult";
 import type { AnswerMap, ClientProblem, SubmissionResultPayload } from "@/lib/problem-types";
+import type { SubmissionStatus } from "@prisma/client";
 import { cn } from "@/lib/utils";
 import { parseSubmissionResult } from "@/lib/submission-result-client";
-import { submissionHistorySummary } from "@/lib/labels";
+import { submissionHistorySummary, submissionStatusLabels } from "@/lib/labels";
+import { authUrl } from "@/lib/auth/return-destination";
 
 type HistoryItem = {
   id: string;
@@ -41,13 +43,36 @@ export async function requestProblemSubmission(
 
 const tabs = ["Đề bài", "Gợi ý", "Lời giải", "Thảo luận", "Lịch sử nộp bài"] as const;
 type Tab = (typeof tabs)[number];
+const noDraftSubscription = () => () => {};
+
+export function parseDraft(raw: string | null, questionIds: string[]): AnswerMap {
+  if (!raw || raw.length > 200_000) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    const allowed = new Set(questionIds);
+    return Object.fromEntries(Object.entries(parsed).filter(([id, value]) => allowed.has(id) && (
+      typeof value === "string" || (value !== null && typeof value === "object" && !Array.isArray(value) &&
+        Object.values(value).every((part) => typeof part === "string"))
+    )));
+  } catch { return {}; }
+}
 
 export function ProblemClient({ problem, history, isAuthenticated, previewMode = false, questionSetVersion }: ProblemClientProps) {
-  const [answers, setAnswers] = useState<AnswerMap>({});
+  const [editedAnswers, setAnswers] = useState<AnswerMap | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("Đề bài");
   const [result, setResult] = useState<SubmissionResultPayload | null>(null);
+  const [visibleHistory, setVisibleHistory] = useState(history);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [draftUnavailable, setDraftUnavailable] = useState(false);
+  const draftKey = !previewMode && questionSetVersion ? `englishphile:practice-draft:${problem.id}:${questionSetVersion}` : null;
+
+  const storedDraft = useSyncExternalStore(noDraftSubscription, () => {
+    try { return draftKey ? window.sessionStorage.getItem(draftKey) : null; } catch { return null; }
+  }, () => null);
+  const answers = editedAnswers ?? parseDraft(storedDraft, problem.questions.map((question) => question.id));
 
   const answeredCount = useMemo(
     () =>
@@ -62,7 +87,18 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
   );
 
   const handleChange = (questionId: string, value: unknown) => {
-    setAnswers((current) => ({ ...current, [questionId]: value }));
+    const next = { ...answers, [questionId]: value };
+    setAnswers(next);
+    if (draftKey) {
+      try {
+        const serialized = JSON.stringify(next);
+        if (serialized.length > 200_000) throw new Error("draft too large");
+        window.sessionStorage.setItem(draftKey, serialized);
+        setDraftUnavailable(false);
+      } catch {
+        setDraftUnavailable(true);
+      }
+    }
   };
 
   const handleSubmit = async () => {
@@ -82,15 +118,26 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
       }));
       if (!response) return;
       if (!response.ok) {
-        setError(response.status === 401 ? "Bạn cần đăng nhập để lưu kết quả." : response.status === 409
-          ? "Nội dung bài đã thay đổi. Hãy tải lại trang trước khi làm lại."
-          : "Không thể xác nhận kết quả. Hãy kiểm tra lịch sử trước khi nộp lại.");
+        if (response.status === 401) setSessionExpired(true);
+        setError(response.status === 401 ? "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục." : response.status === 409
+          ? "Nội dung bài đã thay đổi. Hãy sao chép câu trả lời trước khi tải lại trang."
+          : "Không thể xác nhận kết quả. Hãy tải lại trang và kiểm tra lịch sử trước khi nộp lại.");
         return;
       }
-      setResult(parseSubmissionResult(await response.json(), problem.questions.map((question) => question.id)));
+      const saved = parseSubmissionResult(await response.json(), problem.questions.map((question) => question.id));
+      if (!saved.submissionId) throw new Error("Missing saved submission");
+      const savedId = saved.submissionId;
+      setResult(saved);
+      setVisibleHistory((current) => [{
+        id: savedId, status: submissionStatusLabels[saved.status as SubmissionStatus],
+        mode: "SINGLE_PROBLEM", score: saved.score, total: saved.total, createdAt: new Date().toISOString(),
+      }, ...current.filter((item) => item.id !== savedId)].slice(0, 8));
+      if (draftKey) {
+        try { window.sessionStorage.removeItem(draftKey); } catch { /* Result has already been persisted. */ }
+      }
       setActiveTab("Lời giải");
     } catch {
-      setError("Không thể xác nhận kết quả. Hãy kiểm tra lịch sử trước khi nộp lại.");
+      setError("Không thể xác nhận kết quả. Hãy tải lại trang và kiểm tra lịch sử trước khi nộp lại.");
     } finally {
       setIsSubmitting(false);
     }
@@ -165,8 +212,8 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
 
           {activeTab === "Lịch sử nộp bài" ? (
             <div className="grid gap-2">
-              {history.length > 0 ? (
-                history.map((item) => (
+              {visibleHistory.length > 0 ? (
+                visibleHistory.map((item) => (
                   <div key={item.id} className="rounded-2xl bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                     <span className="font-semibold">{submissionHistorySummary(item.status, item.mode ?? "SINGLE_PROBLEM", item.score, item.total)}</span>
                     <span className="text-ink-soft">
@@ -195,7 +242,7 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
 
         {error ? <p role="alert" className="mt-4 rounded-2xl bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
-        {isAuthenticated ? (
+        {isAuthenticated && !sessionExpired ? (
           <button
             type="button"
             onClick={handleSubmit}
@@ -206,10 +253,12 @@ export function ProblemClient({ problem, history, isAuthenticated, previewMode =
             {previewMode ? "Không lưu kết quả ở chế độ xem trước" : isSubmitting ? "Đang nộp..." : "Nộp bài"}
           </button>
         ) : (
-          <Link href="/auth/sign-in" className="btn btn-primary mt-5 w-full">
+          <Link href={authUrl("/auth/sign-in", `/problems/${encodeURIComponent(problem.slug)}`)} className="btn btn-primary mt-5 w-full">
             Đăng nhập để nộp bài
           </Link>
         )}
+
+        {draftUnavailable ? <p role="alert" className="mt-3 text-sm text-warning">Không thể giữ câu trả lời trong thẻ này. Hãy sao chép câu trả lời trước khi rời trang.</p> : draftKey ? <p className="mt-3 text-xs text-ink-soft">Câu trả lời được giữ tạm trong thẻ này cho đến khi nộp bài; hãy dùng cùng thẻ để tiếp tục.</p> : null}
 
         <p className="mt-4 text-xs leading-5 text-ink-soft">
           MCQ, cloze, word formation, reading và trios được chấm tự động. Bài viết và những câu biến đổi chưa khớp

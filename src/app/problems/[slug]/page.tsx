@@ -66,14 +66,16 @@ export default async function ProblemDetailPage({ params }: PageProps) {
     visibleQuestions.map((question) => question.id),
   );
   const clientProblem = toLearnerProblemDTO({ ...problem, questions: visibleQuestions }, writingRubrics);
+  const currentQuestionSetVersion = questionSetVersion(visibleQuestions, getAuthSecret());
 
   return (
     <div className="grid gap-5">
       <ProblemHeader problem={clientProblem} />
       <ProblemClient
+        key={`${problem.id}:${currentQuestionSetVersion}`}
         problem={clientProblem}
         isAuthenticated={Boolean(user)}
-        questionSetVersion={questionSetVersion(visibleQuestions, getAuthSecret())}
+        questionSetVersion={currentQuestionSetVersion}
         previewMode={problem.contentStatus !== "PUBLISHED"}
         history={history.map((submission) => ({
           id: submission.id,

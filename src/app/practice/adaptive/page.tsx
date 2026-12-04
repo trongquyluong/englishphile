@@ -3,6 +3,7 @@ import type { Prisma, SkillType } from "@prisma/client";
 import { ArrowRight, SlidersHorizontal } from "lucide-react";
 import { DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
 import { requireUser } from "@/lib/auth/session";
+import { returnPath } from "@/lib/auth/return-destination";
 import { getRecommendedProblemsForStudent, type RecommendedProblem } from "@/lib/analytics/recommendations";
 import { skillLabels, skillOrder } from "@/lib/labels";
 import { hasListeningContent, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
@@ -44,8 +45,8 @@ function toAdaptiveProblem(problem: Omit<RecommendedProblem, "reason">, reason: 
 }
 
 export default async function AdaptivePracticePage({ searchParams }: PageProps) {
-  const user = await requireUser();
   const params = await searchParams;
+  const user = await requireUser(returnPath("/practice/adaptive", params));
   const minutes = Number(getParam(params, "minutes") ?? 20);
   const focus = (getParam(params, "focus") ?? "auto") as keyof typeof focusLabels;
   const skill = getParam(params, "skill") as SkillType | undefined;

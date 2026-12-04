@@ -200,7 +200,7 @@ export async function requireLearnerProblemsAvailable(tx: Pick<Prisma.Transactio
       { questions: { none: { OR: [
         { skillType: "LISTENING" },
         { type: { in: listeningQuestionTypes } },
-        { metadata: { not: Prisma.DbNull } },
+        { metadata: { not: Prisma.AnyNull } },
       ] } } },
     ] },
     // Keep the pre-existing 200-child fail-closed limit without transferring

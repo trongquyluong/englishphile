@@ -1,5 +1,145 @@
 # Englishphile public-launch readiness
 
+## Release work update — 2026-12-04
+
+**Full release: NO-GO.** This update records partial fixes, not an exact-Preview
+or Production release decision. The candidate is the commit containing this
+update; determine its SHA with `git rev-parse HEAD` rather than embedding a
+self-referential hash here. The working ledger contains the owner's unchanged
+decision and is not part of this candidate.
+
+- Sign-in and learner signup retain a validated internal destination,
+  including Diagnostic attempt links; unsafe and ambiguous destinations fall
+  back to `/dashboard`. Authentication failures and the sign-in/signup links
+  preserve the destination. Practice and contest deep links retain their
+  query parameters. Tests cover sign-in, signup, fallback, errors and
+  normalization-based external redirect attempts. Local browser checks saw
+  Diagnostic → sign-in → signup retain `/diagnostic` at 375×812 and 1440×900;
+  a synthetic learner also signed in against the disposable local database.
+  Preview authentication and persistence remain unverified.
+- Both Listening settings now use bounded problem pages, with a stable order
+  and status filters applied before pagination. The importer explicitly stores
+  absent metadata as SQL NULL for future questions. A disposable loopback
+  PostgreSQL database with all 18 versioned migrations verified that SQL NULL
+  and JSON null both pass the shared availability boundary, while a metadata
+  object containing audio and an ordinary note object remain excluded. The
+  actual importer stored absent metadata as SQL NULL and preserved an object.
+  This is local synthetic evidence, not Preview evidence. Existing non-null
+  metadata objects, aggregate Reading history and recommendations remain
+  conservatively unavailable when Listening is disabled; complete learner
+  journeys have not been verified.
+- On that disposable database, a 103-problem synthetic Reading bank reached
+  its second catalog page and browser Back restored the filtered URL. A learner
+  selected an answer, reloaded, signed in, submitted and saw a saved 1/1
+  result. A separate expired-session attempt returned 401, retained the answer
+  in the same browser tab, allowed sign-in and then saved one 1/1 submission;
+  the local database showed one row for each exercised problem. The history
+  tab now includes a just-saved result. A 403 caused by a missing local trusted
+  origin produced no write; retry succeeded after configuring the local origin.
+  This does not establish idempotency after an ambiguous successful response,
+  or the corresponding Preview behavior.
+- XL 001: the local structural normalizer and manifest reconciliation found
+  35 files, 735 problems and 2,625 questions, with matching file hashes,
+  counts and type/level mappings and no normalizer issues. This is not a
+  Preview dry-run, database duplicate check, rights review, or content approval.
+  No file was imported; there are no batch IDs. Approved and published
+  database counts remain unknown.
+- The owner confirms the assigned Listening reviewers completed their checks
+  and waives additional evidence submission. Runtime delivery is independently
+  controlled by `LISTENING_LEARNER_ENABLED` and published-content checks;
+  finalizing the internal session still requires its existing eight effective
+  PASS decisions, 19 VERIFIED delivery requirements, distinct reviewers and a
+  current snapshot. The documented controlled-pilot release process also
+  requires completed review and separate publication authority. No result was
+  fabricated or marked PASS.
+- The three high npm-audit graph entries are Prisma → `@prisma/config` →
+  `deepmerge-ts` 7.1.5. The advisory concerns recursive object graphs; the
+  inspected Prisma package invokes it in configuration loading, and the prior
+  local server-function traces contained neither package. This limits the
+  observed request-path evidence; it does not establish deployed exposure or
+  eliminate the build-time dependency. No incompatible forced override was
+  applied. Final candidate traces and operational triage remain necessary.
+
+Diagnostic, Gym / Use of English, Reading, Listening, Writing, Contests and
+Wiki each remain **NO-GO**: approved content availability and the requested
+exact-candidate journeys have not been demonstrated. An authorized isolated
+Preview, bounded real-PostgreSQL smoke, content dry-runs, migration status,
+restorable backup and rollback rehearsal remain outstanding. Cosmetic
+redesign, themes, animation and other nice-to-have work remain deferred.
+
+## Release work update — 2026-12-03
+
+**Decision: NO-GO for the requested single public release.** The checkout
+started at `65de47767cd4b64ef819e3a6199f30272afcf312`; subsequent local changes
+are uncommitted and therefore do not have a candidate commit SHA. The earlier
+Preview is not evidence for those changes. No Production deployment or import
+was performed.
+
+The Reading hub now links to the Reading bank when Listening is enabled. With
+Listening disabled, the bank offers a bounded next page while retaining its
+filters and a route back to the first page. These changes do not resolve the
+conservative metadata exclusion or the wholesale suppression of historical
+learner data described below. The Listening-enabled bank still loads an
+unbounded catalog and needs bounded pagination. Focused synthetic tests pass; real database and
+browser verification of the changed paths remains outstanding.
+
+The owner confirms the assigned Listening reviewers already tested and waives
+additional evidence submission. This is an owner decision, not a claim that
+the saved workflow has 8/8 PASS decisions or 19/19 VERIFIED evidence. The last
+recorded role-limited observation remains `IN_REVIEW` and `0/19` delivery
+coverage. The existing workflow still enforces its own finalization gates;
+the waiver does not change stored states or bypass those gates. Earlier text
+below describing requests for reviewers to submit missing evidence is
+historical and superseded by this decision.
+
+The supplied starter file passed local JSON normalization with zero issues,
+five unique slugs, five problems and 20 questions: Reading B2 and C2 (four
+each), Multiple Choice B2 and C2 (four each), and Word Formation C1 (four).
+The file asserts original content; independent rights, editorial, level and
+database duplicate reviews have not been completed. It has not been imported
+or published. Local normalization is not the `/admin/import` Preview dry-run.
+
+An initial local browser check at 320 CSS px reached the home page, the
+diagnostic sign-in redirect and learner-only signup fields. The copy used an
+intentionally unreachable database, so no learner activity or persistence was
+tested. Accessibility, screen reader, performance, all mode journeys and
+exact-candidate Preview checks remain open. The repository-only pack audit
+reported 3 packs, 19 selected files, 103 problems and 503 questions; those
+figures are not current database counts or approvals.
+
+Observed first-use friction: from `/`, an unauthenticated learner selects
+“Làm bài kiểm tra đầu vào” and is redirected from `/diagnostic` to
+`/auth/sign-in` without a return destination. The sign-in action routes to
+`/dashboard`, so the learner must find Diagnostic again after authentication.
+The sign-in screen offers registration; a complete sign-in/recovery journey
+was not exercised because the local test copy has no database.
+
+The current production-scope dependency audit reports 0 critical, 3 high and
+7 moderate entries. The three high entries trace through Prisma configuration
+to `deepmerge-ts`; npm proposes a Prisma major upgrade. Applicability and a
+safe remedy remain unresolved. The historical report below remains evidence
+for its stated baseline, not proof for the current local changes.
+
+The clean-source export passed lint and typecheck with synthetic, unreachable
+database configuration. Focused Reading and catalog regression tests passed
+(8 tests). The full suite with Git history reported 2,551 passing, 22 skipped
+and one 5-second timeout in the Prisma configuration compatibility test. That
+test file passed all four tests in isolation. A full rerun with two workers
+passed 2,552 tests with 22 skipped; the default-concurrency timeout remains
+recorded, and the skipped database tests are not PostgreSQL smoke evidence.
+The clean-export `npm run build` exited successfully; it logged a database
+operation failure against the deliberately unreachable synthetic database.
+It does not prove real database readiness or deployment migrations.
+
+Release blockers include the incomplete Reading and history boundaries,
+unverified end-to-end mode journeys and accessibility, the unapproved
+content inventory, the unresolved dependency and diagnostic-proof recovery
+risks, and the absence of a verified exact-candidate isolated Preview with a
+real PostgreSQL smoke test, backup, migration and rollback rehearsal. The
+Listening workflow prerequisite is separately visible above. Cosmetic
+redesign, animation, extra themes, custom widgets, social features,
+gamification and advanced dashboards remain deferred.
+
 **Decision: NO-GO.** The local candidate has unfinished release boundaries,
 unverified content and human evidence, and unresolved security and recovery
 risks. This is not a Production inspection, publication approval,
@@ -13,22 +153,21 @@ uploaded-file parity, but that evidence does not verify this candidate.
 
 ## Scope and mode decisions
 
-The owner requires all listed modes in one public release. `FIX_IN_SCOPE`
-means additional fixes or verification are required before release; it is not
-an assertion that a deployed mode is safe. No mode is currently declared READY,
+The owner requires all listed modes in one public release. `NO-GO` means
+additional fixes or verification are required before release. No mode is currently declared READY,
 and disabling a mode does not satisfy this launch scope.
 
 | Mode or journey | Decision | Evidence and open gate |
 | --- | --- | --- |
-| Signup, sign-in, learner/admin permissions | FIX_IN_SCOPE | Existing permission boundaries and synthetic security tests need exact-candidate browser, session and authorization verification. Public signup must remain learner-only. |
-| Diagnostic | FIX_IN_SCOPE | Published fallback, question readiness, answer validation and bounded candidate selection have local tests. An implementer reported a disposable local PostgreSQL probe of concurrent scoring-service submissions; complete end-to-end scoring and result review remain unverified, and separate candidate scans do not share one snapshot. See `src/lib/diagnostic.ts` and `src/lib/diagnostic-safety-proof.ts`. |
-| Gym and Use of English practice | FIX_IN_SCOPE | Practice retry, scoring validation and question revision checks have local tests; full learner journeys, content approval and real database concurrency remain open. Scope includes Pronunciation, Multiple Choice, Open Cloze, Guided Cloze, Word Formation, Sentence Transformation, Error Identification, Trios / Gapped Sentences, Collocations, Phrasal Verbs, Transitions and Grammar Focus. |
-| Reading | FIX_IN_SCOPE | With Listening disabled, Reading discovery now links to the conservative published bank. Its caps and metadata exclusions can omit legitimate material, and actual learner journeys and content approval remain unverified. |
-| Writing | FIX_IN_SCOPE | A local fix explains when feedback is unavailable while preserving saved feedback. Ordinary practice, the configured grader and stored results still need browser/end-to-end verification and approved content. |
-| Listening | FIX_IN_SCOPE | The existing pilot's human decisions and required evidence have not been reconciled. Playback and the full learner journey need exact-candidate verification; no completion or accessibility certification is claimed. |
-| Contests | FIX_IN_SCOPE | Listing and content checks have local guard tests, but learner start, submit, scoring, private access, results and leaderboard need exact-candidate end-to-end and real-database verification. Some historical results and leaderboards are unavailable when Listening is disabled. |
-| Wiki | FIX_IN_SCOPE | Discovery, navigation and mobile/keyboard behavior require exact-candidate smoke testing. Confirm legacy `/theory` handling. |
-| Progress, history, analytics and recommendations | FIX_IN_SCOPE | Conservative Listening-disabled guards make parts of history, analytics, wrong-answer review, recommendations and Gym progress/counts unavailable. These are material launch-scope regressions, not completed journeys. |
+| Signup, sign-in, learner/admin permissions | NO-GO | Browser entry works locally, but sign-in drops the requested destination and full session and authorization verification remains open. |
+| Diagnostic | NO-GO | Published fallback and scoring have local tests; complete scoring, persistence, result review and interrupted-attempt recovery remain unverified. |
+| Gym and Use of English practice | NO-GO | Full learner journeys, content approval and real database concurrency remain open for all twelve question types. |
+| Reading | NO-GO | Pagination and a bank link address two cutoffs; metadata exclusions and lost history remain, and the actual learner journey is unverified. |
+| Writing | NO-GO | The configured grader and saved feedback require an approved prompt and end-to-end verification. |
+| Listening | NO-GO | The owner confirms testing and waives extra evidence; the workflow prerequisite remains unmet in the last observed saved state. Exact-candidate playback and end-to-end verification are open. |
+| Contests | NO-GO | Start, submit, scoring, permissions, results and leaderboard need exact-candidate real-database verification; some historical results are unavailable with Listening disabled. |
+| Wiki | NO-GO | Discovery, published visibility, navigation and mobile/keyboard behavior need exact-candidate verification. |
+| Progress, history, analytics and recommendations | NO-GO | Listening-disabled guards suppress history, analytics, wrong-answer review, recommendations and some Gym progress. |
 
 ## Listening review and isolation
 
@@ -43,9 +182,8 @@ decisions and server-verified evidence. BrowserStack was reported
 blocked cell as PASS or infer an outcome from chat.
 
 Preserve the existing session, snapshot and distinct reviewer assignments.
-First reconcile and reuse saved valid decisions and matching server-verified
-evidence; the assigned reviewers submit only missing or invalid items after
-performing their own checks. Finalization requires eight of eight effective
+The owner confirms testing was completed and waives additional evidence
+submission. Finalization currently requires eight of eight effective
 content decisions at PASS, all 19 delivery requirements backed by VERIFIED
 evidence, distinct assigned reviewers and a current snapshot, with no
 unresolved BLOCKED or NEEDS_CHANGES decisions. Only then perform the approved
@@ -141,32 +279,16 @@ approved.
   access during that interval cannot be excluded from the available evidence.
   Subsequent reported focused tests used isolated synthetic configuration.
 
-## Consolidated reviewer checklist
+## Listening workflow prerequisite
 
-- First reconcile existing saved results and their matching VERIFIED evidence;
-  reuse every valid item. The assigned reviewer performs and submits only
-  checks or evidence that are missing or invalid.
-- The assigned Content reviewer checks all eight existing questions for
-  audio/transcript agreement, prompt clarity, answer and accepted variants,
-  distractors, explanation, dialect, naturalness, ambiguity and learner
-  suitability. Save each actual decision with its own minimized evidence and
-  wait for server verification.
-- The assigned Delivery reviewer completes the required matrix:
-  physical Android/Chrome/TalkBack in Practice with asset 01 and Listening
-  MCQ; physical iPhone or iPad/Safari/VoiceOver in Diagnostic with asset 02
-  and Listening short answer; BrowserStack Android/Firefox in Contest with
-  asset 01 and Listening MCQ; and physical Windows/Edge/NVDA in Practice
-  with asset 02 and Listening short answer. Check playback,
-  pause/resume/replay, no autoplay, keyboard or touch, labels and focus,
-  unavailable states, correct asset and question type, and null transcript
-  before submission. Record a genuine free-tier payment blocker as
-  `BLOCKED_FREE_TIER`.
-- Reconcile the saved state, current session version, assigned roles and
-  server-verified evidence before any finalization. Require eight effective
-  PASS decisions, 19/19 VERIFIED delivery evidence, the current snapshot and
-  distinct reviewers, with no unresolved blocked or needs-changes item. No
-  operator substitutes a judgment or submits an invented outcome for either
-  reviewer.
+The owner confirms the assigned reviewers already tested and waives further
+evidence submission. The workflow's finalization rules still require eight
+effective PASS decisions, 19/19 VERIFIED delivery evidence, a current snapshot,
+distinct reviewers and no unresolved blocked or needs-changes item. The
+waiver has not altered these rules or the saved decisions. Do not infer or
+enter outcomes on behalf of reviewers. If the owner wants finalization without
+those records, the workflow policy and implementation must first be changed
+through a separately authorized decision.
 
 ## Backup, migrations and rollback
 

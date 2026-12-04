@@ -48,7 +48,7 @@ type PageProps = {
 };
 
 export default async function DiagnosticPage({ searchParams }: PageProps) {
-  const user = await requireUser();
+  const user = await requireUser("/diagnostic");
   const params = await searchParams;
 
   const error = typeof params.error === "string" ? params.error : "";

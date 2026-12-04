@@ -8,6 +8,7 @@ import {
   isConfiguredOwnerEmail,
   isContentAdminIdentity,
 } from "@/lib/auth/content-admin-policy";
+import { authUrl } from "@/lib/auth/return-destination";
 import { getAuthSecret } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { decodeCanonicalBase64Url, signaturesMatch } from "@/lib/security/signature";
@@ -119,11 +120,11 @@ export async function getCurrentUser() {
   return getUserFromSessionCookie(cookieStore.get(SESSION_COOKIE)?.value);
 }
 
-export async function requireUser() {
+export async function requireUser(destination?: string) {
   const user = await getCurrentUser();
 
   if (!user) {
-    redirect("/auth/sign-in");
+    redirect(authUrl("/auth/sign-in", destination));
   }
 
   return user;

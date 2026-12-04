@@ -75,7 +75,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
     orderBy: [{ startsAt: "desc" }, { createdAt: "desc" }],
   }) : (await prisma.$transaction(async (tx) => {
     // Restrict all linked and standalone children at the database before
-    // transferring any metadata or child rows. Non-SQL-NULL JSON is unsafe.
+    // transferring any metadata or child rows. Non-null JSON is unsafe.
     const rows = await tx.contest.findMany({
       where: { AND: [
         listingWhere,
@@ -85,17 +85,17 @@ export default async function ContestsPage({ searchParams }: PageProps) {
           { questions: { some: { OR: [
             { skillType: "LISTENING" },
             { type: { in: listeningTypes } },
-            { metadata: { not: Prisma.DbNull } },
+            { metadata: { not: Prisma.AnyNull } },
           ] } } },
         ] } } } } },
         { sections: { none: { OR: [
           { skillType: "LISTENING" },
           { audioUrl: { not: null } },
           { transcript: { not: null } },
-          { metadata: { not: Prisma.DbNull } },
+          { metadata: { not: Prisma.AnyNull } },
           { questions: { some: { OR: [
             { type: { in: listeningTypes } },
-            { metadata: { not: Prisma.DbNull } },
+            { metadata: { not: Prisma.AnyNull } },
           ] } } },
         ] } } },
       ] },

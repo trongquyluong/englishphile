@@ -14,6 +14,8 @@ describe("bounded Listening problem availability query", () => {
     await requireLearnerProblemsAvailable(tx, ["p1", "p2", "p1"]);
 
     expect(findMany).toHaveBeenCalledOnce();
+    const predicate = findMany.mock.calls[0][0].where.AND[3].questions.none.OR[2].metadata.not;
+    expect(predicate).toBe(Prisma.AnyNull);
     expect(findMany).toHaveBeenCalledWith({
       where: {
         AND: [
@@ -23,7 +25,7 @@ describe("bounded Listening problem availability query", () => {
           { questions: { none: { OR: [
             { skillType: "LISTENING" },
             { type: { in: Object.values(QuestionType).filter((type) => type.startsWith("LISTENING_")) } },
-            { metadata: { not: Prisma.DbNull } },
+            { metadata: { not: Prisma.AnyNull } },
           ] } } },
         ],
       },

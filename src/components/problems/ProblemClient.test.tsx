@@ -1,10 +1,23 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { ProblemClient, preventsProblemSubmission, requestProblemSubmission } from "@/components/problems/ProblemClient";
+import { ProblemClient, parseDraft, preventsProblemSubmission, requestProblemSubmission } from "@/components/problems/ProblemClient";
 import { ScoreSummary } from "@/components/submissions/ScoreSummary";
 import { submissionStatusLabels, submissionHistorySummary } from "@/lib/labels";
 
 describe("problem client production preview guard", () => {
+  it("restores only well-formed answers for current question IDs", () => {
+    expect(parseDraft(JSON.stringify({ q1: "A", q2: { part: "B", correction: "word" }, other: "hidden", q3: { essay: ["invalid"] } }), ["q1", "q2", "q3"]))
+      .toEqual({ q1: "A", q2: { part: "B", correction: "word" } });
+    expect(parseDraft("{broken", ["q1"])).toEqual({});
+    expect(parseDraft("x".repeat(200_001), ["q1"])).toEqual({});
+  });
+  it("returns a guest to the same problem after sign-in and explains the temporary draft", () => {
+    const html = renderToStaticMarkup(<ProblemClient problem={{
+      id: "p1", slug: "reading-test", title: "Reading", skillType: "READING", questionType: "READING_MCQ", difficulty: "B2", contentStatus: "PUBLISHED", statement: "Test", instructions: null, estimatedMinutes: null, acceptanceRate: null, sourceCollection: null, problemTopics: [], questions: [],
+    }} history={[]} isAuthenticated={false} questionSetVersion="v1" />);
+    expect(html).toContain('href="/auth/sign-in?next=%2Fproblems%2Freading-test"');
+    expect(html).toContain("Câu trả lời được giữ tạm trong thẻ này");
+  });
   it("prevents persistence only for explicit preview mode", () => {
     expect(preventsProblemSubmission(true)).toBe(true);
     expect(preventsProblemSubmission(false)).toBe(false);

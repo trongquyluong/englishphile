@@ -43,7 +43,7 @@ describe("disabled Listening diagnostic candidate bounds", () => {
           questions: { none: { OR: expect.arrayContaining([
             { skillType: "LISTENING" },
             { type: { in: expect.arrayContaining(["LISTENING_MCQ", "LISTENING_SHORT_ANSWER"]) } },
-            { metadata: { not: Prisma.DbNull } },
+            { metadata: { not: Prisma.AnyNull } },
           ]) } },
         }) } }),
       ]));

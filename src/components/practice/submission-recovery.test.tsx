@@ -4,6 +4,7 @@ const hooks = vi.hoisted(() => ({ values: [] as unknown[], cursor: 0 }));
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
   useMemo: (value: () => unknown) => value(),
+  useSyncExternalStore: () => null,
   useState: (initial: unknown) => {
     const index = hooks.cursor++;
     if (index >= hooks.values.length) hooks.values[index] = initial;
@@ -26,7 +27,7 @@ function findElements(node: unknown, predicate: (element: Element) => boolean): 
 }
 const question = { id: "q1", skillType: "READING", type: "READING_MCQ", difficulty: "B2", prompt: "Question" } as ClientQuestion;
 const problem = { id: "p1", questions: [question], title: "Bài", slug: "bai" } as ClientProblem;
-const success = { status: "ACCEPTED", score: 1, total: 1, answers: [{ questionId: "q1", isCorrect: true, feedback: "Đúng" }], listeningTranscripts: [] };
+const success = { submissionId: "saved-1", status: "ACCEPTED", score: 1, total: 1, answers: [{ questionId: "q1", isCorrect: true, feedback: "Đúng" }], listeningTranscripts: [] };
 
 function render(kind: "random" | "single") {
   hooks.cursor = 0;
@@ -47,7 +48,7 @@ function enterAnswer(tree: unknown) {
 }
 
 describe.each(["random", "single"] as const)("%s submission recovery", (kind) => {
-  beforeEach(() => { hooks.values = []; hooks.cursor = 0; vi.restoreAllMocks(); });
+  beforeEach(() => { hooks.values = []; hooks.cursor = 0; vi.restoreAllMocks(); vi.stubGlobal("window", { sessionStorage: { setItem: vi.fn(), removeItem: vi.fn(), getItem: vi.fn() } }); });
 
   it.each(["network", "invalid-json", "invalid-shape", "non-2xx"] as const)("recovers from %s and allows a retry with the same answer", async (failure) => {
     const fetchMock = vi.spyOn(globalThis, "fetch");
@@ -73,6 +74,7 @@ describe.each(["random", "single"] as const)("%s submission recovery", (kind) =>
 it("sends the rendered question-set version and asks for reload when it becomes stale", async () => {
   hooks.values = []; hooks.cursor = 0;
   vi.restoreAllMocks();
+  vi.stubGlobal("window", { sessionStorage: { setItem: vi.fn(), removeItem: vi.fn(), getItem: vi.fn() } });
   const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify({ code: "QUESTION_SET_CHANGED" }), { status: 409 }));
   enterAnswer(render("single"));
   await submit(render("single"));

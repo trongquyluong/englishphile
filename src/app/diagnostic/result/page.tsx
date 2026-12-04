@@ -27,8 +27,9 @@ type PageProps = {
 };
 
 export default async function DiagnosticResultPage({ searchParams }: PageProps) {
-	const user = await requireUser();
 	const params = await searchParams;
+	const returnQuery = typeof params.attempt === "string" ? `?${new URLSearchParams({ attempt: params.attempt })}` : "";
+	const user = await requireUser(`/diagnostic/result${returnQuery}`);
 	const attemptId = typeof params.attempt === "string" ? params.attempt : "";
 	const attempt = attemptId
 		? await getLearnerDiagnosticResult(attemptId, user.id)

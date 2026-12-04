@@ -42,7 +42,7 @@ describe("disabled problem bank resource boundary", () => {
         none: { OR: [
           { skillType: "LISTENING" },
           { type: { in: ["LISTENING_MCQ", "LISTENING_SHORT_ANSWER"] } },
-          { metadata: { not: Prisma.DbNull } },
+          { metadata: { not: Prisma.AnyNull } },
         ] },
       } },
     ]));
@@ -65,6 +65,23 @@ describe("disabled problem bank resource boundary", () => {
 
     expect(html).toContain("Kết quả có thể chưa đầy đủ");
     expect(mocks.table.mock.calls[0][0].problems).toHaveLength(50);
+  });
+
+  it("offers the next bounded page while preserving Reading filters", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    mocks.user.mockResolvedValue(null);
+    mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn({ problem: { findMany: mocks.problem } }));
+    mocks.problem.mockResolvedValue(Array.from({ length: 51 }, (_, index) => ({
+      id: `test-${index}`, title: `Bài ${index}`, slug: `bai-${index}`, skillType: "READING", difficulty: "B2",
+      contentStatus: "PUBLISHED", acceptanceRate: null, sourceCollectionId: null, sourceCollection: null, problemTopics: [],
+    })));
+
+    const html = renderToStaticMarkup(await ProblemsPage({ searchParams: Promise.resolve({ mode: "reading", difficulty: "B2" }) }));
+    expect(html).toContain('href="/problems?mode=reading&amp;difficulty=B2&amp;after=test-49"');
+    expect(html).toContain("Trang tiếp theo");
+
+    await ProblemsPage({ searchParams: Promise.resolve({ mode: "reading", difficulty: "B2", after: "test-49" }) });
+    expect(mocks.problem.mock.calls[1][0]).toMatchObject({ cursor: { id: "test-49" }, skip: 1, take: 51 });
   });
 
   it("retains a selected topic beyond the two displayed topics when linked to a visible safe problem", async () => {

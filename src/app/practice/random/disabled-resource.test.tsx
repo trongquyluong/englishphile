@@ -42,7 +42,7 @@ describe("bounded disabled Listening random discovery", () => {
         questions: { none: { OR: [
           { skillType: "LISTENING" },
           { type: { in: ["LISTENING_MCQ", "LISTENING_SHORT_ANSWER"] } },
-          { metadata: { not: Prisma.DbNull } },
+          { metadata: { not: Prisma.AnyNull } },
         ] } },
       }) } },
     ]));
