@@ -38,11 +38,16 @@ export default async function ContestLeaderboardPage({ params }: PageProps) {
     );
   }
 
+  const ownerEmail = process.env.OWNER_EMAIL?.trim().toLowerCase();
   const attempts = await prisma.contestAttempt.findMany({
     where: {
       contestId: contest.id,
       status: { in: ["SUBMITTED", "LATE", "NEEDS_REVIEW"] },
       submittedAt: { not: null },
+      user: {
+        role: "STUDENT",
+        ...(ownerEmail ? { NOT: { email: { equals: ownerEmail, mode: "insensitive" } } } : {}),
+      },
     },
     include: { user: { select: { username: true, fullName: true, displayName: true } } },
     orderBy: [{ score: "desc" }, { timeSpentSeconds: "asc" }, { submittedAt: "asc" }],
