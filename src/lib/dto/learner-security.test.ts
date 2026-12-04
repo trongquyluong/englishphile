@@ -101,7 +101,7 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
     );
     expect(questionsBlock).toContain('orderBy: { orderIndex: "asc" }');
     expect(questionsBlock).toContain(
-      "select: learnerQuestionPresentationSelect",
+      "select: { ...learnerQuestionPresentationSelect, contentStatus: true, updatedAt: true }",
     );
     expect(questionsBlock).not.toMatch(/\binclude\s*:/);
     expect(questionsBlock).not.toMatch(/\b(?:answer|explanation)\s*:/);
@@ -109,7 +109,7 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
       "const writingRubrics = await getLearnerWritingRubrics(",
     );
     expect(content).toContain(
-      "const clientProblem = toLearnerProblemDTO(problem, writingRubrics);",
+      "const clientProblem = toLearnerProblemDTO({ ...problem, questions: visibleQuestions }, writingRubrics);",
     );
   });
 
@@ -128,7 +128,7 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
       expect(content).toContain("await getLearnerWritingRubrics(");
     }
     expect(problemPage).toContain(
-      "toLearnerProblemDTO(problem, writingRubrics)",
+      "toLearnerProblemDTO({ ...problem, questions: visibleQuestions }, writingRubrics)",
     );
     expect(randomPage).toContain("writingRubrics.get(question.id) ?? null");
     expect(diagnostic).toContain("writingRubrics.get(question.id) ?? null");
@@ -173,6 +173,7 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
         nested: { correction: ANSWER_SENTINEL },
       },
       orderIndex: 0,
+      updatedAt: "TIMESTAMP_SENTINEL",
       problem: { title: "Published problem" },
     } as LearnerQuestionSource & Record<string, unknown>;
 
@@ -185,6 +186,8 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
     expect(serialized(dto)).not.toContain(EXPLANATION_SENTINEL);
     expect(serialized(dto)).not.toContain("correctOptionId");
     expect(serialized(dto)).not.toContain("transcript");
+    expect(serialized(dto)).not.toContain("TIMESTAMP_SENTINEL");
+    expect(serialized(dto)).not.toContain("updatedAt");
   });
 
   it("serializes only the safe authored Writing rubric presentation", () => {

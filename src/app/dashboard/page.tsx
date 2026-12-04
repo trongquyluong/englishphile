@@ -12,6 +12,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { DashboardStats } from "@/components/dashboard/DashboardStats";
+import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { ContentStatusBadge, DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
@@ -22,8 +23,9 @@ import {
   getLatestDiagnosticAttempt,
   getLatestFinishedDiagnosticAttempt,
 } from "@/lib/diagnostic";
-import { submissionStatusLabels } from "@/lib/labels";
+import { submissionHistorySummary, submissionStatusLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 type LifecycleCard = [string, number, ContentStatus];
 
@@ -41,6 +43,10 @@ function accuracyText(correct: number, total: number) {
 export default async function DashboardPage() {
   const user = await requireUser();
   const canManageContent = isContentAdminUser(user);
+
+  // Historic submissions and recommendation inputs have no immutable content
+  // provenance. Do not expose them while Listening delivery is disabled.
+  if (!canManageContent && !isListeningLearnerEnabled()) return <HistoryUnavailable showNavigation />;
 
   const [
     statuses,
@@ -354,10 +360,14 @@ export default async function DashboardPage() {
           </div>
           <div className="mt-4 grid gap-2">
             {recentSubmissions.map((submission) => (
-              <Link key={submission.id} href={`/problems/${submission.problem.slug}`} className="rounded-xl bg-white px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
+              <Link
+                key={submission.id}
+                href={`/problems/${submission.problem.slug}?submission=${encodeURIComponent(submission.id)}`}
+                className="rounded-xl bg-white px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]"
+              >
                 <span className="font-semibold">{submission.problem.title}</span>
                 <span className="text-ink-soft">
-                  {" "}· {submissionStatusLabels[submission.status]} · {submission.score ?? "—"}/{submission.total ?? "—"}
+                  {" "}· {submissionHistorySummary(submissionStatusLabels[submission.status], submission.mode, submission.score, submission.total)}
                 </span>
               </Link>
             ))}

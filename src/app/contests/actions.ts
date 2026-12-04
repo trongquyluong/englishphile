@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
-import { createContestAttempt, findContestByIdOrSlug, getContestAvailability, submitContestAttempt } from "@/lib/contests";
+import { ContestSubmissionConflict, createContestAttempt, findContestByIdOrSlug, getContestAvailability, submitContestAttempt } from "@/lib/contests";
 import {
   authorizeContestAccess,
   getContestAccessGrantIdFromCookie,
@@ -35,6 +35,9 @@ export async function submitAccessCodeAction(formData: FormData) {
   const rateLimitResult = await checkConfiguredRateLimit(RATE_LIMITS.CONTEST_ACCESS_CODE(user.id));
   if (rateLimitResult.status !== "allowed") redirect(genericFailure);
 
+  const contest = await findContestByIdOrSlug(contestId);
+  if (!contest) redirect(genericFailure);
+
   let authorization: Awaited<ReturnType<typeof authorizeContestAccess>>;
   try {
     authorization = await authorizeContestAccess(user.id, contestId, accessCode);
@@ -47,8 +50,6 @@ export async function submitAccessCodeAction(formData: FormData) {
   }
 
   if (!authorization.authorized) redirect(genericFailure);
-  const contest = await findContestByIdOrSlug(contestId);
-  if (!contest) redirect(genericFailure);
   redirect(`/contests/${contest.slug}`);
 }
 
@@ -132,6 +133,13 @@ export async function submitContestAction(formData: FormData) {
     sectionQuestions: sectionQuestionIds,
   });
 
-  await submitContestAttempt(contest, attemptId, user.id, answersByProblem, answersBySection);
+  try {
+    await submitContestAttempt(contest, attemptId, user.id, answersByProblem, answersBySection);
+  } catch (error) {
+    if (error instanceof ContestSubmissionConflict) {
+      redirect(`/contests/${contest.slug}/start?attempt=${attemptId}&error=${encodeURIComponent(error.message)}`);
+    }
+    throw error;
+  }
   redirect(`/contests/${contest.slug}/result?attempt=${attemptId}`);
 }

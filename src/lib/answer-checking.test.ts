@@ -2,6 +2,7 @@ import type { Question } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 import {
   checkExactMatch,
+  checkMCQ,
   checkMultipleAcceptedAnswers,
   checkQuestionAnswer,
   checkTextAnswer,
@@ -94,6 +95,33 @@ describe("normalizeAnswer", () => {
 });
 
 describe("exact and multiple-answer helpers", () => {
+  it.each([
+    ["[object Object]", {}],
+    [{}, "[object Object]"],
+    [["hello"], "hello"],
+    ["hello", ["hello"]],
+    [true, "true"],
+    ["true", true],
+  ])("rejects unsupported answer types without coercion", (learner, key) => {
+    expect(checkExactMatch(learner, key)).toBe(false);
+  });
+
+  it("preserves matching numeric and string exact answers", () => {
+    expect(checkExactMatch(0, " 0 ")).toBe(true);
+    expect(checkExactMatch(" 12. ", 12)).toBe(true);
+  });
+
+  it.each([
+    [undefined, undefined],
+    [null, null],
+    ["", ""],
+    ["  ", "\t"],
+    [".?!", " ,; "],
+    ["", "."],
+  ])("rejects answers that both normalize to empty (%s, %s)", (learner, key) => {
+    expect(checkExactMatch(learner, key)).toBe(false);
+  });
+
   it.each(APOSTROPHE_COMBINATIONS)(
     "matches stored $storedName with learner $learnerName",
     ({ learner, stored }) => {
@@ -121,6 +149,31 @@ describe("exact and multiple-answer helpers", () => {
     expect(checkTextAnswer(straight, accepted)).toBe(true);
     expect(checkMultipleAcceptedAnswers("different", accepted)).toBe(false);
     expect(accepted).toEqual(snapshot);
+  });
+});
+
+describe("generic MCQ matching", () => {
+  it.each([undefined, null, "", "  "])("rejects absent or blank keys (%s)", (key) => {
+    for (const learner of [undefined, null, "", " \t "]) {
+      expect(checkMCQ(learner, key)).toBe(false);
+    }
+  });
+
+  it.each([
+    [{}, {}],
+    [[], []],
+    [true, "true"],
+    ["[object Object]", {}],
+    [{}, "[object Object]"],
+  ])("rejects option IDs outside the string/number contract", (learner, key) => {
+    expect(checkMCQ(learner, key)).toBe(false);
+  });
+
+  it("preserves trimmed case-insensitive string and numeric IDs", () => {
+    expect(checkMCQ(" b ", "B")).toBe(true);
+    expect(checkMCQ(0, " 0 ")).toBe(true);
+    expect(checkMCQ(" 12 ", 12)).toBe(true);
+    expect(checkMCQ("A", "B")).toBe(false);
   });
 });
 
@@ -194,6 +247,49 @@ describe("Error Identification Q23 regression", () => {
 });
 
 describe("production scoring branches", () => {
+  it.each(["OPEN_CLOZE", "WORD_FORMATION", "SHORT_ANSWER"] as const)(
+    "rejects malformed %s accepted answers and learner responses",
+    (type) => {
+      expect(scoreQuestion(type, { acceptedAnswers: [{}] }, "[object Object]").isCorrect).toBe(false);
+      expect(scoreQuestion(type, { accepted: [["hello"]] }, "hello").isCorrect).toBe(false);
+      expect(scoreQuestion(type, { acceptedAnswers: ["hello"] }, ["hello"]).isCorrect).toBe(false);
+      expect(scoreQuestion(type, { acceptedAnswers: [12] }, "12").isCorrect).toBe(true);
+    },
+  );
+
+  it("keeps malformed sentence transformation answers neutral", () => {
+    expect(scoreQuestion("SENTENCE_TRANSFORMATION", { acceptedAnswers: [{}] }, "[object Object]").isCorrect).toBeNull();
+    expect(scoreQuestion("SENTENCE_TRANSFORMATION", { acceptedAnswers: ["hello"] }, ["hello"]).isCorrect).toBeNull();
+  });
+
+  it.each(["MCQ", "GUIDED_CLOZE", "READING_MCQ"] as const)(
+    "rejects unanswered %s questions with missing or blank keys",
+    (type) => {
+      for (const answer of [{}, { correctOptionId: null }, { correctOptionId: "" }, { correctOptionId: "  " }]) {
+        for (const learner of [undefined, null, "", "  "]) {
+          expect(scoreQuestion(type, answer, learner).isCorrect).toBe(false);
+        }
+      }
+      expect(scoreQuestion(type, { correctOptionId: 12 }, " 12 ").isCorrect).toBe(true);
+      expect(scoreQuestion(type, { correctOptionId: {} }, {}).isCorrect).toBe(false);
+    },
+  );
+
+  it.each(["OPEN_CLOZE", "WORD_FORMATION", "SHORT_ANSWER"] as const)(
+    "rejects %s answers when punctuation normalizes both sides to empty",
+    (type) => {
+      expect(scoreQuestion(type, { acceptedAnswers: [".?!"] }, " , ").isCorrect).toBe(false);
+    },
+  );
+
+  it("keeps empty normalized sentence transformations neutral", () => {
+    expect(scoreQuestion("SENTENCE_TRANSFORMATION", { acceptedAnswers: [".?!"] }, " , ").isCorrect).toBeNull();
+  });
+
+  it("rejects punctuation-only listening and correction answers", () => {
+    expect(scoreQuestion("LISTENING_SHORT_ANSWER", { acceptedAnswers: [".?!"] }, " , ").isCorrect).toBe(false);
+    expect(scoreQuestion("ERROR_IDENTIFICATION", { correctPart: "B", correction: ".?!" }, { part: "B", correction: " , " }).isCorrect).toBe(false);
+  });
   it.each([
     "OPEN_CLOZE",
     "WORD_FORMATION",

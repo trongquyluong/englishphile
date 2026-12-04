@@ -69,7 +69,7 @@ vi.mock("@/app/admin/listening-review/actions", () => ({
   voidListeningReviewSessionAction: actionMocks.void,
 }));
 
-import { ListeningReviewDesk } from "@/components/admin/listening-review/ListeningReviewDesk";
+import { CreateReviewSessionForm, ListeningReviewDesk } from "@/components/admin/listening-review/ListeningReviewDesk";
 
 const HASHES = Array.from({ length: 8 }, (_, index) => `${index + 1}`.repeat(64));
 const QUESTION_IDS = [
@@ -189,6 +189,27 @@ function deliveryView(): Extract<ListeningReviewSessionView, { kind: "CURRENT" }
 }
 
 type DeskProps = Parameters<typeof ListeningReviewDesk>[0];
+
+it("generates independent browser correlation metadata and logs only the client submission receipt", () => {
+  vi.stubEnv("VERCEL_ENV", "preview");
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  try {
+    const form = CreateReviewSessionForm({ initialIdempotencyKey: "private-browser-key" }) as ReactElement<Record<string, unknown>>;
+    const field = { value: "" };
+    const submit = form.props.onSubmit as (event: unknown) => void;
+    expect(submit).toBeTypeOf("function");
+    submit({ currentTarget: { elements: { namedItem: () => field } } });
+    expect(field.value).toMatch(/^[a-f0-9-]{36}$/);
+    const entry = JSON.parse(log.mock.calls[0][0] as string);
+    expect(entry).toMatchObject({ stage: "CLIENT_SUBMISSION", success: true, correlationId: field.value });
+    expect(Object.keys(entry).sort()).toEqual(["correlationId", "stage", "success", "timestamp"]);
+    expect(JSON.stringify(entry)).not.toContain("private-browser-key");
+    const metadata = one(form, (element) => element.type === "input" && element.props.name === "diagnosticCorrelationId");
+    expect(metadata.props.type).toBe("hidden");
+    const payload = one(form, (element) => element.type === "input" && element.props.name === "payload");
+    expect(JSON.parse(payload.props.value as string)).toEqual({ idempotencyKey: "private-browser-key" });
+  } finally { log.mockRestore(); vi.unstubAllEnvs(); }
+});
 
 function defaultProps(view: ListeningReviewSessionView = contentView()): DeskProps {
   return {

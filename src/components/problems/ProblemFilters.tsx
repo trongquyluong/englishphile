@@ -7,9 +7,10 @@ type ProblemFiltersProps = {
   sources: Pick<SourceCollection, "id" | "name">[];
   values: Record<string, string | undefined>;
   showContentToggle?: boolean;
+  listeningEnabled: boolean;
 };
 
-export function ProblemFilters({ topics, sources, values, showContentToggle = false }: ProblemFiltersProps) {
+export function ProblemFilters({ topics, sources, values, listeningEnabled, showContentToggle = false }: ProblemFiltersProps) {
   return (
     <form className="surface grid gap-3 rounded-lg p-4 lg:sticky lg:top-24" action="/problems">
       <label className="grid gap-1.5 text-sm font-medium">
@@ -35,12 +36,12 @@ export function ProblemFilters({ topics, sources, values, showContentToggle = fa
           <option value="">Tất cả</option>
           <option value="reading">Reading</option>
           <option value="writing">Writing</option>
-          <option value="listening">Listening</option>
+          {listeningEnabled ? <option value="listening">Listening</option> : null}
           <option value="use-of-english">Use of English</option>
         </select>
       </label>
 
-      <label className="grid gap-1.5 text-sm font-medium">
+      {listeningEnabled ? <label className="grid gap-1.5 text-sm font-medium">
         Gợi ý cá nhân
         <select
           name="personalized"
@@ -55,7 +56,7 @@ export function ProblemFilters({ topics, sources, values, showContentToggle = fa
           <option value="wrong">Đã sai</option>
           <option value="challenge">Thử thách</option>
         </select>
-      </label>
+      </label> : null}
 
       <label className="grid gap-1.5 text-sm font-medium">
         Kỹ năng
@@ -65,7 +66,7 @@ export function ProblemFilters({ topics, sources, values, showContentToggle = fa
           className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]"
         >
           <option value="">Tất cả</option>
-          {skillOrder.map((skill) => (
+          {skillOrder.filter((skill) => listeningEnabled || skill !== "LISTENING").map((skill) => (
             <option key={skill} value={skill}>
               {skillLabels[skill]}
             </option>
@@ -105,7 +106,7 @@ export function ProblemFilters({ topics, sources, values, showContentToggle = fa
         </select>
       </label>
 
-      <label className="grid gap-1.5 text-sm font-medium">
+      {listeningEnabled ? <label className="grid gap-1.5 text-sm font-medium">
         Trạng thái luyện tập
         <select
           name="status"
@@ -119,7 +120,7 @@ export function ProblemFilters({ topics, sources, values, showContentToggle = fa
             </option>
           ))}
         </select>
-      </label>
+      </label> : null}
 
       {showContentToggle ? (
         <label className="flex min-h-10 items-start gap-2 rounded-md bg-panel-muted px-3 py-2 text-sm font-medium">

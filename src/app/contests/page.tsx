@@ -1,10 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { Prisma, QuestionType } from "@prisma/client";
 import { ArrowRight, Clock, GraduationCap, ListChecks, Lock, Medal, Trophy } from "lucide-react";
 import { contestStatusLabels, contestTypeLabels } from "@/lib/labels";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getContestAvailability } from "@/lib/contests";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export const metadata: Metadata = {
   title: "Contests",
@@ -52,7 +54,13 @@ export default async function ContestsPage({ searchParams }: PageProps) {
   const query = await searchParams;
   const activeTab = getTab(query.tab);
   const now = new Date();
-  const contests = await prisma.contest.findMany({
+  const listeningEnabled = isListeningLearnerEnabled();
+  const listingWhere: Prisma.ContestWhereInput = {
+    visibility: { in: ["PUBLIC", "PRIVATE"] },
+    status: { notIn: ["DRAFT", "ARCHIVED"] },
+  };
+  const listeningTypes = Object.values(QuestionType).filter((type) => type.startsWith("LISTENING_"));
+  const contests = listeningEnabled ? await prisma.contest.findMany({
     where: {
       // Private contests are listed with a lock badge; unlisted ones stay reachable only by link.
       visibility: { in: ["PUBLIC", "PRIVATE"] },
@@ -61,9 +69,46 @@ export default async function ContestsPage({ searchParams }: PageProps) {
     include: {
       _count: { select: { problems: true } },
       attempts: user ? { where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 1 } : false,
+      problems: { select: { problem: { select: { skillType: true, questionType: true, questions: { select: { skillType: true, type: true, metadata: true } } } } } },
+      sections: { select: { skillType: true, audioUrl: true, transcript: true, metadata: true, questions: { select: { type: true, metadata: true } } } },
     },
     orderBy: [{ startsAt: "desc" }, { createdAt: "desc" }],
-  });
+  }) : (await prisma.$transaction(async (tx) => {
+    // Restrict all linked and standalone children at the database before
+    // transferring any metadata or child rows. Non-null JSON is unsafe.
+    const rows = await tx.contest.findMany({
+      where: { AND: [
+        listingWhere,
+        { problems: { none: { problem: { is: { OR: [
+          { skillType: "LISTENING" },
+          { questionType: { in: listeningTypes } },
+          { questions: { some: { OR: [
+            { skillType: "LISTENING" },
+            { type: { in: listeningTypes } },
+            { metadata: { not: Prisma.AnyNull } },
+          ] } } },
+        ] } } } } },
+        { sections: { none: { OR: [
+          { skillType: "LISTENING" },
+          { audioUrl: { not: null } },
+          { transcript: { not: null } },
+          { metadata: { not: Prisma.AnyNull } },
+          { questions: { some: { OR: [
+            { type: { in: listeningTypes } },
+            { metadata: { not: Prisma.AnyNull } },
+          ] } } },
+        ] } } },
+      ] },
+      select: {
+        id: true, slug: true, title: true, contestType: true, status: true, visibility: true,
+        startsAt: true, endsAt: true, durationMinutes: true, description: true,
+        _count: { select: { problems: true } },
+      },
+      orderBy: [{ startsAt: "desc" }, { createdAt: "desc" }, { id: "asc" }],
+      take: 51,
+    });
+    return rows.slice(0, 50).map((row) => ({ ...row, attempts: [] }));
+  }, { isolationLevel: "RepeatableRead" }));
   const filteredContests = contests.filter((contest) => {
     if (activeTab === "past") return contest.contestType === "PAST_EXAM";
     if (activeTab === "open") return getContestAvailability(contest, now).canStart && contest.status !== "ENDED";
@@ -91,6 +136,8 @@ export default async function ContestsPage({ searchParams }: PageProps) {
 
       <section aria-labelledby="hosted-contests" className="grid gap-4">
         <h2 id="hosted-contests" className="text-lg font-semibold">Contest</h2>
+
+        {!listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ; trạng thái lượt làm tạm không khả dụng.</p> : null}
 
         <nav className="flex gap-2 overflow-x-auto pb-1" aria-label="Lọc contest theo trạng thái">
           {tabs.map((tab) => (
@@ -129,12 +176,12 @@ export default async function ContestsPage({ searchParams }: PageProps) {
                     <Clock className="size-4" aria-hidden="true" />
                     {contest.durationMinutes ? `${contest.durationMinutes} phút` : "Không giới hạn"}
                   </span>
-                  <span>{contest._count.problems} problems</span>
-                  {attempt ? <span>{attempt.status === "IN_PROGRESS" ? "Đang làm" : "Đã làm"}</span> : <span>Chưa làm</span>}
+                  <span>{contest._count.problems} bài</span>
+                  {listeningEnabled ? (attempt ? <span>{attempt.status === "IN_PROGRESS" ? "Đang làm" : "Đã làm"}</span> : <span>Chưa làm</span>) : null}
                 </div>
                 <p className="mt-3 text-xs font-medium text-ink-soft">{availability.reason}</p>
                 <div className="btn btn-sm btn-secondary mt-5 self-start">
-                  {attempt?.status === "IN_PROGRESS" ? "Tiếp tục" : attempt?.submittedAt ? "Xem kết quả" : "Mở contest"}
+                  {listeningEnabled && attempt?.status === "IN_PROGRESS" ? "Tiếp tục" : listeningEnabled && attempt?.submittedAt ? "Xem kết quả" : "Mở contest"}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </div>
               </Link>
@@ -143,7 +190,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
           {!filteredContests.length ? (
             <div className="surface rounded-3xl p-6 md:col-span-2 xl:col-span-3">
               <h3 className="text-xl font-semibold">
-                {activeTab === "all" || activeTab === "open" ? "Chưa có contest đang mở" : "Chưa có contest trong mục này"}
+                {!listeningEnabled ? "Chưa có contest trong phạm vi hiển thị" : activeTab === "all" || activeTab === "open" ? "Chưa có contest đang mở" : "Chưa có contest trong mục này"}
               </h3>
               <p className="mt-2 text-sm leading-6 text-ink-soft">Bạn có thể quay lại sau hoặc luyện trong Gym trước.</p>
               <Link href="/gym" className="btn btn-primary mt-4">

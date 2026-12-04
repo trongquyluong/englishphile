@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+beforeEach(() => vi.stubEnv("LISTENING_LEARNER_ENABLED", "1"));
+afterEach(() => vi.unstubAllEnvs());
 
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
@@ -79,7 +82,8 @@ function publishedListeningQuestion(
 }
 
 const transactionClient = {
-  diagnosticAttempt: { updateMany: mocks.diagnosticAttemptUpdateMany },
+  diagnosticAttempt: { findFirst: mocks.diagnosticAttemptFindFirst, updateMany: mocks.diagnosticAttemptUpdateMany },
+  question: { findMany: mocks.questionFindMany },
   userSkillProfile: { upsert: mocks.skillProfileUpsert },
   userTopicProfile: { upsert: mocks.topicProfileUpsert },
   learningRecommendation: {
@@ -131,7 +135,10 @@ function resultAttempt(overrides: Record<string, unknown> = {}) {
 }
 
 describe("diagnostic presentation and result Phase 1D-A runtime regressions", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.transaction.mockImplementation(async (operation: (tx: typeof transactionClient) => Promise<unknown>) => operation(transactionClient));
+  });
 
   it("returns learner-safe presentation DTOs even when mocks over-return legacy fields", async () => {
     mocks.diagnosticAttemptFindFirst.mockResolvedValue({

@@ -39,12 +39,12 @@
     "dotenv": "^17.4.2",
     "exceljs": "^4.4.0",
     "lucide-react": "^1.23.0",
-    "next": "16.2.12",
-    "postcss": "8.5.18",
+    "next": "16.4.6",
+    "postcss": "8.5.23",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "sharp": "0.35.0",
-    "zod": "^4.4.3"
+    "sharp": "0.35.5",
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -52,7 +52,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.2.10",
+    "eslint-config-next": "16.4.6",
     "music-metadata": "^11.14.0",
     "prisma": "^6.19.3",
     "tailwindcss": "^4",
@@ -75,7 +75,13 @@
       "glob": "13.0.6"
     },
     "minimatch@10.2.5": {
-      "brace-expansion": "5.0.8"
+      "brace-expansion": "5.0.12"
+    },
+    "@prisma/config": {
+      "effect": "3.22.1"
+    },
+    "@vercel/cli-config": {
+      "zod": "4.6.7"
     }
   }
 }

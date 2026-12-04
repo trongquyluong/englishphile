@@ -1,14 +1,17 @@
 import Link from "next/link";
 import { FormSubmitButton } from "@/components/ui/FormSubmitButton";
+import { authUrl, safeReturnDestination } from "@/lib/auth/return-destination";
 
 type AuthFormProps = {
   mode: "sign-in" | "sign-up";
   action: (formData: FormData) => Promise<void>;
   error?: string;
+  next?: string;
 };
 
-export function AuthForm({ mode, action, error }: AuthFormProps) {
+export function AuthForm({ mode, action, error, next }: AuthFormProps) {
   const isSignUp = mode === "sign-up";
+  const destination = safeReturnDestination(next);
 
   return (
     <section className="mx-auto grid w-full max-w-md gap-5">
@@ -27,8 +30,9 @@ export function AuthForm({ mode, action, error }: AuthFormProps) {
       </div>
 
       <form action={action} className="surface grid gap-4 rounded-3xl p-6">
+        {destination ? <input type="hidden" name="next" value={destination} /> : null}
         {error ? (
-          <div className="rounded-2xl bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</div>
+          <div role="alert" className="rounded-2xl bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</div>
         ) : null}
 
         {isSignUp ? (
@@ -123,7 +127,7 @@ export function AuthForm({ mode, action, error }: AuthFormProps) {
 
       <p className="text-center text-sm text-ink-soft">
         {isSignUp ? "Đã có tài khoản?" : "Chưa có tài khoản?"}{" "}
-        <Link href={isSignUp ? "/auth/sign-in" : "/auth/sign-up"} className="font-semibold text-accent-strong">
+        <Link href={authUrl(isSignUp ? "/auth/sign-in" : "/auth/sign-up", destination)} className="font-semibold text-accent-strong">
           {isSignUp ? "Đăng nhập" : "Đăng ký"}
         </Link>
       </p>

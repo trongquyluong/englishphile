@@ -12,6 +12,7 @@ import {
   hasCompletedDiagnostic,
 } from "@/lib/diagnostic";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export const metadata: Metadata = {
   title: "Gym",
@@ -47,6 +48,29 @@ const gymCards = [
 
 export default async function GymPage() {
   const user = await getCurrentUser();
+  if (!isListeningLearnerEnabled()) {
+    return (
+      <div className="grid gap-6">
+        <section className="surface-mint rounded-3xl p-6">
+          <h1 className="text-3xl font-semibold">Gym</h1>
+          <p className="mt-3 text-sm text-ink-soft">Gợi ý và tiến độ cá nhân tạm thời không khả dụng. Bạn vẫn có thể chọn kỹ năng để luyện tập.</p>
+          <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary mt-4">Tạo buổi luyện theo mục tiêu</Link>
+        </section>
+        <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {gymCards.filter((card) => card.href !== "/gym/listening").map((card) => {
+            const Icon = card.icon;
+            return (
+              <Link key={card.href} href={card.href} className="surface surface-hover rounded-3xl p-6">
+                <Icon className="size-5 text-accent" aria-hidden="true" />
+                <h2 className="mt-4 text-lg font-semibold">{card.title}</h2>
+                <p className="mt-2 text-sm leading-6 text-ink-soft">{card.description}</p>
+              </Link>
+            );
+          })}
+        </section>
+      </div>
+    );
+  }
   const [diagnostic, diagnosticCompleted, profileRecommendations, fallbackRecommendations, skillStats, recentSubmissions, wrongCount] = user
     ? await Promise.all([
         getLatestDiagnosticAttempt(user.id),
@@ -150,7 +174,7 @@ export default async function GymPage() {
       ) : null}
 
       <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-        {gymCards.map((card) => {
+        {gymCards.filter((card) => card.href !== "/gym/listening" || isListeningLearnerEnabled()).map((card) => {
           const Icon = card.icon;
           return (
             <Link key={card.href} href={card.href} className="surface surface-hover rounded-3xl p-6">

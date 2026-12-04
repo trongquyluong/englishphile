@@ -1,4 +1,4 @@
-import type { ContentStatus, Prisma, PrismaClient } from "@prisma/client";
+import { Prisma, type ContentStatus, type PrismaClient } from "@prisma/client";
 import type {
   ImportIssue,
   ImportPlan,
@@ -308,7 +308,7 @@ export async function createProblemWithQuestions(
           keyword: question.keyword,
           targetSentence: question.targetSentence,
           lineNumber: question.lineNumber,
-          metadata: question.metadata === undefined ? null : JSON.parse(JSON.stringify(question.metadata)),
+          metadata: question.metadata == null ? Prisma.DbNull : JSON.parse(JSON.stringify(question.metadata)),
           contentStatus,
           reviewedAt: reviewDate,
           reviewedById: reviewDate ? options.reviewedById : null,

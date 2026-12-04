@@ -4,8 +4,11 @@ import { DifficultyBadge } from "@/components/ui/Badges";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { prisma } from "@/lib/prisma";
+import { notFound } from "next/navigation";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export default async function GymListeningPage() {
+  if (!isListeningLearnerEnabled()) notFound();
   const user = await getCurrentUser();
   const [problems, profile, diagnosticCompleted] = await Promise.all([
     prisma.problem.findMany({
@@ -26,9 +29,13 @@ export default async function GymListeningPage() {
           </span>
           <div>
             <p className="text-sm font-semibold text-accent">Gym / Listening</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Listening Gym đang được chuẩn bị</h1>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">
+              {problems.length ? "Luyện nghe Listening" : "Listening Gym đang được chuẩn bị"}
+            </h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft text-pretty">
-              Englishphile đã có cấu trúc cho audio URL, transcript và câu hỏi nghe. Khi nội dung nghe được duyệt, bài luyện sẽ xuất hiện tại đây.
+              {problems.length
+                ? "Chọn bài nghe đã xuất bản để nghe audio, trả lời câu hỏi và xem transcript cùng lời giải sau khi nộp bài."
+                : "Englishphile đã có cấu trúc cho audio URL, transcript và câu hỏi nghe. Khi nội dung nghe được duyệt, bài luyện sẽ xuất hiện tại đây."}
             </p>
           </div>
         </div>

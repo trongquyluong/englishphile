@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { skillDescriptions, skillLabels, skillOrder } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 const recommendedDifficulty: Record<string, string> = {
   PRONUNCIATION: "B2 → C1",
@@ -21,35 +22,36 @@ const recommendedDifficulty: Record<string, string> = {
 };
 
 export default async function SkillsPage() {
-  const counts = await prisma.problem.groupBy({
+  const listeningEnabled = isListeningLearnerEnabled();
+  const counts = listeningEnabled ? await prisma.problem.groupBy({
     by: ["skillType"],
     where: { contentStatus: "PUBLISHED" },
     _count: { _all: true },
-  });
+  }) : [];
   const countBySkill = new Map(counts.map((item) => [item.skillType, item._count._all]));
 
   return (
     <div className="grid gap-5">
       <div>
-        <p className="text-sm font-semibold text-accent">Skill hub</p>
+        <p className="text-sm font-semibold text-accent">Khu luyện kỹ năng</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Luyện theo kỹ năng</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">
-          Mỗi skill là một cửa vào problem bank. Topic và độ khó sẽ được dùng để tinh chỉnh sau khi chọn skill.
+          Chọn kỹ năng, chủ đề và độ khó để tìm bài luyện tập phù hợp.
         </p>
       </div>
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {skillOrder.map((skill) => (
+        {skillOrder.filter((skill) => listeningEnabled || skill !== "LISTENING").map((skill) => (
           <article key={skill} className="surface surface-hover rounded-lg p-5">
             <div className="flex items-start justify-between gap-3">
               <h2 className="text-lg font-semibold">{skillLabels[skill]}</h2>
               <span className="tabular rounded-md bg-panel-muted px-2 py-1 text-xs font-semibold">
-                {countBySkill.get(skill) ?? 0} bài
+                {listeningEnabled ? `${countBySkill.get(skill) ?? 0} bài` : "Số lượng bài tạm thời chưa khả dụng"}
               </span>
             </div>
             <p className="mt-3 text-sm leading-6 text-ink-soft">{skillDescriptions[skill]}</p>
             <p className="mt-4 text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft">
-              Recommended: {recommendedDifficulty[skill]}
+              Độ khó gợi ý: {recommendedDifficulty[skill]}
             </p>
             <Link
               href={`/problems?skill=${skill}`}

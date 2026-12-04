@@ -10,6 +10,8 @@ import {
   requireSupportedQuestionAnswerShapes,
 } from "@/lib/security/submission-input";
 
+const validVersion = "a".repeat(64);
+
 function requestWithBytes(bytes: Uint8Array, headers?: HeadersInit) {
   return new Request("http://localhost/api/submissions", { method: "POST", headers, body: bytes as BodyInit });
 }
@@ -32,8 +34,11 @@ function streamedRequest(chunks: Uint8Array[], headers?: HeadersInit, onCancel?:
 }
 
 describe("bounded practice input production helper", () => {
+  it.each([undefined, null, "", "a".repeat(63), "g".repeat(64)])("rejects an invalid question-set version %#", (questionSetVersion) => {
+    expect(() => parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p", questionSetVersion, answers: {} }))).toThrow(PracticeSubmissionInputError);
+  });
   it("accepts an actual Request body exactly at the UTF-8 byte boundary", async () => {
-    const json = JSON.stringify({ problemId: "p1", answers: { q1: "ok" } });
+    const json = JSON.stringify({ problemId: "p1", questionSetVersion: validVersion, answers: { q1: "ok" } });
     const body = json + " ".repeat(PRACTICE_INPUT_LIMITS.maxBodyBytes - Buffer.byteLength(json));
     const raw = await readBoundedPracticeRequestBody(requestWithBytes(new TextEncoder().encode(body)));
     expect(Buffer.byteLength(raw)).toBe(PRACTICE_INPUT_LIMITS.maxBodyBytes);
@@ -67,7 +72,7 @@ describe("bounded practice input production helper", () => {
   });
 
   it("counts multibyte UTF-8 bytes and rejects malformed UTF-8 or JSON generically", async () => {
-    const multibyte = JSON.stringify({ problemId: "p", answers: { q: "ế".repeat(30_000) } });
+    const multibyte = JSON.stringify({ problemId: "p", questionSetVersion: validVersion, answers: { q: "ế".repeat(30_000) } });
     expect(multibyte.length).toBeLessThan(PRACTICE_INPUT_LIMITS.maxBodyBytes);
     await expect(readBoundedPracticeRequestBody(requestWithBytes(new TextEncoder().encode(multibyte)))).rejects.toBeInstanceOf(PracticeSubmissionInputError);
     await expect(readBoundedPracticeRequestBody(requestWithBytes(new Uint8Array([0x7b, 0xff, 0x7d])))).rejects.toBeInstanceOf(PracticeSubmissionInputError);
@@ -77,14 +82,14 @@ describe("bounded practice input production helper", () => {
   });
 
   it("creates prototype-safe maps for a known answer", () => {
-    const parsed = parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p1", answers: { q1: { part: "A", correction: "x" } } }));
+    const parsed = parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p1", questionSetVersion: validVersion, answers: { q1: { part: "A", correction: "x" } } }));
     expect(Object.getPrototypeOf(parsed.answers)).toBeNull();
     expect(Object.getPrototypeOf(parsed.answers.q1)).toBeNull();
     expect(parsed.answers.q1).toEqual({ part: "A", correction: "x" });
   });
 
   it.each(["__proto__", "prototype", "constructor"])("rejects forbidden nested property %s", (key) => {
-    const raw = `{"problemId":"p1","answers":{"q1":{"${key}":"sentinel"}}}`;
+    const raw = `{"problemId":"p1","questionSetVersion":"${validVersion}","answers":{"q1":{"${key}":"sentinel"}}}`;
     expect(() => parseSingleProblemSubmissionBody(raw)).toThrow(PracticeSubmissionInputError);
   });
 
@@ -94,12 +99,12 @@ describe("bounded practice input production helper", () => {
 
   it("rejects excessive count, depth, array, value, and total body size", () => {
     const answers = Object.fromEntries(Array.from({ length: PRACTICE_INPUT_LIMITS.maxAnswerEntries + 1 }, (_, i) => [`q${i}`, "x"]));
-    expect(() => parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p", answers }))).toThrow();
-    expect(() => parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p", answers: { q: { a: { b: { c: { d: "x" } } } } } }))).toThrow();
-    expect(() => parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p", answers: { q: Array(PRACTICE_INPUT_LIMITS.maxArrayLength + 1).fill("x") } }))).toThrow();
-    expect(() => parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p", answers: { q: "x".repeat(PRACTICE_INPUT_LIMITS.maxAnswerBytes + 1) } }))).toThrow();
+    expect(() => parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p", questionSetVersion: validVersion, answers }))).toThrow();
+    expect(() => parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p", questionSetVersion: validVersion, answers: { q: { a: { b: { c: { d: "x" } } } } } }))).toThrow();
+    expect(() => parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p", questionSetVersion: validVersion, answers: { q: Array(PRACTICE_INPUT_LIMITS.maxArrayLength + 1).fill("x") } }))).toThrow();
+    expect(() => parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p", questionSetVersion: validVersion, answers: { q: "x".repeat(PRACTICE_INPUT_LIMITS.maxAnswerBytes + 1) } }))).toThrow();
     const aggregate = Object.fromEntries(Array.from({ length: 17 }, (_, i) => [`q${i}`, "x".repeat(4000)]));
-    expect(() => parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p", answers: aggregate }))).toThrow();
+    expect(() => parseSingleProblemSubmissionBody(JSON.stringify({ problemId: "p", questionSetVersion: validVersion, answers: aggregate }))).toThrow();
     expect(() => parseSingleProblemSubmissionBody("x".repeat(PRACTICE_INPUT_LIMITS.maxBodyBytes + 1))).toThrow();
   });
 

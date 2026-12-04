@@ -8,6 +8,7 @@ import { ListeningMediaPlayer } from "@/components/questions/ListeningMediaPlaye
 import { ListeningQuestion } from "@/components/questions/ListeningQuestion";
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
+import { returnPath } from "@/lib/auth/return-destination";
 import {
   findContestByIdOrSlug,
   type ContestWithProblems,
@@ -283,9 +284,9 @@ export function BuilderSection({
 // --- Main page ---
 
 export default async function ContestStartPage({ params, searchParams }: PageProps) {
-  const user = await requireUser();
   const { id } = await params;
   const query = await searchParams;
+  const user = await requireUser(returnPath(`/contests/${encodeURIComponent(id)}/start`, query));
   const attemptId = typeof query.attempt === "string" ? query.attempt : "";
   const error = typeof query.error === "string" ? query.error : "";
   const isPreview = query.preview === "1" && isContentAdminUser(user);

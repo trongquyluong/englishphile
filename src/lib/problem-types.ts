@@ -21,6 +21,7 @@ export type SubmissionResultPayload = {
     questionId: string;
     isCorrect: boolean | null;
     feedback: string;
+    explanation?: string;
   }>;
   listeningTranscripts: ListeningTranscriptReviewDTO[];
 };

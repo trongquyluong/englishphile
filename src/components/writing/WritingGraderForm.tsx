@@ -421,6 +421,12 @@ export function WritingGraderForm({
         </section>
       ) : null}
 
+      {!enabled ? (
+        <div className="surface rounded-2xl p-5 text-sm leading-6 text-ink-soft" role="status">
+          Tính năng chấm bài Writing chưa sẵn sàng. Vui lòng thử lại sau.
+        </div>
+      ) : null}
+
       {enabled && !isAuthenticated ? (
         <div className="surface flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm leading-6 text-ink-soft">Bạn cần đăng nhập để nộp bài và nhận nhận xét.</p>

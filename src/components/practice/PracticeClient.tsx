@@ -5,6 +5,7 @@ import type { AnswerMap, ClientProblem, ClientQuestion, SubmissionResultPayload 
 import { QuestionRenderer } from "@/components/questions/QuestionRenderer";
 import { SubmissionResult } from "@/components/submissions/SubmissionResult";
 import { skillLabels } from "@/lib/labels";
+import { parseSubmissionResult } from "@/lib/submission-result-client";
 
 type PracticeClientProps = {
   questions: ClientQuestion[];
@@ -14,6 +15,7 @@ export function PracticeClient({ questions }: PracticeClientProps) {
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [result, setResult] = useState<SubmissionResultPayload | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const answeredCount = useMemo(
     () => questions.filter((question) => String(answers[question.id] ?? "").trim().length > 0).length,
@@ -26,14 +28,21 @@ export function PracticeClient({ questions }: PracticeClientProps) {
 
   const submit = async () => {
     setIsSubmitting(true);
-    const response = await fetch("/api/practice/random", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ questionIds: questions.map((question) => question.id), answers }),
-    });
-    const payload = (await response.json()) as SubmissionResultPayload;
-    setResult(payload);
-    setIsSubmitting(false);
+    setError(null);
+    setResult(null);
+    try {
+      const response = await fetch("/api/practice/random", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ questionIds: questions.map((question) => question.id), answers }),
+      });
+      if (!response.ok) throw new Error("Submission unavailable");
+      setResult(parseSubmissionResult(await response.json(), questions.map((question) => question.id)));
+    } catch {
+      setError("Không thể xác nhận kết quả. Hãy kiểm tra lịch sử trước khi nộp lại.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -77,6 +86,7 @@ export function PracticeClient({ questions }: PracticeClientProps) {
           Đã trả lời <span className="tabular font-semibold text-foreground">{answeredCount}</span>/
           <span className="tabular">{questions.length}</span> câu.
         </p>
+        {error ? <p role="alert" className="mt-4 rounded-2xl bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
         <button type="button" onClick={submit} disabled={isSubmitting} className="btn btn-primary mt-5 w-full">
           {isSubmitting ? "Đang chấm..." : "Nộp phiên luyện"}
         </button>

@@ -11,6 +11,7 @@ import {
 import { claimSingleWinner } from "@/lib/security/replay-guard";
 import { lockContestForAdminMutation, shareLockPublishedProblems } from "@/lib/admin/mutation-locks";
 import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
+import { contestListeningBoundarySelect, hasListeningContest, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export type ContestWithProblems = Prisma.ContestGetPayload<{
   include: {
@@ -102,7 +103,7 @@ export function getContestAvailability(
 }
 
 export async function findContestByIdOrSlug(idOrSlug: string) {
-  return prisma.contest.findFirst({
+  const contest = await prisma.contest.findFirst({
     where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
     include: {
       problems: {
@@ -123,6 +124,8 @@ export async function findContestByIdOrSlug(idOrSlug: string) {
       },
     },
   });
+  if (contest && !isListeningLearnerEnabled() && hasListeningContest(contest)) return null;
+  return contest;
 }
 
 export async function createContestAttempt(
@@ -144,6 +147,11 @@ export async function createContestAttempt(
     const lockedContest = lockedContests[0];
     if (!lockedContest) {
       return { ok: false, message: "Không tìm thấy contest." } as const;
+    }
+
+    if (!isListeningLearnerEnabled()) {
+      const current = await tx.contest.findUnique({ where: { id: lockedContest.id }, select: contestListeningBoundarySelect });
+      if (!current || hasListeningContest(current)) return { ok: false, message: "Contest không khả dụng." } as const;
     }
 
     const [problemRows, sectionRows, grantRecord] = await Promise.all([
@@ -441,6 +449,13 @@ export async function updateContest(contestId: string, data: LegacyContestMutati
   });
 }
 
+export class ContestSubmissionConflict extends Error {
+  constructor() {
+    super("Lượt làm đang thay đổi. Vui lòng tải lại để kiểm tra kết quả trước khi nộp lại.");
+    this.name = "ContestSubmissionConflict";
+  }
+}
+
 export async function submitContestAttempt(
   contest: ContestWithProblems,
   attemptId: string,
@@ -448,40 +463,57 @@ export async function submitContestAttempt(
   answersByProblem: Record<string, Record<string, unknown>>,
   answersBySection: Record<string, Record<string, unknown>> = {},
 ) {
-  // First validate attempt exists and belongs to user
-  const attempt = await prisma.contestAttempt.findFirst({
-    where: { id: attemptId, contestId: contest.id, userId },
-  });
-  if (!attempt) throw new Error("Không tìm thấy lượt làm contest.");
-  if (attempt.status !== "IN_PROGRESS") throw new Error("Lượt làm này đã nộp.");
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id" FROM "Contest" WHERE "id" = ${contest.id} FOR UPDATE
+      `;
+      if (!locked.length) throw new Error("Contest không khả dụng.");
+      const current = await tx.contest.findUnique({
+        where: { id: contest.id },
+        include: {
+          problems: { orderBy: { orderIndex: "asc" }, include: { problem: { include: { questions: { orderBy: { orderIndex: "asc" } } } } } },
+          sections: { orderBy: { orderIndex: "asc" }, include: { questions: { orderBy: { orderIndex: "asc" } } } },
+        },
+      });
+      if (!current || (!isListeningLearnerEnabled() && hasListeningContest(current))) throw new Error("Contest không khả dụng.");
+      const attempt = await tx.contestAttempt.findFirst({
+        where: { id: attemptId, contestId: contest.id, userId },
+      });
+      if (!attempt) throw new Error("Không tìm thấy lượt làm contest.");
+      if (attempt.status !== "IN_PROGRESS") throw new Error("Lượt làm này đã nộp.");
 
-  const now = new Date();
-  const scored = scoreContest(contest, answersByProblem, answersBySection);
-  const overTimeLimit = Boolean(contest.durationMinutes && now.getTime() - attempt.startedAt.getTime() > contest.durationMinutes * 60 * 1000);
-  const late = Boolean((contest.endsAt && contest.endsAt < now) || overTimeLimit);
-  const status: ContestAttemptStatus = late ? "LATE" : scored.status;
+      const now = new Date();
+      const scored = scoreContest(current, answersByProblem, answersBySection);
+      const overTimeLimit = Boolean(current.durationMinutes && now.getTime() - attempt.startedAt.getTime() > current.durationMinutes * 60 * 1000);
+      const late = Boolean((current.endsAt && current.endsAt < now) || overTimeLimit);
+      const status: ContestAttemptStatus = late ? "LATE" : scored.status;
 
-  // Use conditional UPDATE to prevent race: only update if still IN_PROGRESS.
-  // This ensures exactly one concurrent request wins.
-  await claimSingleWinner(async () => {
-    const updated = await prisma.contestAttempt.updateMany({
-      where: {
-        id: attemptId,
-        contestId: contest.id,
-        userId,
-        status: "IN_PROGRESS",
-      },
-      data: {
-        status,
-        submittedAt: now,
-        score: scored.score,
-        total: scored.total,
-        timeSpentSeconds: Math.max(0, Math.round((now.getTime() - attempt.startedAt.getTime()) / 1000)),
-        answersJson: toJson(toStoredContestAttemptResult(scored)),
-      },
-    });
-    return updated.count;
-  }, "Lượt làm này đã nộp.");
+      // Conditional claim preserves the existing single-winner semantics.
+      await claimSingleWinner(async () => {
+        const updated = await tx.contestAttempt.updateMany({
+          where: {
+            id: attemptId,
+            contestId: contest.id,
+            userId,
+            status: "IN_PROGRESS",
+          },
+          data: {
+            status,
+            submittedAt: now,
+            score: scored.score,
+            total: scored.total,
+            timeSpentSeconds: Math.max(0, Math.round((now.getTime() - attempt.startedAt.getTime()) / 1000)),
+            answersJson: toJson(toStoredContestAttemptResult(scored)),
+          },
+        });
+        return updated.count;
+      }, "Lượt làm này đã nộp.");
 
-  return prisma.contestAttempt.findUniqueOrThrow({ where: { id: attemptId } });
+      return tx.contestAttempt.findUniqueOrThrow({ where: { id: attemptId } });
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2034") throw new ContestSubmissionConflict();
+    throw error;
+  }
 }

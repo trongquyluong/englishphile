@@ -7,8 +7,7 @@ import { startDiagnosticAction } from "@/app/diagnostic/actions";
 import { LearnerCard } from "@/components/ui/LearnerCard";
 import { FormSubmitButton } from "@/components/ui/FormSubmitButton";
 import { requireUser } from "@/lib/auth/session";
-import { getLatestDiagnosticAttempt, hasCompletedDiagnostic } from "@/lib/diagnostic";
-import { getDiagnosticCoverage } from "@/lib/diagnostic-blueprint";
+import { getLatestDiagnosticAttempt, hasCompletedDiagnostic, isDiagnosticSelectionReady, selectDiagnosticQuestions } from "@/lib/diagnostic";
 
 export const metadata: Metadata = {
   title: "Bài kiểm tra đầu vào",
@@ -18,12 +17,12 @@ export const metadata: Metadata = {
 const introCards = [
   {
     title: "Ước lượng trình độ",
-    description: "Biết bạn đang ở đâu với Use of English và Reading.",
+    description: "Biết bạn đang ở đâu qua những câu hỏi hiện có.",
     icon: Target,
   },
   {
     title: "Làm một lần khi bắt đầu",
-    description: "Bài ngắn khoảng 20 phút, không cần chuẩn bị trước.",
+    description: "Không cần chuẩn bị trước; thời gian làm tùy số câu hỏi hiện có.",
     icon: Timer,
   },
   {
@@ -36,11 +35,11 @@ const introCards = [
 const testSections = [
   {
     title: "Use of English",
-    description: "Ngữ pháp, từ vựng, cloze, word formation và viết lại câu.",
+    description: "Câu hỏi ngữ pháp, từ vựng và các dạng bài khác tùy nội dung hiện có.",
   },
   {
     title: "Reading",
-    description: "Đọc hiểu, suy luận và từ vựng trong ngữ cảnh.",
+    description: "Câu hỏi đọc hiểu có thể xuất hiện khi có nội dung phù hợp.",
   },
 ];
 
@@ -49,7 +48,7 @@ type PageProps = {
 };
 
 export default async function DiagnosticPage({ searchParams }: PageProps) {
-  const user = await requireUser();
+  const user = await requireUser("/diagnostic");
   const params = await searchParams;
 
   const error = typeof params.error === "string" ? params.error : "";
@@ -65,11 +64,11 @@ export default async function DiagnosticPage({ searchParams }: PageProps) {
   if (completed && !isInProgress) redirect("/gym");
 
   let canStart = true;
+  let searchIncomplete = false;
   if (!isInProgress) {
-    const coverage = await getDiagnosticCoverage();
-    canStart = coverage.sections.every(
-      (section) => !section.targetCount || section.eligibleQuestions >= section.targetCount,
-    );
+    const selection = await selectDiagnosticQuestions();
+    canStart = isDiagnosticSelectionReady(selection);
+    searchIncomplete = selection.searchIncomplete;
   }
 
   return (
@@ -89,13 +88,19 @@ export default async function DiagnosticPage({ searchParams }: PageProps) {
         </h1>
 
         <p className="mt-4 max-w-2xl text-base leading-8 text-ink-soft">
-          Bài kiểm tra đầu vào gồm Use of English và Reading. Kết quả giúp ước lượng trình độ ban đầu và gợi ý bài
+          Bài kiểm tra đầu vào sử dụng các câu hỏi phù hợp hiện có. Kết quả giúp ước lượng trình độ ban đầu và gợi ý bài
           luyện phù hợp trong Gym.
         </p>
 
         <p className="mt-2 max-w-2xl text-sm leading-7 text-ink-soft">
-          Writing và Listening sẽ được luyện riêng trong Gym.
+          Nội dung và số câu hỏi có thể thay đổi theo ngân hàng đề.
         </p>
+
+        {searchIncomplete ? (
+          <p role="status" className="mt-3 max-w-2xl text-sm leading-7 text-ink-soft">
+            Hệ thống chưa kiểm tra hết ngân hàng câu hỏi; kết quả tìm kiếm có thể chưa đầy đủ.
+          </p>
+        ) : null}
 
         {isInProgress ? (
           <Link href="/diagnostic/start" className="btn btn-primary mt-7">

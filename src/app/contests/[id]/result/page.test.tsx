@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   requireUser: vi.fn(),
@@ -78,6 +78,7 @@ function finalizedAttempt(status: "SUBMITTED" | "LATE" | "NEEDS_REVIEW" = "SUBMI
 }
 
 beforeEach(() => {
+  vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
   vi.clearAllMocks();
   mocks.redirect.mockImplementation((target: string) => { throw new RedirectSignal(target); });
   mocks.requireUser.mockResolvedValue({ id: "user-1", role: "STUDENT" });
@@ -92,6 +93,24 @@ beforeEach(() => {
   });
   mocks.findAttempt.mockResolvedValue(finalizedAttempt());
   mocks.getTranscripts.mockResolvedValue([]);
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe("historical contest result release boundary", () => {
+  it("hides unproven historical results even when the current contest appears safe", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    mocks.findContest.mockResolvedValue({ id: "contest-1", slug: "contest-an-toan", title: "Contest an toàn", sections: [] });
+    const html = renderToStaticMarkup(await ContestResultPage({
+      params: Promise.resolve({ id: "contest-an-toan" }),
+      searchParams: Promise.resolve({ attempt: "attempt-1" }),
+    }));
+    expect(html).toContain("Kết quả hiện chưa khả dụng");
+    expect(html).not.toContain("Người nói");
+    expect(html).not.toContain("London");
+    expect(mocks.findAttempt).not.toHaveBeenCalled();
+    expect(mocks.getTranscripts).not.toHaveBeenCalled();
+  });
 });
 
 describe("contest result transcript lifecycle", () => {

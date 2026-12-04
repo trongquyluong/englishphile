@@ -6,6 +6,7 @@ import { EVIDENCE_LIMIT_BYTES } from "@/lib/listening-review/evidence-policy";
 import { ListeningEvidenceService } from "@/lib/listening-review/evidence-service";
 import { createVercelPrivateEvidenceStore } from "@/lib/listening-review/evidence-store.vercel";
 import { requireListeningReviewFeature } from "@/lib/listening-review/feature";
+import { parseUploadIntentPayload } from "@/lib/listening-review/input";
 import { prisma } from "@/lib/prisma";
 import { validateRequestOrigin } from "@/lib/security/request-origin";
 
@@ -137,6 +138,13 @@ function isUploadCompletedCallback(body: unknown): boolean {
   return Boolean(record && record.type === "blob.upload-completed");
 }
 
+function isIssueIntentRequest(body: unknown): body is { type: "review.issue-upload-intent"; payload: unknown } {
+  const record = ownDataRecord(body);
+  return Boolean(record
+    && exactKeys(record, ["type", "payload"])
+    && record.type === "review.issue-upload-intent");
+}
+
 function issuedIntentRequiresMultipart(input: { acceptedMimeType: string; maxBytes: number }): boolean {
   const isScreenRecordingMime = input.acceptedMimeType === "video/mp4" || input.acceptedMimeType === "video/webm";
   return isScreenRecordingMime && input.maxBytes === EVIDENCE_LIMIT_BYTES.SCREEN_RECORDING;
@@ -155,6 +163,32 @@ function parseVerificationPayload(body: unknown): { sessionId: string; uploadId:
 function createEvidenceService() {
   // The lifecycle service owns persistence; this route only supplies its runtime adapters.
   return new ListeningEvidenceService({ prisma, store: createVercelPrivateEvidenceStore() });
+}
+
+async function issueIntentResponse(body: unknown, actorUserId: string) {
+  if (!isIssueIntentRequest(body)) return errorResponse("UPLOAD_INVALID");
+  let input;
+  try {
+    input = parseUploadIntentPayload(body.payload);
+  } catch {
+    return errorResponse("UPLOAD_INVALID");
+  }
+  try {
+    const issuedUpload = await createEvidenceService().createUploadIntent({ actorUserId, ...input });
+    return NextResponse.json({
+      kind: "INTENT",
+      issuedUpload: {
+        uploadId: issuedUpload.uploadId,
+        pathname: issuedUpload.pathname,
+        expiresAt: issuedUpload.expiresAt,
+        acceptedMimeType: issuedUpload.acceptedMimeType,
+        maxBytes: issuedUpload.maxBytes,
+      },
+    });
+  } catch (error) {
+    const code = codeFromEvidenceError(error);
+    return errorResponse(code, code === "UPLOAD_UNAVAILABLE" ? 503 : code === "UPLOAD_DENIED" ? 403 : 400);
+  }
 }
 
 async function acceptCompletedUpload(
@@ -282,6 +316,7 @@ export async function POST(request: Request) {
     } catch (error) {
       return errorResponse(error instanceof UploadRouteError ? error.code : "UPLOAD_INVALID", error instanceof UploadRouteError ? error.status : 400);
     }
+    if (isIssueIntentRequest(body)) return issueIntentResponse(body, authorization.user.id);
     if (!isBrowserTokenRequest(body)) return errorResponse("UPLOAD_INVALID");
     return browserTokenResponse(request, body, authorization.user.id);
   }

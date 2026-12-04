@@ -1,11 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import { describe, expect, it, vi } from "vitest";
+
+// Load the real proxy matcher without creating a database client or session.
+vi.mock("@/lib/auth/session", () => ({}));
+vi.mock("@/lib/prisma", () => ({}));
 
 /**
- * Static structural checks only. These tests complement, but do not count as,
- * production-runtime security tests. See helpers.test.ts for imported helpers
- * and factories exercised with mocked repositories.
+ * Structural checks plus local proxy-matcher verification. These tests do not
+ * count as production-runtime security tests. See helpers.test.ts for imported
+ * helpers and factories exercised with mocked repositories.
  */
 
 function source(relativePath: string): string {
@@ -199,9 +204,29 @@ describe("static security cleanup scheduler", () => {
     const nextConfig = source("next.config.ts");
     expect(nextConfig).not.toContain("trailingSlash");
     expect(nextConfig).not.toContain("redirects");
-    for (const file of ["middleware.ts", "src/middleware.ts", "proxy.ts", "src/proxy.ts"]) {
+    for (const file of ["middleware.ts", "src/middleware.ts", "proxy.ts"]) {
       expect(fs.existsSync(path.join(process.cwd(), file))).toBe(false);
     }
+  });
+
+  it("routes only Listening media through the real proxy matcher, never cron or admin paths", async () => {
+    const { config } = await import("@/proxy");
+    expect(config.matcher).toEqual(["/media/listening/:path*"]);
+    for (const url of [
+      "/api/cron/security-cleanup",
+      "/api/cron/security-cleanup?attempt=1",
+      "/api/cron/security-cleanup/",
+      "/api/health",
+      "/admin",
+      "/admin/listening-review",
+    ]) {
+      expect(unstable_doesMiddlewareMatch({ config, nextConfig: {}, url })).toBe(false);
+    }
+    expect(unstable_doesMiddlewareMatch({
+      config,
+      nextConfig: {},
+      url: "/media/listening/example.mp3",
+    })).toBe(true);
   });
 
   it("documents the server-only cron secret without a real value", () => {

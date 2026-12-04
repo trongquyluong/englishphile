@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, TriangleAlert } from "lucide-react";
 import { ContentStatusBadge, DifficultyBadge, SkillBadge, TopicTag } from "@/components/ui/Badges";
+import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
 import { requireUser } from "@/lib/auth/session";
 import { LEARNER_FEEDBACK } from "@/lib/dto/submission";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 function formatStudentAnswer(value: unknown) {
   if (value && typeof value === "object") {
@@ -17,6 +19,7 @@ function formatStudentAnswer(value: unknown) {
 
 export default async function WrongQuestionsPage() {
   const user = await requireUser();
+  if (!isListeningLearnerEnabled()) return <HistoryUnavailable />;
   const wrongAnswers = await prisma.submissionAnswer.findMany({
     where: {
       isCorrect: false,

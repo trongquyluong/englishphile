@@ -35,7 +35,17 @@ export function normalizeAnswer(value: unknown) {
 }
 
 export function checkExactMatch(studentAnswer: unknown, correctAnswer: unknown) {
-  return normalizeAnswer(studentAnswer) === normalizeAnswer(correctAnswer);
+  if (
+    (typeof studentAnswer !== "string" && typeof studentAnswer !== "number") ||
+    (typeof correctAnswer !== "string" && typeof correctAnswer !== "number")
+  ) {
+    return false;
+  }
+
+  const normalizedStudentAnswer = normalizeAnswer(studentAnswer);
+  const normalizedCorrectAnswer = normalizeAnswer(correctAnswer);
+  return Boolean(normalizedStudentAnswer && normalizedCorrectAnswer) &&
+    normalizedStudentAnswer === normalizedCorrectAnswer;
 }
 
 export function checkMultipleAcceptedAnswers(studentAnswer: unknown, acceptedAnswers: unknown[]) {
@@ -43,7 +53,16 @@ export function checkMultipleAcceptedAnswers(studentAnswer: unknown, acceptedAns
 }
 
 export function checkMCQ(studentAnswer: unknown, correctOptionId: unknown) {
-  return String(studentAnswer ?? "").trim().toUpperCase() === String(correctOptionId ?? "").trim().toUpperCase();
+  if (
+    (typeof studentAnswer !== "string" && typeof studentAnswer !== "number") ||
+    (typeof correctOptionId !== "string" && typeof correctOptionId !== "number")
+  ) {
+    return false;
+  }
+
+  const normalizedStudentAnswer = String(studentAnswer).trim().toUpperCase();
+  const normalizedCorrectOptionId = String(correctOptionId).trim().toUpperCase();
+  return Boolean(normalizedStudentAnswer && normalizedCorrectOptionId) && normalizedStudentAnswer === normalizedCorrectOptionId;
 }
 
 export function checkTextAnswer(studentAnswer: unknown, acceptedAnswers: unknown[]) {
@@ -58,7 +77,7 @@ function asObject(value: unknown): JsonObject {
   return {};
 }
 
-function getAcceptedAnswers(answer: JsonObject) {
+export function getAcceptedAnswers(answer: JsonObject) {
   const accepted = answer.acceptedAnswers;
   if (Array.isArray(accepted)) {
     return accepted;

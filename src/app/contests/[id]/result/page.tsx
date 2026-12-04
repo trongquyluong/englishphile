@@ -4,6 +4,7 @@ import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscr
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { contestAttemptStatusLabels } from "@/lib/labels";
 import { requireUser } from "@/lib/auth/session";
+import { returnPath } from "@/lib/auth/return-destination";
 import {
   findContestByIdOrSlug,
 } from "@/lib/contests";
@@ -13,6 +14,7 @@ import {
   toLearnerContestResult,
 } from "@/lib/dto/contest-attempt";
 import { getContestListeningTranscriptReviews } from "@/lib/listening-transcript-review";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = {
@@ -27,9 +29,20 @@ function answerText(value: unknown) {
 }
 
 export default async function ContestResultPage({ params, searchParams }: PageProps) {
-  const user = await requireUser();
   const { id } = await params;
   const query = await searchParams;
+  const user = await requireUser(returnPath(`/contests/${encodeURIComponent(id)}/result`, query));
+  // Historical attempt payloads predate immutable content classification.
+  // Current contest contents cannot prove what an earlier attempt contained.
+  if (!isListeningLearnerEnabled()) {
+    return (
+      <section className="surface rounded-2xl p-6">
+        <h1 className="text-xl font-semibold">Kết quả hiện chưa khả dụng</h1>
+        <p className="mt-2 text-sm text-ink-soft">Vui lòng quay lại sau để xem kết quả đã lưu.</p>
+        <Link href="/contests" className="btn btn-sm btn-primary mt-4">Quay lại Contests</Link>
+      </section>
+    );
+  }
   const attemptId = typeof query.attempt === "string" ? query.attempt : "";
   const contest = await findContestByIdOrSlug(id);
   if (!contest || !attemptId) redirect("/contests");
@@ -94,7 +107,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
             <div key={section.section} className="grid gap-2 rounded-xl bg-white p-3 text-sm shadow-[var(--shadow-border)] sm:grid-cols-[1fr_auto_auto] sm:items-center">
               <span className="font-semibold">{section.section}</span>
               <span className="tabular-nums text-ink-soft">{section.score}/{section.total}</span>
-              <span className="text-ink-soft">{section.needsReview ? `${section.needsReview} cần chấm tay` : "Đã chấm tự động"}</span>
+              <span className="text-ink-soft">{section.needsReview ? `${section.needsReview} câu chưa tính điểm` : "Đã chấm tự động"}</span>
             </div>
           ))}
           {!result?.sectionBreakdown.length ? <p className="rounded-xl bg-panel-muted p-4 text-sm text-ink-soft">Chưa có breakdown.</p> : null}
@@ -112,7 +125,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
               <div key={problem.problemId} className="rounded-xl bg-white p-4 text-sm shadow-[var(--shadow-border)]">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                   <p className="font-semibold">{problem.title}</p>
-                  <p className="text-ink-soft">{problem.section} · đúng {correct} · sai {wrong} · cần chấm {needsReview}</p>
+                  <p className="text-ink-soft">{problem.section} · đúng {correct} · sai {wrong} · chưa tính điểm {needsReview}</p>
                 </div>
                 <div className="mt-3 grid gap-2">
                   {problem.results.map((item, index) => (
@@ -120,7 +133,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-semibold">Câu {index + 1}</p>
                         <span className="rounded-md bg-white px-2 py-1 text-xs font-semibold shadow-[var(--shadow-border)]">
-                          {item.isCorrect === true ? "Đúng" : item.isCorrect === false ? "Sai" : "Cần chấm thủ công"}
+                          {item.isCorrect === true ? "Đúng" : item.isCorrect === false ? "Sai" : "Chưa tính điểm"}
                         </span>
                       </div>
                       {item.prompt ? <p className="mt-2 leading-6 text-ink-soft">{item.prompt}</p> : null}
@@ -146,7 +159,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
               <div key={section.sectionId} className="rounded-xl bg-white p-4 text-sm shadow-[var(--shadow-border)]">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                   <p className="font-semibold">{section.sectionTitle}</p>
-                  <p className="text-ink-soft">đúng {correct} · sai {wrong} · cần chấm {needsReview}</p>
+                  <p className="text-ink-soft">đúng {correct} · sai {wrong} · chưa tính điểm {needsReview}</p>
                 </div>
                 <div className="mt-3 grid gap-2">
                   {section.results.map((item, index) => (
@@ -154,7 +167,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-semibold">Câu {index + 1}</p>
                         <span className="rounded-md bg-white px-2 py-1 text-xs font-semibold shadow-[var(--shadow-border)]">
-                          {item.isCorrect === true ? "Đúng" : item.isCorrect === false ? "Sai" : "Cần chấm thủ công"}
+                          {item.isCorrect === true ? "Đúng" : item.isCorrect === false ? "Sai" : "Chưa tính điểm"}
                         </span>
                       </div>
                       {item.prompt ? <p className="mt-2 leading-6 text-ink-soft">{item.prompt}</p> : null}

@@ -5,6 +5,7 @@ import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/req
 import { prisma } from "@/lib/prisma";
 import { learnerFeedbackForCorrectness, toRandomPracticeResultDTO } from "@/lib/dto/submission";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
+import { ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
 import {
   PracticeSubmissionInputError,
   MINIMIZED_SUBMISSION_ANSWERS,
@@ -66,21 +67,44 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  const results = questions.map((question) => {
-    const studentAnswer = body.answers?.[question.id] ?? "";
-    const checked = checkQuestionAnswer(question, studentAnswer);
-    return { question, studentAnswer, ...checked };
-  });
-
-  const groups = new Map<string, typeof results>();
-  for (const result of results) {
-    const group = groups.get(result.question.problemId) ?? [];
-    group.push(result);
-    groups.set(result.question.problemId, group);
-  }
-
-  await prisma.$transaction(async (tx) => {
+  let results: Array<{ question: (typeof questions)[number]; studentAnswer: unknown } & ReturnType<typeof checkQuestionAnswer>>;
+  try {
+    results = await prisma.$transaction(async (tx) => {
+    // Repeat eligibility and answer validation against the transaction's
+    // snapshot so withdrawn or edited questions cannot be scored from stale data.
+    const currentQuestions = await tx.question.findMany({
+      where: { id: { in: questionIds }, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
+      orderBy: { orderIndex: "asc" },
+    });
+    requireExactQuestionSet(questionIds, currentQuestions.map((question) => question.id));
+    requireSupportedQuestionAnswerShapes(body.answers, currentQuestions);
+    await requireLearnerProblemsAvailable(tx, currentQuestions.map((question) => question.problemId));
+    const currentResults = currentQuestions.map((question) => {
+      const studentAnswer = body.answers?.[question.id] ?? "";
+      const checked = checkQuestionAnswer(question, studentAnswer);
+      return { question, studentAnswer, ...checked };
+    });
+    const groups = new Map<string, typeof currentResults>();
+    for (const result of currentResults) {
+      const group = groups.get(result.question.problemId) ?? [];
+      group.push(result);
+      groups.set(result.question.problemId, group);
+    }
+    // A random session can contain only a subset of a problem. Compare it to
+    // the same published-question set used by single-problem submission.
+    const publishedQuestions = await tx.question.findMany({
+      where: {
+        problemId: { in: [...groups.keys()] },
+        contentStatus: "PUBLISHED",
+        problem: { contentStatus: "PUBLISHED" },
+      },
+      select: { id: true, problemId: true },
+    });
     for (const [problemId, group] of groups) {
+      const publishedIds = publishedQuestions.filter((question) => question.problemId === problemId).map((question) => question.id);
+      const selectedIds = new Set(group.map((result) => result.question.id));
+      const completeProblem = publishedIds.length > 0 && publishedIds.length === selectedIds.size &&
+        publishedIds.every((id) => selectedIds.has(id));
       const total = group.filter((result) => result.isCorrect !== null).length;
       const score = group.filter((result) => result.isCorrect === true).length;
       const status = getSubmissionStatus(group);
@@ -109,25 +133,34 @@ export async function POST(request: Request) {
       const existing = await tx.userProblemStatus.findUnique({
         where: { userId_problemId: { userId: user.id, problemId } },
       });
+      const partialStatus = existing?.status && existing.status !== "NOT_ATTEMPTED" ? existing.status : "ATTEMPTED";
       await tx.userProblemStatus.upsert({
         where: { userId_problemId: { userId: user.id, problemId } },
         create: {
           userId: user.id,
           problemId,
-          status: getProblemStatusFromSubmission(status),
-          bestScore,
+          status: completeProblem ? getProblemStatusFromSubmission(status) : "ATTEMPTED",
+          bestScore: completeProblem ? bestScore : null,
           attempts: 1,
           lastAttemptAt: new Date(),
         },
         update: {
-          status: getProblemStatusFromSubmission(status),
-          bestScore: bestScore === null ? existing?.bestScore : Math.max(existing?.bestScore ?? 0, bestScore),
+          status: completeProblem ? getProblemStatusFromSubmission(status) : partialStatus,
+          bestScore: !completeProblem || bestScore === null ? existing?.bestScore : Math.max(existing?.bestScore ?? 0, bestScore),
           attempts: { increment: 1 },
           lastAttemptAt: new Date(),
         },
       });
     }
-  });
+    return currentResults;
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    if (error instanceof ListeningLearnerUnavailableError) return NextResponse.json({ error: "Bài luyện không khả dụng." }, { status: 404 });
+    if (error instanceof PracticeSubmissionInputError) {
+      return NextResponse.json({ error: "Dữ liệu bài làm không hợp lệ." }, { status: 400 });
+    }
+    throw error;
+  }
 
   const total = results.filter((result) => result.isCorrect !== null).length;
   const score = results.filter((result) => result.isCorrect === true).length;
@@ -140,6 +173,7 @@ export async function POST(request: Request) {
     answers: results.map((result) => ({
       questionId: result.question.id,
       isCorrect: result.isCorrect,
+      explanation: result.question.explanation,
     })),
   });
 

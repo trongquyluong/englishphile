@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import {
   createProblemWithQuestions,
   type ImportProblemWriteStage,
@@ -41,6 +41,21 @@ function transaction() {
 }
 
 describe("createProblemWithQuestions operation staging (production helper with mocked transaction)", () => {
+  it("stores absent or null metadata as SQL NULL and preserves authored metadata", async () => {
+    const tx = transaction();
+    const problem = normalizedProblem();
+    problem.questions = [
+      { ...problem.questions[0], metadata: undefined },
+      { ...problem.questions[0], metadata: null },
+      { ...problem.questions[0], metadata: { note: "example" } },
+    ];
+    await createProblemWithQuestions(problem, "source-id", [], {}, tx);
+    const input = vi.mocked(tx.problem.create).mock.calls[0][0];
+    const questions = input.data.questions?.create;
+    expect(Array.isArray(questions)).toBe(true);
+    if (!Array.isArray(questions)) throw new Error("Expected nested questions");
+    expect(questions.map((question) => question.metadata)).toEqual([Prisma.DbNull, Prisma.DbNull, { note: "example" }]);
+  });
   it("reports one nested stage immediately before the unchanged nested Problem.create", async () => {
     const tx = transaction();
     const stages: ImportProblemWriteStage[] = [];

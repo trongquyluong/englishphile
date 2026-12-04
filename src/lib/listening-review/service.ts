@@ -9,6 +9,7 @@ import {
   requireContentAdminInTransaction,
 } from "@/lib/auth/content-admin-transaction";
 import { validateCompletedChecklist } from "@/lib/listening-review/checklists";
+import { createListeningCreateDiagnostics, type ListeningCreateDiagnostics } from "@/lib/listening-review/create-diagnostics";
 import { REPRESENTATIVE_DELIVERY_CELLS } from "@/lib/listening-review/coverage";
 import type {
   ParsedAssignmentCommand,
@@ -85,7 +86,7 @@ export type ListeningReviewServiceDependencies = {
   prisma: TransactionRunner;
   repository?: ListeningReviewRepository;
   authorizeAdmin?: typeof requireContentAdminInTransaction;
-  readCanonicalSnapshot?: () => Promise<CanonicalListeningSnapshot>;
+  readCanonicalSnapshot?: (diagnostics?: ListeningCreateDiagnostics) => Promise<CanonicalListeningSnapshot>;
   now?: () => Date;
   ownerEmail?: string | null;
 };
@@ -308,22 +309,30 @@ function projectSessionListItem(
 export class ListeningReviewService {
   private readonly repository: ListeningReviewRepository;
   private readonly authorizeAdmin: typeof requireContentAdminInTransaction;
-  private readonly readCanonicalSnapshot: () => Promise<CanonicalListeningSnapshot>;
+  private readonly readCanonicalSnapshot: (diagnostics?: ListeningCreateDiagnostics) => Promise<CanonicalListeningSnapshot>;
   private readonly now: () => Date;
   private readonly ownerEmail: string | null | undefined;
 
   constructor(private readonly dependencies: ListeningReviewServiceDependencies) {
     this.repository = dependencies.repository ?? new PrismaListeningReviewRepository();
     this.authorizeAdmin = dependencies.authorizeAdmin ?? requireContentAdminInTransaction;
-    this.readCanonicalSnapshot = dependencies.readCanonicalSnapshot ?? (() => readCanonicalListeningSnapshot());
+    this.readCanonicalSnapshot = dependencies.readCanonicalSnapshot ?? ((diagnostics) => readCanonicalListeningSnapshot({ diagnostics }));
     this.now = dependencies.now ?? (() => new Date());
     this.ownerEmail = dependencies.ownerEmail ?? process.env.OWNER_EMAIL;
   }
 
-  private async transaction<T>(callback: (tx: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  private async transaction<T>(callback: (tx: Prisma.TransactionClient) => Promise<T>, diagnostics?: ListeningCreateDiagnostics): Promise<T> {
+    let entered = false;
+    let completed = false;
     try {
-      return await this.dependencies.prisma.$transaction(callback);
+      return await this.dependencies.prisma.$transaction(async (tx) => {
+        entered = true;
+        const result = await callback(tx);
+        completed = true;
+        return result;
+      });
     } catch (error) {
+      diagnostics?.failure(!entered ? "TRANSACTION_START" : completed ? "TRANSACTION_COMMIT" : "SESSION_CREATION", error);
       if (error instanceof ListeningReviewServiceError) throw error;
       if (error instanceof ContentAdminTransactionAuthorizationError) fail("AUTHORIZATION_DENIED");
       if (error instanceof CanonicalListeningSnapshotError) fail("SNAPSHOT_UNAVAILABLE");
@@ -334,20 +343,26 @@ export class ListeningReviewService {
   private async authorizeAndCheckIdempotency(
     tx: Prisma.TransactionClient,
     input: IdempotencyContext,
+    diagnostics?: ListeningCreateDiagnostics,
   ): Promise<IdempotencyDecision> {
-    await this.authorizeAdmin(tx, input.actorUserId);
-    const digest = requestDigest(input);
-    const stored = await this.repository.findIdempotency(tx, {
-      actorUserId: input.actorUserId,
-      idempotencyKey: input.idempotencyKey,
-    });
-    if (!stored) return { replay: false, requestDigest: digest };
-    if (stored.action !== input.action
-      || stored.sessionId !== input.sessionId
-      || stored.requestDigest !== digest) {
-      fail("IDEMPOTENCY_CONFLICT");
-    }
-    return { replay: true, stored };
+    const authorize = () => this.authorizeAdmin(tx, input.actorUserId);
+    if (diagnostics) await diagnostics.run("ADMIN_AUTHORIZATION", authorize);
+    else await authorize();
+    const lookup = async (): Promise<IdempotencyDecision> => {
+      const digest = requestDigest(input);
+      const stored = await this.repository.findIdempotency(tx, {
+        actorUserId: input.actorUserId,
+        idempotencyKey: input.idempotencyKey,
+      });
+      if (!stored) return { replay: false, requestDigest: digest };
+      if (stored.action !== input.action
+        || stored.sessionId !== input.sessionId
+        || stored.requestDigest !== digest) {
+        fail("IDEMPOTENCY_CONFLICT");
+      }
+      return { replay: true, stored };
+    };
+    return diagnostics ? diagnostics.run("IDEMPOTENCY_LOOKUP", lookup) : lookup();
   }
 
   private async currentSnapshot(): Promise<CanonicalListeningSnapshot> {
@@ -378,36 +393,46 @@ export class ListeningReviewService {
 
   async createSession(
     input: ParsedCreateSessionCommand & { actorUserId: string },
+    diagnostics: ListeningCreateDiagnostics = createListeningCreateDiagnostics(),
   ): Promise<{ sessionId: string }> {
-    return this.transaction(async (tx) => {
+    const result = await this.transaction(async (tx) => {
+      diagnostics.emit("TRANSACTION_START", true);
       const idempotency = await this.authorizeAndCheckIdempotency(tx, {
         actorUserId: input.actorUserId,
         action: "CREATE_SESSION",
         sessionId: null,
         idempotencyKey: input.idempotencyKey,
         request: {},
-      });
-      if (idempotency.replay) return replaySessionId(idempotency.stored.resultJson);
+      }, diagnostics);
+      if (idempotency.replay) {
+        const replay = replaySessionId(idempotency.stored.resultJson);
+        return replay;
+      }
 
-      const snapshot = await this.currentSnapshot();
-      await this.repository.reserveIdempotency(tx, {
+      const snapshot = await diagnostics.run("SNAPSHOT_CONSTRUCTION", () => this.readCanonicalSnapshot(diagnostics));
+      await diagnostics.run("EIGHT_QUESTION_VALIDATION", async () => {
+        if (!canonicalSnapshotAvailable(snapshot)) fail("SNAPSHOT_UNAVAILABLE");
+      });
+      await diagnostics.run("IDEMPOTENCY_WRITE", () => this.repository.reserveIdempotency(tx, {
         actorUserId: input.actorUserId,
         action: "CREATE_SESSION",
         sessionId: null,
         idempotencyKey: input.idempotencyKey,
         requestDigest: idempotency.requestDigest,
-      });
-      const result = await this.repository.createSessionRecord(tx, {
+      }));
+      const result = await diagnostics.run("SESSION_CREATION", () => this.repository.createSessionRecord(tx, {
         creatorUserId: input.actorUserId,
         snapshot,
-      });
-      await this.repository.completeIdempotency(tx, {
+      }));
+      await diagnostics.run("IDEMPOTENCY_COMPLETION", () => this.repository.completeIdempotency(tx, {
         actorUserId: input.actorUserId,
         idempotencyKey: input.idempotencyKey,
         resultJson: result,
-      });
+      }));
       return result;
-    });
+    }, diagnostics);
+    diagnostics.emit("TRANSACTION_COMMIT", true);
+    return result;
   }
 
   async assignReviewer(

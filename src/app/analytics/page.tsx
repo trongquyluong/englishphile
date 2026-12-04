@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowRight, BarChart3, Target } from "lucide-react";
 import { AccuracyBar, MetricCard, StatusPill } from "@/components/analytics/AnalyticsCards";
+import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { DifficultyBadge, SkillBadge, TopicTag } from "@/components/ui/Badges";
 import { requireUser } from "@/lib/auth/session";
@@ -9,6 +10,7 @@ import { getRecommendedProblemsForStudent } from "@/lib/analytics/recommendation
 import { getStudentOverview, getStudentSkillStats, getStudentTopicStats, getStudentWrongQuestionStats, percent } from "@/lib/analytics/student";
 import { getLatestLearnerDiagnosticResult } from "@/lib/diagnostic";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 function formatAnswer(value: unknown) {
   if (value === null || value === undefined) return "—";
@@ -19,6 +21,7 @@ function formatAnswer(value: unknown) {
 export default async function StudentAnalyticsPage() {
   const user = await requireUser();
   if (user.role !== "STUDENT") redirect("/dashboard");
+  if (!isListeningLearnerEnabled()) return <HistoryUnavailable />;
 
   const [overview, skillStats, topicStats, wrongQuestions, recommendations, latestDiagnostic] = await Promise.all([
     getStudentOverview(user.id),

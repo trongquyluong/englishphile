@@ -47,3 +47,15 @@ Encoding/residue final kiểm tra đủ 67/67 tệp text allowlisted: UTF-8 hợ
 PR21A chỉ là synthetic; không có review người thật, human sign-off hay kết quả thiết bị thật. Không có bằng chứng tương tác DB thành công; DB đã cấu hình có thể đã nhận lần đọc, nhưng không có lệnh DB/query/migration/seed/import/publication rõ ràng nào được chạy. Không có kho Blob được provisioned hoặc truy cập, migration được áp dụng, import, publication hay deploy. PR21A không release-ready và không có 8/8 câu hỏi đã được duyệt.
 
 PR21B phải thực hiện review người thật với evidence thật, quyền/chính sách vận hành đã phê duyệt, thiết bị/browser/accessibility thực tế và quyết định nội dung độc lập. PR22 chỉ được staging có kiểm soát sau PR21B, migration an toàn, provisioning store, import và publication được cấp quyền riêng; không suy diễn bất kỳ bước nào đã hoàn tất.
+
+## PR21B checkpoint — 2026-08-25
+
+PR21A vẫn là bằng chứng lịch sử synthetic; không phải review người thật, không phải bằng chứng Preview/provider thật.
+
+PR21A.1 chỉ là correction của ma trận khả thi; không phải review người thật hoặc kết quả PR21B.
+
+PR21B checkpoint ngày 2026-08-25 ghi nhận kết quả Preview thực tế `BLOCKED_OTHER` vì các checkpoint người thật bắt buộc chưa hoàn tất; đây không phải phiên review người thật đã hoàn tất.
+
+PR22 vẫn cần ủy quyền riêng và chưa hoàn tất; `BLOCKED_OTHER` không mở khóa PR22.
+
+Không truy cập hoặc thay đổi Englishphile Production hiện hữu; mã nguồn vẫn fail-closed nên workflow không khả dụng ở Production.

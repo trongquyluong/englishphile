@@ -36,6 +36,54 @@ export type UploadIntentRequest = {
 
 export type UploadClient = typeof upload;
 
+const MAX_UPLOAD_ID_LENGTH = 128;
+const MAX_UPLOAD_PATHNAME_LENGTH = 512;
+const MAX_UPLOAD_EXPIRY_LENGTH = 64;
+
+function issuedUploadIntent(value: unknown, request: UploadIntentRequest): IssuedUploadIntent | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const response = value as Record<string, unknown>;
+  const issued = response.issuedUpload;
+  if (response.kind !== "INTENT" || issued === null || typeof issued !== "object" || Array.isArray(issued)) return null;
+  const record = issued as Record<string, unknown>;
+  if (Object.keys(response).length !== 2 || Object.keys(record).length !== 5
+    || typeof record.uploadId !== "string" || typeof record.pathname !== "string" || typeof record.expiresAt !== "string"
+    || typeof record.acceptedMimeType !== "string" || typeof record.maxBytes !== "number"
+    || !Number.isSafeInteger(record.maxBytes) || record.maxBytes <= 0) return null;
+  const mimeType = record.acceptedMimeType;
+  if (record.uploadId.length < 1 || record.uploadId.length > MAX_UPLOAD_ID_LENGTH
+    || record.pathname.length < 1 || record.pathname.length > MAX_UPLOAD_PATHNAME_LENGTH
+    || record.expiresAt.length < 1 || record.expiresAt.length > MAX_UPLOAD_EXPIRY_LENGTH
+    || !Number.isFinite(Date.parse(record.expiresAt))
+    || mimeType !== request.declaredMimeType
+    || !MIME_BY_KIND[request.evidenceKind].includes(mimeType as AllowedEvidenceMime)) return null;
+  return {
+    uploadId: record.uploadId,
+    pathname: record.pathname,
+    expiresAt: record.expiresAt,
+    acceptedMimeType: mimeType as AllowedEvidenceMime,
+    maxBytes: record.maxBytes,
+  };
+}
+
+export async function requestEvidenceUploadIntent(input: UploadIntentRequest): Promise<IssuedUploadIntent> {
+  const response = await fetch("/api/admin/listening-review/evidence/upload", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ type: "review.issue-upload-intent", payload: input }),
+  });
+  if (!response.ok) throw new Error("Không thể cấp quyền tải tệp.");
+  let body: unknown;
+  try {
+    body = await response.json() as unknown;
+  } catch {
+    throw new Error("Không thể cấp quyền tải tệp.");
+  }
+  const intent = issuedUploadIntent(body, input);
+  if (!intent) throw new Error("Không thể cấp quyền tải tệp.");
+  return intent;
+}
+
 type EvidencePanelProps = {
   sessionId: string;
   targetKind: "QUESTION" | "DELIVERY";

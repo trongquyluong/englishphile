@@ -4,6 +4,7 @@ import { ArrowRight, Dumbbell } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import { skillDescriptions, skillLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 const useOfEnglishSkills: SkillType[] = [
   "PRONUNCIATION",
@@ -22,14 +23,15 @@ const useOfEnglishSkills: SkillType[] = [
 
 export default async function GymUseOfEnglishPage() {
   const user = await getCurrentUser();
-  const [counts, profiles] = await Promise.all([
+  const enabled = isListeningLearnerEnabled();
+  const [counts, profiles] = enabled ? await Promise.all([
     prisma.problem.groupBy({
       by: ["skillType"],
       where: { contentStatus: "PUBLISHED", skillType: { in: useOfEnglishSkills } },
       _count: { _all: true },
     }),
     user ? prisma.userSkillProfile.findMany({ where: { userId: user.id, skillType: { in: useOfEnglishSkills } } }) : Promise.resolve([]),
-  ]);
+  ]) : [[], []];
   const countBySkill = new Map(counts.map((item) => [item.skillType, item._count._all]));
   const profileBySkill = new Map(profiles.map((item) => [item.skillType, item]));
 
@@ -55,9 +57,9 @@ export default async function GymUseOfEnglishPage() {
           <article key={skill} className="surface surface-hover rounded-2xl p-5">
             <div className="flex items-start justify-between gap-3">
               <h2 className="font-semibold">{skillLabels[skill]}</h2>
-              <span className="tabular-nums rounded-lg bg-panel-muted px-2 py-1 text-xs font-semibold text-ink-soft">{countBySkill.get(skill) ?? 0} bài</span>
+              <span className="tabular-nums rounded-lg bg-panel-muted px-2 py-1 text-xs font-semibold text-ink-soft">{enabled ? `${countBySkill.get(skill) ?? 0} bài` : "Số bài tạm thời không khả dụng"}</span>
             </div>
-            {user ? (
+            {user && enabled ? (
               <p className="mt-2 text-xs font-semibold text-accent-strong">
                 {profileBySkill.get(skill)?.attempted ? `${Math.round((profileBySkill.get(skill)?.accuracy ?? 0) * 100)}% · ${profileBySkill.get(skill)?.attempted} câu` : "Chưa đủ dữ liệu"}
               </p>

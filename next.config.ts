@@ -1,7 +1,25 @@
 import type { NextConfig } from "next";
 
+const canonicalListeningPackFiles = [
+  "./content-packs/phase2-listening-pilot-001/manifest.json",
+  "./content-packs/phase2-listening-pilot-001/01-listening-mcq.json",
+  "./content-packs/phase2-listening-pilot-001/02-listening-short-answer.json",
+];
+
 const nextConfig: NextConfig = {
   serverExternalPackages: ["exceljs"],
+  outputFileTracingIncludes: {
+    // The collector uses contains:true; prevent page matching inside API paths.
+    "(?<!/api)/admin/listening-review{,/*}": canonicalListeningPackFiles,
+    // Turbopack emits original app-entry names, including the page suffix.
+    "/admin/listening-review/page": canonicalListeningPackFiles,
+    "/admin/listening-review/*/page": canonicalListeningPackFiles,
+    "/api/admin/listening-review/registry/*": canonicalListeningPackFiles,
+  },
+  // Next matches route fragments; evidence routes only use the serializer.
+  outputFileTracingExcludes: {
+    "/api/admin/listening-review/evidence/**": canonicalListeningPackFiles,
+  },
   turbopack: {
     root: process.cwd(),
   },

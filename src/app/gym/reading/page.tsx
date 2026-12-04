@@ -5,8 +5,19 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { getPersonalizedRecommendations } from "@/lib/recommendations";
 import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export default async function GymReadingPage() {
+  const enabled = isListeningLearnerEnabled();
+  if (!enabled) {
+    return (
+      <section className="surface rounded-2xl p-6">
+        <h1 className="text-2xl font-semibold">Luyện đọc hiểu</h1>
+        <p className="mt-3 text-sm text-ink-soft">Chọn bài đọc trong kho luyện tập. Một số bài và gợi ý cá nhân có thể chưa hiển thị.</p>
+        <Link href="/problems?mode=reading" className="btn btn-secondary mt-5 inline-flex">Xem bài đọc</Link>
+      </section>
+    );
+  }
   const user = await getCurrentUser();
   const [problems, profile, recommendations, diagnosticCompleted] = await Promise.all([
     prisma.problem.findMany({
@@ -91,10 +102,12 @@ export default async function GymReadingPage() {
         {!problems.length ? (
           <div className="surface rounded-2xl p-6 md:col-span-2 xl:col-span-3">
             <h2 className="text-xl font-semibold">Chưa có bài Reading đã xuất bản</h2>
-            <p className="mt-2 text-sm text-ink-soft">Khi nội dung Reading được review và publish, bài luyện sẽ xuất hiện tại đây.</p>
+            <p className="mt-2 text-sm text-ink-soft">Khi nội dung Reading được duyệt và xuất bản, bài luyện sẽ xuất hiện tại đây.</p>
           </div>
         ) : null}
       </section>
+
+      <Link href="/problems?mode=reading" className="btn btn-secondary justify-self-start">Xem tất cả bài đọc</Link>
     </div>
   );
 }

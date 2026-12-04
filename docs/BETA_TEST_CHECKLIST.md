@@ -88,8 +88,8 @@
 - [ ] If `targetSentence` field exists: shows hint about given beginning
 - [ ] If no keyword and no targetSentence: generic instruction displayed
 - [ ] Input placeholder says "Nhập câu viết lại hoàn chỉnh" (not generic "Nhập câu trả lời")
-- [ ] Answer checking works for exact or near-exact match
-- [ ] Manual grading entry point exists for NEEDS_REVIEW submissions
+- [ ] An answer matching an accepted answer after the supported normalization is marked correct
+- [ ] A non-exact or uncertain answer remains neutral (`NEEDS_REVIEW`), is not counted as wrong, and is not sent to a retired manual-grading application surface
 
 ---
 

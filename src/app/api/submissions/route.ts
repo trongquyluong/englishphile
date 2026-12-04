@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createHash, createHmac } from "node:crypto";
 import { checkQuestionAnswer, getProblemStatusFromSubmission, getSubmissionStatus } from "@/lib/answer-checking";
 import { getCurrentUser } from "@/lib/auth/session";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
@@ -6,6 +7,9 @@ import { prisma } from "@/lib/prisma";
 import { markRecommendationsCompletedForProblem } from "@/lib/recommendations";
 import { learnerFeedbackForCorrectness, toSubmissionResultDTO } from "@/lib/dto/submission";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
+import { questionSetVersion } from "@/lib/question-set-version";
+import { getAuthSecret } from "@/lib/config";
+import { ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
 import {
   getPracticeListeningTranscriptReviews,
   type ListeningTranscriptReviewDTO,
@@ -21,6 +25,18 @@ import {
 
 function toJson(value: unknown) {
   return value === undefined ? null : JSON.parse(JSON.stringify(value));
+}
+
+class QuestionSetChangedError extends Error {}
+
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => [key, canonical(entry)]));
+  return value;
+}
+
+function questionSetChangedResponse() {
+  return NextResponse.json({ code: "QUESTION_SET_CHANGED", error: "Nội dung bài đã thay đổi. Hãy tải lại trang trước khi làm lại." }, { status: 409 });
 }
 
 export async function POST(request: Request) {
@@ -54,6 +70,47 @@ export async function POST(request: Request) {
     throw error;
   }
 
+  const submissionId = body.attemptId ? `practice_${createHash("sha256").update(JSON.stringify([user.id, body.attemptId.toLowerCase()])).digest("hex")}` : undefined;
+  const fingerprint = submissionId ? createHmac("sha256", getAuthSecret()).update(JSON.stringify(canonical({ problemId: body.problemId, questionSetVersion: body.questionSetVersion, answers: body.answers }))).digest("hex") : undefined;
+  async function replay() {
+    if (!submissionId) return null;
+    const saved = await prisma.submission.findUnique({
+      where: { id: submissionId },
+      include: {
+        problem: { select: { contentStatus: true } },
+        submissionAnswers: {
+          orderBy: { question: { orderIndex: "asc" } },
+          include: { question: { select: { contentStatus: true, explanation: true } } },
+        },
+      },
+    });
+    if (!saved) return null;
+    const metadata = saved.answers;
+    if (saved.userId !== user!.id || saved.problemId !== body.problemId || saved.mode !== "SINGLE_PROBLEM" || !metadata || typeof metadata !== "object" || Array.isArray(metadata) || !("fingerprint" in metadata) || metadata.fingerprint !== fingerprint || saved.score === null || saved.total === null) {
+      return NextResponse.json({ code: "ATTEMPT_CONFLICT", error: "Lượt nộp không khớp. Vui lòng tải lại trang." }, { status: 409 });
+    }
+    let listeningTranscripts: ListeningTranscriptReviewDTO[] = [];
+    try { listeningTranscripts = await getPracticeListeningTranscriptReviews({ submissionId, userId: user!.id }); } catch { console.error("LISTENING_TRANSCRIPT_REVIEW_FAILED"); }
+    const problemPublished = saved.problem?.contentStatus === "PUBLISHED";
+    return NextResponse.json(toSubmissionResultDTO({
+      submissionId,
+      status: saved.status,
+      score: saved.score,
+      total: saved.total,
+      answers: saved.submissionAnswers.map((answer) => ({
+        questionId: answer.questionId,
+        isCorrect: answer.isCorrect,
+        explanation:
+          problemPublished && answer.question?.contentStatus === "PUBLISHED"
+            ? answer.question.explanation
+            : null,
+      })),
+      listeningTranscripts,
+    }));
+  }
+  const previous = await replay();
+  if (previous) return previous;
+
   const questions = await prisma.question.findMany({
     where: {
       problemId: body.problemId,
@@ -63,8 +120,8 @@ export async function POST(request: Request) {
     orderBy: { orderIndex: "asc" },
   });
 
-  if (questions.length === 0) {
-    return NextResponse.json({ error: "Problem not found" }, { status: 404 });
+  if (questions.length === 0 || questionSetVersion(questions, getAuthSecret()) !== body.questionSetVersion) {
+    return questionSetChangedResponse();
   }
 
   try {
@@ -77,31 +134,43 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  const results = questions.map((question) => {
-    const studentAnswer = body.answers?.[question.id] ?? "";
-    const checked = checkQuestionAnswer(question, studentAnswer);
-    return {
-      question,
-      studentAnswer,
-      ...checked,
-    };
-  });
-
-  const total = results.filter((result) => result.isCorrect !== null).length;
-  const score = results.filter((result) => result.isCorrect === true).length;
-  const status = getSubmissionStatus(results);
-  const bestScore = total > 0 ? score / total : null;
-
-  const submission = await prisma.$transaction(async (tx) => {
+  let outcome: {
+    submission: { id: string };
+    results: Array<{ question: (typeof questions)[number]; studentAnswer: unknown } & ReturnType<typeof checkQuestionAnswer>>;
+    total: number;
+    score: number;
+    status: ReturnType<typeof getSubmissionStatus>;
+  };
+  try {
+    outcome = await prisma.$transaction(async (tx) => {
+    const currentQuestions = await tx.question.findMany({
+      where: { problemId: body.problemId, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
+      orderBy: { orderIndex: "asc" },
+    });
+    if (!currentQuestions.length || questionSetVersion(currentQuestions, getAuthSecret()) !== body.questionSetVersion) {
+      throw new QuestionSetChangedError();
+    }
+    await requireLearnerProblemsAvailable(tx, [body.problemId]);
+    requireAnswerKeysBelongToQuestions(body.answers, currentQuestions.map((question) => question.id));
+    requireSupportedQuestionAnswerShapes(body.answers, currentQuestions);
+    const results = currentQuestions.map((question) => {
+      const studentAnswer = body.answers?.[question.id] ?? "";
+      return { question, studentAnswer, ...checkQuestionAnswer(question, studentAnswer) };
+    });
+    const total = results.filter((result) => result.isCorrect !== null).length;
+    const score = results.filter((result) => result.isCorrect === true).length;
+    const status = getSubmissionStatus(results);
+    const bestScore = total > 0 ? score / total : null;
     const created = await tx.submission.create({
       data: {
+        ...(submissionId ? { id: submissionId } : {}),
         userId: user.id,
         problemId: body.problemId,
         mode: "SINGLE_PROBLEM",
         status,
         score,
         total,
-        answers: toJson(MINIMIZED_SUBMISSION_ANSWERS),
+        answers: toJson(fingerprint ? { version: 1, fingerprint } : MINIMIZED_SUBMISSION_ANSWERS),
         submissionAnswers: {
           create: results.map((result) => ({
             questionId: result.question.id,
@@ -134,8 +203,26 @@ export async function POST(request: Request) {
       },
     });
     await markRecommendationsCompletedForProblem(user.id, body.problemId, tx);
-    return created;
-  });
+    return { submission: created, results, total, score, status };
+    }, { isolationLevel: "Serializable" });
+  } catch (error) {
+    if (submissionId && error && typeof error === "object" && "code" in error && (error.code === "P2002" || error.code === "P2034")) {
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        const saved = await replay();
+        if (saved) return saved;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      return NextResponse.json({ error: "Chưa thể xác nhận kết quả. Hãy thử nộp lại." }, { status: 503 });
+    }
+    if (error instanceof QuestionSetChangedError) return questionSetChangedResponse();
+    if (error instanceof ListeningLearnerUnavailableError) return NextResponse.json({ error: "Bài luyện không khả dụng." }, { status: 404 });
+    if (error instanceof PracticeSubmissionInputError) {
+      return NextResponse.json({ error: "Dữ liệu bài làm không hợp lệ." }, { status: 400 });
+    }
+    throw error;
+  }
+
+  const { submission, results, total, score, status } = outcome;
 
   let listeningTranscripts: ListeningTranscriptReviewDTO[] = [];
   try {
@@ -156,6 +243,7 @@ export async function POST(request: Request) {
     answers: results.map((result) => ({
       questionId: result.question.id,
       isCorrect: result.isCorrect,
+      explanation: result.question.explanation,
     })),
     listeningTranscripts,
   });

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import type { Prisma } from "@prisma/client";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ContentAdminTransactionAuthorizationError } from "@/lib/auth/content-admin-transaction";
 import { CONTENT_CHECKLIST_KEYS, DELIVERY_CHECKLIST_KEYS } from "@/lib/listening-review/checklists";
@@ -28,6 +28,11 @@ const SESSION_ID = "session-a";
 const CREATOR_ID = "creator-admin";
 const CONTENT_ID = "content-admin";
 const DELIVERY_ID = "delivery-admin";
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 const contentChecklist = Object.freeze(Object.fromEntries(
   CONTENT_CHECKLIST_KEYS.map((key) => [key, true]),
@@ -153,6 +158,109 @@ function questionCommand(overrides: Record<string, unknown> = {}) {
     ...overrides,
   };
 }
+
+describe("privacy-safe create diagnostics", () => {
+  function capture() {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.stubEnv("VERCEL_GIT_COMMIT_SHA", "a".repeat(40));
+    const log = vi.spyOn(console, "info").mockImplementation(() => {});
+    return () => log.mock.calls.map(([line]) => JSON.parse(line as string) as Record<string, unknown>);
+  }
+
+  it("records successful create boundaries with a generated correlation and only allowed fields", async () => {
+    const logs = capture();
+    const { service } = serviceWith(repositoryDouble());
+    await expect(service.createSession({ actorUserId: CREATOR_ID, idempotencyKey: "private-key" }))
+      .resolves.toEqual({ sessionId: SESSION_ID });
+    expect(logs().map((entry) => entry.stage)).toEqual([
+      "TRANSACTION_START", "ADMIN_AUTHORIZATION", "IDEMPOTENCY_LOOKUP", "SNAPSHOT_CONSTRUCTION",
+      "EIGHT_QUESTION_VALIDATION", "IDEMPOTENCY_WRITE", "SESSION_CREATION", "IDEMPOTENCY_COMPLETION",
+      "TRANSACTION_COMMIT",
+    ]);
+    for (const entry of logs()) {
+      expect(Object.keys(entry).sort()).toEqual(["correlationId", "stage", "success", "timestamp"]);
+      expect(entry.correlationId).toMatch(/^[a-f0-9-]{36}$/);
+      expect(entry.success).toBe(true);
+      expect(entry.deploymentShaSuffix).toBeUndefined();
+    }
+    expect(new Set(logs().map((entry) => entry.correlationId)).size).toBe(1);
+    const serialized = JSON.stringify(logs());
+    for (const value of [CREATOR_ID, SESSION_ID, "private-key", "owner@example.com", "a".repeat(40)]) {
+      expect(serialized).not.toContain(value);
+    }
+  });
+
+  it.each([
+    ["authorization", "ADMIN_AUTHORIZATION"],
+    ["lookup", "IDEMPOTENCY_LOOKUP"],
+    ["snapshot", "SNAPSHOT_CONSTRUCTION"],
+    ["questions", "EIGHT_QUESTION_VALIDATION"],
+    ["reserve", "IDEMPOTENCY_WRITE"],
+    ["create", "SESSION_CREATION"],
+    ["complete", "IDEMPOTENCY_COMPLETION"],
+    ["commit", "TRANSACTION_COMMIT"],
+    ["start", "TRANSACTION_START"],
+  ])("identifies %s failure without logging the exception payload or leaving committed rows", async (failure, stage) => {
+    const logs = capture();
+    const sensitive = new Error("private-person@example.com postgres://secret session-secret private-key");
+    sensitive.name = "private-account-id";
+    const persisted = { sessions: 0, idempotency: 0 };
+    const repository = repositoryDouble();
+    vi.mocked(repository.findIdempotency).mockImplementation(async () => {
+      if (failure === "lookup") throw sensitive;
+      return null;
+    });
+    vi.mocked(repository.reserveIdempotency).mockImplementation(async (tx) => {
+      if (failure === "reserve") throw sensitive;
+      (tx as unknown as typeof persisted).idempotency += 1;
+    });
+    vi.mocked(repository.createSessionRecord).mockImplementation(async (tx) => {
+      if (failure === "create") throw sensitive;
+      (tx as unknown as typeof persisted).sessions += 1;
+      return { sessionId: SESSION_ID };
+    });
+    vi.mocked(repository.completeIdempotency).mockImplementation(async () => {
+      if (failure === "complete") throw sensitive;
+    });
+    const service = new ListeningReviewService({
+      repository,
+      prisma: { $transaction: async (callback) => {
+        if (failure === "start") throw sensitive;
+        const pending = { ...persisted };
+        const result = await callback(pending as unknown as Prisma.TransactionClient);
+        if (failure === "commit") throw sensitive;
+        Object.assign(persisted, pending);
+        return result;
+      } },
+      authorizeAdmin: async () => {
+        if (failure === "authorization") throw sensitive;
+        return { id: CREATOR_ID } as never;
+      },
+      readCanonicalSnapshot: async () => {
+        if (failure === "snapshot") throw sensitive;
+        return failure === "questions" ? { ...snapshot, questions: snapshot.questions.slice(0, 7) } : snapshot;
+      },
+    });
+    await expect(service.createSession({ actorUserId: CREATOR_ID, idempotencyKey: "private-key" }))
+      .rejects.toThrow("Không thể xử lý yêu cầu duyệt.");
+    expect(logs().filter((entry) => entry.success === false).map((entry) => entry.stage)).toEqual([stage]);
+    expect(persisted).toEqual({ sessions: 0, idempotency: 0 });
+    const serialized = JSON.stringify(logs());
+    for (const value of [sensitive.message, sensitive.name, CREATOR_ID, SESSION_ID, "private-key"]) {
+      expect(serialized).not.toContain(value);
+    }
+  });
+
+  it("retains the allowed transaction dependency code before the generic service mapping", async () => {
+    const logs = capture();
+    const service = new ListeningReviewService({ prisma: { $transaction: async () => {
+      throw Object.assign(new Error("private-connection"), { name: "PrismaClientKnownRequestError", code: "P2028" });
+    } } });
+    await expect(service.createSession({ actorUserId: CREATOR_ID, idempotencyKey: "private-key" }))
+      .rejects.toThrow("Không thể xử lý yêu cầu duyệt.");
+    expect(logs().at(-1)).toMatchObject({ stage: "TRANSACTION_START", success: false, errorClass: "PrismaClientKnownRequestError", errorCode: "P2028" });
+  });
+});
 
 function deliveryCommand(overrides: Record<string, unknown> = {}) {
   return {

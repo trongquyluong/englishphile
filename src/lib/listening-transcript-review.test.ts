@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
@@ -79,7 +79,19 @@ function createDb() {
 }
 
 describe("authorized Listening transcript review loaders", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => { vi.clearAllMocks(); vi.stubEnv("LISTENING_LEARNER_ENABLED", "1"); });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("does not read or disclose transcripts when learner Listening is disabled", async () => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    const db = createDb();
+    expect(await getPracticeListeningTranscriptReviews({ submissionId: "s", userId: "u" }, db)).toEqual([]);
+    expect(await getDiagnosticListeningTranscriptReviews({ attemptId: "a", userId: "u" }, db)).toEqual([]);
+    expect(await getContestListeningTranscriptReviews({ attemptId: "a", contestId: "c", userId: "u" }, db)).toEqual([]);
+    expect(db.submission.findFirst).not.toHaveBeenCalled();
+    expect(db.diagnosticAttempt.findFirst).not.toHaveBeenCalled();
+    expect(db.contestAttempt.findFirst).not.toHaveBeenCalled();
+  });
 
   it("returns the exact safe DTO for an owned persisted practice submission", async () => {
     const db = createDb();

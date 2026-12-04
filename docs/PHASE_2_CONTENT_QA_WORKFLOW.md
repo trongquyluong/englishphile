@@ -9,9 +9,10 @@ It creates no pilot content, database evidence, publication, or diagnostic
 eligibility.
 
 Historical-reading rule: passages describing the pre-authoring or PR19 state
-remain checkpoint history. The PR20 section at the end is the only current
-repository-local update in this document; it does not claim an executed import,
-database state, deployed behavior, calibration, or publication approval.
+remain checkpoint history. Read the PR20 and PR21 checkpoints as dated
+repository and review evidence, and use the future-pack policy below for new
+authoring decisions. The PR20 checkpoint covers repository-local evidence
+only.
 
 - **Implemented** means enforced or produced by current repository code.
 - **Required process** means a human gate recorded in the pack review record;
@@ -955,3 +956,48 @@ playback or accessibility certification is claimed. See
 PR21A bổ sung workflow nội bộ mặc định tắt bằng `LISTENING_REVIEW_WORKFLOW_ENABLED=1`; trang admin và toàn bộ API Listening review trả 404 khi tắt hoặc ở production. Nó tách `CONTENT_REVIEWER` và `DELIVERY_REVIEWER`, dùng revision append-only và làm stale khi `CANONICAL_SOURCE_CHANGED`. Workflow chỉ dùng gói chuẩn `phase2-listening-pilot-001` gồm 8 câu hỏi trong fixture synthetic; không có người thật, không công khai tên thật, không có migration DB thật, Blob store, import, publication hay deploy. Hai migration `20260813010000_add_listening_review_workflow` và `20260822102000_add_listening_evidence_ready_state` chỉ generated/inspected, chưa áp dụng DB thật. Xem [`PHASE_2_LISTENING_REVIEW_WORKFLOW.md`](PHASE_2_LISTENING_REVIEW_WORKFLOW.md) để biết ma trận 19 mã, thiết bị vật lý, MIME/giới hạn/retention và ranh giới PR21B/PR22. PR20 audit giữ nguyên là lịch sử, không phải sign-off hiện tại.
 
 Verification final Task 16 trên code HEAD `82a9280…` đạt focused 660 pass/14 skip và full suite 2.104 pass/22 skip; typecheck, lint, Prisma generate/validate, build synthetic 65/65 và kiểm tra encoding/residue/diff trên 67 tệp allowlisted đều pass. Một file suite PostgreSQL opt-in chứa đúng một skip được cho phép vì không có disposable database được cấp quyền. Prisma validate và build chỉ dùng URL synthetic `127.0.0.1:1`; build final ghi hai lỗi DB generic từ loopback không thể kết nối và không dùng Blob/provider. Hai build Task 16 đều loopback-only vì lần pre-fix dừng ở BOM; chỉ lần thứ hai sau owner-fix là bằng chứng final. Các kết quả này không chứng minh DB/provider thật, migration apply, import, publication, deploy, review người thật hay phê duyệt 8/8 câu.
+
+## PR21B checkpoint — 2026-08-25
+
+PR21A vẫn là bằng chứng lịch sử synthetic; không phải review người thật, không phải bằng chứng Preview/provider thật.
+
+PR21A.1 chỉ là correction của ma trận khả thi; không phải review người thật hoặc kết quả PR21B.
+
+PR21B checkpoint ngày 2026-08-25 ghi nhận kết quả Preview thực tế `BLOCKED_OTHER` vì các checkpoint người thật bắt buộc chưa hoàn tất; đây không phải phiên review người thật đã hoàn tất.
+
+PR22 vẫn cần ủy quyền riêng và chưa hoàn tất; `BLOCKED_OTHER` không mở khóa PR22.
+
+Không truy cập hoặc thay đổi Englishphile Production hiện hữu; mã nguồn vẫn fail-closed nên workflow không khả dụng ở Production.
+
+## Future Listening packs
+
+1. Select authentic B2, C1, or C2 recordings from YouTube or reputable
+   English-learning sites. Write original questions, answers, and explanations
+   against the selected recording.
+2. Record the original source URL, exact start and end timestamps for the
+   assessed excerpt, and the CEFR level. Mark the level as source-rated only
+   when the source explicitly rates it and record the evidence. For estimated
+   levels, record the rationale. Record transcript availability and review
+   status separately. An unavailable transcript cannot be marked reviewed.
+3. Keep links by default as editorial source references. Consider an embed only
+   when permitted and compatible with the required playback, accessibility, and
+   assessment controls. Before copying, rehosting, or republishing audio or
+   full transcripts, obtain documented permission or verify an applicable
+   licence. Record the rights evidence and what uses it covers for each asset.
+4. Apply the [implemented Listening v1 contract](PHASE_2_LISTENING_CONTRACT.md#181-canonical-v1-contract).
+   Learner delivery requires a validated same-origin, versioned MP3 and a
+   reviewed transcript. An editorial link supplies provenance only. Current
+   learner delivery does not support source-link playback, YouTube playback,
+   or embeds. Keep incompatible link-only sources blocked until a separately
+   reviewed delivery contract and documented rights basis exist.
+5. Before publication, have human reviewers verify the audio against the
+   transcript, check the answer key and supporting explanations against the
+   recording, and exercise playback and accessibility controls on required
+   devices. Where the mode requires post-submission-only disclosure, verify
+   that app-provided transcript text is withheld from pre-submission UI and
+   payloads and disclosed only on permitted post-submission surfaces. Record
+   the evidence in the
+   [pack review record](../content-packs/CONTENT_PACK_REVIEW_TEMPLATE.md#future-listening-source-and-review).
+   Existing validation, rights, human review, accessibility, and publication
+   gates still apply. Follow the separate PR21B and PR22 boundaries documented
+   above for the existing pilot.

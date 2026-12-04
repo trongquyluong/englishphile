@@ -8,6 +8,7 @@ import {
   getListeningReviewSessionView,
   readCanonicalListeningReviewSource,
 } from "@/lib/listening-review/view";
+import { createListeningDetailDiagnostics } from "@/lib/listening-review/detail-diagnostics";
 
 const PACK_DIRECTORY = path.join(process.cwd(), "content-packs", "phase2-listening-pilot-001");
 const PACK_FILES = ["manifest.json", "01-listening-mcq.json", "02-listening-short-answer.json"] as const;
@@ -215,6 +216,68 @@ describe("Listening review admin view", () => {
     expect(repository.listRevisionsForView).not.toHaveBeenCalled();
     expect(repository.listLatestRevisionsByTargetForView).not.toHaveBeenCalled();
     expect(repository.listEvidenceForView).not.toHaveBeenCalled();
+  });
+
+  it("records lookup, reviewer state, and model for SUMMARY_ONLY without private reads or writes", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const lines: string[] = [];
+    const source = await readCanonicalListeningReviewSource();
+    const repository = {
+      readSessionForView: vi.fn().mockResolvedValue({
+        id: "session-secret", state: "DRAFT", version: 1, creatorUserId: "admin-secret",
+        snapshotJson: source.snapshot, assignments: [],
+      }),
+      listRevisionsForView: vi.fn(),
+      listLatestRevisionsByTargetForView: vi.fn(),
+      listEvidenceForView: vi.fn(),
+    };
+
+    const result = await getListeningReviewSessionView(
+      { actorUserId: "admin-secret", sessionId: "session-secret" },
+      { readCanonicalSource: async () => source, repository, diagnostics: createListeningDetailDiagnostics({ sink: (line) => lines.push(line) }) },
+    );
+
+    expect(result).toEqual({ kind: "SUMMARY_ONLY", sessionId: "session-secret", state: "DRAFT", version: 1, canManageLifecycle: true });
+    expect(lines.map((line) => JSON.parse(line).stage)).toEqual([
+      "DETAIL_DRAFT_SESSION_LOOKUP", "DETAIL_SNAPSHOT_REVIEWER_STATE", "DETAIL_VIEW_MODEL",
+    ]);
+    expect(lines.every((line) => JSON.parse(line).success === true)).toBe(true);
+    expect(lines.join()).not.toMatch(/session-secret|admin-secret|"DRAFT"/);
+    expect(repository.listRevisionsForView).not.toHaveBeenCalled();
+    expect(repository.listLatestRevisionsByTargetForView).not.toHaveBeenCalled();
+    expect(repository.listEvidenceForView).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  it("separates canonical source and session read failures without logging their error text", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    const lines: string[] = [];
+    const diagnostics = createListeningDetailDiagnostics({ sink: (line) => lines.push(line) });
+    const failure = new Error("private-error account@example.com");
+    const repository = {
+      readSessionForView: vi.fn().mockRejectedValue(failure),
+      listRevisionsForView: vi.fn(),
+      listLatestRevisionsByTargetForView: vi.fn(),
+      listEvidenceForView: vi.fn(),
+    };
+    await expect(getListeningReviewSessionView(
+      { actorUserId: "admin-secret", sessionId: "session-secret" },
+      { readCanonicalSource: async () => { throw failure; }, repository, diagnostics },
+    )).rejects.toBe(failure);
+    expect(repository.readSessionForView).not.toHaveBeenCalled();
+    expect(JSON.parse(lines[0])).toMatchObject({ stage: "DETAIL_DRAFT_SESSION_LOOKUP", success: false, reason: "CANONICAL_SOURCE_READ_FAILED" });
+
+    lines.length = 0;
+    const source = await readCanonicalListeningReviewSource();
+    await expect(getListeningReviewSessionView(
+      { actorUserId: "admin-secret", sessionId: "session-secret" },
+      { readCanonicalSource: async () => source, repository, diagnostics },
+    )).rejects.toBe(failure);
+    expect(JSON.parse(lines[0])).toMatchObject({ stage: "DETAIL_DRAFT_SESSION_LOOKUP", success: false, reason: "SESSION_READ_FAILED" });
+    expect(lines.join()).not.toMatch(/private-error|account@example.com|session-secret|admin-secret/);
+    expect(repository.listRevisionsForView).not.toHaveBeenCalled();
+    expect(repository.listEvidenceForView).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
   });
 
   it("projects a content reviewer allowlist without database or Blob internals", async () => {

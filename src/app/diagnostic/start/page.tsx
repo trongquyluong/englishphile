@@ -9,6 +9,7 @@ import { ListeningQuestion } from "@/components/questions/ListeningQuestion";
 import { requireUser } from "@/lib/auth/session";
 import { getDiagnosticQuestionsForAttempt, getLatestDiagnosticAttempt } from "@/lib/diagnostic";
 import { getVisibleRootWord } from "@/components/questions/QuestionRootWord";
+import { slicePronunciationText, validatePronunciationOptions } from "@/lib/questions/pronunciation-contract";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -37,8 +38,9 @@ const TEXT_QUESTION_TYPES = [
 const SENTENCE_TRANSFORMATION_TYPES = ["SENTENCE_TRANSFORMATION"];
 
 export default async function DiagnosticStartPage({ searchParams }: PageProps) {
-  const user = await requireUser();
   const params = await searchParams;
+  const returnQuery = typeof params.attempt === "string" ? `?${new URLSearchParams({ attempt: params.attempt })}` : "";
+  const user = await requireUser(`/diagnostic/start${returnQuery}`);
   const error = typeof params.error === "string" ? params.error : "";
 
   let attemptId = typeof params.attempt === "string" ? params.attempt : "";
@@ -148,6 +150,7 @@ export default async function DiagnosticStartPage({ searchParams }: PageProps) {
                   .slice(0, sectionIndex)
                   .reduce((sum, s) => sum + s.questions.length, 0) + questionIndex;
                 const options = getOptions(question.options);
+                const pronunciation = question.type === "PRONUNCIATION_ODD_ONE_OUT" ? validatePronunciationOptions(question.options) : null;
                 const rootWord = getVisibleRootWord(question);
                 const isText = TEXT_QUESTION_TYPES.includes(question.type);
                 const isSentenceTransformation = SENTENCE_TRANSFORMATION_TYPES.includes(question.type);
@@ -234,7 +237,21 @@ export default async function DiagnosticStartPage({ searchParams }: PageProps) {
 
                         {/* Answer input */}
                         <div className="mt-4">
-                          {options.length > 0 ? (
+                          {question.type === "PRONUNCIATION_ODD_ONE_OUT" ? (
+                            pronunciation?.valid ? (
+                              <div className="grid gap-2">
+                                {pronunciation.options.map((option) => {
+                                  const parts = slicePronunciationText(option.text, option.targetSpan);
+                                  return (
+                                    <label key={option.id} className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl bg-panel px-4 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line-strong)]" aria-label={`Lựa chọn ${option.id}: ${option.text}. Phần gạch chân: ${parts.target}.`}>
+                                      <input type="radio" name={`answer:${question.id}`} value={option.id} className="mt-0.5 size-4 accent-[var(--accent)]" />
+                                      <span><span className="mr-1 font-semibold">{option.id}.</span>{parts.prefix}<span className="underline decoration-2 underline-offset-4">{parts.target}</span>{parts.suffix}</span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            ) : <p role="status">Câu phát âm này chưa có đủ dữ liệu gạch chân hợp lệ để hiển thị.</p>
+                          ) : ["MCQ", "GUIDED_CLOZE", "READING_MCQ"].includes(question.type) && options.length > 0 ? (
                             /* Multiple choice */
                             <div className="grid gap-2">
                               {options.map((option) => (
@@ -258,17 +275,15 @@ export default async function DiagnosticStartPage({ searchParams }: PageProps) {
                           ) : question.type === "ERROR_IDENTIFICATION" ? (
                             /* Error identification: two inputs */
                             <div className="grid gap-3 md:grid-cols-2">
-                              <div className="grid gap-1.5">
-                                <label htmlFor={`err-part-${question.id}`} className="text-xs font-semibold text-ink-soft">
-                                  Dòng sai
-                                </label>
-                                <input
-                                  id={`err-part-${question.id}`}
-                                  name={`answer:${question.id}:part`}
-                                  placeholder="Ghi số dòng"
-                                  className="field min-h-11"
-                                />
-                              </div>
+                              <fieldset className="grid gap-2">
+                                <legend className="text-xs font-semibold text-ink-soft">Chọn phần có lỗi</legend>
+                                {options.length === 4 ? options.map((option) => (
+                                  <label key={option.id} className="flex items-start gap-2 rounded-2xl bg-panel p-3 text-sm">
+                                    <input type="radio" name={`answer:${question.id}:part`} value={option.id} className="mt-0.5 size-4 accent-[var(--accent)]" />
+                                    <span><strong>{option.id}.</strong> {option.text}</span>
+                                  </label>
+                                )) : <p role="status">Câu hỏi này chưa có đủ bốn phần A–D để hiển thị.</p>}
+                              </fieldset>
                               <div className="grid gap-1.5">
                                 <label htmlFor={`err-corr-${question.id}`} className="text-xs font-semibold text-ink-soft">
                                   Sửa thành

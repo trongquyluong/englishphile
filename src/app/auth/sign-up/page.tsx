@@ -11,7 +11,7 @@ export default async function SignUpPage({ searchParams }: PageProps) {
 
   return (
     <div className="flex min-h-[calc(100vh-8rem)] items-center py-8">
-      <AuthForm mode="sign-up" action={signUpAction} error={error} />
+      <AuthForm mode="sign-up" action={signUpAction} error={error} next={typeof params.next === "string" ? params.next : undefined} />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
   readCanonicalListeningSnapshot,
   stableCanonicalJson,
 } from "@/lib/listening-review/snapshot";
+import { createListeningCreateDiagnostics } from "@/lib/listening-review/create-diagnostics";
 
 const PACK_DIRECTORY = path.join(process.cwd(), "content-packs", "phase2-listening-pilot-001");
 const PACK_FILES = ["manifest.json", "01-listening-mcq.json", "02-listening-short-answer.json"] as const;
@@ -103,6 +104,21 @@ describe("stableCanonicalJson", () => {
 });
 
 describe("readCanonicalListeningSnapshot", () => {
+  it.each([
+    ["sha", "SNAPSHOT_SHA"], ["files", "CANONICAL_PACK_LOOKUP"], ["questions", "EIGHT_QUESTION_VALIDATION"],
+  ])("identifies the %s source boundary without exposing paths or content", async (failure, stage) => {
+    const rootDir = await copiedPackRoot();
+    if (failure === "files") await fs.unlink(path.join(rootDir, "content-packs", "phase2-listening-pilot-001", "manifest.json"));
+    if (failure === "questions") await mutateJson(rootDir, "01-listening-mcq.json", (pack) => { pack.problems[0].questions.pop(); });
+    const lines: string[] = [];
+    const diagnostics = createListeningCreateDiagnostics({ sink: (line) => lines.push(line) });
+    await expect(readCanonicalListeningSnapshot({ rootDir, gitCommitSha: failure === "sha" ? "invalid" : "a".repeat(40), diagnostics }))
+      .rejects.toThrow(CanonicalListeningSnapshotError);
+    const entries = lines.map((line) => JSON.parse(line));
+    expect(entries.filter((entry) => entry.stage && !entry.success).map((entry) => entry.stage)).toEqual([stage]);
+    expect(lines.join()).not.toContain(rootDir);
+    expect(lines.join()).not.toContain("manifest.json");
+  });
   it("binds the eight authored Listening questions in their fixed source order with unique hashes", async () => {
     const snapshot = await readCanonicalListeningSnapshot({
       rootDir: process.cwd(),
