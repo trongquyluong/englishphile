@@ -21,8 +21,11 @@ export function AppShell({ children, user, showDiagnosticLink = true }: AppShell
   const canAdmin = isContentAdminUser(user);
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:bg-panel focus:px-4 focus:py-3">
+        Chuyển đến nội dung chính
+      </a>
       <Navbar user={user} canAdmin={canAdmin} showDiagnosticLink={showDiagnosticLink} />
-      <main className="mx-auto flex w-full max-w-7xl flex-col px-4 py-6 sm:px-6 lg:px-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-7xl scroll-mt-24 flex-col px-4 py-6 sm:px-6 lg:px-8">
         {children}
       </main>
       <footer className="mx-auto mt-10 flex w-full max-w-7xl flex-col gap-2 border-t border-line px-4 py-6 text-sm text-ink-soft sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">

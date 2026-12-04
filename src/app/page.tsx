@@ -1,350 +1,131 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import {
-  ArrowRight,
-  BarChart3,
-  BookOpenText,
-  CalendarDays,
-  Dumbbell,
-  GraduationCap,
-  Medal,
-  RotateCcw,
-  Target,
-  Trophy,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 export const metadata: Metadata = {
   title: "Trang chủ",
   description:
-    "Englishphile giúp học sinh chuyên Anh/HSG làm bài kiểm tra đầu vào, luyện đúng phần đang yếu trong Gym và ôn lại câu sai.",
+    "Ôn thi chuyên Anh và học sinh giỏi với bài kiểm tra đầu vào, kho bài luyện theo kỹ năng và đề có bấm giờ.",
 };
 
-const heroPreviewCards = [
-  {
-    title: "Diagnostic",
-    description: "Biết phần nào cần luyện trước",
-    icon: Target,
-  },
-  {
-    title: "Gym",
-    description: "Luyện Reading, Use of English, Word Formation…",
-    icon: Dumbbell,
-  },
-  {
-    title: "Wiki",
-    description: "Đọc chiến thuật làm bài",
-    icon: BookOpenText,
-  },
+const skills = [
+  { href: "/gym/use-of-english", title: "Use of English", detail: "Ngữ pháp, từ vựng, cloze và viết lại câu" },
+  { href: "/gym/reading", title: "Reading", detail: "Đọc hiểu, suy luận và từ vựng trong ngữ cảnh" },
+  { href: "/gym/listening", title: "Listening", detail: "Nghe bản thu và kiểm tra hiểu bài" },
+  { href: "/gym/writing", title: "Writing", detail: "Luyện viết theo đề và xem nhận xét" },
 ];
 
-const heroPreviewCardsAfterDiagnostic = [
+const studyLinks = [
   {
-    title: "Gym",
-    description: "Luyện Reading, Use of English, Word Formation…",
-    icon: Dumbbell,
-  },
-  {
-    title: "Contests",
-    description: "Làm đề theo thời gian như thi thật",
-    icon: Trophy,
-  },
-  {
-    title: "Wiki",
-    description: "Đọc chiến thuật làm bài",
-    icon: BookOpenText,
-  },
-];
-
-const diagnosticRouteStep = {
-  title: "Kiểm tra đầu vào",
-  description: "Làm một bài ngắn để ước lượng trình độ và biết mình đang yếu phần nào.",
-  icon: Target,
-  href: "/diagnostic",
-  linkLabel: "Làm bài kiểm tra đầu vào",
-};
-
-const contestsRouteStep = {
-  title: "Thử sức với Contests",
-  description: "Làm đề theo thời gian như thi thật khi muốn kiểm tra sức bền.",
-  icon: Medal,
-  href: "/contests",
-  linkLabel: "Xem Contests",
-};
-
-const baseRouteSteps = [
-  {
-    title: "Luyện trong Gym",
-    description: "Luyện từng dạng bài Reading, Use of English… theo đúng phần cần cải thiện.",
-    icon: Dumbbell,
-    href: "/gym",
-    linkLabel: "Vào Gym",
-  },
-  {
-    title: "Ôn lại câu sai",
-    description: "Xem lại những câu từng làm sai và làm lại đến khi chắc.",
-    icon: RotateCcw,
-    href: "/wrong-questions",
-    linkLabel: "Ôn lại câu sai",
-  },
-  {
-    title: "Đọc chiến thuật trong Wiki",
-    description: "Đọc cách làm từng dạng bài trước khi luyện để đỡ mất điểm oan.",
-    icon: BookOpenText,
-    href: "/wiki",
-    linkLabel: "Đọc Wiki",
-  },
-];
-
-const diagnosticLearningMode = {
-  title: "Kiểm tra đầu vào",
-  purpose: "Bài kiểm tra ngắn để ước lượng trình độ và tìm điểm yếu.",
-  suggestion: "Chỉ cần làm một lần khi mới bắt đầu.",
-  icon: Target,
-  href: "/diagnostic",
-  linkLabel: "Làm bài kiểm tra đầu vào",
-};
-
-const analyticsLearningMode = {
-  title: "Thống kê",
-  purpose: "Xem độ chính xác theo kỹ năng và tiến bộ theo thời gian.",
-  suggestion: "Ghé lại sau mỗi buổi luyện để biết phần nào cần ưu tiên.",
-  icon: BarChart3,
-  href: "/analytics",
-  linkLabel: "Xem thống kê",
-};
-
-const baseLearningModes = [
-  {
-    title: "Gym",
-    purpose: "Trung tâm luyện tập chính: chọn kỹ năng, làm bài theo dạng và độ khó.",
-    suggestion: "Vào đều mỗi ngày, mỗi lần vài câu là đủ để tiến bộ.",
-    icon: Dumbbell,
-    href: "/gym",
-    linkLabel: "Vào Gym luyện tập",
-  },
-  {
-    title: "Contests",
-    purpose: "Làm đề theo thời gian như thi thật, nộp xong xem điểm và câu sai.",
-    suggestion: "Đề thi HSG/Chuyên sẽ được bổ sung sau.",
-    icon: Medal,
     href: "/contests",
-    linkLabel: "Xem Contests",
+    title: "Làm đề có bấm giờ",
+    detail: "Làm đề Chuyên trong thời gian quy định, rồi xem điểm và đáp án.",
   },
   {
-    title: "Wiki",
-    purpose: "Chiến thuật làm bài và lỗi thường gặp theo từng dạng.",
-    suggestion: "Nên đọc trước khi luyện một dạng bài mới.",
-    icon: BookOpenText,
     href: "/wiki",
-    linkLabel: "Đọc Wiki",
+    title: "Đọc chiến thuật làm bài",
+    detail: "Tra cách làm từng dạng trước khi quay lại bài luyện.",
   },
 ];
 
-const audienceItems = [
+const reviewLinks = [
   {
-    title: "Ôn thi chuyên Anh vào 10",
-    description: "Luyện các dạng bài quen thuộc trong đề chuyên: cloze, word formation, viết lại câu…",
-    icon: GraduationCap,
+    href: "/wrong-questions",
+    title: "Ôn lại câu sai",
+    detail: "Làm lại các câu bạn từng trả lời sai.",
   },
   {
-    title: "Ôn thi HSG tiếng Anh",
-    description: "Làm quen với câu hỏi khó hơn mặt bằng chung và học từ lỗi sai của chính mình.",
-    icon: Trophy,
-  },
-  {
-    title: "Muốn luyện đều hơn",
-    description: "Mỗi ngày làm vài câu, biết mình đang yếu phần nào và cần luyện gì tiếp.",
-    icon: CalendarDays,
+    href: "/analytics",
+    title: "Xem thống kê",
+    detail: "Đối chiếu độ chính xác theo kỹ năng và theo dõi tiến độ.",
   },
 ];
 
 export default async function Home() {
   const user = await getCurrentUser();
   const diagnosticCompleted = user ? await hasCompletedDiagnostic(user.id) : false;
-
-  const previewCards = diagnosticCompleted ? heroPreviewCardsAfterDiagnostic : heroPreviewCards;
-  const routeSteps = diagnosticCompleted
-    ? [...baseRouteSteps, contestsRouteStep]
-    : [diagnosticRouteStep, ...baseRouteSteps];
-  const learningModes = diagnosticCompleted
-    ? [...baseLearningModes, analyticsLearningMode]
-    : [...baseLearningModes, diagnosticLearningMode];
+  const availableSkills = isListeningLearnerEnabled()
+    ? skills
+    : skills.filter(({ href }) => href !== "/gym/listening");
+  const studyOptions = user ? [...studyLinks, ...reviewLinks] : studyLinks;
 
   return (
-    <div className="grid gap-14 py-4 sm:gap-16 sm:py-6">
-      {/* Hero */}
-      <section className="surface-mint rounded-[2rem] p-6 sm:p-10 lg:p-12">
-        <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full bg-panel px-3.5 py-1.5 text-sm font-semibold text-accent shadow-[inset_0_0_0_1px_var(--line)]">
-              Englishphile
-            </p>
-            <h1 className="mt-5 max-w-2xl text-4xl font-semibold leading-[1.15] tracking-tight sm:text-5xl lg:text-[3.4rem]">
-              Luyện tiếng Anh nâng cao rõ ràng hơn mỗi ngày
-            </h1>
-            <p className="mt-5 max-w-xl text-base leading-8 text-ink-soft sm:text-lg">
-              {diagnosticCompleted
-                ? "Vào Gym để luyện từng dạng bài chuyên Anh/HSG theo gợi ý, rồi ôn lại câu sai đến khi chắc."
-                : "Làm bài kiểm tra đầu vào, xem điểm yếu cần luyện, rồi vào Gym để luyện từng dạng bài chuyên Anh/HSG."}
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              {diagnosticCompleted ? (
-                <>
-                  <Link href="/gym" className="btn btn-primary">
-                    Vào Gym luyện tập
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </Link>
-                  <Link href="/wrong-questions" className="btn btn-secondary">
-                    Ôn lại câu sai
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <Link href="/diagnostic" className="btn btn-primary">
-                    Làm bài kiểm tra đầu vào
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </Link>
-                  <Link href="/gym" className="btn btn-secondary">
-                    Vào Gym luyện tập
-                  </Link>
-                </>
-              )}
-            </div>
-            <p className="mt-6 text-sm text-ink-soft">
-              Chỉ cần một tài khoản học viên là có thể bắt đầu luyện tập.
-            </p>
-          </div>
-
-          <div className="grid gap-3">
-            {previewCards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <div key={card.title} className="surface flex items-start gap-4 rounded-3xl p-5">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent-strong">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="font-semibold">{card.title}</p>
-                    <p className="mt-1 text-sm leading-6 text-ink-soft">{card.description}</p>
-                  </div>
-                </div>
-              );
-            })}
-            <p className="rounded-3xl bg-panel/70 px-5 py-4 text-sm leading-6 text-ink-soft shadow-[inset_0_0_0_1px_var(--line)]">
-              Gợi ý luyện tập được cập nhật sau mỗi lần bạn làm bài.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Lộ trình */}
-      <section aria-labelledby="route-heading">
-        <div className="max-w-2xl">
-          <h2 id="route-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            Học theo lộ trình rõ ràng
-          </h2>
-          <p className="mt-3 text-base leading-7 text-ink-soft">
+    <div className="pb-6">
+      <section
+        aria-labelledby="home-title"
+        className="grid gap-8 rounded-2xl border border-line bg-paper px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-12 lg:px-12 lg:py-14"
+      >
+        <div>
+          <p className="mb-4 text-sm font-semibold text-accent">
+            Ôn thi Chuyên Anh và Học sinh giỏi
+          </p>
+          <h1
+            id="home-title"
+            className="max-w-2xl font-serif text-[clamp(2.6rem,6vw,4.75rem)] leading-[1.06] tracking-tight text-foreground"
+          >
+            {diagnosticCompleted ? "Luyện tiếp phần bạn cần cải thiện." : "Biết mình đang ở đâu. Luyện đúng phần còn yếu."}
+          </h1>
+          <p className="mt-5 max-w-[42ch] text-base leading-7 text-ink-soft sm:text-lg sm:leading-8">
             {diagnosticCompleted
-              ? "Luyện đúng phần đang yếu trong Gym, ôn lại lỗi cũ và thử sức với đề khi đã sẵn sàng."
-              : "Bắt đầu bằng một bài kiểm tra ngắn, sau đó luyện đúng phần đang yếu và ôn lại lỗi cũ."}
+              ? "Chọn kỹ năng trong Gym hoặc xem gợi ý dựa trên kết quả đầu vào và các bài bạn đã làm."
+              : "Bắt đầu với bài kiểm tra đầu vào để biết trình độ và nhận gợi ý luyện tập theo từng kỹ năng."}
           </p>
-        </div>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {routeSteps.map((step) => {
-            const Icon = step.icon;
-            return (
-              <article key={step.title} className="surface flex flex-col rounded-3xl p-6">
-                <span className="flex size-11 items-center justify-center rounded-2xl bg-accent-soft text-accent-strong">
-                  <Icon className="size-5" aria-hidden="true" />
-                </span>
-                <h3 className="mt-5 text-lg font-semibold">{step.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-ink-soft">{step.description}</p>
-                <Link
-                  href={step.href}
-                  className="mt-auto inline-flex min-h-11 items-center gap-1.5 pt-4 text-sm font-semibold text-accent transition-colors duration-150 hover:text-accent-strong"
-                >
-                  {step.linkLabel}
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Các chế độ học */}
-      <section aria-labelledby="modes-heading">
-        <div className="max-w-2xl">
-          <h2 id="modes-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            Các chế độ học
-          </h2>
-          <p className="mt-3 text-base leading-7 text-ink-soft">
-            Mỗi chế độ phục vụ một việc: luyện hằng ngày, thử sức với đề, đọc chiến thuật, hoặc đo lại trình độ.
-          </p>
-        </div>
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
-          {learningModes.map((mode) => {
-            const Icon = mode.icon;
-            return (
-              <article key={mode.title} className="surface flex flex-col rounded-3xl p-6 sm:p-7">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent-strong">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <h3 className="text-xl font-semibold">{mode.title}</h3>
-                </div>
-                <p className="mt-4 text-sm leading-7 text-ink-soft">{mode.purpose}</p>
-                <p className="mt-1 text-sm leading-7 text-ink-soft">{mode.suggestion}</p>
-                <div className="mt-auto pt-5">
-                  <Link href={mode.href} className="btn btn-sm btn-secondary">
-                    {mode.linkLabel}
-                    <ArrowRight className="size-4" aria-hidden="true" />
-                  </Link>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Dành cho ai */}
-      <section aria-labelledby="audience-heading" className="surface-mint rounded-[2rem] p-6 sm:p-10">
-        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
-          <div>
-            <h2 id="audience-heading" className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              Dành cho học sinh chuyên Anh/HSG
-            </h2>
-            <p className="mt-4 max-w-xl text-base leading-8 text-ink-soft">
-              Englishphile được làm để học sinh có chỗ luyện tiếng Anh nâng cao một cách đều đặn hơn — không thay thế
-              thầy cô hay lớp học, chỉ giúp việc tự luyện bớt rời rạc.
-            </p>
-            <Link
-              href="/about"
-              className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors duration-150 hover:text-accent-strong"
-            >
-              Đọc thêm về Englishphile
+          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href={diagnosticCompleted ? "/recommendations" : "/diagnostic"} className="btn btn-primary rounded-lg">
+              {diagnosticCompleted ? "Xem gợi ý luyện tập" : "Làm bài kiểm tra đầu vào"}
+              <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+            </Link>
+            <Link href="/gym" className="inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-semibold text-accent-strong underline underline-offset-4">
+              Vào Gym
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
-          <ul className="grid gap-3">
-            {audienceItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <li key={item.title} className="surface flex items-start gap-4 rounded-3xl p-5">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent-strong">
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="font-semibold">{item.title}</p>
-                    <p className="mt-1 text-sm leading-6 text-ink-soft">{item.description}</p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
         </div>
+
+        <section
+          aria-labelledby="home-skills"
+          className="min-w-0 rounded-xl bg-accent-strong px-4 pb-2 pt-5 text-on-accent sm:px-5 sm:pt-6"
+        >
+          <h2 id="home-skills" className="px-2 text-lg font-semibold">Chọn kỹ năng để luyện</h2>
+          <ul className="mt-3 divide-y divide-on-accent/20">
+            {availableSkills.map(({ href, title, detail }) => (
+              <li key={href}>
+                <Link
+                  href={href}
+                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-3.5 transition-colors hover:bg-on-accent/10 focus-visible:outline-on-accent"
+                >
+                  <span>
+                    <span className="block text-sm font-semibold sm:text-base">{title}</span>
+                    <span className="mt-1 block text-sm leading-6 text-on-accent/80">{detail}</span>
+                  </span>
+                  <ArrowUpRight className="size-4 shrink-0 text-on-accent/80 group-hover:text-on-accent" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </section>
+
+      <section aria-labelledby="home-study" className="mt-9 grid gap-4 px-1 sm:mt-12 lg:grid-cols-[1fr_2fr] lg:gap-10 lg:px-3">
+        <h2 id="home-study" className="font-serif text-3xl tracking-tight sm:text-4xl">
+          Làm đề và ôn tập
+        </h2>
+        <ul className="divide-y divide-line border-y border-line">
+          {studyOptions.map(({ href, title, detail }) => (
+            <li key={href}>
+              <Link href={href} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-md px-2.5 py-4 transition-colors hover:bg-panel-muted sm:px-4">
+                <span>
+                  <span className="block font-semibold underline-offset-4 group-hover:underline">{title}</span>
+                  <span className="mt-1 block text-sm leading-6 text-ink-soft">{detail}</span>
+                </span>
+                <ArrowRight className="size-4 shrink-0 text-accent" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
     </div>
   );

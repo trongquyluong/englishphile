@@ -36,7 +36,7 @@ const gymCards = [
     title: "Listening",
     href: "/gym/listening",
     icon: Headphones,
-    description: "Khung luyện nghe future-ready cho audio, transcript và câu hỏi.",
+    description: "Nghe bản thu, làm câu hỏi và đối chiếu transcript sau khi nộp bài.",
   },
   {
     title: "Use of English",
@@ -99,9 +99,9 @@ export default async function GymPage() {
 
   return (
     <div className="grid gap-6">
-      <section className="surface-mint rounded-[2rem] p-6 sm:p-10">
+      <section className="rounded-2xl border border-line bg-paper p-6 sm:p-10">
         <p className="text-sm font-semibold text-accent">Gym</p>
-        <h1 className="mt-3 max-w-4xl text-4xl font-semibold tracking-tight text-balance">
+        <h1 className="mt-3 max-w-4xl font-serif text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
           {recommendations.length > 0
             ? "Hôm nay nên luyện gì?"
             : "Luyện kỹ năng theo trình độ hiện tại"}
@@ -113,33 +113,36 @@ export default async function GymPage() {
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
           {recommendations.length > 0 ? (
-            <Link href={`/problems/${recommendations[0].slug}`} className="btn btn-primary">
+            <Link href={`/problems/${recommendations[0].slug}`} className="btn btn-primary rounded-lg">
               Luyện bài tiếp theo
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           ) : user ? (
             diagnosticCompleted ? (
-              <Link href="/gym/use-of-english" className="btn btn-primary">
+              <Link href="/gym/use-of-english" className="btn btn-primary rounded-lg">
                 Luyện Use of English
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             ) : (
-              <Link href={diagnosticInProgress ? "/diagnostic/start" : "/diagnostic"} className="btn btn-primary">
+              <Link href={diagnosticInProgress ? "/diagnostic/start" : "/diagnostic"} className="btn btn-primary rounded-lg">
                 <Target className="size-4" aria-hidden="true" />
                 {diagnosticInProgress ? "Làm tiếp bài kiểm tra đầu vào" : "Làm bài kiểm tra đầu vào"}
               </Link>
             )
           ) : (
-            <Link href="/auth/sign-up" className="btn btn-primary">
+            <Link href="/auth/sign-up" className="btn btn-primary rounded-lg">
               Bắt đầu miễn phí
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           )}
-          <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary">
-            Tạo buổi luyện theo mục tiêu
+          <Link href="/problems" className="btn btn-secondary rounded-lg">
+            Mở kho bài tập
+          </Link>
+          <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-ghost rounded-lg">
+            Buổi luyện theo mục tiêu
           </Link>
           {user ? (
-            <Link href="/wrong-questions" className="btn btn-ghost">
+            <Link href="/wrong-questions" className="btn btn-ghost rounded-lg">
               Ôn lại câu sai
             </Link>
           ) : null}

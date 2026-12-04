@@ -8,6 +8,7 @@ type ContestSubmitBarProps = {
   returnHref: string;
   startedAt: string;
   durationMinutes: number | null;
+  initialNowMs?: number;
 };
 
 function formatSeconds(value: number) {
@@ -16,19 +17,35 @@ function formatSeconds(value: number) {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function ContestSubmitBar({ returnHref, startedAt, durationMinutes }: ContestSubmitBarProps) {
+export function computeRemainingContestSeconds(
+  startedAtMs: number,
+  durationMinutes: number | null,
+  nowMs: number,
+): number | null {
+  if (!durationMinutes) return null;
+  return Math.max(0, Math.ceil((startedAtMs + durationMinutes * 60 * 1000 - nowMs) / 1000));
+}
+
+export function ContestSubmitBar({ returnHref, startedAt, durationMinutes, initialNowMs }: ContestSubmitBarProps) {
   const { pending } = useFormStatus();
   const startedAtMs = useMemo(() => new Date(startedAt).getTime(), [startedAt]);
-  const [remainingSeconds, setRemainingSeconds] = useState(() => {
+  // Never call Date.now() in initial state: server and client must compute the
+  // exact same initial value during hydration to avoid React #418 mismatches.
+  const [remainingSeconds, setRemainingSeconds] = useState<number | null>(() => {
     if (!durationMinutes) return null;
-    return Math.max(0, Math.ceil((startedAtMs + durationMinutes * 60 * 1000 - Date.now()) / 1000));
+    if (typeof initialNowMs === "number") {
+      return computeRemainingContestSeconds(startedAtMs, durationMinutes, initialNowMs);
+    }
+    return durationMinutes * 60;
   });
 
   useEffect(() => {
     if (!durationMinutes) return;
-    const interval = window.setInterval(() => {
-      setRemainingSeconds(Math.max(0, Math.ceil((startedAtMs + durationMinutes * 60 * 1000 - Date.now()) / 1000)));
-    }, 1000);
+    const syncRemaining = () => {
+      setRemainingSeconds(computeRemainingContestSeconds(startedAtMs, durationMinutes, Date.now()));
+    };
+    syncRemaining();
+    const interval = window.setInterval(syncRemaining, 1000);
     return () => window.clearInterval(interval);
   }, [durationMinutes, startedAtMs]);
 

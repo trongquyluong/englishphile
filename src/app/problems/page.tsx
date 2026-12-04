@@ -1,10 +1,10 @@
-import { Prisma, type Difficulty, type ProblemStatus, type SkillType } from "@prisma/client";
+import { Prisma, type Difficulty, type ProblemStatus, type QuestionType, type SkillType } from "@prisma/client";
 import Link from "next/link";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ProblemFilters } from "@/components/problems/ProblemFilters";
 import { ProblemTable } from "@/components/problems/ProblemTable";
 import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
-import { difficultyOrder, skillOrder } from "@/lib/labels";
+import { difficultyOrder, questionTypeLabels, skillOrder } from "@/lib/labels";
 import type { ProblemListItem } from "@/lib/problem-types";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
@@ -24,6 +24,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
 
   const q = getParam(params, "q");
   const skill = getParam(params, "skill");
+  const type = getParam(params, "type");
   const mode = getParam(params, "mode");
   const difficulty = getParam(params, "difficulty");
   const topic = getParam(params, "topic");
@@ -35,6 +36,10 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   const listeningEnabled = isListeningLearnerEnabled();
   const afterParam = getParam(params, "after");
   const after = afterParam && afterParam.length <= 128 ? afterParam : undefined;
+  const validQuestionTypes = Object.keys(questionTypeLabels) as QuestionType[];
+  const hasActiveFilters = Boolean(
+    q || skill || type || mode || difficulty || topic || statusFilter || source || personalized || (canManageContent && includeDrafts),
+  );
 
   const where: Prisma.ProblemWhereInput = canManageContent && includeDrafts ? {} : { contentStatus: "PUBLISHED" };
 
@@ -65,6 +70,10 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
 
   if (skill && skillOrder.includes(skill as SkillType)) {
     where.skillType = skill as SkillType;
+  }
+
+  if (type && validQuestionTypes.includes(type as QuestionType)) {
+    where.questionType = type as QuestionType;
   }
 
   if (difficulty && difficultyOrder.includes(difficulty as Difficulty)) {
@@ -158,6 +167,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
       acceptanceRate: true, sourceCollectionId: true,
       sourceCollection: { select: { name: true } },
       problemTopics: { take: 2, orderBy: { topicId: "asc" }, select: { topicId: true, topic: { select: { name: true, slug: true } } } },
+      _count: { select: { questions: { where: { contentStatus: "PUBLISHED" } } } },
     },
     orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
       take: 51,
@@ -186,6 +196,11 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
       include: {
         sourceCollection: { select: { name: true } },
         problemTopics: { include: { topic: { select: { name: true, slug: true } } } },
+        _count: {
+          select: {
+            questions: canManageContent && includeDrafts ? true : { where: { contentStatus: "PUBLISHED" } },
+          },
+        },
       },
       orderBy: [{ orderIndex: "asc" }, { id: "asc" }],
       take: 51,
@@ -221,28 +236,37 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   const items: ProblemListItem[] = listeningEnabled ? problems.slice(0, 50)
       .map((problem) => ({
         id: problem.id, title: problem.title, slug: problem.slug, skillType: problem.skillType,
-        difficulty: problem.difficulty, contentStatus: problem.contentStatus, acceptanceRate: problem.acceptanceRate,
+        difficulty: problem.difficulty, contentStatus: problem.contentStatus,
+        questionCount: (problem as { _count?: { questions: number } })._count?.questions,
+        acceptanceRate: problem.acceptanceRate,
         sourceCollection: problem.sourceCollection, problemTopics: problem.problemTopics,
         status: statusByProblem.get(problem.id) ?? "NOT_ATTEMPTED",
       })) :
-    visibleProblems.map((problem) => ({ ...problem, status: "NOT_ATTEMPTED" }));
+    visibleProblems.map((problem) => ({
+      ...problem,
+      questionCount: (problem as { _count?: { questions: number } })._count?.questions,
+      status: "NOT_ATTEMPTED",
+    }));
   const nextParams = new URLSearchParams();
-  for (const key of ["q", "skill", "mode", "difficulty", "topic", "source", "status", "personalized", "includeDrafts"]) {
+  for (const key of ["q", "skill", "type", "mode", "difficulty", "topic", "source", "status", "personalized", "includeDrafts"]) {
     const value = getParam(params, key);
     if (value) nextParams.set(key, value);
   }
-  const firstPageHref = `/problems?${nextParams.toString()}`;
+  const firstPageHref = nextParams.toString() ? `/problems?${nextParams.toString()}` : "/problems";
   if (visibleProblems.length) nextParams.set("after", visibleProblems[visibleProblems.length - 1].id);
+  const hasMorePages = (listeningEnabled ? problems.length : (disabledProblems?.length ?? 0)) > 50;
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[280px_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[272px_minmax(0,1fr)] lg:items-start">
       <ProblemFilters
         topics={safeTopics}
         sources={safeSources}
         listeningEnabled={listeningEnabled}
+        hasActiveFilters={hasActiveFilters}
         values={{
           q,
           skill,
+          type,
           difficulty,
           topic: listeningEnabled || selectedTopicAvailable ? topic : undefined,
           status: effectiveStatusFilter,
@@ -253,43 +277,74 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
         }}
         showContentToggle={Boolean(canManageContent)}
       />
-      <section className="grid gap-4">
-        <div>
-          <p className="text-sm font-semibold text-accent">Kho luyện tập</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Duyệt bài theo kỹ năng</h1>
-          <p className="mt-2 text-sm text-ink-soft">
-            Tìm Reading, Writing{listeningEnabled ? ", Listening" : ""} hoặc Use of English theo topic, độ khó, nguồn và trạng thái luyện tập cá nhân.
+      <section className="grid min-w-0 gap-4">
+        <header className="rounded-2xl border border-line bg-paper px-5 py-6 sm:px-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-sm font-semibold text-accent">Kho luyện tập</p>
+            <p className="text-xs font-medium text-ink-soft tabular-nums">
+              {items.length > 0
+                ? hasMorePages
+                  ? `Đang hiện ${items.length} bài (còn trang tiếp)`
+                  : `Đang hiện ${items.length} bài`
+                : "0 bài phù hợp"}
+            </p>
+          </div>
+          <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight">Duyệt bài theo kỹ năng</h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">
+            Lọc Reading, Writing{listeningEnabled ? ", Listening" : ""} hoặc Use of English theo dạng bài, trình độ B2–HSG và trạng thái luyện tập.
           </p>
           {!listeningEnabled ? <p className="mt-4 text-sm text-ink-soft">Gợi ý và trạng thái cá nhân tạm thời chưa khả dụng. Một số bài và bộ lọc có thể chưa hiển thị; mỗi bài hiện tối đa hai topic.</p> : null}
           {!listeningEnabled && !selectedTopicAvailable ? <p className="mt-4 text-sm text-ink-soft">Topic đã chọn không khả dụng trong phạm vi hiển thị. Hãy chọn topic khác.</p> : null}
           {!listeningEnabled && (disabledProblems?.length ?? 0) > 50 ? <p className="mt-4 text-sm text-ink-soft">Kết quả có thể chưa đầy đủ; hãy xem trang tiếp theo hoặc thu hẹp bộ lọc.</p> : null}
-          {listeningEnabled ? <div className="mt-4 flex flex-wrap gap-2">
+          {listeningEnabled && user ? <div className="mt-4 flex flex-wrap gap-2">
             {[
-              ["/problems?personalized=level", "Phù hợp với trình độ"],
-              ["/problems?personalized=weak-skill", "Dạng bài yếu"],
-              ["/problems?personalized=weak-topic", "Topic yếu"],
-              ["/problems?personalized=wrong", "Đã sai"],
-              ["/problems?personalized=challenge", "Thử thách"],
-            ].map(([href, label]) => (
-              <a key={href} href={href} className="rounded-lg bg-panel-muted px-3 py-2 text-sm font-semibold text-foreground hover:bg-accent-soft">
+              ["level", "Phù hợp trình độ"],
+              ["weak-skill", "Dạng bài yếu"],
+              ["weak-topic", "Topic yếu"],
+              ["wrong", "Đã sai"],
+              ["challenge", "Thử thách"],
+            ].map(([key, label]) => (
+              <Link
+                key={key}
+                href={`/problems?personalized=${key}`}
+                aria-current={personalized === key ? "page" : undefined}
+                className={`inline-flex min-h-9 items-center rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                  personalized === key
+                    ? "bg-accent text-on-accent"
+                    : "bg-panel text-foreground shadow-[inset_0_0_0_1px_var(--line)] hover:bg-panel-muted"
+                }`}
+              >
                 {label}
-              </a>
+              </Link>
             ))}
           </div> : null}
-        </div>
+        </header>
         {items.length ? (
           <ProblemTable problems={items} showProgress={listeningEnabled} />
         ) : (
           <EmptyState
             title={listeningEnabled ? "Không có bài phù hợp" : "Chưa có bài trong phạm vi hiển thị"}
-            description={listeningEnabled ? "Thử bỏ bớt bộ lọc hoặc chọn kỹ năng khác." : "Một số bài có thể chưa hiển thị. Thử thay đổi bộ lọc."}
+            description={listeningEnabled ? "Thử xóa bớt bộ lọc hoặc chọn kỹ năng khác để xem thêm bài luyện." : "Một số bài có thể chưa hiển thị. Thử thay đổi bộ lọc."}
+            action={hasActiveFilters ? (
+              <Link href="/problems" className="btn btn-sm btn-secondary">
+                Xóa bộ lọc
+              </Link>
+            ) : undefined}
           />
         )}
-        {(listeningEnabled ? problems.length : (disabledProblems?.length ?? 0)) > 50 ? (
-          <Link href={`/problems?${nextParams.toString()}`} className="btn btn-secondary justify-self-start">Trang tiếp theo</Link>
-        ) : null}
-        {after ? (
-          <Link href={firstPageHref} className="text-sm font-semibold text-accent-strong">Về trang đầu</Link>
+        {(hasMorePages || after) ? (
+          <nav aria-label="Phân trang kho bài" className="flex flex-wrap items-center gap-3">
+            {after ? (
+              <Link href={firstPageHref} className="btn btn-sm btn-ghost">
+                Về trang đầu
+              </Link>
+            ) : null}
+            {hasMorePages ? (
+              <Link href={`/problems?${nextParams.toString()}`} className="btn btn-sm btn-secondary">
+                Trang tiếp theo
+              </Link>
+            ) : null}
+          </nav>
         ) : null}
       </section>
     </div>

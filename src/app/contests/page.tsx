@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Prisma, QuestionType } from "@prisma/client";
-import { ArrowRight, Clock, GraduationCap, ListChecks, Lock, Medal, Trophy } from "lucide-react";
+import { ArrowRight, Clock, GraduationCap, ListChecks, Lock, Trophy } from "lucide-react";
 import { contestStatusLabels, contestTypeLabels } from "@/lib/labels";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getContestAvailability } from "@/lib/contests";
@@ -119,19 +119,12 @@ export default async function ContestsPage({ searchParams }: PageProps) {
 
   return (
     <div className="grid gap-6">
-      <section className="surface-mint rounded-[2rem] p-6 sm:p-10">
-        <div className="flex items-start gap-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent-strong">
-            <Medal className="size-5" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-accent">Contests</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Đề thi cũ và contest theo thời gian</h1>
-            <p className="mt-3 max-w-3xl text-base leading-7 text-ink-soft text-pretty">
-              Luyện đề theo thời gian, làm bài theo từng section. Nộp xong bạn xem được điểm và những câu cần sửa.
-            </p>
-          </div>
-        </div>
+      <section className="rounded-2xl border border-line bg-paper p-6 sm:p-10">
+        <p className="text-sm font-semibold text-accent">Contests</p>
+        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-balance sm:text-4xl">Đề thi cũ và contest theo thời gian</h1>
+        <p className="mt-3 max-w-3xl text-base leading-7 text-ink-soft text-pretty">
+          Luyện đề theo thời gian, làm bài theo từng section. Nộp xong bạn xem được điểm và những câu cần sửa.
+        </p>
       </section>
 
       <section aria-labelledby="hosted-contests" className="grid gap-4">
@@ -158,30 +151,46 @@ export default async function ContestsPage({ searchParams }: PageProps) {
           {filteredContests.map((contest) => {
             const attempt = Array.isArray(contest.attempts) ? contest.attempts[0] : null;
             const availability = getContestAvailability(contest, now);
+            const contestProblems = "problems" in contest && Array.isArray(contest.problems) ? contest.problems : null;
+            const contestSections = "sections" in contest && Array.isArray(contest.sections) ? contest.sections : null;
+            const problemCount = contestProblems ? contestProblems.length : contest._count.problems;
+            const sectionCount = contestSections ? contestSections.length : 0;
+            const totalQuestions =
+              contestProblems && contestSections
+                ? contestProblems.reduce((sum, item) => sum + item.problem.questions.length, 0) +
+                  contestSections.reduce((sum, section) => sum + section.questions.length, 0)
+                : null;
+            const hasInProgress = listeningEnabled && attempt?.status === "IN_PROGRESS";
             return (
-              <Link key={contest.id} href={`/contests/${contest.slug}`} className="surface surface-hover flex flex-col rounded-3xl p-6">
+              <Link key={contest.id} href={`/contests/${contest.slug}`} className="surface surface-hover flex flex-col rounded-2xl p-6">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-accent">{contestTypeLabels[contest.contestType]}</p>
                     <h3 className="mt-2 font-semibold text-balance">{contest.title}</h3>
                   </div>
                   <div className="flex flex-col items-end gap-1">
-                    <span className="rounded-full bg-panel-muted px-2.5 py-1 text-xs font-semibold text-ink-soft">{contestStatusLabels[contest.status]}</span>
-                    {contest.visibility === "PRIVATE" && <span className="rounded-full bg-panel-muted px-2.5 py-1 text-xs font-semibold text-ink-soft flex items-center gap-1"><Lock className="size-3" />Riêng tư</span>}
+                    <span className="rounded-lg bg-panel-muted px-2.5 py-1 text-xs font-semibold text-ink-soft">{contestStatusLabels[contest.status]}</span>
+                    {contest.visibility === "PRIVATE" && <span className="flex items-center gap-1 rounded-lg bg-panel-muted px-2.5 py-1 text-xs font-semibold text-ink-soft"><Lock className="size-3" aria-hidden="true" />Riêng tư</span>}
                   </div>
                 </div>
                 <p className="mt-3 line-clamp-3 text-sm leading-6 text-ink-soft">{contest.description ?? "Contest luyện tập từ nội dung đã xuất bản."}</p>
-                <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-ink-soft">
+                <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-soft tabular-nums">
+                  {problemCount > 0 ? <span>{problemCount} bài</span> : null}
+                  {sectionCount > 0 ? <span>{sectionCount} phần</span> : null}
+                  {totalQuestions !== null ? <span>{totalQuestions} câu</span> : null}
                   <span className="inline-flex items-center gap-1">
                     <Clock className="size-4" aria-hidden="true" />
                     {contest.durationMinutes ? `${contest.durationMinutes} phút` : "Không giới hạn"}
                   </span>
-                  <span>{contest._count.problems} bài</span>
-                  {listeningEnabled ? (attempt ? <span>{attempt.status === "IN_PROGRESS" ? "Đang làm" : "Đã làm"}</span> : <span>Chưa làm</span>) : null}
+                  {listeningEnabled ? (
+                    <span className={hasInProgress ? "font-semibold text-accent-strong" : undefined}>
+                      {hasInProgress ? "Đang làm dở" : attempt ? "Đã nộp" : "Chưa làm"}
+                    </span>
+                  ) : null}
                 </div>
                 <p className="mt-3 text-xs font-medium text-ink-soft">{availability.reason}</p>
-                <div className="btn btn-sm btn-secondary mt-5 self-start">
-                  {listeningEnabled && attempt?.status === "IN_PROGRESS" ? "Tiếp tục" : listeningEnabled && attempt?.submittedAt ? "Xem kết quả" : "Mở contest"}
+                <div className={`btn btn-sm mt-5 self-start ${hasInProgress ? "btn-primary" : "btn-secondary"}`}>
+                  {hasInProgress ? "Tiếp tục làm bài" : listeningEnabled && attempt?.submittedAt ? "Xem kết quả" : "Mở contest"}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </div>
               </Link>

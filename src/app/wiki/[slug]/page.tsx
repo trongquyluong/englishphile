@@ -199,9 +199,45 @@ export default async function WikiArticlePage({ params }: PageProps) {
   if (!article) notFound();
 
   const relatedArticles = getRelatedWikiArticles(article.slug, 3);
+  const tocItems = article.sections
+    .map((section, index) => (section.heading ? { id: `section-${index + 1}`, heading: section.heading } : null))
+    .filter((item): item is { id: string; heading: string } => Boolean(item));
+
+  const practiceLinkByCategory: Record<string, { href: string; label: string; detail: string }> = {
+    "use-of-english": {
+      href: "/gym/use-of-english",
+      label: "Luyện Use of English ngay",
+      detail: "Áp dụng chiến thuật vào kho bài Cloze, MCQ, Word Formation và Sentence Transformation.",
+    },
+    reading: {
+      href: "/gym/reading",
+      label: "Luyện Reading ngay",
+      detail: "Thực hành đọc hiểu với đoạn văn và câu hỏi theo từng mức B2–HSG.",
+    },
+    writing: {
+      href: "/gym/writing",
+      label: "Luyện Writing ngay",
+      detail: "Viết theo đề luyện tập và xem nhận xét chi tiết theo tiêu chí chuyên Anh.",
+    },
+    listening: {
+      href: "/gym/listening",
+      label: "Luyện Listening ngay",
+      detail: "Nghe bản thu, trả lời câu hỏi và đối chiếu transcript sau khi nộp.",
+    },
+    "exam-strategy": {
+      href: "/contests",
+      label: "Thử sức với Contests",
+      detail: "Làm đề có bấm giờ và kiểm tra độ ổn định dưới áp lực thời gian.",
+    },
+  };
+  const practiceCta = practiceLinkByCategory[article.category] ?? {
+    href: "/gym",
+    label: "Vào Gym luyện tập",
+    detail: "Chọn kỹ năng phù hợp để thực hành ngay sau khi đọc lý thuyết.",
+  };
 
   return (
-    <div className="mx-auto w-full max-w-3xl">
+    <div className="mx-auto w-full max-w-5xl">
       <Link
         href="/wiki"
         className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink-soft transition-colors duration-150 hover:text-foreground"
@@ -210,79 +246,130 @@ export default async function WikiArticlePage({ params }: PageProps) {
         Quay lại Wiki
       </Link>
 
-      <article className="mt-2 grid gap-5">
-        <header className="surface-mint rounded-[2rem] p-6 md:p-8">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-strong">
-              {wikiCategoryLabels[article.category]}
-            </span>
-            {article.level ? (
-              <span className="rounded-full bg-panel-muted px-2.5 py-1 text-xs font-semibold text-ink-soft">{article.level}</span>
-            ) : null}
-          </div>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance md:text-4xl">{article.title}</h1>
-          <p className="mt-3 text-base leading-7 text-ink-soft text-pretty">{article.description}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-ink-soft">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="size-3.5" aria-hidden="true" />
-              {article.readingTime} đọc
-            </span>
-            <span>Cập nhật {formatWikiDate(article.updatedAt)}</span>
-          </div>
-        </header>
+      <div className="mt-2 grid gap-6 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-start">
+        <article className="grid min-w-0 gap-5">
+          <header className="rounded-2xl border border-line bg-paper p-6 md:p-8">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-lg bg-accent-soft px-2.5 py-1 text-xs font-semibold text-accent-strong">
+                {wikiCategoryLabels[article.category]}
+              </span>
+              {article.level ? (
+                <span className="rounded-lg bg-panel px-2.5 py-1 text-xs font-semibold text-ink-soft shadow-[inset_0_0_0_1px_var(--line)]">{article.level}</span>
+              ) : null}
+            </div>
+            <h1 className="mt-3 font-serif text-3xl font-semibold tracking-tight text-balance md:text-4xl">{article.title}</h1>
+            <p className="mt-3 max-w-[65ch] text-base leading-7 text-ink-soft text-pretty">{article.description}</p>
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-ink-soft">
+              <span className="inline-flex items-center gap-1">
+                <Clock className="size-3.5" aria-hidden="true" />
+                {article.readingTime} đọc
+              </span>
+              <span>Cập nhật {formatWikiDate(article.updatedAt)}</span>
+            </div>
+          </header>
 
-        {/* min-w-0 lets grid items shrink below the tables' min width so
-            the overflow-x-auto wrappers scroll instead of the whole page. */}
-        <div className="surface min-w-0 rounded-3xl p-6 md:p-8">
-          <div className="grid gap-7">
-            {article.sections.map((section, index) => (
-              <section key={index} className="min-w-0">
-                {section.heading ? (
-                  <h2 className="text-xl font-semibold tracking-tight text-balance">{section.heading}</h2>
-                ) : null}
-                {section.paragraphs?.map((paragraph, pi) => (
-                  <p key={pi} className="mt-3 text-[15px] leading-7 text-ink-soft text-pretty">
-                    {renderInlineText(paragraph)}
-                  </p>
+          {tocItems.length > 1 ? (
+            <nav aria-label="Mục lục bài viết" className="rounded-2xl border border-line bg-panel p-4 lg:hidden">
+              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-accent">Mục lục</p>
+              <ol className="mt-2 grid gap-1.5 text-sm">
+                {tocItems.map((item) => (
+                  <li key={item.id}>
+                    <a href={`#${item.id}`} className="text-ink-soft underline-offset-4 hover:text-foreground hover:underline">
+                      {item.heading}
+                    </a>
+                  </li>
                 ))}
-                {section.items?.length ? (
-                  <ul className="mt-3 grid list-disc gap-2 pl-5 text-[15px] leading-7 text-ink-soft marker:text-accent">
-                    {section.items.map((item) => (
-                      <li key={item}>{renderInlineText(item)}</li>
-                    ))}
-                  </ul>
-                ) : null}
-                {section.items2?.length ? (
-                  <ul className="mt-3 grid list-disc gap-2 pl-5 text-[15px] leading-7 text-ink-soft marker:text-accent">
-                    {section.items2.map((item) => (
-                      <li key={item}>{renderInlineText(item)}</li>
-                    ))}
-                  </ul>
-                ) : null}
-                {section.paragraphs2?.map((paragraph, pi) => (
-                  <p key={pi} className="mt-3 text-[15px] leading-7 text-ink-soft text-pretty">
-                    {renderInlineText(paragraph)}
-                  </p>
-                ))}
-                {section.quote ? <QuoteBox quote={section.quote} /> : null}
-                {section.table ? <TableBox table={section.table} /> : null}
-                {section.practice ? <PracticeBox practice={section.practice} /> : null}
-                {section.answerKey ? <AnswerKeyBox answerKey={section.answerKey} /> : null}
-                {section.studyPlan ? <StudyPlanBox studyPlan={section.studyPlan} /> : null}
-                {section.tip ? (
-                  <p className="mt-4 flex gap-2.5 rounded-2xl bg-accent-soft/70 p-4 text-sm leading-6 text-accent-strong">
-                    <Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                    <span>
-                      <span className="font-semibold">Mẹo: </span>
-                      {renderInlineText(section.tip)}
-                    </span>
-                  </p>
-                ) : null}
-              </section>
-            ))}
+              </ol>
+            </nav>
+          ) : null}
+
+          {/* min-w-0 lets grid items shrink below the tables' min width so
+              the overflow-x-auto wrappers scroll instead of the whole page. */}
+          <div className="surface min-w-0 rounded-2xl p-6 md:p-8">
+            <div className="grid max-w-[68ch] gap-7">
+              {article.sections.map((section, index) => (
+                <section key={index} id={section.heading ? `section-${index + 1}` : undefined} className="min-w-0 scroll-mt-24">
+                  {section.heading ? (
+                    <h2 className="font-serif text-xl font-semibold tracking-tight text-balance sm:text-2xl">{section.heading}</h2>
+                  ) : null}
+                  {section.paragraphs?.map((paragraph, pi) => (
+                    <p key={pi} className="mt-3 text-[15px] leading-8 text-ink-soft text-pretty">
+                      {renderInlineText(paragraph)}
+                    </p>
+                  ))}
+                  {section.items?.length ? (
+                    <ul className="mt-3 grid list-disc gap-2 pl-5 text-[15px] leading-8 text-ink-soft marker:text-accent">
+                      {section.items.map((item) => (
+                        <li key={item}>{renderInlineText(item)}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {section.items2?.length ? (
+                    <ul className="mt-3 grid list-disc gap-2 pl-5 text-[15px] leading-8 text-ink-soft marker:text-accent">
+                      {section.items2.map((item) => (
+                        <li key={item}>{renderInlineText(item)}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {section.paragraphs2?.map((paragraph, pi) => (
+                    <p key={pi} className="mt-3 text-[15px] leading-8 text-ink-soft text-pretty">
+                      {renderInlineText(paragraph)}
+                    </p>
+                  ))}
+                  {section.quote ? <QuoteBox quote={section.quote} /> : null}
+                  {section.table ? <TableBox table={section.table} /> : null}
+                  {section.practice ? <PracticeBox practice={section.practice} /> : null}
+                  {section.answerKey ? <AnswerKeyBox answerKey={section.answerKey} /> : null}
+                  {section.studyPlan ? <StudyPlanBox studyPlan={section.studyPlan} /> : null}
+                  {section.tip ? (
+                    <p className="mt-4 flex gap-2.5 rounded-2xl bg-accent-soft/70 p-4 text-sm leading-6 text-accent-strong">
+                      <Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        <span className="font-semibold">Mẹo: </span>
+                        {renderInlineText(section.tip)}
+                      </span>
+                    </p>
+                  ) : null}
+                </section>
+              ))}
+            </div>
           </div>
-        </div>
-      </article>
+
+          <section className="rounded-2xl border border-line bg-paper p-5 sm:p-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-accent">Thực hành ngay</p>
+            <p className="mt-2 max-w-[60ch] text-sm leading-6 text-ink-soft">{practiceCta.detail}</p>
+            <Link href={practiceCta.href} className="btn btn-primary mt-4 rounded-lg">
+              {practiceCta.label}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </section>
+        </article>
+
+        <aside className="hidden lg:sticky lg:top-24 lg:grid lg:gap-4">
+          {tocItems.length > 1 ? (
+            <nav aria-label="Mục lục bài viết" className="rounded-2xl border border-line bg-paper p-4">
+              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-accent">Mục lục</p>
+              <ol className="mt-3 grid gap-2 text-sm leading-5">
+                {tocItems.map((item) => (
+                  <li key={item.id}>
+                    <a href={`#${item.id}`} className="text-ink-soft underline-offset-4 hover:text-foreground hover:underline">
+                      {item.heading}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          ) : null}
+          <div className="rounded-2xl border border-line bg-panel p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-accent">Bài luyện liên quan</p>
+            <p className="mt-2 text-xs leading-5 text-ink-soft">{practiceCta.detail}</p>
+            <Link href={practiceCta.href} className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-accent-strong underline underline-offset-4">
+              {practiceCta.label}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
+        </aside>
+      </div>
 
       {relatedArticles.length ? (
         <section className="mt-6">

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Clock, ListChecks, Lock, Trophy } from "lucide-react";
 import { startContestAction, submitAccessCodeAction } from "@/app/contests/actions";
 import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
-import { findContestByIdOrSlug, getContestAvailability } from "@/lib/contests";
+import { findContestByIdOrSlug, getContestAvailability, getContestPlayableCounts } from "@/lib/contests";
 import { validateContestAccessGrant } from "@/lib/security/access-grant";
 import { contestStatusLabels, contestTypeLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
@@ -26,19 +26,8 @@ export default async function ContestDetailPage({ params, searchParams }: PagePr
         orderBy: { createdAt: "desc" },
       })
     : null;
-  const problemSections = [...new Set(contest.problems.map((item) => item.section))];
-  const sectionSummaries = [
-    ...problemSections.map((section) => ({
-      key: `problem:${section}`,
-      title: section,
-      detail: `${contest.problems.filter((item) => item.section === section).length} bài`,
-    })),
-    ...contest.sections.map((section) => ({
-      key: `section:${section.id}`,
-      title: section.title,
-      detail: `${section.questions.length} câu hỏi`,
-    })),
-  ];
+  const playable = getContestPlayableCounts(contest);
+  const sectionSummaries = playable.sectionSummaries;
   const availability = getContestAvailability(contest);
   const activeAttempt = latestAttempt?.status === "IN_PROGRESS" ? latestAttempt : null;
 
@@ -55,29 +44,41 @@ export default async function ContestDetailPage({ params, searchParams }: PagePr
 
   const showAccessForm = isPrivate && !hasAccess;
 
-  const totalQuestions = contest.problems.length + contest.sections.reduce((s, sec) => s + sec.questions.length, 0);
+  const totalQuestions = playable.totalQuestions;
 
   return (
     <div className="grid gap-6">
-      <section className="surface rounded-2xl p-6">
+      <section className="rounded-2xl border border-line bg-paper p-6 sm:p-8">
         <p className="text-sm font-semibold text-accent">{contestTypeLabels[contest.contestType]}</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{contest.title}</h1>
+        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{contest.title}</h1>
         <p className="mt-3 max-w-3xl text-sm leading-6 text-ink-soft text-pretty">{contest.description ?? "Contest luyện tập từ nội dung đã xuất bản."}</p>
-        <div className="mt-5 flex flex-wrap gap-3 text-sm text-ink-soft">
-          <span className="inline-flex items-center gap-1 rounded-lg bg-panel-muted px-2 py-1">
-            <Clock className="size-4" aria-hidden="true" />
+        <div className="mt-5 flex flex-wrap gap-2.5 text-sm text-ink-soft">
+          {playable.problemCount > 0 ? (
+            <span className="rounded-lg bg-panel px-2.5 py-1 font-medium text-foreground shadow-[inset_0_0_0_1px_var(--line)]">
+              {playable.problemCount} bài
+            </span>
+          ) : null}
+          {playable.sectionCount > 0 ? (
+            <span className="rounded-lg bg-panel px-2.5 py-1 font-medium text-foreground shadow-[inset_0_0_0_1px_var(--line)]">
+              {playable.sectionCount} phần thi
+            </span>
+          ) : null}
+          <span className="rounded-lg bg-panel px-2.5 py-1 font-medium text-foreground shadow-[inset_0_0_0_1px_var(--line)]">
+            {totalQuestions} câu
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-lg bg-panel px-2.5 py-1 font-medium text-foreground shadow-[inset_0_0_0_1px_var(--line)]">
+            <Clock className="size-4 text-accent" aria-hidden="true" />
             {contest.durationMinutes ? `${contest.durationMinutes} phút` : "Không giới hạn"}
           </span>
-          <span className="rounded-lg bg-panel-muted px-2 py-1">{contestStatusLabels[contest.status]}</span>
+          <span className="rounded-lg bg-panel-muted px-2.5 py-1 font-medium text-accent-strong">{contestStatusLabels[contest.status]}</span>
           {isPrivate && (
-            <span className="rounded-lg bg-panel-muted px-2 py-1 flex items-center gap-1">
+            <span className="flex items-center gap-1 rounded-lg bg-panel-muted px-2.5 py-1">
               <Lock className="size-3.5" aria-hidden="true" />
               Riêng tư
             </span>
           )}
-          <span className="rounded-lg bg-panel-muted px-2 py-1">{totalQuestions} câu hỏi</span>
-          {contest.startsAt && <span className="rounded-lg bg-panel-muted px-2 py-1">Mở: {contest.startsAt.toLocaleString("vi-VN")}</span>}
-          {contest.endsAt && <span className="rounded-lg bg-panel-muted px-2 py-1">Kết thúc: {contest.endsAt.toLocaleString("vi-VN")}</span>}
+          {contest.startsAt && <span className="rounded-lg bg-panel-muted px-2.5 py-1">Mở: {contest.startsAt.toLocaleString("vi-VN")}</span>}
+          {contest.endsAt && <span className="rounded-lg bg-panel-muted px-2.5 py-1">Kết thúc: {contest.endsAt.toLocaleString("vi-VN")}</span>}
         </div>
       </section>
 

@@ -102,6 +102,72 @@ export function getContestAvailability(
   return getContestAvailabilityDecision(contest, now);
 }
 
+export type ContestCountSource = {
+  problems: ReadonlyArray<{
+    section: string;
+    problem: {
+      questions: ReadonlyArray<unknown>;
+    };
+  }>;
+  sections: ReadonlyArray<{
+    id?: string;
+    title?: string;
+    questions: ReadonlyArray<unknown>;
+  }>;
+};
+
+/**
+ * Derive playable problem, section, and question totals from the same data
+ * rendered by ContestStartPage so listing, detail, and start stay in sync.
+ */
+export function getContestPlayableCounts(contest: ContestCountSource) {
+  const problemCount = contest.problems.length;
+  const problemQuestionCount = contest.problems.reduce(
+    (sum, item) => sum + item.problem.questions.length,
+    0,
+  );
+  const sectionCount = contest.sections.length;
+  const sectionQuestionCount = contest.sections.reduce(
+    (sum, section) => sum + section.questions.length,
+    0,
+  );
+  const totalQuestions = problemQuestionCount + sectionQuestionCount;
+
+  const problemSections = [...new Set(contest.problems.map((item) => item.section))];
+  const sectionSummaries = [
+    ...problemSections.map((section) => {
+      const sectionProblems = contest.problems.filter((item) => item.section === section);
+      const questionCount = sectionProblems.reduce(
+        (sum, item) => sum + item.problem.questions.length,
+        0,
+      );
+      return {
+        key: `problem:${section}`,
+        title: section,
+        problemCount: sectionProblems.length,
+        questionCount,
+        detail: `${sectionProblems.length} bài · ${questionCount} câu`,
+      };
+    }),
+    ...contest.sections.map((section, index) => ({
+      key: `section:${section.id ?? index}`,
+      title: section.title ?? `Phần ${index + 1}`,
+      problemCount: 0,
+      questionCount: section.questions.length,
+      detail: `${section.questions.length} câu`,
+    })),
+  ];
+
+  return {
+    problemCount,
+    problemQuestionCount,
+    sectionCount,
+    sectionQuestionCount,
+    totalQuestions,
+    sectionSummaries,
+  };
+}
+
 export async function findContestByIdOrSlug(idOrSlug: string) {
   const contest = await prisma.contest.findFirst({
     where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },

@@ -13,11 +13,17 @@ export function OpenClozeQuestion({ questions, answers, onChange, disabled }: Pr
   const passage = questions.find((question) => question.passage)?.passage;
 
   return (
-    <div className="grid gap-5">
+    <div className={passage ? "grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] xl:items-start" : "grid gap-5"}>
       {passage ? (
-        <article className="rounded-2xl bg-panel-muted p-4 text-sm leading-7 text-foreground">{passage}</article>
+        <article
+          aria-label="Đoạn văn Open Cloze"
+          className="rounded-2xl border border-line bg-paper p-5 text-[15px] leading-8 text-foreground sm:p-6 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto"
+        >
+          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.06em] text-accent">Đoạn văn</p>
+          <div className="max-w-[65ch] whitespace-pre-line">{passage}</div>
+        </article>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {questions.map((question) => (
           <label key={question.id} className="grid gap-2 text-sm font-medium">
             {question.prompt}
@@ -26,7 +32,7 @@ export function OpenClozeQuestion({ questions, answers, onChange, disabled }: Pr
               disabled={disabled}
               onChange={(event) => onChange(question.id, event.target.value)}
               className="field min-h-11"
-              placeholder="Một từ"
+              placeholder="Điền một từ"
             />
           </label>
         ))}
