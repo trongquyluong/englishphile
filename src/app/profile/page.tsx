@@ -2,7 +2,7 @@ import { UserRound } from "lucide-react";
 import { updateProfileAction } from "@/app/profile/actions";
 import { ExistingEmailVerifyCard } from "@/components/auth/ExistingEmailVerifyCard";
 import { FormSubmitButton } from "@/components/ui/FormSubmitButton";
-import { maskEmail } from "@/lib/auth/policy";
+import { isAuthEmailFlowsEnabled, maskEmail } from "@/lib/auth/policy";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 
@@ -44,6 +44,7 @@ export default async function ProfilePage({ searchParams }: PageProps) {
       <ExistingEmailVerifyCard
         emailVerifiedAtIso={user.emailVerifiedAt ? user.emailVerifiedAt.toISOString() : null}
         maskedEmail={maskEmail(user.email)}
+        emailFlowsEnabled={isAuthEmailFlowsEnabled()}
       />
 
       <form action={updateProfileAction} className="surface grid gap-4 rounded-2xl p-5">

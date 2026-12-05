@@ -18,6 +18,22 @@ export const GENERIC_PASSWORD_RESET_MESSAGE =
 export const GENERIC_SIGNUP_REQUEST_MESSAGE =
   "Nếu email này chưa có tài khoản, chúng tôi đã gửi liên kết xác minh tới hộp thư của bạn.";
 
+export const AUTH_EMAIL_FLOWS_DISABLED_MESSAGE =
+  "Tính năng đăng ký mới, xác minh email và đặt lại mật khẩu đang tạm ngưng để bảo trì. Tài khoản hiện có vẫn đăng nhập bình thường.";
+
+/**
+ * Operational kill-switch for email-backed auth flows (signup, verification,
+ * and password reset). Setting AUTH_EMAIL_FLOWS_ENABLED=0 pauses those flows
+ * while preserving existing sign-in, sign-out, and sessionVersion enforcement.
+ */
+export function isAuthEmailFlowsEnabled(
+  environment: Record<string, string | undefined> = process.env,
+): boolean {
+  const raw = environment.AUTH_EMAIL_FLOWS_ENABLED?.trim().toLowerCase();
+  if (!raw) return true;
+  return !["0", "false", "off", "no"].includes(raw);
+}
+
 /**
  * Match login normalization exactly: trim and lowercase only.
  * Never strip Gmail dots or +tag suffixes.

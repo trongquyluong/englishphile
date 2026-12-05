@@ -5,8 +5,10 @@ import { AuthTokenPurpose, Prisma } from "@prisma/client";
 import { buildAuthActionLink, resolveCanonicalOrigin } from "@/lib/auth/canonical-origin";
 import { hashPassword, verifyLoginPassword } from "@/lib/auth/password";
 import {
+  AUTH_EMAIL_FLOWS_DISABLED_MESSAGE,
   GENERIC_PASSWORD_RESET_MESSAGE,
   GENERIC_SIGNUP_REQUEST_MESSAGE,
+  isAuthEmailFlowsEnabled,
   isEligibleForSelfServicePasswordReset,
   isPrivilegedAccountEmail,
   isValidEmailFormat,
@@ -93,6 +95,34 @@ async function enforceRateLimits(
     };
   }
   return null;
+}
+
+function checkEmailFlowsEnabled(): ServiceFailure | null {
+  if (!isAuthEmailFlowsEnabled()) {
+    return {
+      ok: false,
+      status: 503,
+      code: "AUTH_EMAIL_FLOWS_DISABLED",
+      message: AUTH_EMAIL_FLOWS_DISABLED_MESSAGE,
+    };
+  }
+  return null;
+}
+
+/**
+ * Consume global email-send budget ONLY immediately before an actual provider
+ * send (signup verify, existing-account verify, password reset, or
+ * password-changed notice). Ineligible requests and cooldown duplicates never
+ * call this function.
+ */
+async function consumeAuthEmailSendBudget(now: Date): Promise<ServiceFailure | null> {
+  return enforceRateLimits(
+    [
+      RATE_LIMITS.AUTH_EMAIL_SEND_SHORT,
+      RATE_LIMITS.AUTH_EMAIL_SEND_DAILY(utcDateKey(now), resolveAuthEmailDailyLimit()),
+    ],
+    () => "Hệ thống gửi email đang tạm đạt giới hạn. Vui lòng thử lại sau ít phút.",
+  );
 }
 
 function checkEmailInfrastructureReady(): ServiceFailure | null {
@@ -229,6 +259,9 @@ export async function requestSignupVerification(input: {
   sourceKey: string;
   now?: Date;
 }): Promise<RequestSignupVerificationResult> {
+  const disabledFailure = checkEmailFlowsEnabled();
+  if (disabledFailure) return disabledFailure;
+
   const now = input.now ?? new Date();
   const normalizedEmail = normalizeEmail(input.email);
   const safeNext = safeReturnDestination(input.next);
@@ -243,12 +276,13 @@ export async function requestSignupVerification(input: {
     };
   }
 
+  // Request-level rate limits apply to ALL requests (including ineligible and cooldown)
+  // without deducting from the actual email-send quota.
   const limitFailure = await enforceRateLimits(
     [
       RATE_LIMITS.SIGNUP_VERIFY_SOURCE(input.sourceKey),
       RATE_LIMITS.SIGNUP_VERIFY_EMAIL(normalizedEmail),
-      RATE_LIMITS.AUTH_EMAIL_GLOBAL_SHORT,
-      RATE_LIMITS.AUTH_EMAIL_GLOBAL_DAILY(utcDateKey(now), resolveAuthEmailDailyLimit()),
+      RATE_LIMITS.AUTH_REQUEST_GLOBAL_SHORT,
     ],
     (retryAfterSeconds) =>
       `Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ${Math.max(1, Math.ceil(retryAfterSeconds / 60))} phút.`,
@@ -259,7 +293,7 @@ export async function requestSignupVerification(input: {
   if (infraFailure) return infraFailure;
 
   // Block privileged OWNER_EMAIL and already-registered emails silently without
-  // creating a signup token or revealing account status.
+  // creating a signup token, consuming send quota, or revealing account status.
   const existingUser = await prisma.user.findUnique({
     where: { email: normalizedEmail },
     select: { id: true },
@@ -297,6 +331,17 @@ export async function requestSignupVerification(input: {
       cooldownSeconds: reserved.retryAfterSeconds,
       next: safeNext,
     };
+  }
+
+  const budgetFailure = await consumeAuthEmailSendBudget(now);
+  if (budgetFailure) {
+    await finalizeTokenDelivery(reserved.tokenId, false, now);
+    logSafeAuthEvent("warn", {
+      event: "signup_verify_quota_exhausted",
+      purpose: "SIGNUP_VERIFY",
+      code: budgetFailure.code,
+    });
+    return providerFailureResponse("QUOTA_EXCEEDED");
   }
 
   const verifyUrl = buildAuthActionLink("/auth/verify-email", reserved.rawToken);
@@ -351,6 +396,9 @@ export async function requestExistingAccountVerification(input: {
   sourceKey: string;
   now?: Date;
 }): Promise<RequestExistingAccountVerificationResult> {
+  const disabledFailure = checkEmailFlowsEnabled();
+  if (disabledFailure) return disabledFailure;
+
   const now = input.now ?? new Date();
 
   if (!input.currentPassword) {
@@ -367,8 +415,7 @@ export async function requestExistingAccountVerification(input: {
     [
       RATE_LIMITS.EXISTING_VERIFY_SOURCE(input.sourceKey),
       RATE_LIMITS.EXISTING_VERIFY_USER(input.userId),
-      RATE_LIMITS.AUTH_EMAIL_GLOBAL_SHORT,
-      RATE_LIMITS.AUTH_EMAIL_GLOBAL_DAILY(utcDateKey(now), resolveAuthEmailDailyLimit()),
+      RATE_LIMITS.AUTH_REQUEST_GLOBAL_SHORT,
     ],
     (retryAfterSeconds) =>
       `Bạn đã yêu cầu gửi email xác minh quá nhiều lần. Vui lòng thử lại sau ${Math.max(1, Math.ceil(retryAfterSeconds / 60))} phút.`,
@@ -428,6 +475,17 @@ export async function requestExistingAccountVerification(input: {
       maskedEmail: maskEmail(normalizedEmail),
       cooldownSeconds: reserved.retryAfterSeconds,
     };
+  }
+
+  const budgetFailure = await consumeAuthEmailSendBudget(now);
+  if (budgetFailure) {
+    await finalizeTokenDelivery(reserved.tokenId, false, now);
+    logSafeAuthEvent("warn", {
+      event: "existing_verify_quota_exhausted",
+      purpose: "EXISTING_ACCOUNT_VERIFY",
+      code: budgetFailure.code,
+    });
+    return providerFailureResponse("QUOTA_EXCEEDED");
   }
 
   const verifyUrl = buildAuthActionLink("/auth/verify-email", reserved.rawToken);
@@ -491,6 +549,9 @@ export async function inspectAuthToken(input: {
   sourceKey: string;
   now?: Date;
 }): Promise<InspectAuthTokenResult> {
+  const disabledFailure = checkEmailFlowsEnabled();
+  if (disabledFailure) return disabledFailure;
+
   const now = input.now ?? new Date();
 
   const limitFailure = await enforceRateLimits(
@@ -598,6 +659,9 @@ export async function completeSignupWithToken(input: {
   sourceKey: string;
   now?: Date;
 }): Promise<CompleteSignupResult> {
+  const disabledFailure = checkEmailFlowsEnabled();
+  if (disabledFailure) return disabledFailure;
+
   const now = input.now ?? new Date();
 
   const limitFailure = await enforceRateLimits(
@@ -872,6 +936,9 @@ export async function confirmExistingAccountVerification(input: {
   sourceKey: string;
   now?: Date;
 }): Promise<ConfirmExistingAccountResult> {
+  const disabledFailure = checkEmailFlowsEnabled();
+  if (disabledFailure) return disabledFailure;
+
   const now = input.now ?? new Date();
 
   const limitFailure = await enforceRateLimits(
@@ -1039,6 +1106,9 @@ export async function requestPasswordReset(input: {
   sourceKey: string;
   now?: Date;
 }): Promise<RequestPasswordResetResult> {
+  const disabledFailure = checkEmailFlowsEnabled();
+  if (disabledFailure) return disabledFailure;
+
   const now = input.now ?? new Date();
   const normalizedEmail = normalizeEmail(input.email);
 
@@ -1052,12 +1122,13 @@ export async function requestPasswordReset(input: {
     };
   }
 
+  // Request-level rate limits apply to all addresses and cooldown retries without
+  // consuming the actual Resend email-send quota.
   const limitFailure = await enforceRateLimits(
     [
       RATE_LIMITS.PASSWORD_RESET_SOURCE(input.sourceKey),
       RATE_LIMITS.PASSWORD_RESET_EMAIL(normalizedEmail),
-      RATE_LIMITS.AUTH_EMAIL_GLOBAL_SHORT,
-      RATE_LIMITS.AUTH_EMAIL_GLOBAL_DAILY(utcDateKey(now), resolveAuthEmailDailyLimit()),
+      RATE_LIMITS.AUTH_REQUEST_GLOBAL_SHORT,
     ],
     (retryAfterSeconds) =>
       `Bạn đã gửi quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau ${Math.max(1, Math.ceil(retryAfterSeconds / 60))} phút.`,
@@ -1116,9 +1187,22 @@ export async function requestPasswordReset(input: {
   const rendered = renderPasswordResetEmail({ resetUrl, expiresInMinutes: 30 });
   const targetEmail = normalizeEmail(eligibleUser.email);
 
-  // Decouple network email delivery from the HTTP response path via Next.js after()
-  // to reduce response-time differences between eligible and ineligible addresses.
+  // Decouple send-budget consumption + network email delivery from the HTTP
+  // response path via Next.js after() so forgot-password always stays neutral
+  // with minimal response-time difference, while ineligible/cooldown requests
+  // never deduct email send quota.
   const dispatchResult = schedulePostResponseTask("password_reset_email_send", async () => {
+    const budgetFailure = await consumeAuthEmailSendBudget(now);
+    if (budgetFailure) {
+      await finalizeTokenDelivery(reserved.tokenId, false, now);
+      logSafeAuthEvent("warn", {
+        event: "password_reset_quota_exhausted",
+        purpose: "PASSWORD_RESET",
+        code: budgetFailure.code,
+      });
+      return;
+    }
+
     const sendResult = await sendAuthEmail({
       to: targetEmail,
       subject: rendered.subject,
@@ -1165,6 +1249,9 @@ export async function completePasswordReset(input: {
   sourceKey: string;
   now?: Date;
 }): Promise<CompletePasswordResetResult> {
+  const disabledFailure = checkEmailFlowsEnabled();
+  if (disabledFailure) return disabledFailure;
+
   const now = input.now ?? new Date();
 
   const limitFailure = await enforceRateLimits(
@@ -1336,13 +1423,23 @@ export async function completePasswordReset(input: {
       outcome: "updated_and_sessions_revoked",
     });
 
-    // Send password-changed notification asynchronously via Next.js after().
+    // Send password-changed notification asynchronously via Next.js after(),
+    // counting it against the same global email send budget.
     const dispatchResult = schedulePostResponseTask("password_changed_notice_send", async () => {
       if (!isEmailDeliveryConfigured()) return;
       let origin: string;
       try {
         origin = resolveCanonicalOrigin();
       } catch {
+        return;
+      }
+      const budgetFailure = await consumeAuthEmailSendBudget(now);
+      if (budgetFailure) {
+        logSafeAuthEvent("warn", {
+          event: "password_changed_notice_quota_exhausted",
+          purpose: "PASSWORD_RESET",
+          code: budgetFailure.code,
+        });
         return;
       }
       const rendered = renderPasswordChangedNoticeEmail({

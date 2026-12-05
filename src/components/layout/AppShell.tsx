@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Role } from "@prisma/client";
 import { Navbar } from "@/components/layout/Navbar";
+import { isAuthEmailFlowsEnabled } from "@/lib/auth/policy";
 import { isContentAdminUser } from "@/lib/auth/session";
 
 type AppShellProps = {
@@ -20,7 +21,9 @@ type AppShellProps = {
 
 export function AppShell({ children, user, showDiagnosticLink = true }: AppShellProps) {
   const canAdmin = isContentAdminUser(user);
-  const showUnverifiedEmailReminder = Boolean(user && user.emailVerifiedAt === null && !canAdmin);
+  const showUnverifiedEmailReminder = Boolean(
+    user && user.emailVerifiedAt === null && !canAdmin && isAuthEmailFlowsEnabled(),
+  );
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:bg-panel focus:px-4 focus:py-3">

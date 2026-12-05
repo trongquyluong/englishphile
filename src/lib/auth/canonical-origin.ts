@@ -1,24 +1,36 @@
 type CanonicalOriginEnv = {
   AUTH_CANONICAL_ORIGIN?: string;
   NEXT_PUBLIC_APP_URL?: string;
-  NODE_ENV?: string;
   VERCEL?: string;
   VERCEL_ENV?: string;
+  VERCEL_BRANCH_URL?: string;
+  VERCEL_URL?: string;
+  NODE_ENV?: string;
 };
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
+function previewPlatformOrigin(environment: CanonicalOriginEnv): string {
+  if (environment.VERCEL_ENV !== "preview") return "";
+  const host = environment.VERCEL_BRANCH_URL?.trim() || environment.VERCEL_URL?.trim() || "";
+  if (!host) return "";
+  return host.startsWith("https://") || host.startsWith("http://") ? host : `https://${host}`;
+}
+
 /**
  * Resolve the canonical server-side origin for auth email links.
  * Never derives origin from request Host, X-Forwarded-Host, or Origin headers.
+ *
+ * - Production requires explicit HTTPS AUTH_CANONICAL_ORIGIN or NEXT_PUBLIC_APP_URL.
+ * - Preview may fall back to Vercel's platform-injected VERCEL_BRANCH_URL / VERCEL_URL.
  */
 export function resolveCanonicalOrigin(environment: CanonicalOriginEnv = process.env): string {
   const raw =
     environment.AUTH_CANONICAL_ORIGIN?.trim() ||
     environment.NEXT_PUBLIC_APP_URL?.trim() ||
-    "";
+    previewPlatformOrigin(environment);
 
-  const isVercelDeployment = environment.VERCEL === "1" || environment.VERCEL_ENV === "production";
+  const isVercelDeployment = environment.VERCEL === "1" || environment.VERCEL_ENV === "production" || environment.VERCEL_ENV === "preview";
   const isProduction = environment.NODE_ENV === "production";
 
   if (!raw) {

@@ -3,6 +3,7 @@ import nextConfig from "../../../next.config";
 import { filterAnalyticsEvent, isAnalyticsExcludedPath } from "@/lib/analytics/filter";
 import { buildAuthActionLink, resolveCanonicalOrigin } from "@/lib/auth/canonical-origin";
 import {
+  isAuthEmailFlowsEnabled,
   isEligibleForSelfServicePasswordReset,
   isValidEmailFormat,
   maskEmail,
@@ -41,6 +42,15 @@ describe("email normalization, format validation, and eligibility policy", () =>
     expect(maskEmail("a@example.com")).toBe("a***@example.com");
   });
 
+  it("supports AUTH_EMAIL_FLOWS_ENABLED operational kill-switch", () => {
+    expect(isAuthEmailFlowsEnabled({})).toBe(true);
+    expect(isAuthEmailFlowsEnabled({ AUTH_EMAIL_FLOWS_ENABLED: "1" })).toBe(true);
+    expect(isAuthEmailFlowsEnabled({ AUTH_EMAIL_FLOWS_ENABLED: "true" })).toBe(true);
+    expect(isAuthEmailFlowsEnabled({ AUTH_EMAIL_FLOWS_ENABLED: "0" })).toBe(false);
+    expect(isAuthEmailFlowsEnabled({ AUTH_EMAIL_FLOWS_ENABLED: "false" })).toBe(false);
+    expect(isAuthEmailFlowsEnabled({ AUTH_EMAIL_FLOWS_ENABLED: "OFF" })).toBe(false);
+  });
+
   it("allows self-service password reset only for verified non-owner STUDENT accounts", () => {
     const verifiedAt = new Date("2026-07-01T00:00:00Z");
     expect(isEligibleForSelfServicePasswordReset({ email: "s@example.com", role: "STUDENT", emailVerifiedAt: verifiedAt }, "owner@example.com")).toBe(true);
@@ -65,9 +75,32 @@ describe("canonical origin and fragment token links", () => {
 
   it("fails closed in production/Vercel when origin is missing, non-HTTPS, loopback, or contains paths", () => {
     expect(() => resolveCanonicalOrigin({ NODE_ENV: "production", VERCEL_ENV: "production" })).toThrow();
+    expect(() => resolveCanonicalOrigin({ NODE_ENV: "production", VERCEL_ENV: "production", VERCEL_URL: "app.vercel.app" })).toThrow();
     expect(() => resolveCanonicalOrigin({ NEXT_PUBLIC_APP_URL: "http://englishphile.vn", NODE_ENV: "production", VERCEL_ENV: "production" })).toThrow();
     expect(() => resolveCanonicalOrigin({ NEXT_PUBLIC_APP_URL: "https://localhost:3000", NODE_ENV: "production", VERCEL_ENV: "production" })).toThrow();
     expect(() => resolveCanonicalOrigin({ NEXT_PUBLIC_APP_URL: "https://englishphile.vn/subpath", NODE_ENV: "production" })).toThrow();
+  });
+
+  it("falls back to Vercel platform preview URL only on Preview deployments while honoring explicit overrides", () => {
+    expect(
+      resolveCanonicalOrigin({
+        NODE_ENV: "production",
+        VERCEL: "1",
+        VERCEL_ENV: "preview",
+        VERCEL_BRANCH_URL: "englishphile-git-feat.vercel.app",
+        VERCEL_URL: "englishphile-abc123.vercel.app",
+      }),
+    ).toBe("https://englishphile-git-feat.vercel.app");
+
+    expect(
+      resolveCanonicalOrigin({
+        NODE_ENV: "production",
+        VERCEL: "1",
+        VERCEL_ENV: "preview",
+        AUTH_CANONICAL_ORIGIN: "https://preview.englishphile.vn",
+        VERCEL_URL: "englishphile-abc123.vercel.app",
+      }),
+    ).toBe("https://preview.englishphile.vn");
   });
 });
 

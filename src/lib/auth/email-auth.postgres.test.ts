@@ -75,6 +75,7 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
     pendingPostTasks.length = 0;
     process.env.OWNER_EMAIL = "owner@englishphile.test";
     process.env.AUTH_EMAIL_DAILY_LIMIT = "90";
+    process.env.AUTH_EMAIL_FLOWS_ENABLED = "1";
     await prisma.authToken.deleteMany();
     await prisma.rateLimitBucket.deleteMany();
     await prisma.user.deleteMany();
@@ -477,6 +478,245 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
     const r3 = await service.requestSignupVerification({ email: "cap3@example.test", sourceKey: "ip:10.0.5.4", now: capDay });
     expect(r1.ok).toBe(true);
     expect(r2.ok).toBe(true);
-    expect(r3).toMatchObject({ ok: false, status: 429, code: "RATE_LIMITED" });
+    expect(r3).toMatchObject({ ok: false, status: 503, code: "EMAIL_QUOTA_EXCEEDED" });
+  });
+
+  it("separates request rate limits from email send quota and includes password-changed notice in send budget", async () => {
+    const day = new Date("2026-09-03T10:00:00Z");
+    const dayKey = "2026-09-03";
+    process.env.AUTH_EMAIL_DAILY_LIMIT = "3";
+
+    await prisma.user.createMany({
+      data: [
+        {
+          email: "unverified.quota@example.test",
+          username: "unv_quota",
+          displayName: "Unverified",
+          role: "STUDENT",
+          passwordHash: passwordMod.hashPassword("Password123!"),
+          emailVerifiedAt: null,
+        },
+        {
+          email: "admin.quota@example.test",
+          username: "adm_quota",
+          displayName: "Admin",
+          role: "ADMIN",
+          passwordHash: passwordMod.hashPassword("Password123!"),
+          emailVerifiedAt: day,
+        },
+      ],
+    });
+
+    // Ineligible reset requests still hit request rate limits (6th for same address -> 429)
+    // but deduct ZERO from the actual email-send daily quota.
+    for (let i = 0; i < 5; i += 1) {
+      const res = await service.requestPasswordReset({
+        email: "missing.quota@example.test",
+        sourceKey: `ip:10.0.6.${i}`,
+        now: day,
+      });
+      await flushPostTasks();
+      expect(res).toMatchObject({
+        ok: true,
+        message: "Nếu địa chỉ này có tài khoản đủ điều kiện, bạn sẽ nhận được email hướng dẫn đặt lại mật khẩu.",
+      });
+    }
+    const sixthIneligible = await service.requestPasswordReset({
+      email: "missing.quota@example.test",
+      sourceKey: "ip:10.0.6.99",
+      now: day,
+    });
+    expect(sixthIneligible).toMatchObject({ ok: false, status: 429, code: "RATE_LIMITED" });
+
+    for (const ineligible of ["unverified.quota@example.test", "admin.quota@example.test", "owner@englishphile.test"]) {
+      const res = await service.requestPasswordReset({ email: ineligible, sourceKey: "ip:10.0.6.50", now: day });
+      await flushPostTasks();
+      expect(res.ok).toBe(true);
+    }
+
+    const bucketBeforeSends = await prisma.rateLimitBucket.findUnique({
+      where: { action_subject: { action: "auth-email-send-daily", subject: dayKey } },
+    });
+    expect(bucketBeforeSends).toBeNull();
+    expect(mailbox.messages).toHaveLength(0);
+
+    // 1) Actual signup email deducts 1 from send quota.
+    const signup1 = await service.requestSignupVerification({
+      email: "budget.learner@example.test",
+      sourceKey: "ip:10.0.6.60",
+      now: day,
+    });
+    expect(signup1.ok).toBe(true);
+    expect(mailbox.messages).toHaveLength(1);
+
+    // 2) Cooldown resends still hit request rate limits, do NOT send, and do NOT deduct send quota.
+    const cooldownResend1 = await service.requestSignupVerification({
+      email: "budget.learner@example.test",
+      sourceKey: "ip:10.0.6.60",
+      now: new Date(day.getTime() + 10_000),
+    });
+    const cooldownResend2 = await service.requestSignupVerification({
+      email: "budget.learner@example.test",
+      sourceKey: "ip:10.0.6.60",
+      now: new Date(day.getTime() + 20_000),
+    });
+    expect(cooldownResend1.ok).toBe(true);
+    expect(cooldownResend2.ok).toBe(true);
+    expect(mailbox.messages).toHaveLength(1);
+
+    const afterSignupAndCooldown = await prisma.rateLimitBucket.findUnique({
+      where: { action_subject: { action: "auth-email-send-daily", subject: dayKey } },
+    });
+    expect(afterSignupAndCooldown?.count).toBe(1);
+
+    // 3) Complete signup, then request password reset (#2) and complete it -> password-changed notice (#3).
+    const signupToken = extractTokenFromEmailText(mailbox.messages[0].text);
+    const completed = await service.completeSignupWithToken({
+      rawToken: signupToken,
+      fullName: "Budget Learner",
+      username: "budget_learner",
+      password: "Password123!",
+      confirmPassword: "Password123!",
+      sourceKey: "ip:10.0.6.60",
+      now: new Date(day.getTime() + 30_000),
+    });
+    expect(completed.ok).toBe(true);
+
+    const resetReq = await service.requestPasswordReset({
+      email: "budget.learner@example.test",
+      sourceKey: "ip:10.0.6.61",
+      now: new Date(day.getTime() + 40_000),
+    });
+    await flushPostTasks();
+    expect(resetReq.ok).toBe(true);
+    expect(mailbox.messages).toHaveLength(2);
+    expect(mailbox.messages[1].kind).toBe("password-reset");
+
+    const resetToken = extractTokenFromEmailText(mailbox.messages[1].text);
+    const resetDone = await service.completePasswordReset({
+      rawToken: resetToken,
+      password: "NewPassword123!",
+      confirmPassword: "NewPassword123!",
+      sourceKey: "ip:10.0.6.61",
+      now: new Date(day.getTime() + 50_000),
+    });
+    await flushPostTasks();
+    expect(resetDone.ok).toBe(true);
+    expect(mailbox.messages).toHaveLength(3);
+    expect(mailbox.messages[2].kind).toBe("password-changed-notice");
+
+    const afterNotice = await prisma.rateLimitBucket.findUnique({
+      where: { action_subject: { action: "auth-email-send-daily", subject: dayKey } },
+    });
+    expect(afterNotice?.count).toBe(3);
+
+    // 4) Daily budget is now exhausted (3/3):
+    //    - Forgot password for another eligible user STILL stays neutral and sends 0 emails.
+    //    - New signup returns retryable 503 EMAIL_QUOTA_EXCEEDED and sends 0 emails.
+    await prisma.user.create({
+      data: {
+        email: "second.verified@example.test",
+        username: "second_verified",
+        displayName: "Second Verified",
+        role: "STUDENT",
+        passwordHash: passwordMod.hashPassword("Password123!"),
+        emailVerifiedAt: day,
+      },
+    });
+    const overBudgetReset = await service.requestPasswordReset({
+      email: "second.verified@example.test",
+      sourceKey: "ip:10.0.6.62",
+      now: new Date(day.getTime() + 60_000),
+    });
+    await flushPostTasks();
+    expect(overBudgetReset).toEqual({
+      ok: true,
+      message: "Nếu địa chỉ này có tài khoản đủ điều kiện, bạn sẽ nhận được email hướng dẫn đặt lại mật khẩu.",
+      cooldownSeconds: 60,
+    });
+    expect(mailbox.messages).toHaveLength(3);
+
+    const overBudgetSignup = await service.requestSignupVerification({
+      email: "overbudget@example.test",
+      sourceKey: "ip:10.0.6.63",
+      now: new Date(day.getTime() + 60_000),
+    });
+    expect(overBudgetSignup).toMatchObject({ ok: false, status: 503, code: "EMAIL_QUOTA_EXCEEDED" });
+    expect(mailbox.messages).toHaveLength(3);
+  });
+
+  it("pauses signup/verify/reset under AUTH_EMAIL_FLOWS_ENABLED=0 while keeping sign-in and revoked-cookie rejection active", async () => {
+    const verifiedAt = new Date("2026-08-01T00:00:00Z");
+    const resetUser = await prisma.user.create({
+      data: {
+        email: "rollback.reset@example.test",
+        username: "rollback_reset",
+        displayName: "Rollback Reset",
+        role: "STUDENT",
+        passwordHash: passwordMod.hashPassword("OldPass123!"),
+        emailVerifiedAt: verifiedAt,
+        sessionVersion: 1,
+      },
+    });
+    const untouchedLegacy = await prisma.user.create({
+      data: {
+        email: "rollback.legacy@example.test",
+        username: "rollback_legacy",
+        displayName: "Rollback Legacy",
+        role: "STUDENT",
+        passwordHash: passwordMod.hashPassword("LegacyPass123!"),
+        emailVerifiedAt: null,
+        sessionVersion: 1,
+      },
+    });
+
+    const revokedLegacyCookie = legacySignedCookie(resetUser.id, sessionSecret);
+    const revokedVersionedCookie = sessionMod.createSessionCookieValue(resetUser.id, 1);
+    const untouchedLegacyCookie = legacySignedCookie(untouchedLegacy.id, sessionSecret);
+
+    // Complete password reset -> increments sessionVersion to 2.
+    await service.requestPasswordReset({ email: resetUser.email, sourceKey: "ip:10.0.7.1" });
+    await flushPostTasks();
+    const resetToken = extractTokenFromEmailText(mailbox.messages[0].text);
+    const done = await service.completePasswordReset({
+      rawToken: resetToken,
+      password: "RotatedPass456!",
+      confirmPassword: "RotatedPass456!",
+      sourceKey: "ip:10.0.7.1",
+    });
+    await flushPostTasks();
+    expect(done.ok).toBe(true);
+    const messageCountBeforePause = mailbox.messages.length;
+
+    // Activate rollback/outage kill-switch (AUTH_EMAIL_FLOWS_ENABLED=0).
+    process.env.AUTH_EMAIL_FLOWS_ENABLED = "0";
+
+    const pausedSignup = await service.requestSignupVerification({ email: "paused@example.test", sourceKey: "ip:10.0.7.2" });
+    const pausedReset = await service.requestPasswordReset({ email: resetUser.email, sourceKey: "ip:10.0.7.2" });
+    const pausedExisting = await service.requestExistingAccountVerification({
+      userId: untouchedLegacy.id,
+      currentPassword: "LegacyPass123!",
+      sourceKey: "ip:10.0.7.2",
+    });
+    const pausedInspect = await service.inspectAuthToken({
+      rawToken: resetToken,
+      expectedPurposes: ["PASSWORD_RESET"],
+      sourceKey: "ip:10.0.7.2",
+    });
+    expect(pausedSignup).toMatchObject({ ok: false, status: 503, code: "AUTH_EMAIL_FLOWS_DISABLED" });
+    expect(pausedReset).toMatchObject({ ok: false, status: 503, code: "AUTH_EMAIL_FLOWS_DISABLED" });
+    expect(pausedExisting).toMatchObject({ ok: false, status: 503, code: "AUTH_EMAIL_FLOWS_DISABLED" });
+    expect(pausedInspect).toMatchObject({ ok: false, status: 503, code: "AUTH_EMAIL_FLOWS_DISABLED" });
+    expect(mailbox.messages).toHaveLength(messageCountBeforePause);
+
+    // Under rollback/paused mode:
+    // 1. Both revoked legacy cookie (no sv) and revoked versioned cookie (sv=1) remain REJECTED.
+    expect(await sessionMod.getUserFromSessionCookie(revokedLegacyCookie)).toBeNull();
+    expect(await sessionMod.getUserFromSessionCookie(revokedVersionedCookie)).toBeNull();
+
+    // 2. Fresh session for the reset user (sv=2) and untouched legacy cookie (sv=undefined, sessionVersion=1) still WORK.
+    const freshCookie = sessionMod.createSessionCookieValue(resetUser.id, 2);
+    expect(await sessionMod.getUserFromSessionCookie(freshCookie)).toMatchObject({ id: resetUser.id });
+    expect(await sessionMod.getUserFromSessionCookie(untouchedLegacyCookie)).toMatchObject({ id: untouchedLegacy.id });
   });
 });

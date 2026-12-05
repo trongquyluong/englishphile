@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { AuthFlowsPausedNotice } from "@/components/auth/AuthFlowsPausedNotice";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { authUrl } from "@/lib/auth/return-destination";
 
@@ -20,7 +21,7 @@ function extractTokenFromHash(hash: string): string | null {
   return token || null;
 }
 
-export function ResetPasswordClient() {
+export function ResetPasswordClient({ enabled = true }: { enabled?: boolean }) {
   const router = useRouter();
   const [state, setState] = useState<ResetState>({ status: "loading" });
   const [password, setPassword] = useState("");
@@ -35,6 +36,10 @@ export function ResetPasswordClient() {
 
     if (window.location.hash) {
       window.history.replaceState(null, "", window.location.pathname);
+    }
+
+    if (!enabled) {
+      return;
     }
 
     async function inspect() {
@@ -77,7 +82,7 @@ export function ResetPasswordClient() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [enabled]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -125,6 +130,10 @@ export function ResetPasswordClient() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (!enabled) {
+    return <AuthFlowsPausedNotice title="Đặt lại mật khẩu tạm ngưng" />;
   }
 
   if (state.status === "loading") {

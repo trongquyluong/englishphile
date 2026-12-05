@@ -3,15 +3,18 @@
 import { CheckCircle2, MailWarning, RefreshCw } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { AUTH_EMAIL_FLOWS_DISABLED_MESSAGE } from "@/lib/auth/policy";
 
 type ExistingEmailVerifyCardProps = {
   emailVerifiedAtIso: string | null;
   maskedEmail: string;
+  emailFlowsEnabled?: boolean;
 };
 
 export function ExistingEmailVerifyCard({
   emailVerifiedAtIso,
   maskedEmail,
+  emailFlowsEnabled = true,
 }: ExistingEmailVerifyCardProps) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [pending, setPending] = useState(false);
@@ -120,37 +123,43 @@ export function ExistingEmailVerifyCard({
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="mt-4 grid gap-3" noValidate>
-        <div className="grid gap-1.5">
-          <label htmlFor="profile-verify-password" className="text-sm font-medium text-foreground">
-            Nhập lại mật khẩu hiện tại để gửi liên kết xác minh
-          </label>
-          <PasswordInput
-            id="profile-verify-password"
-            name="currentPassword"
-            autoComplete="current-password"
-            placeholder="Mật khẩu hiện tại của bạn"
-            value={currentPassword}
-            onChange={setCurrentPassword}
-            disabled={pending}
-          />
-        </div>
+      {!emailFlowsEnabled ? (
+        <p role="status" className="mt-4 rounded-xl bg-warning-soft px-4 py-3 text-sm leading-6 text-warning">
+          {AUTH_EMAIL_FLOWS_DISABLED_MESSAGE}
+        </p>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-4 grid gap-3" noValidate>
+          <div className="grid gap-1.5">
+            <label htmlFor="profile-verify-password" className="text-sm font-medium text-foreground">
+              Nhập lại mật khẩu hiện tại để gửi liên kết xác minh
+            </label>
+            <PasswordInput
+              id="profile-verify-password"
+              name="currentPassword"
+              autoComplete="current-password"
+              placeholder="Mật khẩu hiện tại của bạn"
+              value={currentPassword}
+              onChange={setCurrentPassword}
+              disabled={pending}
+            />
+          </div>
 
-        <button
-          type="submit"
-          disabled={pending || cooldownSeconds > 0}
-          className="btn btn-primary w-full rounded-lg sm:w-fit"
-        >
-          {sentMessage ? <RefreshCw className={`size-4 ${pending ? "animate-spin" : ""}`} aria-hidden="true" /> : null}
-          {pending
-            ? "Đang gửi email xác minh..."
-            : cooldownSeconds > 0
-              ? `Gửi lại sau ${cooldownSeconds}s`
-              : sentMessage
-                ? "Gửi lại email xác minh"
-                : "Gửi liên kết xác minh email"}
-        </button>
-      </form>
+          <button
+            type="submit"
+            disabled={pending || cooldownSeconds > 0}
+            className="btn btn-primary w-full rounded-lg sm:w-fit"
+          >
+            {sentMessage ? <RefreshCw className={`size-4 ${pending ? "animate-spin" : ""}`} aria-hidden="true" /> : null}
+            {pending
+              ? "Đang gửi email xác minh..."
+              : cooldownSeconds > 0
+                ? `Gửi lại sau ${cooldownSeconds}s`
+                : sentMessage
+                  ? "Gửi lại email xác minh"
+                  : "Gửi liên kết xác minh email"}
+          </button>
+        </form>
+      )}
     </section>
   );
 }

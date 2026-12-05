@@ -13,6 +13,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.findUnique 
 vi.mock("@/lib/security/rate-limit", () => ({ checkConfiguredRateLimit: async () => ({ status: "allowed" }), RATE_LIMITS: { SIGN_IN: () => ({}), SIGN_UP: () => ({}) } }));
 
 import { signInAction, signUpAction } from "./actions";
+import ForgotPasswordPage from "./forgot-password/page";
 import SignInPage from "./sign-in/page";
 import SignUpPage from "./sign-up/page";
 
@@ -64,6 +65,22 @@ describe("authentication return destination and sign-in/sign-up UI", () => {
     expect(html).toContain('href="/auth/sign-in?next=%2Fgym"');
     expect(html).not.toContain('name="password"');
     expect(html).not.toContain('name="confirmPassword"');
+  });
+
+  it("pauses sign-up and forgot-password UI when AUTH_EMAIL_FLOWS_ENABLED=0 while keeping sign-in available", async () => {
+    vi.stubEnv("AUTH_EMAIL_FLOWS_ENABLED", "0");
+    try {
+      const signUpHtml = renderToStaticMarkup(await SignUpPage({ searchParams: Promise.resolve({}) }));
+      const forgotHtml = renderToStaticMarkup(ForgotPasswordPage());
+      const signInHtml = renderToStaticMarkup(await SignInPage({ searchParams: Promise.resolve({}) }));
+
+      expect(signUpHtml).toContain("Đăng ký tạm ngưng");
+      expect(signUpHtml).toContain("Tài khoản hiện có vẫn đăng nhập bình thường.");
+      expect(forgotHtml).toContain("Quên mật khẩu tạm ngưng");
+      expect(signInHtml).toContain("Đăng nhập");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("retains the destination after a sign-in validation failure", async () => {

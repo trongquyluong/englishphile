@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { AuthFlowsPausedNotice } from "@/components/auth/AuthFlowsPausedNotice";
 import { PasswordInput } from "@/components/auth/PasswordInput";
 import { authUrl, safeReturnDestination } from "@/lib/auth/return-destination";
 
@@ -22,7 +23,7 @@ function extractTokenFromHash(hash: string): string | null {
   return token || null;
 }
 
-export function VerifyEmailClient() {
+export function VerifyEmailClient({ enabled = true }: { enabled?: boolean }) {
   const router = useRouter();
   const [state, setState] = useState<InspectState>({ status: "loading" });
   const [error, setError] = useState<string | null>(null);
@@ -44,6 +45,10 @@ export function VerifyEmailClient() {
     // the address bar or browser session history.
     if (window.location.hash) {
       window.history.replaceState(null, "", window.location.pathname);
+    }
+
+    if (!enabled) {
+      return;
     }
 
     async function inspect() {
@@ -103,7 +108,7 @@ export function VerifyEmailClient() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [enabled]);
 
   async function handleCompleteSignup(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -197,6 +202,10 @@ export function VerifyEmailClient() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (!enabled) {
+    return <AuthFlowsPausedNotice title="Xác minh email tạm ngưng" />;
   }
 
   if (state.status === "loading") {

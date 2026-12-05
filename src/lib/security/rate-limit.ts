@@ -118,13 +118,18 @@ export const RATE_LIMITS = {
     subject: hashRateLimitSubject(sourceKey),
     policy: { limit: 30, windowSeconds: 15 * 60 },
   }),
-  AUTH_EMAIL_GLOBAL_SHORT: {
-    action: "auth-email-global-short",
+  AUTH_REQUEST_GLOBAL_SHORT: {
+    action: "auth-request-global-short",
+    subject: "global",
+    policy: { limit: 120, windowSeconds: 10 * 60 },
+  } satisfies ConfiguredRateLimit,
+  AUTH_EMAIL_SEND_SHORT: {
+    action: "auth-email-send-short",
     subject: "global",
     policy: { limit: 60, windowSeconds: 10 * 60 },
   } satisfies ConfiguredRateLimit,
-  AUTH_EMAIL_GLOBAL_DAILY: (utcDateKey: string, limit: number): ConfiguredRateLimit => ({
-    action: "auth-email-global-daily",
+  AUTH_EMAIL_SEND_DAILY: (utcDateKey: string, limit: number): ConfiguredRateLimit => ({
+    action: "auth-email-send-daily",
     subject: utcDateKey,
     policy: { limit, windowSeconds: 48 * 60 * 60 },
   }),
