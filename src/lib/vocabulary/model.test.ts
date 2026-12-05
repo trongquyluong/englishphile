@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { vocabulary } from "@/lib/vocabulary/content";
+import { buildSession, matchesAnswer, nextReview, readProgress, vocabularyKinds, vocabularyLevels } from "@/lib/vocabulary/model";
+
+const day = 24 * 60 * 60 * 1000;
+
+describe("vocabulary bank", () => {
+  it("covers each level and type with distinct items and two usable gaps", () => {
+    expect(new Set(vocabulary.map((item) => item.id)).size).toBe(vocabulary.length);
+    for (const level of vocabularyLevels) {
+      for (const kind of vocabularyKinds) {
+        expect(vocabulary.filter((item) => item.level === level && item.kind === kind)).toHaveLength(4);
+      }
+    }
+    for (const item of vocabulary) {
+      expect(item.gaps).toHaveLength(2);
+      expect(item.gaps[0].sentence).not.toBe(item.gaps[1].sentence);
+      expect(item.note.trim()).not.toBe("");
+      for (const gap of item.gaps) {
+        expect(gap.sentence.split("___")).toHaveLength(2);
+        expect(gap.answers.length).toBeGreaterThan(0);
+        for (const answer of gap.answers) expect(matchesAnswer(answer, gap.answers)).toBe(true);
+      }
+    }
+  });
+
+  it("accepts authored variants with harmless punctuation and case", () => {
+    const answers = ["reached consensus", "reached a consensus"];
+    expect(matchesAnswer(" REACHED   a Consensus. ", answers)).toBe(true);
+    expect(matchesAnswer("reached consensus", answers)).toBe(true);
+    expect(matchesAnswer("consensus", answers)).toBe(false);
+    expect(matchesAnswer("?", answers)).toBe(false);
+  });
+});
+
+describe("review spacing", () => {
+  it("keeps recognition and early practice from increasing delayed mastery", () => {
+    const flashcard = nextReview(undefined, "recognized", 0);
+    expect(flashcard).toEqual({ stage: 0, dueAt: day, attempts: 1 });
+    expect(nextReview(flashcard, "recalled", 1)).toEqual({ ...flashcard, attempts: 2 });
+    const dayOne = nextReview(flashcard, "recalled", day);
+    const dayFour = nextReview(dayOne, "recalled", 4 * day);
+    const dayEleven = nextReview(dayFour, "recalled", 11 * day);
+    expect(dayEleven).toEqual({ stage: 3, dueAt: 18 * day, attempts: 4 });
+    expect(nextReview(dayEleven, "again", 18 * day)).toEqual({ stage: 0, dueAt: 18 * day + 600_000, attempts: 5 });
+  });
+
+  it("schedules due items and practises newly learned items in two contexts", () => {
+    const bank = vocabulary.filter((item) => item.level === "B2");
+    const known = bank[0];
+    const plan = buildSession(bank, { [known.id]: { stage: 1, dueAt: 0, attempts: 1 } }, "review", day, () => 0.5);
+    expect(plan.some((step) => step.item.id === known.id && step.activity === "recall")).toBe(true);
+    const newCards = plan.filter((step) => step.activity === "flashcard");
+    expect(newCards).toHaveLength(9);
+    expect(new Set(plan.map((step) => step.item.id)).size).toBe(10);
+    for (const card of newCards) {
+      expect(plan.some((step) => step.item.id === card.item.id && step.activity === "recall" && step.gapIndex !== card.gapIndex)).toBe(true);
+    }
+  });
+
+  it("loads saved progress and ignores corrupt rows", () => {
+    expect(readProgress("{")).toEqual({});
+    expect(readProgress('{"b2-valid-item":{"stage":1,"dueAt":86400000,"attempts":2},"wrong":{"stage":-1,"dueAt":0,"attempts":0}}')).toEqual({
+      "b2-valid-item": { stage: 1, dueAt: day, attempts: 2 },
+    });
+  });
+});

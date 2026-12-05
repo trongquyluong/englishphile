@@ -55,6 +55,7 @@ export default async function GymPage() {
           <h1 className="text-3xl font-semibold">Gym</h1>
           <p className="mt-3 text-sm text-ink-soft">Gợi ý và tiến độ cá nhân tạm thời không khả dụng. Bạn vẫn có thể chọn kỹ năng để luyện tập.</p>
           <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary mt-4">Tạo buổi luyện theo mục tiêu</Link>
+          <Link href="/gym/vocabulary" className="btn btn-ghost mt-4">Học từ vựng B1–C2</Link>
         </section>
         <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {gymCards.filter((card) => card.href !== "/gym/listening").map((card) => {
@@ -112,6 +113,7 @@ export default async function GymPage() {
             : "Chọn kỹ năng, làm bài phù hợp, xem lỗi sai và quay lại đúng phần cần cải thiện."}
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
+          <Link href="/gym/vocabulary" className="btn btn-secondary rounded-lg">Học từ vựng B1–C2</Link>
           {recommendations.length > 0 ? (
             <Link href={`/problems/${recommendations[0].slug}`} className="btn btn-primary rounded-lg">
               Luyện bài tiếp theo

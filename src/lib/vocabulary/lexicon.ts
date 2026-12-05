@@ -1,0 +1,29 @@
+import levelledCounts from "@/lib/vocabulary/levelled-counts.json";
+import type { KindFilter, Level, StudyItem } from "@/lib/vocabulary/model";
+
+type Bank = "levelled" | "reference";
+
+export const lexiconSize = 10_300;
+export function countLevelledItems(level: Level, kind: KindFilter) {
+  const counts = levelledCounts[level];
+  return kind === "all" ? Object.values(counts).reduce((total, count) => total + count, 0) : counts[kind];
+}
+
+const requests: Partial<Record<Bank, Promise<StudyItem[]>>> = {};
+
+export function loadLexicon(bank: Bank): Promise<StudyItem[]> {
+  if (!requests[bank]) {
+    requests[bank] = fetch(`/vocabulary/${bank}-v2.json`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Vocabulary download failed");
+        const payload = await response.json() as { items?: unknown } | null;
+        if (!Array.isArray(payload?.items)) throw new Error("Invalid vocabulary bank");
+        return payload.items as StudyItem[];
+      })
+      .catch((error: unknown) => {
+        delete requests[bank];
+        throw error;
+      });
+  }
+  return requests[bank];
+}
