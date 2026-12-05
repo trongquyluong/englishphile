@@ -129,11 +129,226 @@ describe("independent-practice submission route runtime", () => {
     const request = () => new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) });
     const first = await POST(request());
     mocks.findSubmission.mockResolvedValueOnce(null).mockImplementation(async () => winner);
-    mocks.transaction.mockRejectedValueOnce({ code: "P2002" });
+    mocks.transaction.mockRejectedValueOnce({ code: "P2002", meta: { modelName: "Submission", target: ["id"] } });
     const second = await POST(request());
     expect(second.status).toBe(200);
     expect(await second.json()).toEqual(await first.json());
     expect(mocks.createSubmission).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries the entire transaction on P2034 and succeeds on a fresh transaction", async () => {
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+    let attempts = 0;
+    const txCallback = async (callback: (tx: unknown) => Promise<unknown>) => {
+      attempts += 1;
+      const result = await callback({
+        question: { findMany: mocks.findQuestions },
+        problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
+        submission: { create: mocks.createSubmission },
+        userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
+        learningRecommendation: { updateMany: vi.fn() },
+      });
+      if (attempts <= 2) {
+        throw { code: "P2034" };
+      }
+      return result;
+    };
+    mocks.transaction.mockImplementation(txCallback);
+
+    const response = await POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) }));
+    expect(response.status).toBe(200);
+    expect(mocks.transaction).toHaveBeenCalledTimes(3);
+    // Pre-tx read (1) + 3 inside-tx re-checks = 4 reads of current questions
+    expect(mocks.findQuestions).toHaveBeenCalledTimes(4);
+    expect(mocks.boundaryProblems).toHaveBeenCalledTimes(3);
+    expect(consoleWarn).toHaveBeenCalledWith("SUBMISSION_TX_RETRY", { retries: 2, exhausted: false });
+    consoleWarn.mockRestore();
+  });
+
+  it("re-checks questionSetVersion inside the retried transaction after P2034 and rejects stale content", async () => {
+    const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+    const changedQuestion = [{ id: "question-1", orderIndex: 0, contentStatus: "PUBLISHED", updatedAt: new Date("2026-01-02T00:00:00.000Z") }];
+    mocks.transaction
+      .mockRejectedValueOnce({ code: "P2034" })
+      .mockImplementationOnce(async (callback) => callback({
+        question: { findMany: vi.fn().mockResolvedValue(changedQuestion) },
+        problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
+        submission: { create: mocks.createSubmission },
+        userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
+        learningRecommendation: { updateMany: vi.fn() },
+      }));
+
+    const response = await POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "QUESTION_SET_CHANGED" });
+    expect(mocks.transaction).toHaveBeenCalledTimes(2);
+    expect(mocks.createSubmission).not.toHaveBeenCalled();
+  });
+
+  it("returns a retryable 503 error when P2034 exhausts the retry limit", async () => {
+    vi.useFakeTimers();
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+      mocks.transaction.mockRejectedValue({ code: "P2034" });
+
+      const pending = POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) }));
+      await vi.runAllTimersAsync();
+      const response = await pending;
+
+      expect(response.status).toBe(503);
+      expect(response.headers.get("retry-after")).toBe("1");
+      expect(await response.json()).toMatchObject({
+        code: "SUBMISSION_RETRYABLE",
+        retryable: true,
+        error: expect.stringContaining("giữ nguyên"),
+      });
+      expect(mocks.transaction).toHaveBeenCalledTimes(7); // 1 initial + 6 retries
+      expect(consoleWarn).toHaveBeenCalledWith("SUBMISSION_TX_RETRY", { retries: 6, exhausted: true });
+    } finally {
+      consoleWarn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("stops retrying P2034 early when total retry time budget is exceeded", async () => {
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const nowSpy = vi.spyOn(Date, "now");
+    let current = 1_000;
+    nowSpy.mockImplementation(() => {
+      const value = current;
+      current += 2_500;
+      return value;
+    });
+    try {
+      const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+      mocks.transaction.mockRejectedValue({ code: "P2034" });
+
+      const response = await POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) }));
+      expect(response.status).toBe(503);
+      expect(mocks.transaction.mock.calls.length).toBeLessThan(7);
+      expect(consoleWarn).toHaveBeenCalledWith("SUBMISSION_TX_RETRY", expect.objectContaining({ exhausted: true }));
+    } finally {
+      nowSpy.mockRestore();
+      consoleWarn.mockRestore();
+    }
+  });
+
+  it("does not start a new retry transaction if the retry-start deadline expires during backoff wakeup", async () => {
+    vi.useFakeTimers();
+    const startMs = Date.parse("2026-12-05T00:00:00.000Z");
+    vi.setSystemTime(startMs);
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.999);
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+      mocks.transaction.mockImplementationOnce(async () => {
+        // Leaves 15 ms before the 4_000 ms retry-start deadline when scheduling backoff.
+        vi.setSystemTime(startMs + 3_985);
+        throw { code: "P2034" };
+      });
+
+      const pending = POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) }));
+      await vi.runAllTimersAsync();
+      const response = await pending;
+
+      expect(response.status).toBe(503);
+      expect(response.headers.get("retry-after")).toBe("1");
+      expect(await response.json()).toMatchObject({
+        code: "SUBMISSION_RETRYABLE",
+        retryable: true,
+        error: expect.stringContaining("giữ nguyên"),
+      });
+      expect(mocks.transaction).toHaveBeenCalledTimes(1);
+      expect(consoleWarn).toHaveBeenCalledWith("SUBMISSION_TX_RETRY", { retries: 0, exhausted: true });
+    } finally {
+      randomSpy.mockRestore();
+      consoleWarn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("still starts the retry transaction when budget remains after backoff wakeup", async () => {
+    vi.useFakeTimers();
+    const startMs = Date.parse("2026-12-05T00:00:00.000Z");
+    vi.setSystemTime(startMs);
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.999);
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+      mocks.transaction.mockImplementationOnce(async () => {
+        // Leaves 500 ms before the 4_000 ms deadline; after 20 ms backoff, 480 ms still remains.
+        vi.setSystemTime(startMs + 3_500);
+        throw { code: "P2034" };
+      });
+
+      const pending = POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) }));
+      await vi.runAllTimersAsync();
+      const response = await pending;
+
+      expect(response.status).toBe(200);
+      expect(mocks.transaction).toHaveBeenCalledTimes(2);
+      expect(consoleWarn).toHaveBeenCalledWith("SUBMISSION_TX_RETRY", { retries: 1, exhausted: false });
+    } finally {
+      randomSpy.mockRestore();
+      consoleWarn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("replays the committed result immediately when P2034 occurs after a concurrent duplicate attempt committed", async () => {
+    const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+    let winner: Record<string, unknown> | null = null;
+    mocks.createSubmission.mockImplementationOnce(async ({ data }) => {
+      winner = { id: data.id, userId: data.userId, problemId: data.problemId, mode: data.mode, status: data.status, score: data.score, total: data.total, answers: data.answers, submissionAnswers: data.submissionAnswers.create };
+      return { id: data.id };
+    });
+    const first = await POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) }));
+    expect(first.status).toBe(200);
+
+    mocks.findSubmission.mockResolvedValueOnce(null).mockImplementationOnce(async () => winner);
+    mocks.transaction.mockRejectedValueOnce({ code: "P2034" });
+
+    const second = await POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) }));
+    expect(second.status).toBe(200);
+    expect(await second.json()).toEqual(await first.json());
+    expect(mocks.transaction).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries UserProblemStatus unique-key races in a new transaction instead of treating them as duplicate attempts", async () => {
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+    mocks.transaction.mockRejectedValueOnce({ code: "P2002", meta: { modelName: "UserProblemStatus", target: ["userId", "problemId"] } });
+
+    const response = await POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) }));
+    expect(response.status).toBe(200);
+    expect(mocks.transaction).toHaveBeenCalledTimes(2);
+    expect(mocks.createSubmission).toHaveBeenCalledTimes(1);
+    consoleWarn.mockRestore();
+  });
+
+  it("does not mask unrelated P2002 unique violations as duplicate submission replays", async () => {
+    const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+    const unrelatedError = { code: "P2002", meta: { modelName: "OtherTable", target: ["slug"] } };
+    mocks.transaction.mockRejectedValueOnce(unrelatedError);
+
+    await expect(POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) }))).rejects.toEqual(unrelatedError);
+    expect(mocks.findSubmission).toHaveBeenCalledTimes(1); // Only initial pre-check; no replay polling
+  });
+
+  it("keeps legacy clients without attemptId compatible and retries rolled-back P2034 without replaying", async () => {
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    mocks.transaction.mockRejectedValueOnce({ code: "P2034" });
+
+    const response = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST",
+      body: JSON.stringify({ problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" } }),
+    }));
+    expect(response.status).toBe(200);
+    expect(mocks.transaction).toHaveBeenCalledTimes(2);
+    expect(mocks.findSubmission).not.toHaveBeenCalled();
+    consoleWarn.mockRestore();
   });
 
   it("rejects a problem containing a Listening child before any write when Listening is disabled", async () => {
@@ -471,7 +686,7 @@ describe("independent-practice submission route runtime", () => {
     expect(response.status).toBe(200);
     expect(mocks.checkQuestionAnswer).toHaveBeenCalledWith(current[0], "answer");
     expect(mocks.createSubmission).toHaveBeenCalledOnce();
-    expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
+    expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "RepeatableRead" });
   });
 
   it("rejects an edited answer at the same question ID inside the transaction before any write", async () => {

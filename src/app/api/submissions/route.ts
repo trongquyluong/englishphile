@@ -22,6 +22,13 @@ import {
   requireAnswerKeysBelongToQuestions,
   requireSupportedQuestionAnswerShapes,
 } from "@/lib/security/submission-input";
+import {
+  SUBMISSION_RETRY_POLICY,
+  computeRetryBackoffMs,
+  isSerializationFailureError,
+  isSubmissionPrimaryKeyConflict,
+  isUserProblemStatusUniqueConflict,
+} from "@/lib/submission-retry";
 
 function toJson(value: unknown) {
   return value === undefined ? null : JSON.parse(JSON.stringify(value));
@@ -37,6 +44,17 @@ function canonical(value: unknown): unknown {
 
 function questionSetChangedResponse() {
   return NextResponse.json({ code: "QUESTION_SET_CHANGED", error: "Nội dung bài đã thay đổi. Hãy tải lại trang trước khi làm lại." }, { status: 409 });
+}
+
+function retryableSubmissionResponse() {
+  return NextResponse.json(
+    {
+      code: "SUBMISSION_RETRYABLE",
+      retryable: true,
+      error: "Hệ thống đang bận, bài làm của bạn vẫn được giữ nguyên. Hãy thử nộp lại.",
+    },
+    { status: 503, headers: { "Retry-After": "1" } },
+  );
 }
 
 export async function POST(request: Request) {
@@ -141,85 +159,140 @@ export async function POST(request: Request) {
     score: number;
     status: ReturnType<typeof getSubmissionStatus>;
   };
-  try {
-    outcome = await prisma.$transaction(async (tx) => {
-    const currentQuestions = await tx.question.findMany({
-      where: { problemId: body.problemId, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
-      orderBy: { orderIndex: "asc" },
-    });
-    if (!currentQuestions.length || questionSetVersion(currentQuestions, getAuthSecret()) !== body.questionSetVersion) {
-      throw new QuestionSetChangedError();
-    }
-    await requireLearnerProblemsAvailable(tx, [body.problemId]);
-    requireAnswerKeysBelongToQuestions(body.answers, currentQuestions.map((question) => question.id));
-    requireSupportedQuestionAnswerShapes(body.answers, currentQuestions);
-    const results = currentQuestions.map((question) => {
-      const studentAnswer = body.answers?.[question.id] ?? "";
-      return { question, studentAnswer, ...checkQuestionAnswer(question, studentAnswer) };
-    });
-    const total = results.filter((result) => result.isCorrect !== null).length;
-    const score = results.filter((result) => result.isCorrect === true).length;
-    const status = getSubmissionStatus(results);
-    const bestScore = total > 0 ? score / total : null;
-    const created = await tx.submission.create({
-      data: {
-        ...(submissionId ? { id: submissionId } : {}),
-        userId: user.id,
-        problemId: body.problemId,
-        mode: "SINGLE_PROBLEM",
-        status,
-        score,
-        total,
-        answers: toJson(fingerprint ? { version: 1, fingerprint } : MINIMIZED_SUBMISSION_ANSWERS),
-        submissionAnswers: {
-          create: results.map((result) => ({
-            questionId: result.question.id,
-            studentAnswer: toJson(result.studentAnswer),
-            isCorrect: result.isCorrect,
-            feedback: learnerFeedbackForCorrectness(result.isCorrect),
-          })),
-        },
-      },
-    });
 
-    const existingStatus = await tx.userProblemStatus.findUnique({
-      where: { userId_problemId: { userId: user.id, problemId: body.problemId } },
-    });
-    await tx.userProblemStatus.upsert({
-      where: { userId_problemId: { userId: user.id, problemId: body.problemId } },
-      create: {
-        userId: user.id,
-        problemId: body.problemId,
-        status: getProblemStatusFromSubmission(status),
-        bestScore,
-        attempts: 1,
-        lastAttemptAt: new Date(),
-      },
-      update: {
-        status: getProblemStatusFromSubmission(status),
-        bestScore: bestScore === null ? existingStatus?.bestScore : Math.max(existingStatus?.bestScore ?? 0, bestScore),
-        attempts: { increment: 1 },
-        lastAttemptAt: new Date(),
-      },
-    });
-    await markRecommendationsCompletedForProblem(user.id, body.problemId, tx);
-    return { submission: created, results, total, score, status };
-    }, { isolationLevel: "Serializable" });
-  } catch (error) {
-    if (submissionId && error && typeof error === "object" && "code" in error && (error.code === "P2002" || error.code === "P2034")) {
-      for (let attempt = 0; attempt < 10; attempt += 1) {
+  async function replayAfterDuplicateConflict() {
+    for (let poll = 0; poll < 10; poll += 1) {
+      const saved = await replay();
+      if (saved) return saved;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return retryableSubmissionResponse();
+  }
+
+  // Bounds when a retry transaction may start. Prisma applies its own maxWait and
+  // timeout to each transaction once started, so this is not a hard ceiling on
+  // end-to-end request duration.
+  const retryDeadlineAt = Date.now() + SUBMISSION_RETRY_POLICY.maxTotalMs;
+  let retryCount = 0;
+
+  while (true) {
+    if (retryCount > 0 && Date.now() >= retryDeadlineAt) {
+      if (submissionId) {
         const saved = await replay();
         if (saved) return saved;
-        await new Promise((resolve) => setTimeout(resolve, 100));
       }
-      return NextResponse.json({ error: "Chưa thể xác nhận kết quả. Hãy thử nộp lại." }, { status: 503 });
+      console.warn("SUBMISSION_TX_RETRY", { retries: retryCount, exhausted: true });
+      return retryableSubmissionResponse();
     }
-    if (error instanceof QuestionSetChangedError) return questionSetChangedResponse();
-    if (error instanceof ListeningLearnerUnavailableError) return NextResponse.json({ error: "Bài luyện không khả dụng." }, { status: 404 });
-    if (error instanceof PracticeSubmissionInputError) {
-      return NextResponse.json({ error: "Dữ liệu bài làm không hợp lệ." }, { status: 400 });
+    try {
+      outcome = await prisma.$transaction(async (tx) => {
+        const currentQuestions = await tx.question.findMany({
+          where: { problemId: body.problemId, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
+          orderBy: { orderIndex: "asc" },
+        });
+        if (!currentQuestions.length || questionSetVersion(currentQuestions, getAuthSecret()) !== body.questionSetVersion) {
+          throw new QuestionSetChangedError();
+        }
+        await requireLearnerProblemsAvailable(tx, [body.problemId]);
+        requireAnswerKeysBelongToQuestions(body.answers, currentQuestions.map((question) => question.id));
+        requireSupportedQuestionAnswerShapes(body.answers, currentQuestions);
+        const results = currentQuestions.map((question) => {
+          const studentAnswer = body.answers?.[question.id] ?? "";
+          return { question, studentAnswer, ...checkQuestionAnswer(question, studentAnswer) };
+        });
+        const total = results.filter((result) => result.isCorrect !== null).length;
+        const score = results.filter((result) => result.isCorrect === true).length;
+        const status = getSubmissionStatus(results);
+        const bestScore = total > 0 ? score / total : null;
+        const created = await tx.submission.create({
+          data: {
+            ...(submissionId ? { id: submissionId } : {}),
+            userId: user.id,
+            problemId: body.problemId,
+            mode: "SINGLE_PROBLEM",
+            status,
+            score,
+            total,
+            answers: toJson(fingerprint ? { version: 1, fingerprint } : MINIMIZED_SUBMISSION_ANSWERS),
+            submissionAnswers: {
+              create: results.map((result) => ({
+                questionId: result.question.id,
+                studentAnswer: toJson(result.studentAnswer),
+                isCorrect: result.isCorrect,
+                feedback: learnerFeedbackForCorrectness(result.isCorrect),
+              })),
+            },
+          },
+        });
+
+        const existingStatus = await tx.userProblemStatus.findUnique({
+          where: { userId_problemId: { userId: user.id, problemId: body.problemId } },
+        });
+        await tx.userProblemStatus.upsert({
+          where: { userId_problemId: { userId: user.id, problemId: body.problemId } },
+          create: {
+            userId: user.id,
+            problemId: body.problemId,
+            status: getProblemStatusFromSubmission(status),
+            bestScore,
+            attempts: 1,
+            lastAttemptAt: new Date(),
+          },
+          update: {
+            status: getProblemStatusFromSubmission(status),
+            bestScore: bestScore === null ? existingStatus?.bestScore : Math.max(existingStatus?.bestScore ?? 0, bestScore),
+            attempts: { increment: 1 },
+            lastAttemptAt: new Date(),
+          },
+        });
+        await markRecommendationsCompletedForProblem(user.id, body.problemId, tx);
+        return { submission: created, results, total, score, status };
+      // RepeatableRead gives one consistent MVCC snapshot for Question/Problem
+      // validation (questionSetVersion + Listening boundary) and aborts same-user
+      // concurrent updates to UserProblemStatus with P2034 (retried above), while
+      // avoiding cross-user SIREAD predicate-lock false positives on shared index
+      // pages under PostgreSQL Serializable.
+      }, { isolationLevel: "RepeatableRead" });
+      if (retryCount > 0) {
+        console.warn("SUBMISSION_TX_RETRY", { retries: retryCount, exhausted: false });
+      }
+      break;
+    } catch (error) {
+      if (submissionId && isSubmissionPrimaryKeyConflict(error)) {
+        return replayAfterDuplicateConflict();
+      }
+      if (isSerializationFailureError(error) || isUserProblemStatusUniqueConflict(error)) {
+        if (submissionId) {
+          const saved = await replay();
+          if (saved) return saved;
+        }
+        const remainingMs = retryDeadlineAt - Date.now();
+        if (retryCount < SUBMISSION_RETRY_POLICY.maxRetries && remainingMs > 0) {
+          const delayMs = computeRetryBackoffMs(retryCount, remainingMs);
+          if (delayMs > 0) {
+            await new Promise((resolve) => setTimeout(resolve, delayMs));
+          }
+          if (Date.now() >= retryDeadlineAt) {
+            if (submissionId) {
+              const saved = await replay();
+              if (saved) return saved;
+            }
+            console.warn("SUBMISSION_TX_RETRY", { retries: retryCount, exhausted: true });
+            return retryableSubmissionResponse();
+          }
+          retryCount += 1;
+          continue;
+        }
+        console.warn("SUBMISSION_TX_RETRY", { retries: retryCount, exhausted: true });
+        return retryableSubmissionResponse();
+      }
+      if (error instanceof QuestionSetChangedError) return questionSetChangedResponse();
+      if (error instanceof ListeningLearnerUnavailableError) return NextResponse.json({ error: "Bài luyện không khả dụng." }, { status: 404 });
+      if (error instanceof PracticeSubmissionInputError) {
+        return NextResponse.json({ error: "Dữ liệu bài làm không hợp lệ." }, { status: 400 });
+      }
+      throw error;
     }
-    throw error;
   }
 
   const { submission, results, total, score, status } = outcome;

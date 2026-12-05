@@ -100,6 +100,92 @@ it("reuses the same frozen attempt after a response is lost", async () => {
   expect(second).toEqual(first);
 });
 
+it("reuses the exact same attemptId and preserves answers after 503 even if sessionStorage returns null", async () => {
+  hooks.values = []; hooks.cursor = 0;
+  vi.restoreAllMocks();
+  vi.stubGlobal("window", { sessionStorage: { setItem: vi.fn(), getItem: vi.fn(() => null), removeItem: vi.fn() } });
+  const fetchMock = vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(new Response(JSON.stringify({ code: "SUBMISSION_RETRYABLE", retryable: true, error: "Hệ thống đang bận" }), { status: 503 }))
+    .mockResolvedValueOnce(new Response(JSON.stringify(success), { status: 200 }));
+
+  enterAnswer(render("single"));
+  await submit(render("single"));
+
+  const after503 = render("single");
+  const alert = findElements(after503, (element) => element.props.role === "alert")[0];
+  expect(alert).toBeDefined();
+  expect(JSON.stringify(alert.props.children)).toContain("giữ nguyên");
+
+  await submit(after503);
+  const first = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+  const second = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+  expect(first.attemptId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(second).toEqual(first);
+  expect(second.answers).toEqual({ q1: "A" });
+  expect(findElements(render("single"), (element) => typeof element.type === "function" && (element.type as { name?: string }).name === "SubmissionResult")).toHaveLength(1);
+});
+
+it("reuses the exact same attemptId after a request timeout and displays the committed result on retry", async () => {
+  hooks.values = []; hooks.cursor = 0;
+  vi.restoreAllMocks();
+  const storage = new Map<string, string>();
+  vi.stubGlobal("window", { sessionStorage: { setItem: (key: string, value: string) => storage.set(key, value), getItem: (key: string) => storage.get(key) ?? null, removeItem: (key: string) => storage.delete(key) } });
+  const abortError = Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
+  const fetchMock = vi.spyOn(globalThis, "fetch")
+    .mockRejectedValueOnce(abortError)
+    .mockResolvedValueOnce(new Response(JSON.stringify(success), { status: 200 }));
+
+  enterAnswer(render("single"));
+  await submit(render("single"));
+
+  const afterTimeout = render("single");
+  const alert = findElements(afterTimeout, (element) => element.props.role === "alert")[0];
+  expect(alert).toBeDefined();
+  expect(JSON.stringify(alert.props.children)).toContain("quá thời gian chờ");
+
+  await submit(afterTimeout);
+  const first = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+  const second = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+  expect(first.attemptId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(second).toEqual(first);
+  expect(findElements(render("single"), (element) => typeof element.type === "function" && (element.type as { name?: string }).name === "SubmissionResult")).toHaveLength(1);
+});
+
+it("does not submit blindly without a persisted attemptId when sessionStorage throws", async () => {
+  hooks.values = []; hooks.cursor = 0;
+  vi.restoreAllMocks();
+  vi.stubGlobal("window", {
+    sessionStorage: {
+      setItem: vi.fn(() => { throw new Error("quota exceeded"); }),
+      getItem: vi.fn(() => null),
+      removeItem: vi.fn(),
+    },
+  });
+  const fetchMock = vi.spyOn(globalThis, "fetch");
+
+  enterAnswer(render("single"));
+  await submit(render("single"));
+  expect(fetchMock).not.toHaveBeenCalled();
+  const alerts = findElements(render("single"), (element) => element.props.role === "alert");
+  expect(alerts.some((alert) => JSON.stringify(alert.props.children).includes("lượt nộp"))).toBe(true);
+});
+
+it("shows conflict guidance on 409 ATTEMPT_CONFLICT without clearing answers", async () => {
+  hooks.values = []; hooks.cursor = 0;
+  vi.restoreAllMocks();
+  const storage = new Map<string, string>();
+  vi.stubGlobal("window", { sessionStorage: { setItem: (key: string, value: string) => storage.set(key, value), getItem: (key: string) => storage.get(key) ?? null, removeItem: (key: string) => storage.delete(key) } });
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    new Response(JSON.stringify({ code: "ATTEMPT_CONFLICT", error: "Lượt nộp không khớp." }), { status: 409 }),
+  );
+
+  enterAnswer(render("single"));
+  await submit(render("single"));
+  const alert = findElements(render("single"), (element) => element.props.role === "alert")[0];
+  expect(alert).toBeDefined();
+  expect(JSON.stringify(alert.props.children)).toContain("Lượt nộp không khớp");
+});
+
 it("reopens an owned saved submission from the history tab and displays its authored explanation", async () => {
   hooks.values = [];
   hooks.cursor = 0;

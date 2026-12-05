@@ -46,6 +46,35 @@ export async function requestProblemSubmission(
 const tabs = ["Đề bài", "Gợi ý", "Lời giải", "Thảo luận", "Lịch sử nộp bài"] as const;
 type Tab = (typeof tabs)[number];
 const noDraftSubscription = () => () => {};
+const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const SUBMISSION_REQUEST_TIMEOUT_MS = 20_000;
+
+export function parsePendingSubmissionPayload(
+  raw: string | null,
+  expectedProblemId: string,
+  expectedQuestionSetVersion: string | undefined,
+): string | null {
+  if (!raw || !expectedQuestionSetVersion || raw.length > 220_000) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const record = parsed as Record<string, unknown>;
+    if (
+      record.problemId !== expectedProblemId ||
+      record.questionSetVersion !== expectedQuestionSetVersion ||
+      typeof record.attemptId !== "string" ||
+      !UUID_V4_PATTERN.test(record.attemptId) ||
+      !record.answers ||
+      typeof record.answers !== "object" ||
+      Array.isArray(record.answers)
+    ) {
+      return null;
+    }
+    return raw;
+  } catch {
+    return null;
+  }
+}
 
 export function parseDraft(raw: string | null, questionIds: string[]): AnswerMap {
   if (!raw || raw.length > 200_000) return {};
@@ -69,7 +98,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
   const [error, setError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [draftUnavailable, setDraftUnavailable] = useState(false);
-  const [pendingInMemory, setPendingInMemory] = useState(false);
+  const [pendingPayload, setPendingPayload] = useState<string | null>(null);
   const [loadingSubmissionId, setLoadingSubmissionId] = useState<string | null>(null);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const draftKey = !previewMode && questionSetVersion ? `englishphile:practice-draft:${problem.id}:${questionSetVersion}` : null;
@@ -79,10 +108,27 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
     try { return draftKey ? window.sessionStorage.getItem(draftKey) : null; } catch { return null; }
   }, () => null);
   const storedPending = useSyncExternalStore(noDraftSubscription, () => {
-    try { return pendingKey ? window.sessionStorage.getItem(pendingKey) : null; } catch { return null; }
+    try {
+      return pendingKey
+        ? parsePendingSubmissionPayload(window.sessionStorage.getItem(pendingKey), problem.id, questionSetVersion)
+        : null;
+    } catch {
+      return null;
+    }
   }, () => null);
-  const pending = pendingInMemory || Boolean(storedPending);
-  const answers = editedAnswers ?? parseDraft(storedDraft, problem.questions.map((question) => question.id));
+  const pending = Boolean(pendingPayload || storedPending);
+  const questionIds = useMemo(() => problem.questions.map((question) => question.id), [problem.questions]);
+  const fallbackPendingAnswers = useMemo(() => {
+    const rawPending = pendingPayload ?? storedPending;
+    if (!rawPending) return {};
+    try {
+      const parsed = JSON.parse(rawPending) as { answers?: unknown };
+      return parseDraft(parsed.answers ? JSON.stringify(parsed.answers) : null, questionIds);
+    } catch {
+      return {};
+    }
+  }, [pendingPayload, storedPending, questionIds]);
+  const answers = editedAnswers ?? (storedDraft ? parseDraft(storedDraft, questionIds) : fallbackPendingAnswers);
 
   const answeredCount = useMemo(
     () =>
@@ -113,6 +159,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting) return;
     if (preventsProblemSubmission(previewMode)) {
       setError("Chế độ xem trước dành cho quản trị — không lưu kết quả.");
       return;
@@ -121,25 +168,63 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
     setIsSubmitting(true);
     setError(null);
     setResult(null);
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
     try {
-      if (!pendingKey) throw new Error("Pending submission storage unavailable");
-      let payload = window.sessionStorage.getItem(pendingKey);
+      if (!pendingKey || !questionSetVersion) {
+        throw new Error("Pending submission storage unavailable");
+      }
+      let payload = parsePendingSubmissionPayload(pendingPayload, problem.id, questionSetVersion);
       if (!payload) {
-        payload = JSON.stringify({ problemId: problem.id, questionSetVersion, answers, attemptId: crypto.randomUUID() });
+        payload = parsePendingSubmissionPayload(window.sessionStorage.getItem(pendingKey), problem.id, questionSetVersion);
+      }
+      if (!payload) {
+        const attemptId = globalThis.crypto?.randomUUID?.();
+        if (!attemptId || !UUID_V4_PATTERN.test(attemptId)) {
+          throw new Error("Stable attempt identifier unavailable");
+        }
+        payload = JSON.stringify({ problemId: problem.id, questionSetVersion, answers, attemptId });
         window.sessionStorage.setItem(pendingKey, payload);
       }
-      setPendingInMemory(true);
+      setPendingPayload(payload);
+
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      if (controller) {
+        timeoutId = setTimeout(() => controller.abort(), SUBMISSION_REQUEST_TIMEOUT_MS);
+      }
+
       const response = await requestProblemSubmission(previewMode, () => fetch("/api/submissions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: payload,
+        ...(controller ? { signal: controller.signal } : {}),
       }));
       if (!response) return;
       if (!response.ok) {
-        if (response.status === 401) setSessionExpired(true);
-        setError(response.status === 401 ? "Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục." : response.status === 409
-          ? "Nội dung bài đã thay đổi. Hãy sao chép câu trả lời trước khi tải lại trang."
-          : "Không thể xác nhận kết quả. Hãy tải lại trang và kiểm tra lịch sử trước khi nộp lại.");
+        let errorCode: string | null = null;
+        try {
+          const errorBody = await response.json();
+          if (errorBody && typeof errorBody === "object" && typeof (errorBody as { code?: unknown }).code === "string") {
+            errorCode = (errorBody as { code: string }).code;
+          }
+        } catch {
+          // Non-JSON error bodies still map cleanly by HTTP status.
+        }
+        if (response.status === 401) {
+          setSessionExpired(true);
+          setError("Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục.");
+        } else if (response.status === 409) {
+          setError(
+            errorCode === "ATTEMPT_CONFLICT"
+              ? "Lượt nộp không khớp với dữ liệu đã lưu. Hãy sao chép câu trả lời và tải lại trang."
+              : "Nội dung bài đã thay đổi. Hãy sao chép câu trả lời trước khi tải lại trang.",
+          );
+        } else if (response.status === 429) {
+          setError("Bạn nộp bài quá nhanh. Bài làm của bạn vẫn được giữ nguyên — vui lòng đợi một lát rồi thử lại.");
+        } else if (response.status === 503) {
+          setError("Hệ thống đang bận, bài làm của bạn vẫn được giữ nguyên. Hãy thử nộp lại.");
+        } else {
+          setError("Không thể xác nhận kết quả. Hãy thử nộp lại hoặc kiểm tra lịch sử.");
+        }
         return;
       }
       const saved = parseSubmissionResult(await response.json(), problem.questions.map((question) => question.id));
@@ -154,11 +239,17 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
         try { window.sessionStorage.removeItem(draftKey); } catch { /* Result has already been persisted. */ }
       }
       try { window.sessionStorage.removeItem(pendingKey); } catch { /* Retrying the same result remains safe. */ }
-      setPendingInMemory(false);
+      setPendingPayload(null);
       setActiveTab("Lời giải");
-    } catch {
-      setError("Không thể xác nhận kết quả hoặc lưu lượt nộp trong thẻ này. Hãy giữ thẻ và thử nộp lại.");
+    } catch (caught) {
+      const isTimeout = caught instanceof Error && caught.name === "AbortError";
+      setError(
+        isTimeout
+          ? "Yêu cầu nộp bài quá thời gian chờ. Bài làm của bạn vẫn được giữ nguyên — hãy thử nộp lại."
+          : "Không thể xác nhận kết quả hoặc lưu lượt nộp trong thẻ này. Hãy giữ thẻ và thử nộp lại.",
+      );
     } finally {
+      if (timeoutId !== null) clearTimeout(timeoutId);
       setIsSubmitting(false);
     }
   };
@@ -339,7 +430,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
             className="btn btn-primary mt-5 w-full rounded-lg"
           >
             <Send className="size-4" aria-hidden="true" />
-            {previewMode ? "Không lưu kết quả ở chế độ xem trước" : isSubmitting ? "Đang nộp..." : "Nộp bài"}
+            {previewMode ? "Không lưu kết quả ở chế độ xem trước" : isSubmitting ? "Đang nộp..." : pending ? "Thử nộp lại" : "Nộp bài"}
           </button>
         ) : (
           <Link href={authUrl("/auth/sign-in", `/problems/${encodeURIComponent(problem.slug)}`)} className="btn btn-primary mt-5 w-full rounded-lg">
