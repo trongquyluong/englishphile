@@ -252,6 +252,12 @@ enum ListeningEvidenceUploadStatus {
   ORPHANED
 }
 
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+}
+
 model User {
   id                 String              @id @default(cuid())
   email              String              @unique
@@ -292,6 +298,9 @@ model User {
   listeningEvidenceUploads ListeningEvidenceUpload[] @relation("ListeningEvidenceUploadUploader")
   listeningEvidenceRefs ListeningEvidenceRef[] @relation("ListeningEvidenceRefUploader")
   listeningReviewIdempotencyRecords ListeningReviewIdempotency[] @relation("ListeningReviewIdempotencyActor")
+  adminAnnouncementsCreated AdminAnnouncement[] @relation("AdminAnnouncementCreatedBy")
+  adminAnnouncementsUpdated AdminAnnouncement[] @relation("AdminAnnouncementUpdatedBy")
+  notificationReads UserNotificationRead[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 }
@@ -1052,4 +1061,32 @@ model ListeningReviewIdempotency {
   @@unique([actorUserId, idempotencyKey], map: "ListeningReviewIdempotency_actorUserId_idempotencyKey_key")
   @@index([actorUserId, createdAt], map: "ListeningReviewIdempotency_actorUserId_createdAt_idx")
   @@index([sessionId], map: "ListeningReviewIdempotency_sessionId_idx")
+}
+
+model AdminAnnouncement {
+  id          String             @id @default(cuid())
+  title       String             @db.VarChar(140)
+  body        String             @db.VarChar(500)
+  href        String?            @db.VarChar(255)
+  status      AnnouncementStatus @default(DRAFT)
+  publishedAt DateTime?
+  createdById String?
+  updatedById String?
+  createdBy   User?              @relation("AdminAnnouncementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy   User?              @relation("AdminAnnouncementUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([status, publishedAt], map: "AdminAnnouncement_status_publishedAt_idx")
+}
+
+model UserNotificationRead {
+  id              String   @id @default(cuid())
+  userId          String
+  notificationKey String   @db.VarChar(120)
+  readAt          DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, notificationKey], map: "UserNotificationRead_userId_notificationKey_key")
+  @@index([userId, readAt], map: "UserNotificationRead_userId_readAt_idx")
 }

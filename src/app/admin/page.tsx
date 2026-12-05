@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ContentStatus } from "@prisma/client";
 import {
+  Bell,
   BookOpenCheck,
   Database,
   FileArchive,
@@ -42,6 +43,7 @@ const adminCards = [
   { label: "Nguồn tài liệu", description: "Source collections và bài liên quan.", href: "/admin/sources", icon: FileText },
   { label: "Topic", description: "Topic, parent topic và problem liên quan.", href: "/admin/topics", icon: Tags },
   { label: "Contest Builder", description: "Tạo contest với phần thi tùy chỉnh, hỗ trợ Listening.", href: "/admin/contests-builder", icon: Medal },
+  { label: "Thông báo", description: "Soạn bản nháp, hẹn giờ đăng và ẩn thông báo cập nhật.", href: "/admin/notifications", icon: Bell },
   { label: "Diagnostic Bank", description: "Theo dõi nguồn câu hỏi cho diagnostic.", href: "/admin/diagnostic", icon: TestTube2 },
   { label: "Checklist beta", description: "Kiểm tra env, backup, nội dung và trang pháp lý trước khi mở beta.", href: "/admin/beta-checklist", icon: Rocket },
 ];

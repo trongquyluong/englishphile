@@ -33,6 +33,10 @@ describe("Navbar", () => {
     expect(menuIcons.every((icon) => /aria-hidden="true"/.test(icon))).toBe(true);
     expect(buttons.some((button) => />Cá nhân<svg/.test(button))).toBe(true);
     expect(buttons.some((button) => />Quản trị<svg/.test(button))).toBe(true);
+    expect(buttons.some((button) => /aria-label="Thông báo"/.test(button))).toBe(true);
+    expect(html).toContain('href="/vocabulary"');
+    expect(html).toContain(">Từ vựng<");
+    expect(html).toMatch(/href="\/gym"[\s\S]*href="\/vocabulary"/);
   });
 
   it("truncates long display names and hides duplicate header auth controls on narrow viewports", () => {

@@ -1,4 +1,4 @@
-import type { Difficulty, SkillType } from "@prisma/client";
+import type { Difficulty, QuestionType, SkillType } from "@prisma/client";
 import { getPersonalizedRecommendations } from "@/lib/recommendations";
 
 export type RecommendedProblem = {
@@ -6,6 +6,7 @@ export type RecommendedProblem = {
   title: string;
   slug: string;
   skillType: SkillType;
+  questionType?: QuestionType;
   difficulty: Difficulty;
   reason: string;
   problemTopics: Array<{ topic: { name: string; slug: string } }>;

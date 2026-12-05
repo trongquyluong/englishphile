@@ -1,4 +1,4 @@
-import type { Difficulty, Prisma, SkillType } from "@prisma/client";
+import type { Difficulty, Prisma, QuestionType, SkillType } from "@prisma/client";
 import { getStudentTopicStats, getStudentWrongQuestionStats } from "@/lib/analytics/student";
 import { skillLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
@@ -8,6 +8,7 @@ export type PersonalizedRecommendation = {
   title: string;
   slug: string;
   skillType: SkillType;
+  questionType?: QuestionType;
   difficulty: Difficulty;
   reason: string;
   priority: number;
@@ -32,6 +33,7 @@ async function toRecommendation(problem: {
   title: string;
   slug: string;
   skillType: SkillType;
+  questionType?: QuestionType;
   difficulty: Difficulty;
   problemTopics: Array<{ topic: { name: string; slug: string } }>;
 }, reason: string, priority: number): Promise<PersonalizedRecommendation> {
@@ -40,6 +42,7 @@ async function toRecommendation(problem: {
     title: problem.title,
     slug: problem.slug,
     skillType: problem.skillType,
+    questionType: problem.questionType,
     difficulty: problem.difficulty,
     problemTopics: problem.problemTopics,
     reason,

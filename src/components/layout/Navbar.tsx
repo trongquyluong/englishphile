@@ -5,6 +5,7 @@ import { ChevronDown, LogOut, Menu, UserRound } from "lucide-react";
 import { signOutAction } from "@/app/auth/actions";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { NavLinks } from "@/components/layout/NavLinks";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { roleLabels } from "@/lib/labels";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Role } from "@prisma/client";
@@ -25,6 +26,7 @@ type NavbarProps = {
 const mainLinks = [
   { href: "/", label: "Trang chủ" },
   { href: "/gym", label: "Gym" },
+  { href: "/vocabulary", label: "Từ vựng" },
   { href: "/contests", label: "Contests" },
   { href: "/wiki", label: "Wiki" },
   { href: "/about", label: "Về Englishphile" },
@@ -49,6 +51,7 @@ const adminLinks = [
   { href: "/admin/topics", label: "Topic" },
   { href: "/admin/diagnostic", label: "Diagnostic Bank" },
   { href: "/admin/contests-builder", label: "Contest Builder" },
+  { href: "/admin/notifications", label: "Thông báo" },
   { href: "/admin/wiki", label: "Wiki" },
   { href: "/admin/beta-checklist", label: "Beta Checklist" },
 ];
@@ -178,6 +181,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
         </nav>
 
         <div className="ml-auto flex items-center gap-2">
+          <NotificationBell isAuthenticated={Boolean(user)} />
           <div className="lg:hidden">
             <Dropdown
               trigger={<><Menu className="size-5" aria-hidden="true" /><span>Menu</span></>}

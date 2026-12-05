@@ -20,7 +20,7 @@ const skills = [
 
 const studyLinks = [
   {
-    href: "/gym/vocabulary",
+    href: "/vocabulary",
     title: "Học từ vựng B1–C2",
     detail: "Lật thẻ, ghép nghĩa và gõ lại từ hoặc cụm trong câu mới.",
   },
