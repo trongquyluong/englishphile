@@ -1,5 +1,8 @@
 export const SUBMISSION_RETRY_POLICY = {
   maxRetries: 6,
+  // Limits when retry transactions may start relative to the initial attempt.
+  // Prisma enforces its own transaction maxWait/timeout once a transaction starts,
+  // so this is a retry-start budget rather than a hard cap on total request time.
   maxTotalMs: 4_000,
   baseDelayMs: 20,
   maxDelayMs: 250,

@@ -235,6 +235,68 @@ describe("independent-practice submission route runtime", () => {
     }
   });
 
+  it("does not start a new retry transaction if the retry-start deadline expires during backoff wakeup", async () => {
+    vi.useFakeTimers();
+    const startMs = Date.parse("2026-12-05T00:00:00.000Z");
+    vi.setSystemTime(startMs);
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.999);
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+      mocks.transaction.mockImplementationOnce(async () => {
+        // Leaves 15 ms before the 4_000 ms retry-start deadline when scheduling backoff.
+        vi.setSystemTime(startMs + 3_985);
+        throw { code: "P2034" };
+      });
+
+      const pending = POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) }));
+      await vi.runAllTimersAsync();
+      const response = await pending;
+
+      expect(response.status).toBe(503);
+      expect(response.headers.get("retry-after")).toBe("1");
+      expect(await response.json()).toMatchObject({
+        code: "SUBMISSION_RETRYABLE",
+        retryable: true,
+        error: expect.stringContaining("giữ nguyên"),
+      });
+      expect(mocks.transaction).toHaveBeenCalledTimes(1);
+      expect(consoleWarn).toHaveBeenCalledWith("SUBMISSION_TX_RETRY", { retries: 0, exhausted: true });
+    } finally {
+      randomSpy.mockRestore();
+      consoleWarn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("still starts the retry transaction when budget remains after backoff wakeup", async () => {
+    vi.useFakeTimers();
+    const startMs = Date.parse("2026-12-05T00:00:00.000Z");
+    vi.setSystemTime(startMs);
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.999);
+    const consoleWarn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
+      mocks.transaction.mockImplementationOnce(async () => {
+        // Leaves 500 ms before the 4_000 ms deadline; after 20 ms backoff, 480 ms still remains.
+        vi.setSystemTime(startMs + 3_500);
+        throw { code: "P2034" };
+      });
+
+      const pending = POST(new Request("http://localhost/api/submissions", { method: "POST", body: JSON.stringify(body) }));
+      await vi.runAllTimersAsync();
+      const response = await pending;
+
+      expect(response.status).toBe(200);
+      expect(mocks.transaction).toHaveBeenCalledTimes(2);
+      expect(consoleWarn).toHaveBeenCalledWith("SUBMISSION_TX_RETRY", { retries: 1, exhausted: false });
+    } finally {
+      randomSpy.mockRestore();
+      consoleWarn.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it("replays the committed result immediately when P2034 occurs after a concurrent duplicate attempt committed", async () => {
     const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
     let winner: Record<string, unknown> | null = null;

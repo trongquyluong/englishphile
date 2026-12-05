@@ -169,10 +169,21 @@ export async function POST(request: Request) {
     return retryableSubmissionResponse();
   }
 
-  const retryStartedAt = Date.now();
+  // Bounds when a retry transaction may start. Prisma applies its own maxWait and
+  // timeout to each transaction once started, so this is not a hard ceiling on
+  // end-to-end request duration.
+  const retryDeadlineAt = Date.now() + SUBMISSION_RETRY_POLICY.maxTotalMs;
   let retryCount = 0;
 
   while (true) {
+    if (retryCount > 0 && Date.now() >= retryDeadlineAt) {
+      if (submissionId) {
+        const saved = await replay();
+        if (saved) return saved;
+      }
+      console.warn("SUBMISSION_TX_RETRY", { retries: retryCount, exhausted: true });
+      return retryableSubmissionResponse();
+    }
     try {
       outcome = await prisma.$transaction(async (tx) => {
         const currentQuestions = await tx.question.findMany({
@@ -255,13 +266,21 @@ export async function POST(request: Request) {
           const saved = await replay();
           if (saved) return saved;
         }
-        const remainingMs = SUBMISSION_RETRY_POLICY.maxTotalMs - (Date.now() - retryStartedAt);
+        const remainingMs = retryDeadlineAt - Date.now();
         if (retryCount < SUBMISSION_RETRY_POLICY.maxRetries && remainingMs > 0) {
           const delayMs = computeRetryBackoffMs(retryCount, remainingMs);
-          retryCount += 1;
           if (delayMs > 0) {
             await new Promise((resolve) => setTimeout(resolve, delayMs));
           }
+          if (Date.now() >= retryDeadlineAt) {
+            if (submissionId) {
+              const saved = await replay();
+              if (saved) return saved;
+            }
+            console.warn("SUBMISSION_TX_RETRY", { retries: retryCount, exhausted: true });
+            return retryableSubmissionResponse();
+          }
+          retryCount += 1;
           continue;
         }
         console.warn("SUBMISSION_TX_RETRY", { retries: retryCount, exhausted: true });
