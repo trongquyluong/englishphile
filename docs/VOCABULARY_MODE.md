@@ -1,6 +1,6 @@
 # Vocabulary miễn phí cho học sinh Chuyên Anh và HSG
 
-Mở trong Gym → Học từ vựng B1–C2. Kho gồm 10.300 từ/cụm không trùng, trong đó 106 mục Englishphile có nghĩa tiếng Việt và 212 câu ngữ cảnh. Khách có thể bắt đầu ngay. Nhãn B1–C2 là mức biên tập để chọn bộ; mức này chưa được hiệu chuẩn để xếp trình độ học sinh.
+Mở trực tiếp ở mục Từ vựng trên thanh điều hướng chính (`/vocabulary`; đường dẫn cũ `/gym/vocabulary` tự chuyển hướng và giữ nguyên bộ lọc). Kho gồm 10.300 từ/cụm không trùng, trong đó 106 mục Englishphile có nghĩa tiếng Việt và 212 câu ngữ cảnh. Khách có thể bắt đầu ngay. Nhãn B1–C2 là mức biên tập để chọn bộ; mức này chưa được hiệu chuẩn để xếp trình độ học sinh.
 
 ## Trải nghiệm và lịch ôn
 

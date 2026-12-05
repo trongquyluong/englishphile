@@ -72,7 +72,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
   const dueCount = deck.filter((item) => progress[item.id] && progress[item.id].dueAt <= now).length;
   const learnedCount = deck.filter((item) => progress[item.id]).length;
   const recalledCount = deck.filter((item) => progress[item.id]?.stage >= 3).length;
-  const sharePath = `/gym/vocabulary?level=${level}` + (kind === "all" ? "" : `&kind=${kind}`);
+  const sharePath = `/vocabulary?level=${level}` + (kind === "all" ? "" : `&kind=${kind}`);
   const total = run?.mode === "match" ? run.groups.length : run?.steps.length ?? 0;
   const finished = run !== null && run.index >= total;
 
@@ -202,8 +202,8 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4">
-      <Link href="/gym" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden="true" /> Về Gym
+      <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft hover:text-foreground">
+        <ArrowLeft className="size-4" aria-hidden="true" /> Về Trang chủ
       </Link>
       <section className="grid gap-6 rounded-2xl border border-line bg-paper p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.75fr)] lg:items-center lg:p-9">
         <div>
