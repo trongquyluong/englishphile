@@ -13,18 +13,39 @@ type AppShellProps = {
     displayName: string;
     fullName: string | null;
     role: Role;
+    emailVerifiedAt?: Date | null;
   } | null;
   showDiagnosticLink?: boolean;
 };
 
 export function AppShell({ children, user, showDiagnosticLink = true }: AppShellProps) {
   const canAdmin = isContentAdminUser(user);
+  const showUnverifiedEmailReminder = Boolean(user && user.emailVerifiedAt === null && !canAdmin);
   return (
     <div className="min-h-screen bg-background text-foreground">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:bg-panel focus:px-4 focus:py-3">
         Chuyển đến nội dung chính
       </a>
       <Navbar user={user} canAdmin={canAdmin} showDiagnosticLink={showDiagnosticLink} />
+      {showUnverifiedEmailReminder ? (
+        <div
+          role="region"
+          aria-label="Nhắc xác minh email"
+          className="border-b border-warning/25 bg-warning-soft"
+        >
+          <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm text-warning sm:px-6 lg:px-8">
+            <p className="leading-6">
+              Email tài khoản của bạn chưa được xác minh. Xác minh email để có thể tự đặt lại mật khẩu khi cần.
+            </p>
+            <Link
+              href="/profile#verify-email"
+              className="inline-flex min-h-9 shrink-0 items-center font-semibold text-foreground underline underline-offset-4 hover:text-accent-strong"
+            >
+              Xác minh ngay
+            </Link>
+          </div>
+        </div>
+      ) : null}
       <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-7xl scroll-mt-24 flex-col px-4 py-6 sm:px-6 lg:px-8">
         {children}
       </main>

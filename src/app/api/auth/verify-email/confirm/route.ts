@@ -1,0 +1,41 @@
+import "server-only";
+
+import { confirmExistingAccountVerification } from "@/lib/auth/email-auth-service";
+import {
+  authJson,
+  getAuthRequestSourceKey,
+  parseBoundedAuthJson,
+  requireValidAuthOrigin,
+  stringField,
+} from "@/lib/auth/request-context";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function POST(request: Request) {
+  const originError = await requireValidAuthOrigin();
+  if (originError) return originError;
+
+  const parsed = await parseBoundedAuthJson(request);
+  if (!parsed.ok) return parsed.response;
+
+  const sourceKey = await getAuthRequestSourceKey();
+  const result = await confirmExistingAccountVerification({
+    rawToken: stringField(parsed.data, "token"),
+    sourceKey,
+  });
+
+  if (!result.ok) {
+    return authJson(
+      {
+        ok: false,
+        code: result.code,
+        message: result.message,
+        retryAfterSeconds: result.retryAfterSeconds,
+      },
+      result.status,
+    );
+  }
+
+  return authJson({ ok: true }, 200);
+}

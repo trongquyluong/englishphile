@@ -9,6 +9,7 @@ export const SECURITY_CLEANUP_COMPONENTS = [
   "rateLimits",
   "accessGrants",
   "writingReservations",
+  "authTokens",
 ] as const;
 
 export type SecurityCleanupComponent = (typeof SECURITY_CLEANUP_COMPONENTS)[number];
@@ -81,6 +82,7 @@ export function createSecurityCleanupOrchestrator(
       rateLimits: 0,
       accessGrants: 0,
       writingReservations: 0,
+      authTokens: 0,
     };
     const failedComponents: SecurityCleanupComponent[] = [];
 

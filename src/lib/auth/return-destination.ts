@@ -12,11 +12,17 @@ export function safeReturnDestination(value: unknown): string | undefined {
   }
 }
 
-export function authUrl(path: "/auth/sign-in" | "/auth/sign-up", destination?: string, error?: string): string {
+export function authUrl(
+  path: "/auth/sign-in" | "/auth/sign-up" | "/auth/forgot-password",
+  destination?: string,
+  error?: string,
+  notice?: string,
+): string {
   const params = new URLSearchParams();
   const safe = safeReturnDestination(destination);
   if (safe) params.set("next", safe);
   if (error) params.set("error", error);
+  if (notice) params.set("notice", notice);
   const query = params.toString();
   return query ? `${path}?${query}` : path;
 }

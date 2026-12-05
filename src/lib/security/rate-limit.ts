@@ -83,6 +83,51 @@ export const RATE_LIMITS = {
     subject: hashRateLimitSubject(email),
     policy: { limit: 5, windowSeconds: 60 * 60 },
   }),
+  SIGNUP_VERIFY_EMAIL: (email: string): ConfiguredRateLimit => ({
+    action: "auth-signup-verify-email",
+    subject: hashRateLimitSubject(email),
+    policy: { limit: 5, windowSeconds: 60 * 60 },
+  }),
+  SIGNUP_VERIFY_SOURCE: (sourceKey: string): ConfiguredRateLimit => ({
+    action: "auth-signup-verify-source",
+    subject: hashRateLimitSubject(sourceKey),
+    policy: { limit: 15, windowSeconds: 60 * 60 },
+  }),
+  EXISTING_VERIFY_USER: (userId: string): ConfiguredRateLimit => ({
+    action: "auth-existing-verify-user",
+    subject: userId,
+    policy: { limit: 5, windowSeconds: 60 * 60 },
+  }),
+  EXISTING_VERIFY_SOURCE: (sourceKey: string): ConfiguredRateLimit => ({
+    action: "auth-existing-verify-source",
+    subject: hashRateLimitSubject(sourceKey),
+    policy: { limit: 15, windowSeconds: 60 * 60 },
+  }),
+  PASSWORD_RESET_EMAIL: (email: string): ConfiguredRateLimit => ({
+    action: "auth-password-reset-email",
+    subject: hashRateLimitSubject(email),
+    policy: { limit: 5, windowSeconds: 60 * 60 },
+  }),
+  PASSWORD_RESET_SOURCE: (sourceKey: string): ConfiguredRateLimit => ({
+    action: "auth-password-reset-source",
+    subject: hashRateLimitSubject(sourceKey),
+    policy: { limit: 15, windowSeconds: 60 * 60 },
+  }),
+  AUTH_TOKEN_SUBMIT_SOURCE: (sourceKey: string): ConfiguredRateLimit => ({
+    action: "auth-token-submit-source",
+    subject: hashRateLimitSubject(sourceKey),
+    policy: { limit: 30, windowSeconds: 15 * 60 },
+  }),
+  AUTH_EMAIL_GLOBAL_SHORT: {
+    action: "auth-email-global-short",
+    subject: "global",
+    policy: { limit: 60, windowSeconds: 10 * 60 },
+  } satisfies ConfiguredRateLimit,
+  AUTH_EMAIL_GLOBAL_DAILY: (utcDateKey: string, limit: number): ConfiguredRateLimit => ({
+    action: "auth-email-global-daily",
+    subject: utcDateKey,
+    policy: { limit, windowSeconds: 48 * 60 * 60 },
+  }),
   CONTEST_ACCESS_CODE: (userId: string): ConfiguredRateLimit => ({
     action: "contest-access",
     subject: userId,

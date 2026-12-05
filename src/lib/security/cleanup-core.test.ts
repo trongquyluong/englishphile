@@ -108,6 +108,7 @@ function dependencies(overrides: Partial<SecurityCleanupDependencies> = {}): Sec
     rateLimits: successful(2),
     accessGrants: successful(3),
     writingReservations: successful(4),
+    authTokens: successful(5),
     ...overrides,
   };
 }
@@ -119,21 +120,23 @@ describe("production security cleanup orchestrator with injected operations", ()
       rateLimits: vi.fn(async () => { order.push("rateLimits"); return { status: "success" as const, affected: 2 }; }),
       accessGrants: vi.fn(async () => { order.push("accessGrants"); return { status: "success" as const, affected: 3 }; }),
       writingReservations: vi.fn(async () => { order.push("writingReservations"); return { status: "success" as const, affected: 4 }; }),
+      authTokens: vi.fn(async () => { order.push("authTokens"); return { status: "success" as const, affected: 5 }; }),
     };
     let clock = 100;
     const run = createSecurityCleanupOrchestrator(deps, { now: () => clock++ });
 
     expect(await run()).toEqual({
       status: "success",
-      counts: { rateLimits: 2, accessGrants: 3, writingReservations: 4 },
-      totalAffected: 9,
+      counts: { rateLimits: 2, accessGrants: 3, writingReservations: 4, authTokens: 5 },
+      totalAffected: 14,
       failedComponents: [],
       durationMs: 1,
     });
-    expect(order).toEqual(["rateLimits", "accessGrants", "writingReservations"]);
+    expect(order).toEqual(["rateLimits", "accessGrants", "writingReservations", "authTokens"]);
     expect(deps.rateLimits).toHaveBeenCalledTimes(1);
     expect(deps.accessGrants).toHaveBeenCalledTimes(1);
     expect(deps.writingReservations).toHaveBeenCalledTimes(1);
+    expect(deps.authTokens).toHaveBeenCalledTimes(1);
   });
 
   it("treats successful zero-row cleanup as success", async () => {
@@ -141,6 +144,7 @@ describe("production security cleanup orchestrator with injected operations", ()
       rateLimits: successful(0),
       accessGrants: successful(0),
       writingReservations: successful(0),
+      authTokens: successful(0),
     }));
     expect(await run()).toMatchObject({ status: "success", totalAffected: 0, failedComponents: [] });
   });
@@ -155,7 +159,7 @@ describe("production security cleanup orchestrator with injected operations", ()
 
     expect(result).toMatchObject({
       status: "failure",
-      counts: { rateLimits: 2, accessGrants: 0, writingReservations: 7 },
+      counts: { rateLimits: 2, accessGrants: 0, writingReservations: 7, authTokens: 5 },
       failedComponents: ["accessGrants"],
     });
     expect(later).toHaveBeenCalledTimes(1);
