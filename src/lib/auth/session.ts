@@ -19,9 +19,37 @@ const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 14;
 type SessionPayload = {
   userId: string;
   expiresAt: number;
+  sv?: number;
 };
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
+
+/**
+ * Legacy cookies issued before the sessionVersion rollout omit `sv`.
+ * Accept them only while the account remains at initial sessionVersion === 1.
+ * The first revocation bump (to 2+) invalidates both legacy and older versioned cookies.
+ */
+export function isSessionVersionValid(
+  cookieSessionVersion: number | undefined,
+  currentSessionVersion: number,
+): boolean {
+  if (
+    typeof currentSessionVersion !== "number" ||
+    !Number.isSafeInteger(currentSessionVersion) ||
+    currentSessionVersion < 1
+  ) {
+    return false;
+  }
+  if (cookieSessionVersion === undefined) {
+    return currentSessionVersion === 1;
+  }
+  return (
+    typeof cookieSessionVersion === "number" &&
+    Number.isSafeInteger(cookieSessionVersion) &&
+    cookieSessionVersion >= 1 &&
+    cookieSessionVersion === currentSessionVersion
+  );
+}
 
 function getSecret() {
   return getAuthSecret();
@@ -64,7 +92,19 @@ function decodeSession(value: string | undefined): SessionPayload | null {
 
   try {
     const payload = JSON.parse(bodyBytes.toString("utf8")) as SessionPayload;
-    if (!payload.userId || payload.expiresAt < Date.now()) {
+    if (
+      typeof payload.userId !== "string" ||
+      !payload.userId ||
+      typeof payload.expiresAt !== "number" ||
+      !Number.isFinite(payload.expiresAt) ||
+      payload.expiresAt < Date.now()
+    ) {
+      return null;
+    }
+    if (
+      payload.sv !== undefined &&
+      (typeof payload.sv !== "number" || !Number.isSafeInteger(payload.sv) || payload.sv < 1)
+    ) {
       return null;
     }
     return payload;
@@ -73,14 +113,34 @@ function decodeSession(value: string | undefined): SessionPayload | null {
   }
 }
 
-export async function setSession(userId: string) {
+export function createSessionCookieValue(userId: string, sessionVersion: number) {
+  if (!Number.isSafeInteger(sessionVersion) || sessionVersion < 1) {
+    throw new Error("Invalid session version.");
+  }
+  return encodeSession({
+    userId,
+    expiresAt: Date.now() + SESSION_MAX_AGE_SECONDS * 1000,
+    sv: sessionVersion,
+  });
+}
+
+export async function setSession(userId: string, sessionVersion?: number) {
+  let resolvedVersion = sessionVersion;
+  if (resolvedVersion === undefined) {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { sessionVersion: true },
+    });
+    if (!user || !Number.isSafeInteger(user.sessionVersion) || user.sessionVersion < 1) {
+      throw new Error("Cannot establish session for missing user.");
+    }
+    resolvedVersion = user.sessionVersion;
+  }
+
   const cookieStore = await cookies();
   cookieStore.set({
     name: SESSION_COOKIE,
-    value: encodeSession({
-      userId,
-      expiresAt: Date.now() + SESSION_MAX_AGE_SECONDS * 1000,
-    }),
+    value: createSessionCookieValue(userId, resolvedVersion),
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -101,7 +161,7 @@ export async function getUserFromSessionCookie(value: string | undefined) {
     return null;
   }
 
-  return prisma.user.findUnique({
+  const user = await prisma.user.findUnique({
     where: { id: session.userId },
     select: {
       id: true,
@@ -110,9 +170,26 @@ export async function getUserFromSessionCookie(value: string | undefined) {
       displayName: true,
       fullName: true,
       role: true,
+      emailVerifiedAt: true,
+      sessionVersion: true,
       createdAt: true,
     },
   });
+
+  if (!user || !isSessionVersionValid(session.sv, user.sessionVersion)) {
+    return null;
+  }
+
+  return {
+    id: user.id,
+    email: user.email,
+    username: user.username,
+    displayName: user.displayName,
+    fullName: user.fullName,
+    role: user.role,
+    emailVerifiedAt: user.emailVerifiedAt,
+    createdAt: user.createdAt,
+  };
 }
 
 export async function getCurrentUser() {

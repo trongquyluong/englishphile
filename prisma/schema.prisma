@@ -258,6 +258,18 @@ enum AnnouncementStatus {
   HIDDEN
 }
 
+enum AuthTokenPurpose {
+  SIGNUP_VERIFY
+  EXISTING_ACCOUNT_VERIFY
+  PASSWORD_RESET
+}
+
+enum AuthTokenDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
 model User {
   id                 String              @id @default(cuid())
   email              String              @unique
@@ -266,6 +278,10 @@ model User {
   displayName        String
   fullName           String?
   role               Role                @default(STUDENT)
+  emailVerifiedAt    DateTime?
+  sessionVersion     Int                 @default(1)
+  passwordUpdatedAt  DateTime?
+  authTokens         AuthToken[]
   profile            UserProfile?
   submissions        Submission[]
   problemStatuses    UserProblemStatus[]
@@ -1061,6 +1077,29 @@ model ListeningReviewIdempotency {
   @@unique([actorUserId, idempotencyKey], map: "ListeningReviewIdempotency_actorUserId_idempotencyKey_key")
   @@index([actorUserId, createdAt], map: "ListeningReviewIdempotency_actorUserId_createdAt_idx")
   @@index([sessionId], map: "ListeningReviewIdempotency_sessionId_idx")
+}
+
+// Security: Single-use, digest-only tokens for email verification and password reset.
+// Raw cryptographic tokens are never persisted; only SHA-256 hex digests are stored.
+model AuthToken {
+  id             String                  @id @default(dbgenerated("gen_random_uuid()::text"))
+  purpose        AuthTokenPurpose
+  tokenHash      String                  @unique(map: "AuthToken_tokenHash_key") @db.Char(64)
+  email          String
+  userId         String?
+  returnTo       String?
+  deliveryStatus AuthTokenDeliveryStatus @default(PENDING)
+  deliveryKey    String?                 @unique(map: "AuthToken_deliveryKey_key")
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  invalidatedAt  DateTime?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  user           User?                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose, createdAt], map: "AuthToken_email_purpose_createdAt_idx")
+  @@index([userId, purpose, createdAt], map: "AuthToken_userId_purpose_createdAt_idx")
+  @@index([expiresAt], map: "AuthToken_expiresAt_idx")
 }
 
 model AdminAnnouncement {

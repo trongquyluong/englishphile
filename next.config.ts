@@ -20,6 +20,17 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: {
     "/api/admin/listening-review/evidence/**": canonicalListeningPackFiles,
   },
+  async headers() {
+    const sensitiveAuthHeaders = [
+      { key: "Cache-Control", value: "no-store, max-age=0" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+    ];
+    return [
+      { source: "/auth/:path*", headers: sensitiveAuthHeaders },
+      { source: "/api/auth/:path*", headers: sensitiveAuthHeaders },
+    ];
+  },
   turbopack: {
     root: process.cwd(),
   },
