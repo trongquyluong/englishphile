@@ -1,15 +1,17 @@
 # Vocabulary miễn phí cho học sinh Chuyên Anh và HSG
 
-Mở trong Gym → Học từ vựng B1–C2. Bản thử có 64 mục tự biên soạn, 128 câu ngữ cảnh và bốn cách học. Khách có thể bắt đầu ngay. Nhãn B1–C2 là mức biên tập để chọn bộ; mức này chưa được hiệu chuẩn để xếp trình độ học sinh.
+Mở trong Gym → Học từ vựng B1–C2. Kho gồm 10.300 từ/cụm không trùng, trong đó 106 mục Englishphile có nghĩa tiếng Việt và 212 câu ngữ cảnh. Khách có thể bắt đầu ngay. Nhãn B1–C2 là mức biên tập để chọn bộ; mức này chưa được hiệu chuẩn để xếp trình độ học sinh.
 
 ## Trải nghiệm và lịch ôn
 
 | Mode | Luồng học | Ghi nhận |
 | --- | --- | --- |
-| Học nhanh 5 phút | Lật thẻ cho mục mới, ôn mục đã đến hạn rồi gõ lại mục mới trong câu khác. | Xem số lượt luyện, số lượt tự gõ đúng và số lượt cần ôn lại. |
-| Lật thẻ | Đọc cụm và ví dụ, tự nghĩ nghĩa rồi lật thẻ để xem nghĩa và cách dùng. | Tự chọn đã nhận ra hoặc cần ôn lại. |
-| Ghép từ với nghĩa | Ghép nhóm tối đa bốn từ hoặc cụm với nghĩa tiếng Việt đã xáo. | Ghép sai đưa mục về lịch ôn sớm. |
-| Gõ từ vào câu | Tự điền từ hoặc cụm, có thể xin gợi ý chữ đầu hoặc xem đáp án. | So khớp biến thể đã biên tập. Đúng có gợi ý được tính là nhận diện. |
+| Học nhanh | Lật thẻ cho mục mới, ôn mục đã đến hạn rồi tự gõ lại. Các mục Englishphile dùng câu ngữ cảnh khác. | Xem số lượt luyện, số lượt tự gõ đúng và số lượt cần ôn lại. |
+| Lật thẻ | Đọc mặt trước, lật thẻ 3D để xem nghĩa ở mặt sau. Có thể lật lại; thiết lập giảm chuyển động chuyển mặt tức thì. | Tự chọn đã nhận ra hoặc cần ôn lại. |
+| Ghép từ với nghĩa | Ghép tối đa bốn cặp mỗi vòng, ví dụ 4 + 4 + 2 trong buổi 10 mục. | Ghép sai đưa mục về lịch ôn sớm. |
+| Tự gõ từ | Tự điền từ vào câu hoặc gõ lại từ theo định nghĩa, có thể xin gợi ý chữ đầu hoặc xem đáp án. | So khớp biến thể đã biên tập. Đúng có gợi ý được tính là nhận diện. |
+
+Buổi học chọn tối đa 10 mục riêng biệt và ưu tiên từ đến hạn. Mục mới có thể xuất hiện ở hai hoạt động. Chế độ Tự chọn từ cho phép tìm theo từ, nghĩa hoặc chủ đề, gom từ nhiều nhóm và luyện cùng một bộ 1–10 mục.
 
 Link chia sẻ giữ cấp độ và loại từ. Có thể chia sẻ một bộ phrasal verbs B2 cho học sinh thử ngay. Tiến độ gắn với trình duyệt đang dùng. Nếu trình duyệt chặn lưu cục bộ, tiến độ duy trì trong bộ nhớ của phiên mở trang. Bản thử chạy với nội dung tĩnh và thuật toán cục bộ.
 
@@ -26,7 +28,28 @@ Nghiên cứu quy mô nhỏ về tự truy hồi cho thấy hướng luyện ả
 | C1 | Cách diễn đạt trong văn bản học thuật và lập luận. | Phân biệt sắc thái, cấu trúc và ngữ vực. |
 | C2 | Hàm ý, cách viết đánh giá tinh tế, thành ngữ và ngữ vực. | Suy từ thái độ hoặc ngữ cảnh, phân biệt những cách dùng gần nhau. |
 
-Bản thử chia đều để kiểm tra đủ 16 nhóm. Mỗi mức có 4 từ đơn, 4 kết hợp từ, 4 cụm động từ và 4 cụm cố định hoặc thành ngữ. Khi mở rộng, có thể thử tỷ trọng B1 20%, B2 35%, C1 30% và C2 15%, rồi điều chỉnh theo hành vi học sinh. Nhãn Chuyên và HSG nên là nhóm luyện theo mục tiêu thi. CEFR mô tả năng lực sử dụng ngôn ngữ và phục vụ việc xếp độ khó ngữ liệu.
+| Nguồn | Số mục | Hiển thị |
+| --- | ---: | --- |
+| Englishphile | 106 | Nghĩa tiếng Việt, hai câu tự viết, B1–C2 theo biên soạn. |
+| EnglishCue | 1.340 | Định nghĩa và ví dụ tiếng Anh từ bốn bộ CC BY 4.0, chọn một nghĩa/mục. Nhãn kết hợp từ phản ánh mức của từ chính. |
+| Princeton WordNet 3.1 | 8.854 | Định nghĩa tiếng Anh theo một nghĩa, hiển thị ở mức “Chưa gắn mức”. |
+| Tổng | **10.300** | 9.415 từ đơn, 261 kết hợp từ, 369 cụm động từ, 255 thành ngữ và cụm cố định. |
+
+Kho tham chiếu được lọc tự động theo cấu trúc, trùng lặp và một số nhãn nhạy cảm. Phân loại cụm động từ của WordNet dựa trên tổ hợp động từ và tiểu từ. Mục tham chiếu chưa được rà soát từng nghĩa hoặc dịch sang tiếng Việt. CEFR dùng để chọn mức học; các nhãn Chuyên và HSG là nhóm mục tiêu thi. Kho mở được tải theo nhu cầu, trong đó phần WordNet chỉ tải khi người dùng tìm toàn kho hoặc mục chưa gắn mức.
+
+### Tái tạo dữ liệu tĩnh
+
+- Xem nguồn gốc và điều khoản trong [trang nguồn](../public/vocabulary/sources.html). Cả tệp dữ liệu có kèm thông tin ghi công; WordNet có kèm thông báo bản quyền đầy đủ.
+- Tải bốn JSON trực tiếp từ các trang dataset EnglishCue. Bản tải dùng để tạo kho ngày 04/12/2026 có SHA-256 như dưới đây. Các endpoint EnglishCue có thể được cập nhật sau thời điểm này.
+- Lấy WordNet bằng `npm pack wordnet-db@3.1.14` ở thư mục tạm và giải nén. Tệp npm có SHA-256 `9b93831ae01771d02f360c1ebf3fe415ed2426a31f2201cb0943025c7403e79a`.
+- Chạy `python3 scripts/generate-vocabulary-lexicon.py <thu-muc-englishcue> <thu-muc-wordnet-dict>` rồi chạy các test vocabulary.
+
+| EnglishCue JSON | SHA-256 |
+| --- | --- |
+| `english-collocations.json` | `acefc6b02722563120739e9075d0f854c934662fc7e74290d55fcadb2d6770d3` |
+| `english-idioms.json` | `19fb6bdbc318dc931709e49fe875efde7425b62f688fe5dfb62ed4cd3b196c91` |
+| `english-phrasal-verbs.json` | `42b58fc4ec40cb7ea6cafb61430f7c1bdf8a6f3023bb5aae7abf19e675056ab8` |
+| `english-vocabulary-by-topic.json` | `e16a70bdf0b4d06387bab2fe2efde692dc27dcde69f724a32988039f43950003` |
 
 ### Quy trình biên soạn
 

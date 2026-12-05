@@ -51,7 +51,8 @@ describe("review spacing", () => {
     const plan = buildSession(bank, { [known.id]: { stage: 1, dueAt: 0, attempts: 1 } }, "review", day, () => 0.5);
     expect(plan.some((step) => step.item.id === known.id && step.activity === "recall")).toBe(true);
     const newCards = plan.filter((step) => step.activity === "flashcard");
-    expect(newCards).toHaveLength(4);
+    expect(newCards).toHaveLength(9);
+    expect(new Set(plan.map((step) => step.item.id)).size).toBe(10);
     for (const card of newCards) {
       expect(plan.some((step) => step.item.id === card.item.id && step.activity === "recall" && step.gapIndex !== card.gapIndex)).toBe(true);
     }

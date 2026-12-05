@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { VocabularyStudy } from "@/components/vocabulary/VocabularyStudy";
-import { vocabulary } from "@/lib/vocabulary/content";
+import { studyVocabulary } from "@/lib/vocabulary/content";
 import { isKind, isLevel } from "@/lib/vocabulary/model";
 
 export const metadata: Metadata = {
@@ -12,5 +12,5 @@ type PageProps = { searchParams: Promise<Record<string, string | string[] | unde
 
 export default async function VocabularyPage({ searchParams }: PageProps) {
   const { level, kind } = await searchParams;
-  return <VocabularyStudy items={vocabulary} initialLevel={isLevel(level) ? level : "B2"} initialKind={isKind(kind) ? kind : "all"} />;
+  return <VocabularyStudy items={studyVocabulary} initialLevel={isLevel(level) ? level : "B2"} initialKind={isKind(kind) ? kind : "all"} />;
 }

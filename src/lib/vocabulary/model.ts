@@ -11,7 +11,7 @@ export const kindLabels: Record<KindFilter, string> = {
   word: "Từ đơn",
   collocation: "Kết hợp từ",
   phrasal: "Cụm động từ",
-  expression: "Cụm cố định",
+  expression: "Thành ngữ & cụm cố định",
 };
 
 export type Gap = {
@@ -29,6 +29,17 @@ export type VocabularyItem = {
   note: string;
   gaps: [Gap, Gap];
 };
+
+export type StudyItem = Omit<VocabularyItem, "level" | "note" | "gaps"> & {
+  level: Level | null;
+  note?: string;
+  gaps?: VocabularyItem["gaps"];
+  example?: string;
+  source?: "englishcue" | "wordnet";
+};
+
+export const sessionSize = 10;
+export const matchRoundSize = 4;
 
 export type Outcome = "again" | "recognized" | "recalled";
 export type Progress = Record<string, { stage: number; dueAt: number; attempts: number }>;
@@ -84,7 +95,7 @@ export function nextReview(previous: Progress[string] | undefined, outcome: Outc
   return { stage, dueAt: now + reviewIntervals[stage - 1] * day, attempts };
 }
 
-export type PracticeStep = { item: VocabularyItem; activity: "flashcard" | "recall"; gapIndex: 0 | 1 };
+export type PracticeStep = { item: StudyItem; activity: "flashcard" | "recall"; gapIndex: 0 | 1 };
 
 export function shuffle<T>(items: readonly T[], random = Math.random) {
   const copy = [...items];
@@ -95,29 +106,24 @@ export function shuffle<T>(items: readonly T[], random = Math.random) {
   return copy;
 }
 
-export function buildSession(items: readonly VocabularyItem[], progress: Progress, mode: Mode, now: number, random = Math.random) {
+export function buildSession(items: readonly StudyItem[], progress: Progress, mode: Mode, now: number, random = Math.random) {
   const due = items.filter((item) => progress[item.id] && progress[item.id].dueAt <= now);
   due.sort((left, right) => progress[left.id].dueAt - progress[right.id].dueAt);
   const fresh = shuffle(items.filter((item) => !progress[item.id]), random);
   const future = shuffle(items.filter((item) => progress[item.id]?.dueAt > now), random);
+  const selected = [...due, ...fresh, ...future].slice(0, sessionSize);
+  const attempts = (item: StudyItem) => progress[item.id]?.attempts ?? 0;
+  const recall = (item: StudyItem, gapIndex: 0 | 1): PracticeStep => ({ item, activity: "recall", gapIndex });
+  const card = (item: StudyItem): PracticeStep => ({ item, activity: "flashcard", gapIndex: 0 });
+
   if (mode === "review") {
-    const active = due.slice(0, 5);
-    const newItems = fresh.slice(0, Math.min(4, 8 - active.length));
-    if (!active.length && !newItems.length) {
-      return future.slice(0, 5).map((item): PracticeStep => ({ item, activity: "recall", gapIndex: 1 }));
-    }
+    const introduced = selected.filter((item) => !progress[item.id]);
+    const returning = selected.filter((item) => progress[item.id]);
     return [
-      ...newItems.map((item): PracticeStep => ({ item, activity: "flashcard", gapIndex: 0 })),
-      ...active.map((item): PracticeStep => ({
-        item, activity: "recall", gapIndex: progress[item.id].attempts % 2 === 0 ? 0 : 1,
-      })),
-      ...shuffle(newItems, random).map((item): PracticeStep => ({ item, activity: "recall", gapIndex: 1 })),
+      ...introduced.map(card),
+      ...returning.map((item) => recall(item, attempts(item) % 2 === 0 ? 0 : 1)),
+      ...shuffle(introduced, random).map((item) => recall(item, 1)),
     ];
   }
-  const limit = mode === "match" ? 8 : 10;
-  return [...due, ...fresh, ...future].slice(0, limit).map((item): PracticeStep => ({
-    item,
-    activity: mode === "flashcards" ? "flashcard" : "recall",
-    gapIndex: (progress[item.id]?.attempts ?? 0) % 2 === 0 ? 0 : 1,
-  }));
+  return selected.map((item) => mode === "flashcards" ? card(item) : recall(item, attempts(item) % 2 === 0 ? 0 : 1));
 }

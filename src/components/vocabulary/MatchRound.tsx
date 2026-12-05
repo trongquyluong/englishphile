@@ -2,19 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
-import type { Outcome, VocabularyItem } from "@/lib/vocabulary/model";
+import { normalizeAnswer, type Outcome, type StudyItem } from "@/lib/vocabulary/model";
 
-export type MatchGroup = { terms: VocabularyItem[]; meanings: VocabularyItem[] };
+export type MatchGroup = { terms: StudyItem[]; meanings: StudyItem[] };
 
 type MatchRoundProps = {
   group: MatchGroup;
-  onReview: (item: VocabularyItem, outcome: Outcome) => void;
+  onReview: (item: StudyItem, outcome: Outcome) => void;
   onNext: () => void;
 };
 
 export function MatchRound({ group, onReview, onNext }: MatchRoundProps) {
   const [selected, setSelected] = useState<string | null>(null);
   const [matched, setMatched] = useState<string[]>([]);
+  const [matchedMeanings, setMatchedMeanings] = useState<string[]>([]);
   const [missed, setMissed] = useState<string[]>([]);
   const [message, setMessage] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -27,17 +28,19 @@ export function MatchRound({ group, onReview, onNext }: MatchRoundProps) {
     else if (matched.length) terms.current?.querySelector<HTMLButtonElement>("button:not([disabled])")?.focus();
   }, [complete, matched.length]);
 
-  function chooseMeaning(item: VocabularyItem) {
-    if (!selected || matched.includes(item.id)) return;
-    if (item.id !== selected) {
-      setMissed((prior) => prior.includes(selected) ? prior : [...prior, selected]);
+  function chooseMeaning(item: StudyItem) {
+    const chosen = group.terms.find((term) => term.id === selected);
+    if (!chosen || matchedMeanings.includes(item.id)) return;
+    if (normalizeAnswer(item.meaning) !== normalizeAnswer(chosen.meaning)) {
+      setMissed((prior) => prior.includes(chosen.id) ? prior : [...prior, chosen.id]);
       setMessage("Cặp này chưa khớp. Thử một nghĩa khác.");
       return;
     }
-    setMatched((prior) => [...prior, item.id]);
+    setMatched((prior) => [...prior, chosen.id]);
+    setMatchedMeanings((prior) => [...prior, item.id]);
     setSelected(null);
-    setMessage(`Đúng: ${item.term} — ${item.meaning}.`);
-    onReview(item, missed.includes(item.id) ? "again" : "recognized");
+    setMessage(`Đúng: ${chosen.term} — ${item.meaning}.`);
+    onReview(chosen, missed.includes(chosen.id) ? "again" : "recognized");
   }
 
   const button = "flex min-h-14 w-full items-center justify-between gap-1 rounded-lg border px-2.5 py-2 text-left text-sm leading-5 break-words sm:px-4 sm:py-3";
@@ -46,7 +49,7 @@ export function MatchRound({ group, onReview, onNext }: MatchRoundProps) {
     <section className="rounded-xl border border-line bg-panel p-4 sm:p-7">
       <h2 ref={heading} tabIndex={-1} className="w-fit scroll-mt-28 font-serif text-3xl tracking-tight outline-none">Ghép từ với nghĩa</h2>
       <p className="mt-2 text-sm leading-6 text-ink-soft">Chọn một từ hoặc cụm, rồi chọn nghĩa tương ứng.</p>
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-4">
+      <div className="mt-5 grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-2 sm:grid-cols-2 sm:gap-4">
         <fieldset ref={terms} className="min-w-0 space-y-2">
           <legend className="mb-2 text-sm font-semibold">Từ và cụm</legend>
           {group.terms.map((item) => {
@@ -67,9 +70,9 @@ export function MatchRound({ group, onReview, onNext }: MatchRoundProps) {
           })}
         </fieldset>
         <fieldset className="min-w-0 space-y-2">
-          <legend className="mb-2 text-sm font-semibold">Nghĩa tiếng Việt</legend>
+          <legend className="mb-2 text-sm font-semibold">Nghĩa</legend>
           {group.meanings.map((item) => {
-            const done = matched.includes(item.id);
+            const done = matchedMeanings.includes(item.id);
             return (
               <button
                 key={item.id}
@@ -78,7 +81,7 @@ export function MatchRound({ group, onReview, onNext }: MatchRoundProps) {
                 className={button + (done ? " border-line bg-panel-muted text-ink-soft" : " border-line bg-panel enabled:hover:bg-panel-muted")}
                 onClick={() => chooseMeaning(item)}
               >
-                {item.meaning}{done ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}
+                <span lang={item.source ? "en" : "vi"}>{item.meaning}</span>{done ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}
               </button>
             );
           })}

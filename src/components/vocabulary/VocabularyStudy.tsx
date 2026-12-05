@@ -2,25 +2,28 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Keyboard, Layers, Link2, Shuffle } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Keyboard, Layers, Link2, ListPlus, Shuffle } from "lucide-react";
 import { MatchRound, type MatchGroup } from "@/components/vocabulary/MatchRound";
+import { Flashcard } from "@/components/vocabulary/Flashcard";
+import { VocabularyPicker } from "@/components/vocabulary/VocabularyPicker";
+import { countLevelledItems, lexiconSize, loadLexicon } from "@/lib/vocabulary/lexicon";
 import { PracticeCard } from "@/components/vocabulary/PracticeCard";
 import {
-  buildSession, kindLabels, readProgress, shuffle, vocabularyKinds, vocabularyLevels,
-  type KindFilter, type Level, type Mode, type Outcome, type PracticeStep, type VocabularyItem,
+  buildSession, kindLabels, matchRoundSize, readProgress, sessionSize, shuffle, vocabularyKinds, vocabularyLevels,
+  type KindFilter, type Level, type Mode, type Outcome, type PracticeStep, type StudyItem,
 } from "@/lib/vocabulary/model";
 import { getProgressSnapshot, getServerProgressSnapshot, saveReview, subscribeProgress } from "@/lib/vocabulary/progress-store";
 
 const modeLabels: Record<Mode, string> = {
-  review: "Học nhanh 5 phút",
+  review: "Học nhanh",
   flashcards: "Lật thẻ",
   match: "Ghép từ với nghĩa",
-  recall: "Gõ từ vào câu",
+  recall: "Tự gõ từ",
 };
 
 const extraModes = [
   { mode: "flashcards", icon: Layers, detail: "Xem câu ví dụ, tự đoán nghĩa rồi lật thẻ." },
-  { mode: "match", icon: Shuffle, detail: "Nối từ và cụm với nghĩa tiếng Việt." },
+  { mode: "match", icon: Shuffle, detail: "Nối từ và cụm với nghĩa tương ứng." },
   { mode: "recall", icon: Keyboard, detail: "Tự gõ đáp án, có gợi ý chữ đầu khi cần." },
 ] as const;
 
@@ -37,6 +40,7 @@ type Run = {
   steps: PracticeStep[];
   groups: MatchGroup[];
   index: number;
+  itemCount: number;
   stats: ReviewStats;
 };
 
@@ -46,7 +50,7 @@ function choiceClass(active: boolean) {
 }
 
 export function VocabularyStudy({ items, initialLevel, initialKind }: {
-  items: readonly VocabularyItem[];
+  items: readonly StudyItem[];
   initialLevel: Level;
   initialKind: KindFilter;
 }) {
@@ -54,11 +58,17 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
   const [kind, setKind] = useState<KindFilter>(initialKind);
   const [now, setNow] = useState(() => Date.now());
   const [run, setRun] = useState<Run | null>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [picked, setPicked] = useState<StudyItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<Mode | null>(null);
+  const loadingGuard = useRef(false);
   const [share, setShare] = useState<{ type: "copied" } | { type: "manual"; url: string } | null>(null);
   const summaryHeading = useRef<HTMLHeadingElement>(null);
   const rawProgress = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const progress = useMemo(() => readProgress(rawProgress), [rawProgress]);
   const deck = items.filter((item) => item.level === level && (kind === "all" || item.kind === kind));
+  const availableCount = deck.length + countLevelledItems(level, kind);
   const dueCount = deck.filter((item) => progress[item.id] && progress[item.id].dueAt <= now).length;
   const learnedCount = deck.filter((item) => progress[item.id]).length;
   const recalledCount = deck.filter((item) => progress[item.id]?.stage >= 3).length;
@@ -80,19 +90,52 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
     if (finished) summaryHeading.current?.focus();
   }, [finished]);
 
-  function begin(mode: Mode) {
-    const steps = buildSession(deck, progress, mode, Date.now());
+  function startRun(mode: Mode, selection: readonly StudyItem[]) {
+    const steps = buildSession(selection, progress, mode, Date.now());
     const groups: MatchGroup[] = [];
     if (mode === "match") {
-      for (let index = 0; index < steps.length; index += 4) {
-        const terms = steps.slice(index, index + 4).map((step) => step.item);
+      for (let index = 0; index < steps.length; index += matchRoundSize) {
+        const terms = steps.slice(index, index + matchRoundSize).map((step) => step.item);
         groups.push({ terms, meanings: shuffle(terms) });
       }
     }
-    if (steps.length) setRun({ mode, steps, groups, index: 0, stats: { reviewed: 0, recalled: 0, again: 0 } });
+    if (steps.length) {
+      const itemCount = new Set(steps.map((step) => step.item.id)).size;
+      setRun({ mode, steps, groups, index: 0, itemCount, stats: { reviewed: 0, recalled: 0, again: 0 } });
+    }
   }
 
-  function review(item: VocabularyItem, outcome: Outcome) {
+  async function begin(mode: Mode) {
+    if (loadingGuard.current) return;
+    setLoadError(null);
+    if (deck.length >= sessionSize) {
+      startRun(mode, deck);
+      return;
+    }
+    loadingGuard.current = true;
+    setLoading(true);
+    try {
+      const extras = (await loadLexicon("levelled"))
+        .filter((item) => item.level === level && (kind === "all" || item.kind === kind));
+      const supplement = buildSession(extras, progress, "flashcards", Date.now())
+        .slice(0, sessionSize - deck.length).map((step) => step.item);
+      startRun(mode, [...deck, ...supplement]);
+    } catch {
+      setLoadError(mode);
+    } finally {
+      loadingGuard.current = false;
+      setLoading(false);
+    }
+  }
+
+  function togglePick(item: StudyItem) {
+    setPicked((previous) => {
+      if (previous.some((candidate) => candidate.id === item.id)) return previous.filter((candidate) => candidate.id !== item.id);
+      return previous.length >= sessionSize ? previous : [...previous, item];
+    });
+  }
+
+  function review(item: StudyItem, outcome: Outcome) {
     saveReview(item.id, outcome);
     setNow(Date.now());
     setRun((previous) => previous && ({
@@ -127,11 +170,13 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
           <button type="button" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft" onClick={() => setRun(null)}>
             <ArrowLeft className="size-4" aria-hidden="true" /> Về bộ từ
           </button>
-          <span className="text-sm font-medium tabular-nums text-ink-soft">{modeLabels[run.mode]} · {run.index + 1}/{total}</span>
+          <span className="text-sm font-medium tabular-nums text-ink-soft">{modeLabels[run.mode]} · {run.itemCount} mục · {run.index + 1}/{total}</span>
         </div>
         <progress aria-label="Tiến độ buổi luyện" value={run.index + 1} max={total} className="h-1.5 w-full overflow-hidden rounded bg-panel-muted text-accent [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-panel-muted [&::-webkit-progress-value]:bg-accent" />
         {run.mode === "match" ? (
           <MatchRound key={run.index} group={run.groups[run.index]} onReview={review} onNext={advance} />
+        ) : step.activity === "flashcard" ? (
+          <Flashcard key={run.index} step={step} onGrade={(outcome) => { review(step.item, outcome); advance(); }} />
         ) : (
           <PracticeCard key={run.index} step={step} onReview={(outcome) => review(step.item, outcome)} onNext={advance} />
         )}
@@ -142,7 +187,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
   if (run) {
     return (
       <section className="mx-auto w-full max-w-2xl rounded-xl border border-line bg-panel p-5 sm:p-9" aria-labelledby="vocab-finished">
-        <p className="text-sm font-semibold text-accent">{modeLabels[run.mode]}</p>
+        <p className="text-sm font-semibold text-accent">{modeLabels[run.mode]} · {run.itemCount} mục</p>
         <h2 id="vocab-finished" ref={summaryHeading} tabIndex={-1} className="mt-2 font-serif text-4xl tracking-tight outline-none">Xong buổi học</h2>
         <dl className="my-6 grid gap-2 border-y border-line py-4 text-sm sm:grid-cols-3">
           <div><dt>Lượt đã luyện</dt><dd className="mt-1 text-2xl font-semibold">{run.stats.reviewed}</dd></div>
@@ -169,7 +214,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
             <legend className="mb-2 text-sm font-semibold">Trình độ</legend>
             <div className="flex flex-wrap gap-2">
               {vocabularyLevels.map((value) => (
-                <button type="button" key={value} aria-pressed={level === value} className={choiceClass(level === value) + " min-w-12"} onClick={() => { setLevel(value); setShare(null); }}>
+                <button type="button" key={value} aria-pressed={level === value} className={choiceClass(level === value) + " min-w-12"} disabled={loading} onClick={() => { setLevel(value); setShare(null); setLoadError(null); }}>
                   {value}
                 </button>
               ))}
@@ -179,7 +224,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
             <legend className="mb-2 text-sm font-semibold">Loại từ và cụm</legend>
             <div className="flex flex-wrap gap-2">
               {(["all", ...vocabularyKinds] as const).map((value) => (
-                <button type="button" key={value} aria-pressed={kind === value} className={choiceClass(kind === value)} onClick={() => { setKind(value); setShare(null); }}>
+                <button type="button" key={value} aria-pressed={kind === value} className={choiceClass(kind === value)} disabled={loading} onClick={() => { setKind(value); setShare(null); setLoadError(null); }}>
                   {kindLabels[value]}
                 </button>
               ))}
@@ -189,22 +234,23 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
 
         <div className="rounded-xl bg-accent-strong p-5 text-on-accent sm:p-6">
           <p className="text-sm font-medium text-on-accent/80">{level} · {kindLabels[kind]}</p>
-          <h2 className="mt-1 font-serif text-3xl">Học nhanh 5 phút</h2>
+          <h2 className="mt-1 font-serif text-3xl">Học nhanh</h2>
           <p className="mt-2 text-sm leading-6 text-on-accent/85">{levelDescriptions[level]}</p>
-          <dl className="my-4 grid grid-cols-3 gap-2 border-y border-on-accent/25 py-3 text-sm">
+          <p className="mt-3 text-xs font-medium text-on-accent/85">Tiến độ bộ biên soạn</p>
+          <dl className="mb-4 mt-1 grid grid-cols-3 gap-2 border-y border-on-accent/25 py-3 text-sm">
             <div><dd className="text-xl font-semibold">{deck.length - learnedCount}</dd><dt className="text-on-accent/85">Chưa học</dt></div>
             <div><dd className="text-xl font-semibold">{dueCount}</dd><dt className="text-on-accent/85">Đến hạn ôn</dt></div>
             <div><dd className="text-xl font-semibold">{recalledCount}</dd><dt className="text-on-accent/85">Nhớ qua 3 lượt</dt></div>
           </dl>
-          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-on-accent px-4 py-2 text-sm font-semibold text-accent-strong hover:bg-accent-soft focus-visible:outline-on-accent" onClick={() => begin("review")}>
-            Bắt đầu học <ArrowRight className="size-4" aria-hidden="true" />
+          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-on-accent px-4 py-2 text-sm font-semibold text-accent-strong hover:bg-accent-soft focus-visible:outline-on-accent" disabled={loading} onClick={() => void begin("review")}>
+            {loading ? "Đang chuẩn bị bộ từ…" : "Học 10 mục"} <ArrowRight className="size-4" aria-hidden="true" />
           </button>
         </div>
       </section>
 
       <section className="grid gap-2 sm:grid-cols-3" aria-label="Các cách luyện khác">
         {extraModes.map(({ mode, icon: Icon, detail }) => (
-          <button key={mode} type="button" onClick={() => begin(mode)} className="flex min-h-20 items-start gap-3 rounded-xl border border-line bg-panel p-4 text-left hover:border-accent/55 hover:bg-panel-muted">
+          <button key={mode} type="button" disabled={loading} onClick={() => void begin(mode)} className="flex min-h-20 items-start gap-3 rounded-xl border border-line bg-panel p-4 text-left hover:border-accent/55 hover:bg-panel-muted">
             <Icon className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
             <span>
               <span className="block font-semibold">{modeLabels[mode]}</span>
@@ -213,8 +259,27 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
           </button>
         ))}
       </section>
+      {loadError ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
+          <p>Chưa tải được mục bổ sung.</p>
+          <button type="button" className="btn btn-secondary rounded-lg" onClick={() => void begin(loadError)}>Thử lại</button>
+          <button type="button" className="btn btn-ghost rounded-lg" onClick={() => startRun(loadError, deck)}>Học {deck.length} mục có sẵn</button>
+        </div>
+      ) : null}
+      <section className="space-y-5 rounded-xl border border-line bg-panel p-4 sm:p-6" aria-label="Tự chọn từ">
+        <button className="flex min-h-12 w-full items-start gap-3 text-left" type="button" aria-expanded={pickerOpen} aria-controls="vocab-picker" onClick={() => setPickerOpen(!pickerOpen)}>
+          <ListPlus className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
+          <span>
+            <span className="block font-semibold">Tự chọn từ</span>
+            <span className="mt-1 block text-sm text-ink-soft">Tra {lexiconSize.toLocaleString("vi-VN")} mục và chọn tối đa 10 mục để luyện.</span>
+          </span>
+        </button>
+        <div id="vocab-picker" hidden={!pickerOpen}>
+          {pickerOpen ? <VocabularyPicker curated={items} initialLevel={level} initialKind={kind} selected={picked} onSelect={togglePick} onBegin={(mode) => startRun(mode, picked)} /> : null}
+        </div>
+      </section>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-ink-soft">
-        <p>{deck.length} từ và cụm · Miễn phí · Tiến độ lưu trên trình duyệt này</p>
+        <p>{availableCount} mục trong bộ này · Miễn phí · Tiến độ lưu trên trình duyệt này</p>
         <button type="button" onClick={copyLink} className="inline-flex min-h-11 items-center gap-2 font-semibold text-accent-strong">
           <Link2 className="size-4" aria-hidden="true" /> Chia sẻ bộ này
         </button>
