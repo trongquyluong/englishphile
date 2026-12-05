@@ -60,4 +60,77 @@ describe.skipIf(!enabled)("single-problem submission on disposable PostgreSQL", 
     const progress = await db.userProblemStatus.findUnique({ where: { userId_problemId: { userId: identity.userId, problemId } } });
     expect(progress?.attempts).toBe(2);
   }, 30000);
+
+  it("returns 409 ATTEMPT_CONFLICT when the same attemptId is raced with modified answers", async () => {
+    const sharedAttemptId = randomUUID();
+    const reqA = new Request("http://localhost/api/submissions", {
+      method: "POST",
+      body: JSON.stringify({ problemId, questionSetVersion: questionVersion, answers: { [questionId]: "A" }, attemptId: sharedAttemptId }),
+    });
+    const reqB = new Request("http://localhost/api/submissions", {
+      method: "POST",
+      body: JSON.stringify({ problemId, questionSetVersion: questionVersion, answers: { [questionId]: "B" }, attemptId: sharedAttemptId }),
+    });
+    const beforeCount = await db.submission.count({ where: { userId: identity.userId, problemId } });
+    const [resA, resB] = await Promise.all([post(reqA), post(reqB)]);
+    expect([resA.status, resB.status].sort((a, b) => a - b)).toEqual([200, 409]);
+    const conflictRes = resA.status === 409 ? resA : resB;
+    expect(await conflictRes.json()).toMatchObject({ code: "ATTEMPT_CONFLICT" });
+    expect(await db.submission.count({ where: { userId: identity.userId, problemId } })).toBe(beforeCount + 1);
+  }, 30000);
+
+  it("preserves exact score, attempts, and bestScore across concurrent distinct attempts by the same user under RepeatableRead", async () => {
+    const suffix = randomUUID();
+    const problem2 = await db.problem.create({
+      data: {
+        title: "Synthetic Multi-Question",
+        slug: `multi-${suffix}`,
+        skillType: "READING",
+        questionType: "READING_MCQ",
+        difficulty: "B2",
+        statement: "Synthetic",
+        contentStatus: "PUBLISHED",
+        questions: {
+          create: [
+            { type: "READING_MCQ", skillType: "READING", difficulty: "B2", prompt: "Q1", orderIndex: 0, answer: { correctOptionId: "A" }, options: [{ id: "A", text: "A" }, { id: "B", text: "B" }], contentStatus: "PUBLISHED" },
+            { type: "READING_MCQ", skillType: "READING", difficulty: "B2", prompt: "Q2", orderIndex: 1, answer: { correctOptionId: "A" }, options: [{ id: "A", text: "A" }, { id: "B", text: "B" }], contentStatus: "PUBLISHED" },
+          ],
+        },
+      },
+      include: { questions: { orderBy: { orderIndex: "asc" } } },
+    });
+    const [q1, q2] = problem2.questions;
+    const ver2 = version(problem2.questions, process.env.AUTH_SECRET!);
+
+    // 5 concurrent distinct attempts by the SAME user with mixed scores: 0/2, 1/2, 2/2, 0/2, 1/2
+    const payloads = [
+      { [q1.id]: "B", [q2.id]: "B" }, // 0.0
+      { [q1.id]: "A", [q2.id]: "B" }, // 0.5
+      { [q1.id]: "A", [q2.id]: "A" }, // 1.0
+      { [q1.id]: "B", [q2.id]: "B" }, // 0.0
+      { [q1.id]: "B", [q2.id]: "A" }, // 0.5
+    ];
+
+    const responses = await Promise.all(
+      payloads.map((answers) =>
+        post(
+          new Request("http://localhost/api/submissions", {
+            method: "POST",
+            body: JSON.stringify({ problemId: problem2.id, questionSetVersion: ver2, answers, attemptId: randomUUID() }),
+          }),
+        ),
+      ),
+    );
+    expect(responses.map((r) => r.status)).toEqual([200, 200, 200, 200, 200]);
+
+    const submissions = await db.submission.findMany({ where: { userId: identity.userId, problemId: problem2.id } });
+    const answerRows = await db.submissionAnswer.count({ where: { submission: { userId: identity.userId, problemId: problem2.id } } });
+    const progress = await db.userProblemStatus.findUnique({ where: { userId_problemId: { userId: identity.userId, problemId: problem2.id } } });
+
+    expect(submissions).toHaveLength(5);
+    expect(submissions.map((s) => s.score).sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([0, 0, 1, 1, 2]);
+    expect(answerRows).toBe(10);
+    expect(progress?.attempts).toBe(5);
+    expect(progress?.bestScore).toBe(1);
+  }, 30000);
 });
