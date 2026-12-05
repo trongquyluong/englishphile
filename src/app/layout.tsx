@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Geist_Mono, Lexend } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -59,6 +60,7 @@ export default async function RootLayout({
         <AppShell user={user} showDiagnosticLink={!diagnosticCompleted}>
           {children}
         </AppShell>
+        <Analytics />
       </body>
     </html>
   );
