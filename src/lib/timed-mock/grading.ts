@@ -60,6 +60,8 @@ export async function gradeMockWriting(slug: string, id: string, userId: string)
   });
 
   if (!dailyLimit || !isWritingGraderEnabled()) return finish([], "unconfigured");
+  const learnerLimit = await checkConfiguredRateLimit(RATE_LIMITS.WRITING_GRADE(userId));
+  if (learnerLimit.status !== "allowed") return finish([], learnerLimit.status === "rate-limited" ? "quota" : "provider");
   const burst = await checkConfiguredRateLimit(RATE_LIMITS.WRITING_GRADE_GLOBAL);
   if (burst.status !== "allowed") return finish([], burst.status === "rate-limited" ? "quota" : "provider");
   const global = await checkConfiguredRateLimit(RATE_LIMITS.WRITING_GRADE_DAILY_GLOBAL(getUtcQuotaKey(claim.started), dailyLimit));

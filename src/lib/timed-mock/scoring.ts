@@ -11,7 +11,8 @@ export function validAnswer(question: MockQuestion, answer: MockAnswer): boolean
     case "correction": return typeof answer === "object" && "mistake" in answer &&
       answer.mistake.length <= 500 && answer.correction.length <= 500 && /^\d{0,3}$/.test(answer.line);
     case "writing": return typeof answer === "object" && "text" in answer && answer.text.length <= 8000 &&
-      (answer.choice === "" || question.choices.some(choice => choice.id === answer.choice));
+      (answer.choice === "" && (!question.choices.length || !answer.text.trim()) ||
+        question.choices.some(choice => choice.id === answer.choice));
   }
 }
 

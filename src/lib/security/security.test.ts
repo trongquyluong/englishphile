@@ -61,7 +61,7 @@ describe("static Writing lifecycle and cleanup", () => {
   it("atomically recycles only a conflicting FAILED learner slot", () => {
     const implementation = source("src/lib/security/writing-quota.ts");
     const storeStart = implementation.indexOf(
-      "const writingSlotStore: WritingSlotStore",
+      "function writingSlotStore(",
     );
     const storeEnd = implementation.indexOf(
       "export const reserveWritingQuota",

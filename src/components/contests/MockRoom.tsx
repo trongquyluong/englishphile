@@ -55,6 +55,7 @@ function Question({ question, value, onChange }: {
       </label>)}
       <label className="grid gap-1">Bài viết
         <textarea className="field min-h-52 p-3" value={writing.text} maxLength={8000}
+          disabled={Boolean(question.choices.length && !selected)}
           onChange={event => onChange({ ...writing, text: event.target.value })} />
       </label>
       <p className="text-sm text-ink-soft">{writing.text.trim().split(/\s+/).filter(Boolean).length} từ</p>
