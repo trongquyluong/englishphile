@@ -6,7 +6,7 @@ import { formatMockWritingPoints } from "./paper";
 import { projectMockReview } from "./review";
 import { scoreMock, writingTasks } from "./scoring";
 import { testMockPaper } from "./test-paper";
-import { decodeContestWriting, projectWritingFeedback } from "./writing-feedback";
+import { contestWritingSchema, decodeContestWriting, projectWritingFeedback } from "./writing-feedback";
 import type { WritingTaskMetadata } from "./writing-task";
 
 vi.mock("server-only", () => ({}));
@@ -134,6 +134,8 @@ describe("contest Writing feedback validation", () => {
     const grades = decode(linked)!;
     expect(grades[1].feedback?.data.annotations).toMatchObject([{ requirementId: null, paragraphId: 2 }]);
     quote.criterionId = "not-a-criterion";
+    expect(contestWritingSchema(tasks, false, true).safeParse(output()).success).toBe(true);
+    expect(contestWritingSchema(tasks, false, true).safeParse(linked).success).toBe(false);
     expect(decode(linked)![1].feedback?.data.annotations).toEqual([]);
     expect(projectWritingFeedback(grades[0].feedback, tasks[0], "different-paper", grades[0].criteria)).toBeNull();
   });

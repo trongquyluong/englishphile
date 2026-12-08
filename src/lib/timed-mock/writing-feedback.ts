@@ -53,7 +53,7 @@ export function contestTaskKey(task: Pick<WritingTask, "id" | "optionId">) {
   return task.optionId ? `${task.id}:${task.optionId}` : task.id;
 }
 
-export function contestWritingSchema(tasks: WritingTask[], integerPoints: boolean) {
+export function contestWritingSchema(tasks: WritingTask[], integerPoints: boolean, provider = false) {
   return z.object({ criteria: z.object(Object.fromEntries(tasks.map(task => [
     contestTaskKey(task),
     feedbackBody.extend({
@@ -61,7 +61,10 @@ export function contestWritingSchema(tasks: WritingTask[], integerPoints: boolea
         id, criterion.extend({ score: scoreSchema(max, integerPoints ? 1 : task.description.scoreStep) }),
       ]))).strict(),
       requirements: z.object(Object.fromEntries(task.description.requirements.map(({ id }) => [id, requirement]))).strict(),
-      annotations: feedbackBody.shape.annotations.max(task.description.genre === "letter" ? 4 : 6),
+      annotations: z.array(provider ? feedbackBody.shape.annotations.element.extend({
+        criterionId: z.enum(task.rubric.map(item => item.id)),
+        requirementId: z.enum(task.description.requirements.map(item => item.id)).nullish(),
+      }) : feedbackBody.shape.annotations.element).max(task.description.genre === "letter" ? 4 : 6),
     }),
   ]))).strict() }).strict();
 }
