@@ -33,7 +33,10 @@ const tabs = [
 const listingSelect = {
   id: true, slug: true, title: true, contestType: true, status: true, visibility: true,
   startsAt: true, endsAt: true, durationMinutes: true,
-  _count: { select: { problems: true, sections: true } },
+  _count: { select: {
+    problems: { where: { problem: { questions: { some: {} } } } },
+    sections: { where: { questions: { some: {} } } },
+  } },
 } satisfies Prisma.ContestSelect;
 
 function listContests(where: Prisma.ContestWhereInput, listeningEnabled: boolean) {
