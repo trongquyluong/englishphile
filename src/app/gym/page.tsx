@@ -28,25 +28,24 @@ const gymCards = [
     title: "Reading",
     href: "/gym/reading",
     icon: BookOpen,
-    description: "Đọc hiểu, suy luận, mục đích tác giả, vocabulary in context.",
   },
   {
     title: "Writing",
     href: "/gym/writing",
     icon: PenTool,
-    description: "Prompt viết, lập dàn ý, cấu trúc bài và vốn từ học thuật.",
+    detail: "Luyện theo đề hoặc nhận nhận xét cho bài viết.",
   },
   {
     title: "Listening",
     href: "/gym/listening",
     icon: Headphones,
-    description: "Nghe bản thu, làm câu hỏi và đối chiếu transcript sau khi nộp bài.",
+    detail: "Xem lời thoại sau khi nộp bài.",
   },
   {
     title: "Use of English",
     href: "/gym/use-of-english",
     icon: Dumbbell,
-    description: "Grammar, vocabulary, cloze, transformation, collocations.",
+    detail: "Chọn dạng bài ngữ pháp và từ vựng.",
   },
 ];
 
@@ -74,10 +73,10 @@ export default async function GymPage() {
           {gymCards.filter((card) => card.href !== "/gym/listening").map((card) => {
             const Icon = card.icon;
             return (
-              <Link key={card.href} href={card.href} className="surface surface-hover rounded-3xl p-6">
+              <Link key={card.href} href={card.href} className="surface surface-hover rounded-2xl p-4 sm:p-5">
                 <Icon className="size-5 text-accent" aria-hidden="true" />
-                <h2 className="mt-4 text-lg font-semibold">{card.title}</h2>
-                <p className="mt-2 text-sm leading-6 text-ink-soft">{card.description}</p>
+                <h2 className="mt-2 text-lg font-semibold">{card.title}</h2>
+                {card.detail ? <p className="mt-1 text-sm leading-6 text-ink-soft">{card.detail}</p> : null}
               </Link>
             );
           })}
@@ -130,12 +129,7 @@ export default async function GymPage() {
               ? "Hôm nay nên luyện gì?"
               : "Luyện kỹ năng theo trình độ hiện tại"}
           </h1>
-          <p className="mt-3 max-w-3xl text-base leading-7 text-ink-soft">
-            {featuredRecommendation
-              ? "Englishphile chọn sẵn bài ưu tiên nhất dựa trên bài kiểm tra đầu vào và lỗi sai gần đây của bạn."
-              : "Chọn kỹ năng, làm bài phù hợp, xem lỗi sai và quay lại đúng phần cần cải thiện."}
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
+          <div className="mt-5 flex flex-wrap gap-3">
             {!featuredRecommendation ? (
               user ? (
                 diagnosticCompleted ? (
@@ -234,10 +228,10 @@ export default async function GymPage() {
         {gymCards.filter((card) => card.href !== "/gym/listening" || isListeningLearnerEnabled()).map((card) => {
           const Icon = card.icon;
           return (
-            <Link key={card.href} href={card.href} className="surface surface-hover rounded-3xl p-6">
+            <Link key={card.href} href={card.href} className="surface surface-hover rounded-2xl p-4 sm:p-5">
               <Icon className="size-5 text-accent" aria-hidden="true" />
-              <h2 className="mt-4 text-lg font-semibold">{card.title}</h2>
-              <p className="mt-2 text-sm leading-6 text-ink-soft text-pretty">{card.description}</p>
+              <h2 className="mt-2 text-lg font-semibold">{card.title}</h2>
+              {card.detail ? <p className="mt-1 text-sm leading-6 text-ink-soft">{card.detail}</p> : null}
             </Link>
           );
         })}

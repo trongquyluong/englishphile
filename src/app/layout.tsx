@@ -5,6 +5,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
+import { initializeThemeScript } from "@/lib/theme-preference";
 import "./globals.css";
 
 const lexend = Lexend({
@@ -55,8 +56,10 @@ export default async function RootLayout({
   return (
     <html
       lang="vi"
+      suppressHydrationWarning
       className={`${lexend.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head><script dangerouslySetInnerHTML={{ __html: initializeThemeScript }} /></head>
       <body className="min-h-full">
         <AppShell user={user} showDiagnosticLink={!diagnosticCompleted || Boolean(user && pilotLearnerAllowed(user.id))}>
           {children}

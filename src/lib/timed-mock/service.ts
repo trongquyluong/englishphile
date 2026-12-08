@@ -10,6 +10,7 @@ import { scoreMock, validAnswer, writingTasks, type MockResult } from "./scoring
 import { projectWritingCriteria, projectWritingFeedback } from "./writing-feedback";
 
 import { projectMockReview } from "./review";
+import { visibleMockScore } from "./published-score";
 
 type Transaction = Prisma.TransactionClient;
 export type MockState = ReturnType<typeof projectAttempt>;
@@ -24,10 +25,14 @@ export async function mockClock(tx: Transaction) {
   return row.now;
 }
 
+const mockContestWhere = {
+  contestType: "PAST_EXAM", status: "ENDED", visibility: { in: ["PUBLIC", "UNLISTED"] }, startsAt: null, endsAt: null,
+} satisfies Prisma.ContestWhereInput;
+
 async function contestForMock(slug: string, db: Transaction = prisma) {
   if (!timedMockEnabled() || !mockEditionForSlug(slug)) return null;
   return db.contest.findFirst({
-    where: { slug, contestType: "PAST_EXAM", status: "ENDED", visibility: { in: ["PUBLIC", "UNLISTED"] }, startsAt: null, endsAt: null },
+    where: { slug, ...mockContestWhere },
     select: { id: true, title: true, description: true, durationMinutes: true, sourceName: true, timedMockPaper: { select: { paper: true } } },
   });
 }
@@ -37,6 +42,15 @@ function playablePaper(slug: string, value: unknown, durationMinutes: number | n
   return parsed.success && (parsed.data.edition ?? "nghe-an") === mockEditionForSlug(slug) &&
     durationMinutes === mockPaperSettings(parsed.data).durationMinutes &&
     (parsed.data.excludedListening || isListeningLearnerEnabled()) ? parsed.data : null;
+}
+
+export async function getPlayableMockSlugs(slugs: string[]) {
+  const contests = await prisma.contest.findMany({
+    where: { ...mockContestWhere, slug: { in: slugs } },
+    select: { slug: true, durationMinutes: true, timedMockPaper: { select: { paper: true } } },
+  });
+  return new Set(contests.filter(contest => playablePaper(contest.slug, contest.timedMockPaper?.paper, contest.durationMinutes))
+    .map(contest => contest.slug));
 }
 
 export async function getMockLanding(slug: string) {
@@ -67,7 +81,7 @@ export function projectAttempt(row: TimedMockAttempt, title: string, now: Date) 
     submittedAt: row.submittedAt?.toISOString() ?? null,
     sections: row.submittedAt ? [] : visible,
     answers: row.submittedAt ? {} : Object.fromEntries(Object.entries(row.answers as MockAnswers).filter(([id]) => visibleIds.has(id))),
-    result: result && hiddenListening ? { ...result, total: null, sections: result.sections.filter(section => section.category !== "LISTENING") } : result,
+    result: result && visibleMockScore(result, hiddenListening),
     grading: Boolean(result?.pending && row.gradingUntil && row.gradingUntil > now), writing,
     hiddenListening, excludedListening: paper.excludedListening, ...mockPaperSettings(paper),
     practice: mockPracticeCoverage(paper, listening),
@@ -177,7 +191,7 @@ export async function latestMock(slug: string, userId: string) {
   const contest = await contestForMock(slug);
   if (!contest) return null;
   const row = await prisma.timedMockAttempt.findFirst({
-    where: { contestId: contest.id, userId }, orderBy: { startedAt: "desc" }, select: { id: true },
+    where: { contestId: contest.id, userId }, orderBy: [{ startedAt: "desc" }, { id: "desc" }], select: { id: true },
   });
   return row ? changeMock(slug, row.id, userId, { operation: "read" }) : null;
 }

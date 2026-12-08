@@ -13,8 +13,8 @@ export function MetricCard({ label, value, hint }: { label: string; value: strin
 export function AccuracyBar({ value }: { value: number | null }) {
   const width = value === null ? 0 : Math.max(0, Math.min(100, Math.round(value * 100)));
   return (
-    <div className="h-2 rounded-full bg-panel-muted">
-      <div className="h-full rounded-full bg-accent transition-[width] duration-300 ease-out" style={{ width: `${width}%` }} />
+    <div className="h-2 rounded-full bg-chart-track">
+      <div className="h-full rounded-full bg-chart-fill transition-[width] duration-300 ease-out" style={{ width: `${width}%` }} />
     </div>
   );
 }
@@ -24,7 +24,7 @@ export function StatusPill({ label }: { label: string }) {
     label === "Mạnh"
       ? "bg-accent-soft text-accent-strong"
       : label === "Ổn"
-        ? "bg-blue-50 text-blue-800"
+        ? "bg-info-soft text-info"
         : label === "Cần luyện thêm"
           ? "bg-warning-soft text-warning"
           : label === "Yếu"
@@ -41,7 +41,7 @@ export function SimpleDistributionBar({ label, count, max }: { label: string; co
         <span className="font-semibold">{label}</span>
         <span className="tabular-nums text-ink-soft">{count}</span>
       </div>
-      <div className="h-2 rounded-full bg-panel-muted">
+      <div className="h-2 rounded-full bg-chart-track">
         <div className="h-full rounded-full bg-foreground" style={{ width: `${width}%` }} />
       </div>
     </div>

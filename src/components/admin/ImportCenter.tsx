@@ -173,7 +173,7 @@ function StatusBadge({ status }: { status: string }) {
     status === "IMPORTED"
       ? "bg-accent-soft text-accent-strong"
       : status === "FAILED"
-        ? "bg-red-50 text-danger"
+        ? "bg-danger-soft text-danger"
         : "bg-panel-muted text-ink-soft";
 
   return <span className={cn("rounded-md px-2 py-1 text-xs font-semibold", tone)}>{status}</span>;
@@ -185,7 +185,7 @@ function formatSimilarity(value: number) {
 
 function IssueCard({ issue }: { issue: ImportPlan["issues"][number] }) {
   return (
-    <div className="rounded-md bg-white p-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+    <div className="rounded-md bg-panel p-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
       <div className="flex items-center gap-2">
         {issue.level === "error" ? (
           <TriangleAlert className="size-4 text-danger" aria-hidden="true" />
@@ -460,7 +460,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
                 setPlan(null);
               }}
               spellCheck={false}
-              className="mt-5 min-h-[420px] w-full rounded-lg bg-white p-4 font-mono text-xs leading-6 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2"
+              className="mt-5 min-h-[420px] w-full rounded-lg bg-panel p-4 font-mono text-xs leading-6 shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2"
             />
 
             <label className="mt-4 flex min-h-10 items-start gap-3 rounded-lg bg-panel-muted px-3 py-3 text-sm">
@@ -487,7 +487,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
               {plan ? (
                 <div className="mt-4 grid gap-2">
                   {summaryCards.map(([label, value]) => (
-                    <div key={label} className="flex items-center justify-between rounded-md bg-white px-3 py-2 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+                    <div key={label} className="flex items-center justify-between rounded-md bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                       <span className="text-ink-soft">{label}</span>
                       <span className="tabular font-semibold">{value}</span>
                     </div>
@@ -607,7 +607,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
               }}
               className={cn(
                 "mt-5 grid cursor-pointer gap-3 rounded-xl border border-dashed px-5 py-8 text-center transition-[background-color,border-color,box-shadow] duration-150",
-                isDragging ? "border-accent bg-accent-soft shadow-[var(--shadow-border-hover)]" : "border-line bg-white hover:bg-panel-muted",
+                isDragging ? "border-accent bg-accent-soft shadow-[var(--shadow-border-hover)]" : "border-line bg-panel hover:bg-panel-muted",
               )}
             >
               <Upload className="mx-auto size-8 text-accent" aria-hidden="true" />
@@ -622,7 +622,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
             {selectedFiles.length ? (
               <div className="mt-4 grid gap-2">
                 {selectedFiles.map((file) => (
-                  <div key={file.fileName} className="flex items-center justify-between rounded-md bg-white px-3 py-2 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+                  <div key={file.fileName} className="flex items-center justify-between rounded-md bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                     <span className="font-medium">{file.fileName}</span>
                     <span className="tabular text-xs text-ink-soft">{Math.max(1, Math.round(file.size / 1024))} KB</span>
                   </div>
@@ -638,12 +638,12 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
               <h3 className="text-lg font-semibold">Tóm tắt gói dữ liệu</h3>
               {filePlan ? (
                 <div className="mt-4 grid gap-2">
-                  <div className="rounded-md bg-white px-3 py-2 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+                  <div className="rounded-md bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                     <p className="font-semibold">{filePlan.packName}</p>
                     <p className="mt-1 text-xs text-ink-soft">{filePlan.version ? `Version ${filePlan.version}` : "Chưa có version"}</p>
                   </div>
                   {fileSummaryCards.map(([label, value]) => (
-                    <div key={label} className="flex items-center justify-between rounded-md bg-white px-3 py-2 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+                    <div key={label} className="flex items-center justify-between rounded-md bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                       <span className="text-ink-soft">{label}</span>
                       <span className="tabular font-semibold">{value}</span>
                     </div>
@@ -723,11 +723,11 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
                     {file.plan?.ok ? (
                       <span className="rounded-md bg-accent-soft px-2 py-1 text-xs font-semibold text-accent-strong">File hợp lệ</span>
                     ) : (
-                      <span className="rounded-md bg-red-50 px-2 py-1 text-xs font-semibold text-danger">File lỗi</span>
+                      <span className="rounded-md bg-danger-soft px-2 py-1 text-xs font-semibold text-danger">File lỗi</span>
                     )}
                   </div>
                   {file.errors.length ? (
-                    <div className="grid gap-2 border-b border-line bg-red-50/60 px-5 py-4 text-sm text-danger">
+                    <div className="grid gap-2 border-b border-line bg-danger-soft/60 px-5 py-4 text-sm text-danger">
                       {file.errors.map((error, index) => (
                         <p key={`${file.fileName}-error-${index}`}>{error}</p>
                       ))}
@@ -801,7 +801,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
                   Copy
                 </button>
               </div>
-              <textarea readOnly value={template.content} className="mt-4 min-h-64 w-full rounded-lg bg-white p-4 font-mono text-xs leading-6 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]" />
+              <textarea readOnly value={template.content} className="mt-4 min-h-64 w-full rounded-lg bg-panel p-4 font-mono text-xs leading-6 shadow-[inset_0_0_0_1px_var(--control-line)]" />
             </article>
           ))}
         </section>

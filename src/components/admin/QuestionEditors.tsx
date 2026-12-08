@@ -44,11 +44,11 @@ function Field({
 }
 
 function inputClass() {
-  return "min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2";
+  return "min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2";
 }
 
 function textareaClass(mono = false) {
-  return `min-h-24 rounded-md bg-white p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2 ${mono ? "font-mono text-xs" : ""}`;
+  return `min-h-24 rounded-md bg-panel p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2 ${mono ? "font-mono text-xs" : ""}`;
 }
 
 export function AdminQuestionEditor({ question, title }: { question: AdminQuestionEditorQuestion; title: string }) {

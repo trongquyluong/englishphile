@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updateTopicAction } from "@/app/admin/actions";
 import { ContentStatusBadge, DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
@@ -16,7 +16,7 @@ function getParam(params: Record<string, string | string[] | undefined>, key: st
 }
 
 function inputClass() {
-  return "min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2";
+  return "min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2";
 }
 
 export default async function AdminTopicDetailPage({ params, searchParams }: PageProps) {
@@ -55,7 +55,7 @@ export default async function AdminTopicDetailPage({ params, searchParams }: Pag
       </div>
 
       {message ? <p className="rounded-md bg-accent-soft px-3 py-2 text-sm font-medium text-accent-strong">{message}</p> : null}
-      {error ? <p className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+      {error ? <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
       <section className="surface rounded-lg p-5">
         <h2 className="text-lg font-semibold">Chỉnh sửa topic</h2>
@@ -85,7 +85,7 @@ export default async function AdminTopicDetailPage({ params, searchParams }: Pag
             <textarea
               name="description"
               defaultValue={topic.description ?? ""}
-              className="min-h-24 rounded-md bg-white p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2"
+              className="min-h-24 rounded-md bg-panel p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2"
             />
           </label>
           <button type="submit" className="min-h-10 rounded-md bg-foreground px-4 text-sm font-semibold text-background md:col-span-2">

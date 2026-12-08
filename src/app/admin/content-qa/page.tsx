@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import type { ContentStatus } from "@prisma/client";
 import { Archive, ListChecks, Rocket, ShieldAlert } from "lucide-react";
 import { contentQaBulkAction } from "@/app/admin/content-packs/actions";
@@ -23,8 +23,8 @@ function getParam(params: Record<string, string | string[] | undefined>, key: st
 }
 
 function severityClass(severity: QaSeverity) {
-  if (severity === "ERROR") return "bg-red-50 text-danger";
-  if (severity === "WARNING") return "bg-amber-100 text-amber-900";
+  if (severity === "ERROR") return "bg-danger-soft text-danger";
+  if (severity === "WARNING") return "bg-warning-soft text-warning";
   return "bg-panel-muted text-ink-soft";
 }
 
@@ -53,12 +53,12 @@ export default async function ContentQaPage({ searchParams }: PageProps) {
       </div>
 
       {message ? <p className="rounded-md bg-accent-soft px-3 py-2 text-sm font-medium text-accent-strong">{message}</p> : null}
-      {error ? <p className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+      {error ? <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
       <form className="surface grid gap-3 rounded-lg p-4 md:grid-cols-[1fr_auto] md:items-end">
         <label className="grid gap-2 text-sm">
           <span className="font-semibold">Gói dữ liệu</span>
-          <select name="contentPackId" defaultValue={contentPackId ?? ""} className="min-h-10 rounded-md bg-white px-3 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+          <select name="contentPackId" defaultValue={contentPackId ?? ""} className="min-h-10 rounded-md bg-panel px-3 shadow-[inset_0_0_0_1px_var(--control-line)]">
             <option value="">Tất cả problem</option>
             {packs.map((pack) => (
               <option key={pack.id} value={pack.id}>
@@ -133,7 +133,7 @@ export default async function ContentQaPage({ searchParams }: PageProps) {
                 <p className="mt-1 text-xs text-ink-soft">{problem.slug}</p>
                 <div className="mt-3 grid gap-2">
                   {problem.issues.slice(0, 4).map((issue, index) => (
-                    <div key={`${issue.entityId}-${issue.path}-${index}`} className="rounded-md bg-white px-3 py-2 text-xs shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+                    <div key={`${issue.entityId}-${issue.path}-${index}`} className="rounded-md bg-panel px-3 py-2 text-xs shadow-[inset_0_0_0_1px_var(--line)]">
                       <span className={`mr-2 rounded px-1.5 py-0.5 font-semibold ${severityClass(issue.severity)}`}>
                         {severityLabels[issue.severity]}
                       </span>
@@ -149,7 +149,7 @@ export default async function ContentQaPage({ searchParams }: PageProps) {
               <span className="tabular-nums text-sm font-semibold text-danger">{problem.errors}</span>
               <span className="tabular-nums text-sm font-semibold text-warning">{problem.warnings}</span>
               <span className="tabular-nums text-sm font-semibold text-ink-soft">{problem.infos}</span>
-              <span className={`rounded-md px-2 py-1 text-xs font-semibold ${problem.canPublish ? "bg-accent-soft text-accent-strong" : "bg-red-50 text-danger"}`}>
+              <span className={`rounded-md px-2 py-1 text-xs font-semibold ${problem.canPublish ? "bg-accent-soft text-accent-strong" : "bg-danger-soft text-danger"}`}>
                 {problem.canPublish ? "Có thể publish" : "Không nên publish"}
               </span>
             </div>

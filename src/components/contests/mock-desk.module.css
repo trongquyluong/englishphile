@@ -75,14 +75,14 @@
   min-block-size: 2.75rem;
   gap: .65rem;
   padding: .65rem .8rem;
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: .62rem;
   font-size: .9rem;
   line-height: 1.55;
 }
 
 .option input { margin-top: .23rem; accent-color: var(--accent); flex: none; }
-.option:has(input:checked), .option[data-tone="correct"] { border-color: var(--leaf); background: var(--panel-muted); }
+.option:has(input:checked), .option[data-tone="correct"] { border-color: var(--success); background: var(--success-soft); }
 .option[data-tone="incorrect"] { border-color: var(--danger); background: var(--danger-soft); }
 
 .primary, .secondary, .iconButton {
@@ -102,7 +102,7 @@
 
 .primary { background: var(--accent); color: var(--on-accent); }
 .primary:hover { background: var(--accent-strong); }
-.secondary, .iconButton { border-color: var(--line-strong); background: var(--panel); color: var(--foreground); }
+.secondary, .iconButton { border-color: var(--control-line); background: var(--panel); color: var(--foreground); }
 .secondary:hover, .iconButton:hover { background: var(--panel-muted); }
 .iconButton { width: 2.65rem; flex: none; padding: 0; }
 .primary:disabled, .secondary:disabled, .iconButton:disabled { cursor: not-allowed; opacity: .45; }
@@ -120,7 +120,7 @@
   position: relative;
   aspect-ratio: 1;
   min-height: 2rem;
-  border: 1px solid var(--line-strong);
+  border: 1px solid var(--control-line);
   border-radius: .38rem;
   font-size: .75rem;
   font-variant-numeric: tabular-nums;
@@ -148,7 +148,7 @@
   color: var(--foreground);
   box-shadow: var(--shadow-float);
 }
-.dialog::backdrop { background: rgb(22 41 29 / .52); }
+.dialog::backdrop { background: var(--scrim); }
 .dialog .board { border: none; padding: .75rem 0 0; }
 
 .resultHero { padding: clamp(1rem, 4vw, 2rem); border-radius: .85rem; background: var(--panel-muted); }
@@ -180,7 +180,7 @@
     width: 2px;
     height: 100%;
     border-radius: 1px;
-    background: var(--line-strong);
+    background: var(--control-line);
   }
   .separator:hover::before, .separator:focus-visible::before, .workArea[data-dragging="true"] .separator::before {
     background: var(--accent);
