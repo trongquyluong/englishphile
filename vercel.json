@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "codex/admin-analytics": false } },
   "crons": [
     {
       "path": "/api/cron/security-cleanup",
