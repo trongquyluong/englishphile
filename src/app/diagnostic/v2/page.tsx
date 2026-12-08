@@ -17,14 +17,14 @@ export default async function Page() {
     <header className="surface-mint rounded-3xl p-6 sm:p-10">
       <p className="text-sm font-semibold text-accent">Thử nghiệm có giới hạn</p>
       <h1 className="mt-2 font-serif text-4xl font-semibold">Xếp lớp tiếng Anh</h1>
-      <p className="mt-3 max-w-2xl leading-7 text-ink-soft">Làm từng kỹ năng để tìm bài luyện phù hợp. Các mức A1–C2 là ước lượng từ đề pilot đang được kiểm định. Bạn có thể lưu rồi quay lại khi thuận tiện.</p>
+      <p className="mt-3 max-w-2xl leading-7 text-ink-soft">Làm từng kỹ năng để tìm bài luyện phù hợp. Kết quả là ước lượng trong phạm vi đã kiểm tra của từng kỹ năng. Bạn có thể lưu rồi quay lại khi thuận tiện.</p>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">Use of English bổ trợ việc chọn bài luyện từ vựng và ngữ pháp trong Gym. Bốn kỹ năng được xếp riêng.</p>
     </header>
     <ResultCards userId={user.id} />
     <div className="flex flex-wrap gap-3">
       <Link href="/gym" className="btn btn-primary">Vào Gym</Link>
-      <Link className="btn btn-secondary" href="/diagnostic?version=1">Mở bài đầu vào V1</Link>
-      {legacy ? <Link className="btn btn-secondary" href={`/diagnostic/result?attempt=${legacy.id}`}>Xem kết quả V1</Link> : null}
+      <Link className="btn btn-secondary" href="/diagnostic?version=1">Mở bài đầu vào · Phiên bản cũ</Link>
+      {legacy ? <Link className="btn btn-secondary" href={`/diagnostic/result?attempt=${legacy.id}`}>Xem kết quả · Phiên bản cũ</Link> : null}
     </div>
   </div>;
 }

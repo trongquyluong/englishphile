@@ -12,6 +12,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { DashboardStats } from "@/components/dashboard/DashboardStats";
+import { ResultCards } from "@/components/diagnostic-v2/ResultCards";
 import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { ContentStatusBadge, DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
@@ -26,6 +27,7 @@ import {
 import { submissionHistorySummary, submissionStatusLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 
 type LifecycleCard = [string, number, ContentStatus];
 
@@ -43,10 +45,14 @@ function accuracyText(correct: number, total: number) {
 export default async function DashboardPage() {
   const user = await requireUser();
   const canManageContent = isContentAdminUser(user);
+  const showV2 = !canManageContent && pilotLearnerAllowed(user.id);
 
   // Historic submissions and recommendation inputs have no immutable content
   // provenance. Do not expose them while Listening delivery is disabled.
-  if (!canManageContent && !isListeningLearnerEnabled()) return <HistoryUnavailable showNavigation />;
+  if (!canManageContent && !isListeningLearnerEnabled()) return <>
+    <HistoryUnavailable showNavigation />
+    {showV2 ? <ResultCards userId={user.id} compact /> : null}
+  </>;
 
   const [
     statuses,
@@ -212,7 +218,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
-      <Sidebar showDiagnosticLink={!diagnosticCompleted} />
+      <Sidebar showDiagnosticLink={showV2 || !diagnosticCompleted} />
       <div className="grid gap-6">
         <section className="relative overflow-hidden rounded-2xl bg-foreground p-6 text-background shadow-[0_24px_70px_-40px_rgba(23,33,27,0.55)]">
           <p className="text-sm font-semibold uppercase tracking-[0.14em] text-background/60">Luyện tập cá nhân hóa</p>
@@ -224,11 +230,20 @@ export default async function DashboardPage() {
           </p>
         </section>
 
-        {diagnosticCompleted && finishedDiagnostic ? (
+        {showV2 ? (
+          <section className="grid gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-2xl font-semibold">Bài đánh giá năng lực</h2>
+              <Link href="/diagnostic" className="btn btn-secondary">Mở bài đánh giá</Link>
+            </div>
+            <ResultCards userId={user.id} compact />
+            <Link href="/diagnostic?version=1" className="text-sm font-semibold text-accent underline">Mở bài đầu vào · Phiên bản cũ</Link>
+          </section>
+        ) : diagnosticCompleted && finishedDiagnostic ? (
           <section className="surface rounded-2xl p-5">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <p className="text-sm font-semibold text-accent">Trình độ hiện tại</p>
+                <Link className="text-sm font-semibold text-accent underline" href={`/diagnostic/result?attempt=${finishedDiagnostic.id}`}>Kết quả đầu vào · Phiên bản cũ</Link>
                 <h2 className="mt-2 text-2xl font-semibold tracking-tight">Tiếp tục luyện trong Gym</h2>
                 <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">
                   Kết quả bài kiểm tra đầu vào đang được dùng để gợi ý bài luyện phù hợp với bạn.
@@ -241,7 +256,7 @@ export default async function DashboardPage() {
             </div>
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl bg-panel-muted p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft">Level</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft">Mức luyện tập</p>
                 <p className="mt-2 text-xl font-semibold">{finishedDiagnostic.estimatedLevel ?? "—"}</p>
               </div>
               <div className="rounded-xl bg-panel-muted p-4">

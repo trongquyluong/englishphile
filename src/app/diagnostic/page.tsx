@@ -63,7 +63,7 @@ export default async function DiagnosticPage({ searchParams }: PageProps) {
   const isInProgress = latest?.status === "IN_PROGRESS";
 
   // Diagnostic is onboarding-only: once finished, learners practice in Gym.
-  if (completed && !isInProgress) redirect(pilotLearnerAllowed(user.id) ? "/diagnostic/result" : "/gym");
+  if (completed && !isInProgress) redirect(params.version === "1" ? "/diagnostic/result" : "/gym");
 
   let canStart = true;
   let searchIncomplete = false;

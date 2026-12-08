@@ -37,11 +37,13 @@ export async function startPilot(userId: string, skill: Skill, band?: Band) {
   const ready = form.kind !== "objective" ||
     (moduleReady(form, form.stageOne) && form.stageOne.stimuli.length >= form.rules.minimumRouteSources);
   if (!ready) progress.outcome = { status: "INSUFFICIENT", reason: "thin-bank" };
-  return prisma.diagnosticV2Attempt.upsert({
+  await prisma.diagnosticV2Attempt.createMany({
+    skipDuplicates: true,
+    data: [{ userId, skill, formVersion: form.version, form: inputJson(form), progress: inputJson(progress),
+      status: ready ? "IN_PROGRESS" : "INSUFFICIENT" }],
+  });
+  return prisma.diagnosticV2Attempt.findUniqueOrThrow({
     where: { userId_skill: { userId, skill } },
-    update: {},
-    create: { userId, skill, formVersion: form.version, form: inputJson(form), progress: inputJson(progress),
-      status: ready ? "IN_PROGRESS" : "INSUFFICIENT" },
     select: { id: true },
   });
 }

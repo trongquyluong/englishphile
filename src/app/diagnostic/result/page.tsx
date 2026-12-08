@@ -54,7 +54,7 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 					<div className="flex-1">
 						<div className="flex items-center gap-3">
 							<div>
-								<p className="text-sm font-semibold text-accent">Kết quả diagnostic V1 · phiên bản cũ</p>
+							<p className="text-sm font-semibold text-accent">Kết quả đầu vào · Phiên bản cũ</p>
 								<h1 className="mt-2 text-3xl font-semibold tracking-tight">
 									Trình độ ước lượng của bạn
 								</h1>

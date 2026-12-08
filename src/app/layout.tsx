@@ -4,6 +4,7 @@ import { SafeAnalytics } from "@/components/analytics/SafeAnalytics";
 import { AppShell } from "@/components/layout/AppShell";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
+import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 import "./globals.css";
 
 const lexend = Lexend({
@@ -57,7 +58,7 @@ export default async function RootLayout({
       className={`${lexend.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <AppShell user={user} showDiagnosticLink={!diagnosticCompleted}>
+        <AppShell user={user} showDiagnosticLink={!diagnosticCompleted || Boolean(user && pilotLearnerAllowed(user.id))}>
           {children}
         </AppShell>
         <SafeAnalytics />
