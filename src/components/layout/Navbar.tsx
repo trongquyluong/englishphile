@@ -12,11 +12,7 @@ import type { Role } from "@prisma/client";
 
 type NavbarProps = {
   user: {
-    id: string;
-    email: string;
-    username: string | null;
     displayName: string;
-    fullName: string | null;
     role: Role;
   } | null;
   canAdmin: boolean;

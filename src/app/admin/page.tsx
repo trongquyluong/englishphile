@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ContentStatus } from "@prisma/client";
 import {
   Bell,
+  ChartNoAxesCombined,
   BookOpenCheck,
   Database,
   FileArchive,
@@ -35,6 +36,7 @@ const adminActions = [
 ];
 
 const adminCards = [
+  { label: "Thống kê", description: "Theo dõi đăng ký, lượt học đã lưu và lưu lượng truy cập.", href: "/admin/analytics", icon: ChartNoAxesCombined },
   { label: "Import dữ liệu", description: "JSON/CSV dry-run, preview và import history.", href: "/admin/import", icon: FileArchive },
   { label: "Gói dữ liệu", description: "Quản lý content pack, manifest và trace import.", href: "/admin/content-packs", icon: FileArchive },
   { label: "Kiểm tra chất lượng", description: "Chạy QA, phát hiện lỗi và publish bài hợp lệ.", href: "/admin/content-qa", icon: ShieldCheck },
