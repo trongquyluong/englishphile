@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { reserveWritingQuota } from "@/lib/security/writing-quota";
 import { testMockPaper } from "./test-paper";
-import { changeMock, settleExpiredMocks, startMock } from "./service";
+import { changeMock, getMockReview, settleExpiredMocks, startMock } from "./service";
 import { gradeMockWriting } from "./grading";
 
 const provider = vi.hoisted(() => vi.fn());
@@ -46,6 +46,7 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     const [first, second] = await Promise.all([startMock(slug, users[0]), startMock(slug, users[0])]);
     expect(first.id).toBe(second.id);
     expect(first.deadline).toBe(second.deadline);
+    expect(await getMockReview(slug, first.id, users[0])).toBeNull();
     const stored = await prisma.timedMockAttempt.findUniqueOrThrow({ where: { id: first.id } });
     expect(stored.deadline.getTime() - stored.startedAt.getTime()).toBe(150 * 60_000);
     const save = { operation: "save" as const, revision: first.revision, changes: {
@@ -58,6 +59,10 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     const deadline = new Date(Date.now() - 5_000);
     await prisma.timedMockAttempt.update({ where: { id: first.id }, data: { startedAt: new Date(deadline.getTime() - 150 * 60_000), deadline } });
     expect(await settleExpiredMocks()).toBe(1);
+    expect(await getMockReview(slug, first.id, users[1])).toBeNull();
+    expect(await getMockReview(slug, first.id, users[0])).toMatchObject({
+      items: { "reading-a": { status: "correct", points: 30, answer: "blue" } },
+    });
     expect(await changeMock(slug, first.id, users[0], { ...save, revision: 1, changes: { "reading-a": "late" } }))
       .toMatchObject({ revision: 1, submittedAt: deadline.toISOString(), result: { total: 80, max: 200 } });
   });
@@ -76,6 +81,12 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     expect(await gradeMockWriting(slug, run.id, users[0])).toMatchObject({ result: { pending: "provider", total: null } });
     provider.mockResolvedValue({ value: { criteria: { letter: { content: 15 }, "long-task": { content: 25 } } } });
     await Promise.all([gradeMockWriting(slug, run.id, users[0]), gradeMockWriting(slug, run.id, users[0])]);
+    expect(await getMockReview(slug, run.id, users[0])).toMatchObject({
+      items: {
+        letter: { status: "graded", points: 15, answer: { text: "A letter to the teacher about the garden." } },
+        "long-task": { status: "graded", points: 25, answer: { choice: "story" } },
+      },
+    });
     expect(provider).toHaveBeenCalledTimes(2);
     expect(await prisma.writingQuotaReservation.count({ where: { userId: users[0] } })).toBe(1);
     expect(await changeMock(slug, run.id, users[0], { operation: "read" })).toMatchObject({ result: { total: 40, pending: null } });

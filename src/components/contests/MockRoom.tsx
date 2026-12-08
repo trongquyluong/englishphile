@@ -1,75 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { categoryLabels, type LearnerPaper, type MockAnswer, type MockAnswers } from "@/lib/timed-mock/paper";
-import type { PendingReason } from "@/lib/timed-mock/scoring";
+import type { MockAnswer, MockAnswers } from "@/lib/timed-mock/paper";
 import type { MockState } from "@/lib/timed-mock/service";
+import { MockActive } from "./MockActive";
+import { MockResult } from "./MockResult";
+import styles from "./mock-desk.module.css";
 
-type Landing = { title: string; description: string | null; excludedListening: boolean; max: number; sourceName: string | null;
-  sections: Array<{ id: string; title: string }> };
+type Landing = {
+  title: string;
+  description: string | null;
+  excludedListening: boolean;
+  max: number;
+  sourceName: string | null;
+  sections: Array<{ id: string; title: string }>;
+};
 type Props = { slug: string; landing: Landing; initial: MockState | null };
 type Operation = "start" | "save" | "read" | "submit" | "grade";
-const pendingNotes: Record<PendingReason, string> = {
-  waiting: "Bài viết đã được lưu và đang chờ gửi chấm.",
-  provider: "Dịch vụ chấm tạm thời gián đoạn. Bài viết đã được lưu.",
-  quota: "Đã hết lượt chấm khả dụng. Bạn có thể thử lại sau.",
-  unconfigured: "Dịch vụ chấm hiện chưa mở. Bài viết đã được lưu.",
-  selection: "Bài tự luận có nội dung nhưng thiếu lựa chọn đề.",
-};
-
-function Question({ question, value, onChange }: {
-  question: LearnerPaper[number]["questions"][number];
-  value?: MockAnswer;
-  onChange: (value: MockAnswer) => void;
-}) {
-  if (question.type === "choice") return <div className="grid gap-2">
-    {question.choices.map(choice => <label key={choice.id} className="flex min-h-11 items-center gap-3 rounded-xl bg-panel-muted px-3">
-      <input type="radio" name={question.id} value={choice.id} checked={value === choice.id} onChange={() => onChange(choice.id)} />
-      <span>{choice.text}</span>
-    </label>)}
-  </div>;
-  if (question.type === "correction") {
-    const correction = typeof value === "object" && "mistake" in value ? value : { mistake: "", correction: "", line: "" };
-    return <div className="grid gap-3 sm:grid-cols-3">
-      {question.requireLine ? <label className="grid gap-1">Dòng
-        <input className="field p-2" inputMode="numeric" maxLength={3} value={correction.line}
-          onChange={event => onChange({ ...correction, line: event.target.value.replace(/\D/g, "") })} />
-      </label> : null}
-      <label className="grid gap-1">Lỗi
-        <input className="field p-2" maxLength={500} value={correction.mistake} onChange={event => onChange({ ...correction, mistake: event.target.value })} />
-      </label>
-      <label className="grid gap-1">Cách sửa
-        <input className="field p-2" maxLength={500} value={correction.correction} onChange={event => onChange({ ...correction, correction: event.target.value })} />
-      </label>
-    </div>;
-  }
-  if (question.type === "writing") {
-    const writing = typeof value === "object" && "text" in value ? value : { text: "", choice: "" };
-    const selected = question.choices.find(choice => choice.id === writing.choice);
-    return <div className="grid gap-3">
-      {question.choices.map(choice => <label key={choice.id} className="flex items-start gap-3 rounded-xl bg-panel-muted p-3">
-        <input className="mt-1.5" type="radio" name={question.id} checked={selected?.id === choice.id}
-          onChange={() => onChange({ ...writing, choice: choice.id })} />
-        <span className="whitespace-pre-line">{choice.prompt}<span className="mt-2 block text-sm text-ink-soft">{choice.instructions}</span></span>
-      </label>)}
-      <label className="grid gap-1">Bài viết
-        <textarea className="field min-h-52 p-3" value={writing.text} maxLength={8000}
-          disabled={Boolean(question.choices.length && !selected)}
-          onChange={event => onChange({ ...writing, text: event.target.value })} />
-      </label>
-      <p className="text-sm text-ink-soft">{writing.text.trim().split(/\s+/).filter(Boolean).length} từ</p>
-    </div>;
-  }
-  return <label className="grid gap-1">
-    {question.wordLimit ? `Trả lời tối đa ${question.wordLimit} từ` : "Câu trả lời"}
-    <input className="field min-h-11 px-3" maxLength={500} value={typeof value === "string" ? value : ""} onChange={event => onChange(event.target.value)} />
-  </label>;
-}
-
-function formatTime(seconds: number) {
-  return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
-    .map(value => String(value).padStart(2, "0")).join(":");
-}
 
 function monotonicTime() {
   return performance.now();
@@ -90,14 +37,14 @@ function queuedSaveBatch(queue: MockAnswers): MockAnswers {
 export function MockRoom({ slug, landing, initial }: Props) {
   const [state, setState] = useState(initial);
   const [answers, setAnswers] = useState<MockAnswers>(initial?.answers ?? {});
-  const [sectionIndex, setSectionIndex] = useState(0);
+
   const [seconds, setSeconds] = useState(() => initial ? Math.max(0, Math.ceil((Date.parse(initial.deadline) - Date.parse(initial.serverTime)) / 1000)) : 0);
   const [error, setError] = useState("");
   const [focusWarning, setFocusWarning] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(true);
   const [hasConflict, setHasConflict] = useState(false);
-  const [entered, setEntered] = useState(Boolean(initial && !initial.submittedAt));
+  const [offline, setOffline] = useState(false);
   const room = useRef<HTMLDivElement>(null);
   const latest = useRef(initial);
   const queue = useRef<MockAnswers>({});
@@ -125,6 +72,7 @@ export function MockRoom({ slug, landing, initial }: Props) {
       keepalive: operation === "save" && JSON.stringify(changes).length < 12000,
     });
     return req.then(async response => {
+      setOffline(false);
       const data: { state?: MockState; error?: string } = await response.json();
       if (!response.ok || !data.state) {
         if (response.status === 409) {
@@ -153,6 +101,7 @@ export function MockRoom({ slug, landing, initial }: Props) {
       if (next.submittedAt && document.fullscreenElement) void document.exitFullscreen().catch(() => {});
       return true;
     }).catch(() => {
+      setOffline(true);
       setError("Mất kết nối. Câu chưa lưu sẽ được gửi khi có mạng nếu vẫn còn giờ.");
       return false;
     });
@@ -188,25 +137,34 @@ export function MockRoom({ slug, landing, initial }: Props) {
       return next;
     };
     const clock = setInterval(tick, 250);
+    const network = requestAnimationFrame(() => { if (!navigator.onLine) setOffline(true); });
     const onFocusChange = () => {
       if (document.visibilityState === "hidden" || !document.fullscreenElement) {
         setFocusWarning("Bạn vừa rời màn hình làm bài. Đồng hồ vẫn chạy.");
         void flush();
       }
     };
-    const onOnline = () => { if (tick() > 0) void flush(); };
+    const onOffline = () => setOffline(true);
+    const onOnline = async () => {
+      setOffline(false);
+      await requestInFlight.current;
+      if (tick() > 0) await flush();
+    };
     const onUnload = (event: BeforeUnloadEvent) => {
       if (Object.keys(queue.current).length) event.preventDefault();
     };
     document.addEventListener("visibilitychange", onFocusChange);
     document.addEventListener("fullscreenchange", onFocusChange);
     window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
     window.addEventListener("beforeunload", onUnload);
     return () => {
       clearInterval(clock);
+      cancelAnimationFrame(network);
       document.removeEventListener("visibilitychange", onFocusChange);
       document.removeEventListener("fullscreenchange", onFocusChange);
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
       window.removeEventListener("beforeunload", onUnload);
     };
     // Network callbacks use refs for the latest state and the pending edits.
@@ -226,11 +184,6 @@ export function MockRoom({ slug, landing, initial }: Props) {
   }, [active, seconds, slug]);
 
   async function act(operation: "start" | "submit" | "grade") {
-    if (operation === "submit" && !window.confirm("Bạn có muốn nộp và kết thúc lượt thi thử này?")) return;
-    if (operation === "start") {
-      setEntered(true);
-      void enterFullscreen();
-    }
     setBusy(true);
     try {
       if (operation === "submit") {
@@ -239,80 +192,45 @@ export function MockRoom({ slug, landing, initial }: Props) {
         }
       }
       const completed = await send(operation);
-      if (!completed && operation === "start") setEntered(false);
       if (completed && operation === "submit" && latest.current?.result?.pending === "waiting") await send("grade");
     } finally {
       setBusy(false);
     }
   }
 
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
   const result = state?.result;
-  const section = state?.sections[sectionIndex] ?? state?.sections[0];
-  return <div ref={room} data-mock-room={active || entered && !result ? "active" : undefined}
-    className="min-w-0 bg-background text-foreground">
-    <div className="mx-auto grid max-w-5xl gap-5">
-      <header className="surface rounded-2xl p-5">
-        <p className="text-sm font-semibold text-accent">Thi thử tự do</p>
-        <h1 className="mt-2 text-2xl font-semibold">{landing.title}{landing.excludedListening ? " · Lược phần Nghe" : ""}</h1>
-        {!active ? <p className="mt-2 text-sm text-ink-soft">150 phút mỗi lượt · {landing.max} điểm</p> : null}
-      </header>
-      {error ? <p role="alert" className="rounded-xl bg-danger-soft p-3 text-danger">{error}
-        {hasConflict ? <button className="btn btn-secondary ml-3" onClick={() => window.location.reload()}>Tải lại bài</button> : null}
-      </p> : null}
-      {!active && !result ? <section className="surface grid gap-3 rounded-2xl p-5">
-        <p>{landing.description}</p>
-        {landing.excludedListening ? <p>Đề này lược toàn bộ ba phần Nghe. Tổng điểm thực là {landing.max} điểm.</p> : null}
-        <ul className="list-disc pl-5">{landing.sections.map(item => <li key={item.id}>{item.title}</li>)}</ul>
-        <p>Đồng hồ chạy từ lúc bắt đầu. Khi hết giờ, hệ thống chốt các câu đã lưu. Điểm bài viết do AI chấm theo barem thi thử.</p>
-        {landing.sourceName ? <p className="text-sm text-ink-soft">Nguồn đề · {landing.sourceName}</p> : null}
-        <button type="button" className="btn btn-primary justify-self-start" disabled={busy} onClick={() => void act("start")}>Bắt đầu thi thử</button>
-      </section> : null}
-      {active && state && section ? <>
-        <div className="sticky top-0 z-20 grid gap-2 rounded-2xl border border-line bg-panel p-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <span role="timer" aria-label="Thời gian còn lại" className="text-xl font-semibold tabular-nums">{formatTime(seconds)}</span>
-            <p role="status" className="text-sm text-ink-soft">{seconds === 0 ? "Đã hết giờ. Đang kiểm tra bài đã lưu." : saved ? "Đã lưu" : "Đang chờ lưu"}</p>
-            <button type="button" className="btn btn-secondary" onClick={() => void enterFullscreen()}>Vào toàn màn hình</button>
-            <button type="button" disabled={busy || seconds === 0} className="btn btn-primary" onClick={() => void act("submit")}>Nộp bài</button>
-          </div>
-          {focusWarning ? <p role="status" className="text-sm text-ink-soft">{focusWarning}</p> : null}
-          <nav aria-label="Phần thi" className="flex flex-wrap gap-2">
-            {state.sections.map((item, index) => <button type="button" key={item.id}
-              className={item.id === section.id ? "btn btn-primary" : "btn btn-secondary"} aria-pressed={item.id === section.id}
-              onClick={() => { setSectionIndex(index); void flush(); }}>{item.title}</button>)}
-          </nav>
-        </div>
-        {state.hiddenListening ? <p role="status">Phần Nghe đang tạm tắt.</p> : null}
-        <section className="surface grid gap-4 rounded-2xl p-5">
-          <h2 className="text-xl font-semibold">{section.title}</h2>
-          <p className="whitespace-pre-line">{section.instructions}</p>
-          {section.audio ? <audio aria-label={section.title} controls preload="metadata" src={section.audio} className="w-full" /> : null}
-          {section.passage ? <div className="whitespace-pre-line leading-8">{section.passage}</div> : null}
-          {section.questions.map(question => <fieldset key={question.id} disabled={busy || seconds === 0} className="grid min-w-0 gap-3 rounded-xl border border-line p-3">
-            <legend className="max-w-full whitespace-pre-line px-2 font-semibold">{question.prompt}</legend>
-            <Question question={question} value={answers[question.id]} onChange={answer => edit(question.id, answer)} />
-          </fieldset>)}
-        </section>
-      </> : null}
-      {result ? <section className="surface grid gap-3 rounded-2xl p-5">
-        <h2 className="text-xl font-semibold">Kết quả thi thử</h2>
-        <p>{result.total === null ? "Đang chờ tổng điểm" : `Tổng điểm ${result.total}/${result.max}`}</p>
-        <ul className="grid gap-2">{result.sections.map(item => <li key={item.category}>
-          {categoryLabels[item.category]} · {item.points}/{item.max}{item.category === "WRITING" && result.pending ? " (điểm đã có)" : ""}
-        </li>)}</ul>
-        {result.pending ? <div className="grid gap-2">
-          <p className="font-semibold">Chờ chấm Writing</p>
-          <p>{pendingNotes[result.pending]}</p>
-          {result.pending !== "selection" ? <button className="btn btn-primary justify-self-start" disabled={busy} onClick={() => void act("grade")}>
-            {busy ? "Đang chấm…" : "Chấm Writing"}
-          </button> : null}
-        </div> : null}
-        {result.writing.map(grade => <div className="rounded-xl bg-panel-muted p-3" key={grade.id}>
-          <p className="font-semibold">Điểm chấm AI · {grade.criteria.reduce((max, item) => max + item.max, 0) === 20 ? "Lá thư" : "Bài tự luận"}</p>
-          {grade.criteria.map(item => <p key={item.id}>{item.label} · {item.score}/{item.max}</p>)}
-        </div>)}
-        <button className="btn btn-secondary justify-self-start" disabled={busy} onClick={() => void act("start")}>Bắt đầu thi thử</button>
-      </section> : null}
-    </div>
+  const errorMessage = error ? <p role="alert" className={`${styles.message} bg-danger-soft text-sm text-danger`}>
+    {error}
+    {hasConflict ? <button type="button" className={`${styles.secondary} ml-2`} onClick={() => window.location.reload()}>Tải lại bài</button> : null}
+    {active && !hasConflict && !offline && !saved && seconds > 0
+      ? <button type="button" className={`${styles.secondary} ml-2`} onClick={() => void flush()}>Thử lưu lại</button> : null}
+  </p> : null;
+
+  return <div ref={room} data-mock-room={active ? "active" : undefined} className="min-w-0 bg-background text-foreground">
+    {active && state ? <MockActive key={state.id} attemptId={state.id} title={state.title}
+      sections={state.sections} answers={answers} seconds={seconds} hiddenListening={state.hiddenListening}
+      busy={busy} saved={saved} offline={offline} onEdit={edit} onNavigate={() => void flush()}
+      onFullscreen={() => void enterFullscreen()} onSubmit={() => void act("submit")}
+      message={<>{errorMessage}{focusWarning ? <p role="status" className="mt-2 text-xs text-ink-soft">{focusWarning}</p> : null}</>} />
+      : <div className="mx-auto grid max-w-5xl gap-4">
+        <header className="rounded-xl border border-line bg-panel p-4 sm:p-5">
+          <h1 className="text-xl font-semibold sm:text-2xl">{landing.title}{landing.excludedListening ? " · Lược phần Nghe" : ""}</h1>
+          {!state ? <p className="mt-2 text-sm text-ink-soft">150 phút mỗi lượt · {landing.max} điểm</p> : null}
+        </header>
+        {errorMessage}
+        {result && state ? <MockResult result={result}
+          href={`/contests/${encodeURIComponent(slug)}/mock/review/${encodeURIComponent(state.id)}`}
+          busy={busy} onGrade={() => void act("grade")} onStart={() => void act("start")} /> :
+          <section className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:p-6">
+            {landing.description ? <p>{landing.description}</p> : null}
+            {landing.excludedListening ? <p>Đề này lược toàn bộ ba phần Nghe. Tổng điểm thực là {landing.max} điểm.</p> : null}
+            <ul className="grid list-disc gap-2 pl-5 text-sm sm:grid-cols-2">{landing.sections.map(item => <li key={item.id}>{item.title}</li>)}</ul>
+            <p className="text-sm text-ink-soft">Đồng hồ chạy từ lúc bắt đầu. Khi hết giờ, hệ thống chốt các câu đã lưu. Điểm bài viết do AI chấm theo barem thi thử.</p>
+            {landing.sourceName ? <p className="text-sm text-ink-soft">Nguồn đề · {landing.sourceName}</p> : null}
+            <button type="button" className={`${styles.primary} justify-self-start`} disabled={busy} onClick={() => void act("start")}>Bắt đầu thi thử</button>
+          </section>}
+      </div>}
   </div>;
 }

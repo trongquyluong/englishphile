@@ -1,0 +1,52 @@
+import type { MockAnswer } from "@/lib/timed-mock/paper";
+import type { LearnerQuestion } from "@/lib/timed-mock/progress";
+import styles from "./mock-desk.module.css";
+
+export function MockQuestionInput({ question, value, onChange }: {
+  question: LearnerQuestion;
+  value?: MockAnswer;
+  onChange: (value: MockAnswer) => void;
+}) {
+  if (question.type === "choice") return <div className="grid gap-2">
+    {question.choices.map(choice => <label key={choice.id} className={styles.option}>
+      <input type="radio" name={question.id} value={choice.id} checked={value === choice.id} onChange={() => onChange(choice.id)} />
+      <span>{choice.text}</span>
+    </label>)}
+  </div>;
+  if (question.type === "correction") {
+    const correction = typeof value === "object" && "mistake" in value ? value : { mistake: "", correction: "", line: "" };
+    return <div className="grid gap-3 sm:grid-cols-3">
+      {question.requireLine ? <label className="grid gap-1">Dòng
+        <input className="field p-2" inputMode="numeric" maxLength={3} value={correction.line}
+          onChange={event => onChange({ ...correction, line: event.target.value.replace(/\D/g, "") })} />
+      </label> : null}
+      <label className="grid gap-1">Lỗi
+        <input className="field p-2" maxLength={500} value={correction.mistake} onChange={event => onChange({ ...correction, mistake: event.target.value })} />
+      </label>
+      <label className="grid gap-1">Cách sửa
+        <input className="field p-2" maxLength={500} value={correction.correction} onChange={event => onChange({ ...correction, correction: event.target.value })} />
+      </label>
+    </div>;
+  }
+  if (question.type === "writing") {
+    const writing = typeof value === "object" && "text" in value ? value : { text: "", choice: "" };
+    const selected = question.choices.find(choice => choice.id === writing.choice);
+    return <div className="grid gap-3">
+      {question.choices.map(choice => <label key={choice.id} className={styles.option}>
+        <input className="mt-1.5" type="radio" name={question.id} checked={selected?.id === choice.id}
+          onChange={() => onChange({ ...writing, choice: choice.id })} />
+        <span className="whitespace-pre-line">{choice.prompt}<span className="mt-2 block text-sm text-ink-soft">{choice.instructions}</span></span>
+      </label>)}
+      <label className="grid gap-1">Bài viết
+        <textarea className="field min-h-52 p-3" value={writing.text} maxLength={8000}
+          disabled={Boolean(question.choices.length && !selected)}
+          onChange={event => onChange({ ...writing, text: event.target.value })} />
+      </label>
+      <p className="text-sm text-ink-soft">{writing.text.trim().split(/\s+/).filter(Boolean).length} từ</p>
+    </div>;
+  }
+  return <label className="grid gap-1">
+    {question.wordLimit ? `Trả lời tối đa ${question.wordLimit} từ` : "Câu trả lời"}
+    <input className="field min-h-11 px-3" maxLength={500} value={typeof value === "string" ? value : ""} onChange={event => onChange(event.target.value)} />
+  </label>;
+}
