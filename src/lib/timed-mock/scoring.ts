@@ -2,6 +2,8 @@ import type { MockAnswer, MockAnswers, MockCategory, MockPaper, MockQuestion, Ru
 import { sections } from "./paper";
 
 const normalize = (input: string) => input.normalize("NFKC").replace(/[‘’]/g, "'").trim().replace(/\s+/g, " ").toLowerCase();
+const normalizeHanoi = (input: string) => input.normalize("NFC").replace(/[‘’]/g, "'")
+  .replace(/[‐‑‒–—−]/g, "-").trim().replace(/[.!?]+$/, "").trim().replace(/\s+/g, " ").toLowerCase();
 const matches = (text: string, variants: string[]) => variants.some(variant => normalize(text) === normalize(variant));
 
 export function validAnswer(question: MockQuestion, answer: MockAnswer): boolean {
@@ -16,12 +18,20 @@ export function validAnswer(question: MockQuestion, answer: MockAnswer): boolean
   }
 }
 
-function correct(question: Exclude<MockQuestion, { type: "writing" }>, answer?: MockAnswer) {
+function correct(question: Exclude<MockQuestion, { type: "writing" }>, answer?: MockAnswer, hanoi = false) {
   switch (question.type) {
-    case "choice": return answer === question.key;
-    case "text": return typeof answer === "string" &&
-      (!question.wordLimit || normalize(answer).split(" ").length <= question.wordLimit) &&
-      matches(answer, question.variants);
+    case "choice": return typeof answer === "string" && (question.acceptedKeys ?? [question.key]).includes(answer);
+    case "text": {
+      if (typeof answer !== "string") return false;
+      const normalizeText = hanoi ? normalizeHanoi : normalize;
+      const text = normalizeText(answer);
+      if (!text) return false;
+      const words = text.split(" ");
+      return (!question.minWords || words.length >= question.minWords) &&
+        (!question.wordLimit || words.length <= question.wordLimit) &&
+        (!question.requiredWord || text.match(/[a-z]+(?:'[a-z]+)*/g)?.includes(normalizeText(question.requiredWord))) &&
+        question.variants.some(variant => text === normalizeText(variant));
+    }
     case "correction": return typeof answer === "object" && "mistake" in answer && question.pairs.some(pair =>
       (!question.requireLine || Number(answer.line) === pair.line) &&
       matches(answer.mistake, [pair.mistake]) && matches(answer.correction, [pair.correction]));
@@ -54,7 +64,9 @@ export function writingTasks(paper: MockPaper, answers: MockAnswers) {
     }
     tasks.push({
       id: question.id,
-      prompt: option ? `${question.prompt}\n${option.prompt}\n${option.instructions}` : question.prompt,
+      prompt: question.recommendedWords
+        ? `${question.prompt}\nExpected length: ${question.recommendedWords.min}–${question.recommendedWords.max} words.`
+        : option ? `${question.prompt}\n${option.prompt}\n${option.instructions}` : question.prompt,
       text: answer.text,
       rubric: option?.rubric ?? question.rubric,
     });
@@ -84,7 +96,7 @@ export function allocateMockPoints(paper: MockPaper, answers: MockAnswers, writi
           : undefined;
         allocations.set(question.id, { points: matched?.points ?? 0, matched: matched ?? lineKey });
       } else {
-        allocations.set(question.id, { points: correct(question, answer) ? question.points : 0 });
+        allocations.set(question.id, { points: correct(question, answer, paper.edition === "ha-noi") ? question.points : 0 });
       }
     }
   }

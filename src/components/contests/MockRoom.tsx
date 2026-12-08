@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MockAnswer, MockAnswers } from "@/lib/timed-mock/paper";
 import type { MockState } from "@/lib/timed-mock/service";
+import { formatMockPoints } from "@/lib/timed-mock/paper";
 import { MockActive } from "./MockActive";
 import { MockResult } from "./MockResult";
 import styles from "./mock-desk.module.css";
@@ -12,6 +13,8 @@ type Landing = {
   description: string | null;
   excludedListening: boolean;
   max: number;
+  durationMinutes: number;
+  scoreScale: number;
   sourceName: string | null;
   sections: Array<{ id: string; title: string }>;
 };
@@ -209,23 +212,24 @@ export function MockRoom({ slug, landing, initial }: Props) {
   </p> : null;
 
   return <div ref={room} data-mock-room={active ? "active" : undefined} className="min-w-0 bg-background text-foreground">
-    {active && state ? <MockActive key={state.id} attemptId={state.id} title={state.title}
+    {active && state ? <MockActive key={state.id} attemptId={state.id} title={state.title} scoreScale={state.scoreScale}
       sections={state.sections} answers={answers} seconds={seconds} hiddenListening={state.hiddenListening}
       busy={busy} saved={saved} offline={offline} onEdit={edit} onNavigate={() => void flush()}
       onFullscreen={() => void enterFullscreen()} onSubmit={() => void act("submit")}
       message={<>{errorMessage}{focusWarning ? <p role="status" className="mt-2 text-xs text-ink-soft">{focusWarning}</p> : null}</>} />
       : <div className="mx-auto grid max-w-5xl gap-4">
         <header className="rounded-xl border border-line bg-panel p-4 sm:p-5">
-          <h1 className="text-xl font-semibold sm:text-2xl">{landing.title}{landing.excludedListening ? " · Lược phần Nghe" : ""}</h1>
-          {!state ? <p className="mt-2 text-sm text-ink-soft">150 phút mỗi lượt · {landing.max} điểm</p> : null}
+          <h1 className="text-xl font-semibold sm:text-2xl">{landing.title}</h1>
+          {!state ? <p className="mt-2 text-sm text-ink-soft">
+            {landing.excludedListening ? "Lược phần Nghe · " : ""}{landing.durationMinutes} phút · tối đa {formatMockPoints(landing.max, landing.scoreScale)} điểm
+          </p> : null}
         </header>
         {errorMessage}
-        {result && state ? <MockResult result={result}
+        {result && state ? <MockResult result={result} scoreScale={state.scoreScale} excludedListening={state.excludedListening} durationMinutes={state.durationMinutes}
           href={`/contests/${encodeURIComponent(slug)}/mock/review/${encodeURIComponent(state.id)}`}
           busy={busy} onGrade={() => void act("grade")} onStart={() => void act("start")} /> :
           <section className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:p-6">
             {landing.description ? <p>{landing.description}</p> : null}
-            {landing.excludedListening ? <p>Đề này lược toàn bộ ba phần Nghe. Tổng điểm thực là {landing.max} điểm.</p> : null}
             <ul className="grid list-disc gap-2 pl-5 text-sm sm:grid-cols-2">{landing.sections.map(item => <li key={item.id}>{item.title}</li>)}</ul>
             <p className="text-sm text-ink-soft">Đồng hồ chạy từ lúc bắt đầu. Khi hết giờ, hệ thống chốt các câu đã lưu. Điểm bài viết do AI chấm theo barem thi thử.</p>
             {landing.sourceName ? <p className="text-sm text-ink-soft">Nguồn đề · {landing.sourceName}</p> : null}

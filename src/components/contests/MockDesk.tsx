@@ -78,23 +78,54 @@ export function QuestionBoard({ entries, current, onJump, review = false }: {
   </nav>;
 }
 
-export function MockDesk({ section, board, children }: {
+export function MockPrompt({ text }: { text: string }) {
+  return text.split(/(\*\*[^*]+\*\*)/).map((part, index) =>
+    part.startsWith("**") && part.endsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : part);
+}
+
+export function MockDesk({ section, questionId, board, children }: {
   section: LearnerPaper[number];
+  questionId: string;
   board: ReactNode;
   children: ReactNode;
 }) {
-  const split = Boolean(section.audio || section.passage);
+  const position = section.questions.findIndex(question => question.id === questionId) + 1;
+  const group = section.subjectGroups?.find(group => position >= group.first && position <= group.last);
+  const split = Boolean(section.audio || section.passage || section.numberedLines || section.wordBank);
   const content = <>
     <h2 className="text-base font-semibold">{section.title}</h2>
     {section.instructions ? <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">{section.instructions}</p> : null}
     {section.audio ? <audio aria-label={section.title} controls preload="metadata" src={section.audio} className="w-full min-w-0" /> : null}
-    {section.passage ? <div className={styles.passage} lang="en">{section.passage}</div> : null}
+    {section.passage ? <div className={styles.passage} lang="en"><MockPrompt text={section.passage} /></div> : null}
+    {section.wordBank ? <table className="w-full border-collapse text-sm" aria-label="Ngân hàng từ">
+      <tbody>{section.wordBank.map(row => <tr key={row.label}>
+        <th scope="row" className="border border-line p-2 text-left">{row.label}</th>
+        <td className="border border-line p-2" lang="en">{row.words.join(" · ")}</td>
+      </tr>)}</tbody>
+    </table> : null}
+    {section.numberedLines ? <ol start={0} className="grid gap-2 text-sm leading-relaxed" lang="en">
+      {section.numberedLines.map((line, index) => <li key={index} aria-current={index === position ? "true" : undefined}
+        className={`grid grid-cols-[2rem_minmax(0,1fr)] rounded p-1 ${index === position ? "bg-accent-soft" : ""}`}>
+        <span className="tabular-nums text-ink-soft">{index}</span><span>{line}</span>
+      </li>)}
+    </ol> : null}
+    {section.supplementalPassage && (!section.subjectGroups || group?.last === section.questions.length)
+      ? <div className={styles.passage} lang="en"><MockPrompt text={section.supplementalPassage} /></div> : null}
+    {section.sharedOptions ? <dl className="grid gap-3 text-sm leading-relaxed" lang="en">
+      {section.sharedOptions.map(option => <div key={option.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)]">
+        <dt className="font-semibold">{option.id.toUpperCase()}</dt><dd>{option.text}</dd>
+      </div>)}
+    </dl> : null}
   </>;
   return <div className={styles.desk}>
     <div className={styles.workArea} data-split={split}>
       {split ? <section className={styles.material} aria-label="Ngữ liệu">{content}</section> : null}
       <div className={styles.questionColumn}>
         {split ? null : <section className={styles.instructions}>{content}</section>}
+        {group ? <section className={styles.instructions} lang="en">
+          <h3 className="font-semibold">{group.title} · {group.first}–{group.last}</h3>
+          <p className="text-sm text-ink-soft">{group.instructions}</p>
+        </section> : null}
         {children}
       </div>
     </div>

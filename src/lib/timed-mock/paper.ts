@@ -1,4 +1,14 @@
 import { z } from "zod";
+import { mockEditions } from "./feature";
+
+const pointFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
+export function formatMockPoints(points: number, scale: number) {
+  return pointFormat.format(points / scale);
+}
+
+export function mockPaperSettings(paper: { edition?: keyof typeof mockEditions }) {
+  return mockEditions[paper.edition ?? "nghe-an"];
+}
 
 export const sections = ["LISTENING", "LEXICO_GRAMMAR", "READING", "WRITING"] as const;
 export type MockCategory = typeof sections[number];
@@ -9,27 +19,43 @@ const identifier = z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/);
 const source = z.object({
   url: z.url({ protocol: /^https$/ }), rightsBasis: z.string().trim().min(1).max(500),
 });
-const base = { id: identifier, prompt: z.string().min(1).max(6000), points: z.number().int().positive().max(30) };
+const base = {
+  id: identifier, prompt: z.string().min(1).max(6000), points: z.number().int().positive().max(30),
+  explanation: z.string().min(1).max(6000).optional(),
+};
+const choiceOption = z.object({ id: identifier, text: z.string().min(1).max(1000) });
 const rubric = z.array(z.object({
   id: identifier, label: z.string().min(1).max(120), max: z.number().int().positive().max(30),
   anchors: z.string().min(1).max(5000),
 })).min(1).max(10);
 const alternatives = z.array(z.string().trim().min(1).max(500)).min(1).max(30);
 const question = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("choice"), choices: z.array(z.object({ id: identifier, text: z.string().min(1).max(1000) })).min(2).max(20), key: identifier }),
-  z.object({ ...base, type: z.literal("text"), variants: alternatives, wordLimit: z.number().int().positive().optional() }),
+  z.object({ ...base, type: z.literal("choice"), choices: z.array(choiceOption).min(2).max(20), key: identifier, acceptedKeys: z.array(identifier).min(1).max(20).optional() }),
+  z.object({ ...base, type: z.literal("text"), variants: alternatives, wordLimit: z.number().int().positive().optional(),
+    minWords: z.number().int().positive().optional(), requiredWord: z.string().regex(/^[A-Za-z]+$/).optional(),
+  }),
   z.object({ ...base, type: z.literal("correction"), pairs: z.array(z.object({ line: z.number().int().positive().optional(), mistake: z.string(), correction: z.string() })).min(1).max(20), requireLine: z.boolean() }),
-  z.object({ ...base, type: z.literal("writing"), rubric, choices: z.array(z.object({ id: identifier, prompt: z.string().min(1).max(6000), instructions: z.string().min(1).max(2000), rubric: rubric.optional() })).max(4) }),
+  z.object({ ...base, type: z.literal("writing"), rubric, modelAnswer: z.string().min(1).max(8000).optional(),
+    recommendedWords: z.object({ min: z.number().int().positive(), max: z.number().int().positive() }).optional(), choices: z.array(z.object({ id: identifier, prompt: z.string().min(1).max(6000), instructions: z.string().min(1).max(2000), rubric: rubric.optional() })).max(4) }),
 ]);
 
 export const mockPaperSchema = z.object({
   version: identifier,
+  edition: z.literal("ha-noi").optional(),
   source,
   excludedListening: z.boolean(),
   sections: z.array(z.object({
     id: identifier, category: z.enum(sections), title: z.string().min(1).max(180),
     instructions: z.string().max(3000),
     passage: z.string().max(18000).optional(),
+    wordBank: z.array(z.object({ label: z.string().min(1).max(24), words: z.array(z.string().min(1).max(80)).min(1).max(20) })).min(1).max(10).optional(),
+    supplementalPassage: z.string().max(18000).optional(),
+    numberedLines: z.array(z.string().min(1).max(1000)).min(2).max(41).optional(),
+    sharedOptions: z.array(choiceOption).min(2).max(20).optional(),
+    subjectGroups: z.array(z.object({
+      first: z.number().int().positive(), last: z.number().int().positive(),
+      title: z.string().min(1).max(180), instructions: z.string().min(1).max(3000),
+    })).min(1).max(10).optional(),
     audio: source.extend({ playbackUrl: z.url({ protocol: /^https$/ }) }).optional(),
     correctionsInAnyOrder: z.literal(true).optional(),
     questions: z.array(question).min(1).max(40),
@@ -50,9 +76,27 @@ export const mockPaperSchema = z.object({
       const lines = corrections.flatMap(item => [...new Set(item.pairs.map(pair => String(pair.line)))]);
       if (duplicate(lines)) fail("A line may only earn points in one unordered correction key");
     }
+    if (section.numberedLines && (section.numberedLines.length !== section.questions.length + 1 ||
+        section.questions.some(item => item.type !== "text"))) fail("Invalid numbered lines");
+    if (section.sharedOptions && (duplicate(section.sharedOptions.map(option => option.id)) ||
+        section.questions.some(item => item.type !== "choice" ||
+          item.choices.map(choice => choice.id).join(",") !== section.sharedOptions!.map(option => option.id).join(",")))) fail("Invalid shared options");
+    if (section.subjectGroups) {
+      let next = 1;
+      for (const group of section.subjectGroups) {
+        if (group.first !== next || group.last < group.first) fail("Invalid question group range");
+        next = group.last + 1;
+      }
+      if (next !== section.questions.length + 1) fail("Question groups must cover the section");
+    }
     for (const item of section.questions) {
       totals[section.category] += item.points;
-      if (item.type === "choice" && (duplicate(item.choices.map(choice => choice.id)) || !item.choices.some(choice => choice.id === item.key))) fail("Invalid selection key");
+      if (item.type === "choice") {
+        const ids = item.choices.map(choice => choice.id);
+        const keys = item.acceptedKeys ?? [item.key];
+        if (duplicate(ids) || duplicate(keys) || !keys.includes(item.key) || keys.some(key => !ids.includes(key))) fail("Invalid selection key");
+      }
+      if (item.type === "text" && item.minWords && (!item.wordLimit || item.minWords > item.wordLimit)) fail("Invalid word range");
       if (item.type === "correction" && item.pairs.some(pair => !pair.mistake.trim() || !pair.correction.trim() || (item.requireLine && !pair.line))) fail("Invalid error correction key");
       if (item.type === "writing") {
         if (section.category !== "WRITING" || duplicate(item.choices.map(choice => choice.id))) fail("Invalid Writing task");
@@ -63,6 +107,15 @@ export const mockPaperSchema = z.object({
     }
   }
   const writing = questions.filter(item => item.type === "writing");
+  if (paper.edition === "ha-noi") {
+    const essay = writing[0];
+    if (!paper.excludedListening || paper.sections.length !== 14 || questions.length !== 91 ||
+        totals.LISTENING !== 0 || totals.LEXICO_GRAMMAR !== 40 || totals.READING !== 70 || totals.WRITING !== 60 ||
+        writing.length !== 1 || essay.points !== 30 || essay.choices.length !== 0 ||
+        essay.recommendedWords?.min !== 200 || essay.recommendedWords.max !== 250 ||
+        essay.rubric.map(criterion => criterion.max).join(",") !== "10,7,6,7") fail("Invalid Hanoi paper structure or points");
+    return;
+  }
   if (writing.length !== 2 || !writing.some(item => item.points === 20 && item.choices.length === 0) || !writing.some(item => item.points === 30 && item.choices.length > 1)) fail("Writing needs the letter and one selected essay option");
   if (paper.sections.filter(section => section.audio).length !== (paper.excludedListening ? 0 : 3)) fail("Expected all three Listening parts or a paper explicitly excluding Listening");
   if (totals.LISTENING !== (paper.excludedListening ? 0 : 50) || totals.LEXICO_GRAMMAR !== 20 || totals.READING !== 70 || totals.WRITING !== 60) fail("Section points do not match this examination");
@@ -78,13 +131,16 @@ export function learnerPaper(paper: MockPaper, listeningEnabled: boolean) {
   return paper.sections.filter(section => listeningEnabled || section.category !== "LISTENING").map(section => ({
     id: section.id, title: section.title, category: section.category, instructions: section.instructions,
     passage: section.passage, audio: section.audio?.playbackUrl,
+    wordBank: section.wordBank, supplementalPassage: section.supplementalPassage, numberedLines: section.numberedLines,
+    sharedOptions: section.sharedOptions, subjectGroups: section.subjectGroups,
     questions: section.questions.map(item => {
       const base = { id: item.id, prompt: item.prompt, points: item.points };
       switch (item.type) {
         case "choice": return { ...base, type: item.type, choices: item.choices };
-        case "text": return { ...base, type: item.type, wordLimit: item.wordLimit };
+        case "text": return { ...base, type: item.type, wordLimit: item.wordLimit, minWords: item.minWords,
+          requiredWord: item.requiredWord, cleanLine: Boolean(section.numberedLines) };
         case "correction": return { ...base, type: item.type, requireLine: item.requireLine };
-        case "writing": return { ...base, type: item.type, choices: item.choices.map(({ id, prompt, instructions }) => ({ id, prompt, instructions })) };
+        case "writing": return { ...base, type: item.type, recommendedWords: item.recommendedWords, choices: item.choices.map(({ id, prompt, instructions }) => ({ id, prompt, instructions })) };
       }
     }),
   }));

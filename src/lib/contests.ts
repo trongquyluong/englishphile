@@ -1,3 +1,4 @@
+import { openingContestSlug } from "@/lib/timed-mock/feature";
 import type { Contest, ContestAttemptStatus, ContestStatus, ContestType, ContestVisibility, Prisma } from "@prisma/client";
 import { checkQuestionAnswer } from "@/lib/answer-checking";
 import { toStoredContestAttemptResult } from "@/lib/dto/contest-attempt";
@@ -93,6 +94,16 @@ export function getPublicContestWhere(now = new Date()): Prisma.ContestWhereInpu
       { contestType: "PRACTICE_CONTEST", status: { in: ["SCHEDULED", "LIVE", "ENDED"] } },
     ],
   };
+}
+
+export function canFinishArchivedContest(
+  contest: Pick<Contest, "slug" | "durationMinutes" | "endsAt">,
+  startedAt: Date,
+  now = new Date(),
+) {
+  return contest.slug === openingContestSlug && contest.durationMinutes !== null &&
+    now.getTime() <= startedAt.getTime() + contest.durationMinutes * 60_000 &&
+    (!contest.endsAt || now <= contest.endsAt);
 }
 
 export function getContestAvailability(
@@ -550,6 +561,10 @@ export async function submitContestAttempt(
       if (attempt.status !== "IN_PROGRESS") throw new Error("Lượt làm này đã nộp.");
 
       const now = new Date();
+      if (current.status === "ARCHIVED" && current.slug === openingContestSlug &&
+          !canFinishArchivedContest(current, attempt.startedAt, now)) {
+        throw new Error("Lượt làm đã hết giờ.");
+      }
       const scored = scoreContest(current, answersByProblem, answersBySection);
       const overTimeLimit = Boolean(current.durationMinutes && now.getTime() - attempt.startedAt.getTime() > current.durationMinutes * 60 * 1000);
       const late = Boolean((current.endsAt && current.endsAt < now) || overTimeLimit);

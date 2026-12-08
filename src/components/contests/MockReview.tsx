@@ -3,10 +3,10 @@
 import { ArrowLeft, Check, Clock3, LayoutGrid, Minus, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { MockCategory } from "@/lib/timed-mock/paper";
+import { formatMockPoints, type MockCategory } from "@/lib/timed-mock/paper";
 import { indexMockQuestions, type LearnerQuestion } from "@/lib/timed-mock/progress";
 import type { MockReviewItem, MockReviewStatus, projectMockReview } from "@/lib/timed-mock/review";
-import { focusMockQuestion, MockDesk, MockDialog, QuestionBoard, QuestionPager, type BoardEntry } from "./MockDesk";
+import { focusMockQuestion, MockDesk, MockDialog, MockPrompt, QuestionBoard, QuestionPager, type BoardEntry } from "./MockDesk";
 import styles from "./mock-desk.module.css";
 
 const filters = [
@@ -18,10 +18,10 @@ const labels: Record<MockReviewStatus, string> = {
   correct: "Đúng", incorrect: "Sai", blank: "Bỏ trống", pending: "Chờ chấm", graded: "Đã chấm AI",
 };
 const statusIcons = { correct: Check, incorrect: X, blank: Minus, pending: Clock3, graded: Check };
-const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 
-function ReviewAnswer({ question, item }: { question: LearnerQuestion; item: MockReviewItem }) {
-  const { answer, accepted, points, grade } = item;
+function ReviewAnswer({ question, item, scoreScale }: { question: LearnerQuestion; item: MockReviewItem; scoreScale: number }) {
+  const { answer, accepted, points, grade, explanation, modelAnswer, rubric } = item;
+  const pointsText = (score: number) => formatMockPoints(score, scoreScale);
   const answerLine = (line?: string | number) => line ? `Dòng ${line} · ` : "";
   if (question.type === "writing") {
     const writing = typeof answer === "object" && "text" in answer ? answer : null;
@@ -38,28 +38,42 @@ function ReviewAnswer({ question, item }: { question: LearnerQuestion; item: Moc
           {writing?.text.trim() ? writing.text : "Bỏ trống"}
         </p>
       </div>
-      <p className="text-sm font-semibold">{points === null ? "Điểm · Chờ chấm" : `Điểm · ${number.format(points)} / ${question.points}`}</p>
+      <p className="text-sm font-semibold">{points === null ? "Điểm · Chờ chấm" : `Điểm · ${pointsText(points)} / ${pointsText(question.points)}`}</p>
       {grade ? <div className="rounded-lg bg-panel-muted p-3">
         <h4 className="text-sm font-semibold">Tiêu chí chấm AI</h4>
         <dl className="mt-2 space-y-2 text-sm">
           {grade.criteria.map(criterion => <div key={criterion.id} className="flex justify-between gap-2">
-            <dt>{criterion.label}</dt><dd className="shrink-0 tabular-nums">{number.format(criterion.score)} / {criterion.max}</dd>
+            <dt>{criterion.label}</dt><dd className="shrink-0 tabular-nums">{pointsText(criterion.score)} / {pointsText(criterion.max)}</dd>
           </div>)}
         </dl>
       </div> : null}
+      {rubric ? <details className="rounded-lg bg-panel-muted p-3">
+        <summary className="cursor-pointer text-sm font-semibold">Rubric Englishphile</summary>
+        <dl className="mt-2 grid gap-3 text-sm">
+          {rubric.map(criterion => <div key={criterion.id}>
+            <dt className="font-medium">{criterion.label} · tối đa {pointsText(criterion.max)} điểm</dt>
+            <dd>{criterion.anchors}</dd>
+          </div>)}
+        </dl>
+      </details> : null}
+      {explanation ? <p className="whitespace-pre-wrap text-sm">{explanation}</p> : null}
+      {modelAnswer ? <details className="rounded-lg bg-panel-muted p-3">
+        <summary className="cursor-pointer text-sm font-semibold">Bài mẫu</summary>
+        <p className="mt-2 whitespace-pre-wrap text-sm" lang="en">{modelAnswer}</p>
+      </details> : null}
     </div>;
   }
 
   const chosen = question.type === "choice" ? question.choices.find(choice => choice.id === answer)?.text : undefined;
   const correctChoice = question.type === "choice" && accepted?.type === "choice"
-    ? question.choices.find(choice => choice.id === accepted.id)?.text : undefined;
+    ? question.choices.filter(choice => (accepted.acceptedKeys ?? [accepted.id]).includes(choice.id)).map(choice => choice.text).join(" / ") : undefined;
   const correction = typeof answer === "object" && "mistake" in answer ? answer : null;
   const correctionText = correction ? `${answerLine(correction.line)}${correction.mistake || "…"} → ${correction.correction || "…"}` : "";
 
   return <div className="mt-4 grid gap-4">
     {question.type === "choice" && accepted?.type === "choice" ? <ul className="grid gap-2">
       {question.choices.map(choice => {
-        const correct = choice.id === accepted.id;
+        const correct = (accepted.acceptedKeys ?? [accepted.id]).includes(choice.id);
         const picked = choice.id === answer;
         return <li key={choice.id} className={styles.option} data-tone={correct ? "correct" : picked ? "incorrect" : undefined}>
           <span className="flex-1" lang="en">{choice.text}</span>
@@ -80,8 +94,9 @@ function ReviewAnswer({ question, item }: { question: LearnerQuestion; item: Moc
           {accepted?.type === "correction" ? <ul className="space-y-1">{accepted.pairs.map((pair, index) =>
             <li key={index}>{answerLine(pair.line)}{pair.mistake} → {pair.correction}</li>)}</ul> : null}
         </dd></div>
-      <div><dt className="font-semibold">Điểm</dt><dd className="mt-1 tabular-nums">{number.format(points ?? 0)} / {question.points}</dd></div>
+      <div><dt className="font-semibold">Điểm</dt><dd className="mt-1 tabular-nums">{pointsText(points ?? 0)} / {pointsText(question.points)}</dd></div>
     </dl>
+    {explanation ? <p className="whitespace-pre-wrap text-sm">{explanation}</p> : null}
   </div>;
 }
 
@@ -89,7 +104,7 @@ export function MockReview({ slug, attempt, initialGroup, review }: {
   slug: string;
   attempt: string;
   initialGroup?: MockCategory;
-  review: ReturnType<typeof projectMockReview> & { title: string };
+  review: ReturnType<typeof projectMockReview> & { title: string; scoreScale: number };
 }) {
   const questions = useMemo(() => indexMockQuestions(review.sections), [review.sections]);
   const [filter, setFilter] = useState<Filter>("all");
@@ -138,7 +153,7 @@ export function MockReview({ slug, attempt, initialGroup, review }: {
       const Icon = statusIcons[status];
       const board = <QuestionBoard entries={entries} current={current} onJump={jump} review />;
       return <>
-        <MockDesk section={current.section} board={board}>
+        <MockDesk section={current.section} questionId={current.id} board={board}>
           <section className={styles.questionPanel}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold">Câu {current.number}</p>
@@ -146,8 +161,8 @@ export function MockReview({ slug, attempt, initialGroup, review }: {
                 <Icon size={16} />{labels[status]}
               </span>
             </div>
-            <h3 ref={heading} tabIndex={-1} className={styles.questionTitle} lang="en">{current.question.prompt}</h3>
-            <ReviewAnswer question={current.question} item={item} />
+            <h3 ref={heading} tabIndex={-1} className={styles.questionTitle} lang="en"><MockPrompt text={current.question.prompt} /></h3>
+            <ReviewAnswer question={current.question} item={item} scoreScale={review.scoreScale} />
             <QuestionPager previous={visible[index - 1]} next={visible[index + 1]} onJump={jump} />
           </section>
         </MockDesk>
