@@ -53,3 +53,5 @@ describe("learner Listening entry boundary", () => {
     expect(mocks.findMany).toHaveBeenCalledOnce();
   });
 });
+
+vi.mock("@/components/diagnostic-v2/ResultCards", () => ({ ResultCards: () => null }));

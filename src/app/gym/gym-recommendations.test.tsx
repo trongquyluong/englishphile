@@ -112,3 +112,5 @@ describe("Gym hero recommendation and vocabulary separation", () => {
     expect(html).toContain("Bắt đầu miễn phí");
   });
 });
+
+vi.mock("@/components/diagnostic-v2/ResultCards", () => ({ ResultCards: () => null }));

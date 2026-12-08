@@ -45,6 +45,16 @@ export function resultLabel(status?: Status, outcome?: Outcome) {
   return status ? statusLabels[status] : "Chưa bắt đầu";
 }
 
+export function overallLabel(results: Array<{ enabled: boolean; status?: Status }>) {
+  const insufficient = results.some(({ enabled, status }) =>
+    !enabled || status === "INSUFFICIENT" || status === "SKIPPED" || status === "RECORD_AGAIN");
+  // Pilot estimates cannot be aggregated before an independently validated, versioned rule exists.
+  if (insufficient || results.every(({ status }) => status === "ESTIMATE")) {
+    return "Chưa đủ dữ liệu để xếp mức chung";
+  }
+  return "Chờ kết quả đủ 4 kỹ năng";
+}
+
 export function skillTitle(skill: Skill) {
   return `Kiểm tra kỹ năng ${skillLabels[skill].toLowerCase()}`;
 }

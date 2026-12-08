@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/prisma";
 import { getActiveLearningRecommendations, getLearnerDiagnosticResult, selectDiagnosticQuestions } from "@/lib/diagnostic";
 import { pilotLearnerAllowed } from "./feature";
+import { getPublicNotificationFeed, markNotificationReadForUser, publishDiagnosticRolloutAnnouncement } from "@/lib/notifications/service";
 import { pilotForm } from "./pilot";
 import { pilotPractice } from "./recommendations";
 import { getRecording, learnerView, playPilot, reviewDetail, saveRecording, startPilot, submitReview, updatePilot } from "./service";
@@ -75,6 +76,35 @@ integration("Diagnostic on real isolated PostgreSQL", () => {
   });
 
   if (schema === "v2") {
+    it("publishes one announcement visible only to the rollout cohort and hides it during rollback", async () => {
+      vi.stubEnv("VERCEL_ENV", "production");
+      vi.stubEnv("DIAGNOSTIC_V2_PILOT_ENABLED", "1");
+      vi.stubEnv("DIAGNOSTIC_V2_ROLLOUT", "cohort");
+      vi.stubEnv("DIAGNOSTIC_V2_LEARNER_IDS", learner);
+      const key = "announcement:diagnostic-v2-cohort-rollout";
+      try {
+        const posts = await Promise.all([
+          publishDiagnosticRolloutAnnouncement(first), publishDiagnosticRolloutAnnouncement(second),
+        ]);
+        expect(posts[0]).toEqual(posts[1]);
+        const invited = await getPublicNotificationFeed({ userId: learner });
+        expect(invited.items.filter(item => item.key === key)).toEqual([
+          expect.objectContaining({ href: "/diagnostic", title: "Bài đánh giá năng lực đã được cập nhật" }),
+        ]);
+        for (const userId of [undefined, stranger]) {
+          const feed = await getPublicNotificationFeed({ userId });
+          expect(feed.items.some(item => item.key === key)).toBe(false);
+        }
+        expect(await markNotificationReadForUser(stranger, key)).toMatchObject({ ok: false });
+        vi.stubEnv("DIAGNOSTIC_V2_PILOT_ENABLED", "0");
+        expect(await publishDiagnosticRolloutAnnouncement(first)).toBeNull();
+        expect((await getPublicNotificationFeed({ userId: learner })).items.some(item => item.key === key)).toBe(false);
+      } finally {
+        await prisma.adminAnnouncement.deleteMany({ where: { id: "diagnostic-v2-cohort-rollout" } });
+        vi.unstubAllEnvs();
+        vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+      }
+    });
     it("freezes routes through concurrent starts, draft replay and reloading, and keeps each skill independent", async () => {
       const attempts = await Promise.all([startPilot(learner, "READING"), startPilot(learner, "READING")]);
       const [{ id }] = attempts;
