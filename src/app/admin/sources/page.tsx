@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { ContentStatusBadge } from "@/components/ui/Badges";
 import { requireAdmin } from "@/lib/auth/session";
 import { contentStatusOrder } from "@/lib/labels";
@@ -45,7 +45,7 @@ export default async function AdminSourcesPage({ searchParams }: PageProps) {
           name="q"
           defaultValue={q}
           placeholder="Tìm nguồn..."
-          className="min-h-10 flex-1 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]"
+          className="min-h-10 flex-1 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         />
         <button type="submit" className="min-h-10 rounded-md bg-foreground px-4 text-sm font-semibold text-background">
           Tìm

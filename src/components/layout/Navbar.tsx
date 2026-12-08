@@ -1,14 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown, LogOut, Menu, UserRound } from "lucide-react";
 import { signOutAction } from "@/app/auth/actions";
+import { authUrl, returnPath } from "@/lib/auth/return-destination";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { NavLinks } from "@/components/layout/NavLinks";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { roleLabels } from "@/lib/labels";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Role } from "@prisma/client";
+import { ThemePreferenceSelect } from "./ThemePreference";
 
 type NavbarProps = {
   user: {
@@ -145,6 +148,15 @@ function Dropdown({
 }
 
 export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProps) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const destination = pathname === "/contests" ? returnPath(pathname, {
+    level: searchParams.get("level") ?? undefined,
+    tab: searchParams.get("tab") ?? undefined,
+  }) : undefined;
+  const signInHref = authUrl("/auth/sign-in", destination);
+  const signUpHref = authUrl("/auth/sign-up", destination);
+
   // Diagnostic is onboarding-only: once finished, it leaves the main nav.
   const visibleUserLinks = showDiagnosticLink
     ? userLinks
@@ -158,7 +170,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
           <span className="text-base tracking-tight">Englishphile</span>
         </Link>
 
-        <nav className="hidden flex-wrap items-center gap-0.5 lg:flex" aria-label="Điều hướng chính">
+        <nav className="hidden flex-wrap items-center gap-0.5 [&>a]:px-2 xl:flex" aria-label="Điều hướng chính">
           <NavLinks links={mainLinks} />
           {user ? (
             <Dropdown trigger="Cá nhân" className="w-56">
@@ -180,16 +192,22 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
           ) : null}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <NotificationBell isAuthenticated={Boolean(user)} />
-          <div className="lg:hidden">
+          <div className="hidden xl:block">
+            <Dropdown trigger="Giao diện" alignRight>
+              <ThemePreferenceSelect />
+            </Dropdown>
+          </div>
+          <div className="xl:hidden">
             <Dropdown
               trigger={<><Menu className="size-5 shrink-0" aria-hidden="true" /><span className="max-[360px]:sr-only">Menu</span></>}
               ariaLabel="Menu chính"
               className="w-[min(15rem,calc(100vw-2rem))]"
               alignRight
             >
-              <nav className="grid gap-1" aria-label="Điều hướng chính">
+              <ThemePreferenceSelect />
+              <nav className="grid gap-1 border-t border-line pt-1" aria-label="Điều hướng chính">
                 <NavLinks links={mainLinks} />
               </nav>
               {user ? (
@@ -214,10 +232,10 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
                 </>
               ) : (
                 <div className="grid gap-1 border-t border-line pt-1 sm:hidden">
-                  <Link href="/auth/sign-in" className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
+                  <Link href={signInHref} className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
                     Đăng nhập
                   </Link>
-                  <Link href="/auth/sign-up" className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
+                  <Link href={signUpHref} className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
                     Tạo tài khoản
                   </Link>
                 </div>
@@ -229,16 +247,16 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
             <>
               <Link
                 href="/dashboard"
-                className="hidden min-h-11 items-center gap-2 rounded-full px-3.5 text-sm text-ink-soft transition-[background-color,color] duration-150 hover:bg-panel-muted hover:text-foreground sm:flex"
+                className="hidden min-h-11 items-center gap-2 rounded-full px-2.5 text-sm text-ink-soft transition-[background-color,color] duration-150 hover:bg-panel-muted hover:text-foreground sm:flex"
               >
                 <UserRound className="size-4" aria-hidden="true" />
                 <span className="max-w-28 truncate">{user.displayName}</span>
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong">
                   {roleLabels[user.role]}
                 </span>
               </Link>
               <form action={signOutAction} className="hidden sm:block">
-                <button type="submit" className="btn btn-sm btn-secondary">
+                <button type="submit" className="btn btn-sm btn-secondary whitespace-nowrap">
                   <LogOut className="size-4" aria-hidden="true" />
                   <span>Đăng xuất</span>
                 </button>
@@ -246,10 +264,10 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
             </>
           ) : (
             <div className="hidden items-center gap-2 whitespace-nowrap sm:flex">
-              <Link href="/auth/sign-in" className="btn btn-sm btn-ghost text-ink-soft">
+              <Link href={signInHref} className="btn btn-sm btn-ghost text-ink-soft">
                 Đăng nhập
               </Link>
-              <Link href="/auth/sign-up" className="btn btn-sm btn-primary">
+              <Link href={signUpHref} className="btn btn-sm btn-primary">
                 Tạo tài khoản
               </Link>
             </div>

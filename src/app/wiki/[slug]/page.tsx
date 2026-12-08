@@ -31,7 +31,7 @@ function QuoteBox({ quote }: { quote: QuoteBlock }) {
   const colors = {
     tip: "bg-accent-soft/70 text-accent-strong",
     note: "bg-panel-muted text-ink-soft",
-    example: "bg-green-soft/70 text-green-strong",
+    example: "bg-success-soft/70 text-success",
   };
   const Icon = icons[quote.type];
 

@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/session";
@@ -57,7 +57,7 @@ export default async function AdminContestDetailPage({ params, searchParams }: P
         <h2 className="text-lg font-semibold">Problems</h2>
         <div className="mt-4 grid gap-2">
           {contest.problems.map((item) => (
-            <Link key={item.id} href={`/admin/problems/${item.problemId}`} className="rounded-xl bg-white p-3 text-sm shadow-[var(--shadow-border)]">
+            <Link key={item.id} href={`/admin/problems/${item.problemId}`} className="rounded-xl bg-panel p-3 text-sm shadow-[var(--shadow-border)]">
               <span className="font-semibold">{item.problem.title}</span>
               <span className="text-ink-soft"> Â· {item.section}</span>
             </Link>
@@ -69,7 +69,7 @@ export default async function AdminContestDetailPage({ params, searchParams }: P
         <h2 className="text-lg font-semibold">Attempts gần đây</h2>
         <div className="mt-4 grid gap-2">
           {contest.attempts.map((attempt) => (
-            <div key={attempt.id} className="rounded-xl bg-white p-3 text-sm shadow-[var(--shadow-border)]">
+            <div key={attempt.id} className="rounded-xl bg-panel p-3 text-sm shadow-[var(--shadow-border)]">
               <span className="font-semibold">{attempt.user.displayName}</span>
               <span className="text-ink-soft"> Â· {attempt.score ?? "â€”"}/{attempt.total ?? "â€”"} Â· {attempt.createdAt.toLocaleString("vi-VN")}</span>
             </div>

@@ -69,7 +69,7 @@ export default async function GymReadingPage() {
             <h2 className="text-lg font-semibold">Reading nên luyện</h2>
             <div className="mt-3 grid gap-2">
               {readingRecommendations.map((problem) => (
-                <Link key={problem.id} href={problem.actionLink} className="rounded-xl bg-white px-3 py-3 text-sm shadow-[var(--shadow-border)]">
+                <Link key={problem.id} href={problem.actionLink} className="rounded-xl bg-panel px-3 py-3 text-sm shadow-[var(--shadow-border)]">
                   <span className="font-semibold">{problem.title}</span>
                   <span className="text-ink-soft"> · {problem.reason}</span>
                 </Link>

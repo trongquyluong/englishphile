@@ -232,17 +232,17 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
           </fieldset>
         </div>
 
-        <div className="rounded-xl bg-accent-strong p-5 text-on-accent sm:p-6">
-          <p className="text-sm font-medium text-on-accent/80">{level} · {kindLabels[kind]}</p>
+        <div className="rounded-xl bg-forest-panel p-5 text-on-forest sm:p-6">
+          <p className="text-sm font-medium text-on-forest/80">{level} · {kindLabels[kind]}</p>
           <h2 className="mt-1 font-serif text-3xl">Học nhanh</h2>
-          <p className="mt-2 text-sm leading-6 text-on-accent/85">{levelDescriptions[level]}</p>
-          <p className="mt-3 text-xs font-medium text-on-accent/85">Tiến độ bộ biên soạn</p>
-          <dl className="mb-4 mt-1 grid grid-cols-3 gap-2 border-y border-on-accent/25 py-3 text-sm">
-            <div><dd className="text-xl font-semibold">{deck.length - learnedCount}</dd><dt className="text-on-accent/85">Chưa học</dt></div>
-            <div><dd className="text-xl font-semibold">{dueCount}</dd><dt className="text-on-accent/85">Đến hạn ôn</dt></div>
-            <div><dd className="text-xl font-semibold">{recalledCount}</dd><dt className="text-on-accent/85">Nhớ qua 3 lượt</dt></div>
+          <p className="mt-2 text-sm leading-6 text-on-forest/85">{levelDescriptions[level]}</p>
+          <p className="mt-3 text-xs font-medium text-on-forest/85">Tiến độ bộ biên soạn</p>
+          <dl className="mb-4 mt-1 grid grid-cols-3 gap-2 border-y border-on-forest/25 py-3 text-sm">
+            <div><dd className="text-xl font-semibold">{deck.length - learnedCount}</dd><dt className="text-on-forest/85">Chưa học</dt></div>
+            <div><dd className="text-xl font-semibold">{dueCount}</dd><dt className="text-on-forest/85">Đến hạn ôn</dt></div>
+            <div><dd className="text-xl font-semibold">{recalledCount}</dd><dt className="text-on-forest/85">Nhớ qua 3 lượt</dt></div>
           </dl>
-          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-on-accent px-4 py-2 text-sm font-semibold text-accent-strong hover:bg-accent-soft focus-visible:outline-on-accent" disabled={loading} onClick={() => void begin("review")}>
+          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-on-forest px-4 py-2 text-sm font-semibold text-forest-panel hover:bg-on-forest/90 focus-visible:outline-on-forest" disabled={loading} onClick={() => void begin("review")}>
             {loading ? "Đang chuẩn bị bộ từ…" : "Học 10 mục"} <ArrowRight className="size-4" aria-hidden="true" />
           </button>
         </div>

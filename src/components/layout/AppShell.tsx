@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Role } from "@prisma/client";
 import { Navbar } from "@/components/layout/Navbar";
+import { ThemePreferenceSync } from "@/components/layout/ThemePreference";
 import { isAuthEmailFlowsEnabled } from "@/lib/auth/policy";
 import { isContentAdminUser } from "@/lib/auth/session";
 
@@ -29,6 +30,7 @@ export function AppShell({ children, user, showDiagnosticLink = true }: AppShell
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:bg-panel focus:px-4 focus:py-3">
         Chuyển đến nội dung chính
       </a>
+      <ThemePreferenceSync />
       <Navbar user={user} canAdmin={canAdmin} showDiagnosticLink={showDiagnosticLink} />
       {showUnverifiedEmailReminder ? (
         <div
@@ -56,10 +58,10 @@ export function AppShell({ children, user, showDiagnosticLink = true }: AppShell
         <p className="font-medium text-foreground">Englishphile - Engcrease your English</p>
         <nav className="flex flex-wrap gap-x-6" aria-label="Liên kết chân trang">
           <Link href="/privacy" className="inline-flex min-h-11 items-center font-medium transition-colors duration-150 hover:text-foreground">
-            Privacy
+            Quyền riêng tư
           </Link>
           <Link href="/terms" className="inline-flex min-h-11 items-center font-medium transition-colors duration-150 hover:text-foreground">
-            Terms
+            Điều khoản
           </Link>
         </nav>
       </footer>

@@ -19,7 +19,7 @@ type Landing = {
   sourceName: string | null;
   sections: Array<{ id: string; title: string }>;
 };
-type Props = { slug: string; landing: Landing; initial: MockState | null };
+type Props = { slug: string; landing: Landing; initial: MockState | null; retry?: boolean };
 type Operation = "start" | "save" | "read" | "submit" | "grade";
 
 function monotonicTime() {
@@ -38,7 +38,7 @@ function queuedSaveBatch(queue: MockAnswers): MockAnswers {
   return batch;
 }
 
-export function MockRoom({ slug, landing, initial }: Props) {
+export function MockRoom({ slug, landing, initial, retry }: Props) {
   const [state, setState] = useState(initial);
   const [answers, setAnswers] = useState<MockAnswers>(initial?.answers ?? {});
 
@@ -99,6 +99,7 @@ export function MockRoom({ slug, landing, initial }: Props) {
       setError("");
       if (operation === "start") {
         const url = new URL(window.location.href);
+        url.searchParams.delete("mode");
         url.searchParams.set("attempt", next.id);
         window.history.replaceState(null, "", url);
       }
@@ -241,7 +242,7 @@ export function MockRoom({ slug, landing, initial }: Props) {
             <p className="text-sm text-ink-soft">Đồng hồ chạy từ lúc bắt đầu. Khi hết giờ, hệ thống chốt các câu đã lưu.
               {landing.practice ? null : " Điểm bài viết do AI chấm theo barem thi thử."}</p>
             {landing.sourceName ? <p className="text-sm text-ink-soft">Nguồn đề · {landing.sourceName}</p> : null}
-            <button type="button" className={`${styles.primary} justify-self-start`} disabled={busy} onClick={() => void act("start")}>Bắt đầu thi thử</button>
+            <button type="button" className={`${styles.primary} justify-self-start`} disabled={busy} onClick={() => void act("start")}>{retry ? "Bắt đầu lượt mới" : "Bắt đầu thi thử"}</button>
           </section>}
       </div>}
   </div>;

@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import type { ContentStatus, Difficulty, Prisma, SkillType } from "@prisma/client";
 import { bulkProblemStatusAction } from "@/app/admin/actions";
 import { ContentStatusBadge, DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
@@ -56,16 +56,16 @@ export default async function AdminProblemsPage({ searchParams }: PageProps) {
       </div>
 
       {message ? <p className="rounded-md bg-accent-soft px-3 py-2 text-sm font-medium text-accent-strong">{message}</p> : null}
-      {error ? <p className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+      {error ? <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
       <form className="surface grid gap-3 rounded-lg p-4 md:grid-cols-3 lg:grid-cols-6">
         <input
           name="q"
           defaultValue={q}
           placeholder="Tìm title, slug..."
-          className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] lg:col-span-2"
+          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] lg:col-span-2"
         />
-        <select name="contentStatus" defaultValue={status ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+        <select name="contentStatus" defaultValue={status ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]">
           <option value="">Tất cả trạng thái nội dung</option>
           {contentStatusOrder.map((item) => (
             <option key={item} value={item}>
@@ -73,7 +73,7 @@ export default async function AdminProblemsPage({ searchParams }: PageProps) {
             </option>
           ))}
         </select>
-        <select name="skill" defaultValue={skill ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+        <select name="skill" defaultValue={skill ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]">
           <option value="">Tất cả skill</option>
           {skillOrder.map((item) => (
             <option key={item} value={item}>
@@ -81,7 +81,7 @@ export default async function AdminProblemsPage({ searchParams }: PageProps) {
             </option>
           ))}
         </select>
-        <select name="difficulty" defaultValue={difficulty ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+        <select name="difficulty" defaultValue={difficulty ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]">
           <option value="">Tất cả độ khó</option>
           {difficultyOrder.map((item) => (
             <option key={item} value={item}>
@@ -89,7 +89,7 @@ export default async function AdminProblemsPage({ searchParams }: PageProps) {
             </option>
           ))}
         </select>
-        <select name="source" defaultValue={source ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+        <select name="source" defaultValue={source ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]">
           <option value="">Tất cả nguồn</option>
           {sources.map((item) => (
             <option key={item.id} value={item.id}>
@@ -109,7 +109,7 @@ export default async function AdminProblemsPage({ searchParams }: PageProps) {
             <p className="mt-1 text-sm text-ink-soft">Chọn nhiều bài để cập nhật hàng loạt.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <select name="bulkStatus" defaultValue="PUBLISHED" className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+            <select name="bulkStatus" defaultValue="PUBLISHED" className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]">
               <option value="PUBLISHED">Xuất bản selected</option>
               <option value="ARCHIVED">Lưu trữ selected</option>
               <option value="NEEDS_REVIEW">Mark needs review</option>

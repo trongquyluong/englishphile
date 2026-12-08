@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { BookOpenText } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/session";
 import { skillLabels } from "@/lib/labels";
@@ -24,7 +24,7 @@ export default async function AdminWikiPage() {
       <section className="surface rounded-2xl p-5">
         <div className="grid gap-2">
           {notes.map((note) => (
-            <div key={note.id} className="rounded-xl bg-white p-3 text-sm shadow-[var(--shadow-border)]">
+            <div key={note.id} className="rounded-xl bg-panel p-3 text-sm shadow-[var(--shadow-border)]">
               <p className="font-semibold">{note.title}</p>
               <p className="mt-1 text-xs text-ink-soft">{note.skillType ? skillLabels[note.skillType] : "General"}</p>
             </div>
