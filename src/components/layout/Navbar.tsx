@@ -184,7 +184,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
           <NotificationBell isAuthenticated={Boolean(user)} />
           <div className="lg:hidden">
             <Dropdown
-              trigger={<><Menu className="size-5" aria-hidden="true" /><span>Menu</span></>}
+              trigger={<><Menu className="size-5 shrink-0" aria-hidden="true" /><span className="max-[360px]:sr-only">Menu</span></>}
               ariaLabel="Menu chính"
               className="w-[min(15rem,calc(100vw-2rem))]"
               alignRight
