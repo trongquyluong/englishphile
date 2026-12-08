@@ -296,8 +296,8 @@ export function MockRoom({ slug, landing, initial }: Props) {
             {busy ? "Đang chấm…" : "Chấm Writing"}
           </button> : null}
         </div> : null}
-        {result.writing.map((grade, index) => <div className="rounded-xl bg-panel-muted p-3" key={grade.id}>
-          <p className="font-semibold">Điểm chấm AI · Bài viết {index + 1}</p>
+        {result.writing.map(grade => <div className="rounded-xl bg-panel-muted p-3" key={grade.id}>
+          <p className="font-semibold">Điểm chấm AI · {grade.criteria.reduce((max, item) => max + item.max, 0) === 20 ? "Lá thư" : "Bài tự luận"}</p>
           {grade.criteria.map(item => <p key={item.id}>{item.label} · {item.score}/{item.max}</p>)}
         </div>)}
         <button className="btn btn-secondary justify-self-start" disabled={busy} onClick={() => void act("start")}>Bắt đầu thi thử</button>

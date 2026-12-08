@@ -11,15 +11,15 @@ Bộ đề gốc đang chờ duyệt. [Thư mục người dùng cung cấp](htt
 | Đọc | 10 + 10 + 20 + 20 + 10. Có một từ cho mỗi chỗ trống, ghép tiêu đề, Đúng/Sai/Không có thông tin và chọn tác giả. Tổng 70. |
 | Viết | 5 câu biến đổi × 2, thư 80–100 từ được 20 điểm, chọn một bài tự luận được 30 điểm. Đề truyện yêu cầu 200–250 từ và câu mở đầu cố định. Đề nghị luận yêu cầu ít nhất 250 từ. Tổng 60. |
 
-Bản scan đã được đọc trực tiếp. Trang 1 có ghi tay ở vùng đáp án Nghe câu 17 và 22. Cần đối chiếu với âm thanh và bản sạch trước khi khóa khóa đáp án. Giữ các biến thể in trong barem của Nghe, Đọc và biến đổi câu. Giữ đúng giới hạn từ của từng phần và đối chiếu cách tính các dạng có dấu nối.
+Bản scan đã được đọc trực tiếp. Trang 1 có ghi tay ở vùng đáp án Nghe câu 17 và 22. Nội dung ở khoảng 01:34–01:42 và 04:20–04:47 của tệp phỏng vấn lần lượt ủng hộ phương án C cho câu 17 và 22. Cần bản sạch để duyệt khóa cuối. Giữ các biến thể in trong barem của Nghe, Đọc và biến đổi câu. Giữ đúng giới hạn từ của từng phần và đối chiếu cách tính các dạng có dấu nối.
 
-| Audio | Thời lượng giải mã | Xuất xứ và quyền phát hành |
-| --- | ---: | --- |
-| Listening Part 1 | 422,98 giây | Tệp trong thư mục nguồn, bài nói về lịch sử bỏng ngô. Chưa có giấy phép phát hành. |
-| Listening Part 2 | 319,90 giây | Tệp trong thư mục nguồn, phỏng vấn về hoạt động thiện nguyện. Chưa có giấy phép phát hành. |
-| Listening Part 3 | 181,37 giây | Tệp trong thư mục nguồn, bài nói về cốc giấy. Chưa có giấy phép phát hành. |
+| Phần trên đề | Tệp trong Drive | Thời lượng | Xuất xứ và quyền phát hành |
+| --- | --- | ---: | --- |
+| Listening Part 1 | `Listening Part 2.mp3` | 319,90 giây | Khớp bài của Andrew Smith, giọng Addison Anderson, nội dung chính đến khoảng 05:00 rồi tới phần tài trợ. Chưa xác minh quyền trích âm thanh cho đề thi. [TED-Ed](https://www.ted.com/talks/andrew_smith_why_do_we_eat_popcorn_at_the_movies) |
+| Listening Part 2 | `Listening Part 1.mp3` | 422,98 giây | Khớp *IELTS Trainer*, Test 3, Listening Section 2. Lời dẫn gốc đọc dải câu 11–20, còn đề Nghệ An đánh số 16–25. Chưa xác minh quyền dùng bản thu. [Tài liệu đối chiếu](https://wmea.co/wp-content/uploads/2020/08/IELTS-Trainer-Six-Practice-Tests-with-Answers-by-Hashemi-Louise-Thomas-Barbara.-.pdf#page=206) |
+| Listening Part 3 | `Listening Part 3.mp3` | 181,37 giây | Khớp chủ đề cốc giấy và thứ tự các ý trong đề. Chưa xác định được bản nguồn của nhà phát hành và điều kiện sử dụng. |
 
-Cả ba MP3 giải mã hết tệp bằng FFmpeg. Bản chia sẻ qua Drive không cung cấp văn bản cho phép tái phát hành đề, các trích đoạn Đọc hoặc các bản ghi. Chỉ phát hành sau khi xác minh quyền và toàn bộ barem. Nếu chỉ thiếu quyền dùng audio, phiên bản lược Nghe có thang 150 điểm và giữ thời lượng 150 phút. Hiện bản lược cũng chưa đủ barem và quyền dùng đề.
+Cả ba MP3 giải mã hết tệp bằng FFmpeg. Nội dung được đối chiếu bằng nhận dạng giọng nói chạy local và các đoạn liên quan tới câu hỏi. Bản chia sẻ qua Drive không cung cấp văn bản cho phép tái phát hành đề, các trích đoạn Đọc hoặc các bản ghi. Chỉ phát hành sau khi xác minh quyền và toàn bộ barem. Nếu chỉ thiếu quyền dùng audio, phiên bản lược Nghe có thang 150 điểm và giữ thời lượng 150 phút. Hiện bản lược cũng chưa đủ barem và quyền dùng đề.
 
 ## Duyệt và vận hành
 
