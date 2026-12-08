@@ -170,7 +170,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
           <span className="text-base tracking-tight">Englishphile</span>
         </Link>
 
-        <nav className="hidden flex-wrap items-center gap-0.5 xl:flex" aria-label="Điều hướng chính">
+        <nav className="hidden flex-wrap items-center gap-0.5 [&>a]:px-2 xl:flex" aria-label="Điều hướng chính">
           <NavLinks links={mainLinks} />
           {user ? (
             <Dropdown trigger="Cá nhân" className="w-56">
@@ -192,7 +192,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
           ) : null}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           <NotificationBell isAuthenticated={Boolean(user)} />
           <div className="hidden xl:block">
             <Dropdown trigger="Giao diện" alignRight>
@@ -247,16 +247,16 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
             <>
               <Link
                 href="/dashboard"
-                className="hidden min-h-11 items-center gap-2 rounded-full px-3.5 text-sm text-ink-soft transition-[background-color,color] duration-150 hover:bg-panel-muted hover:text-foreground sm:flex"
+                className="hidden min-h-11 items-center gap-2 rounded-full px-2.5 text-sm text-ink-soft transition-[background-color,color] duration-150 hover:bg-panel-muted hover:text-foreground sm:flex"
               >
                 <UserRound className="size-4" aria-hidden="true" />
                 <span className="max-w-28 truncate">{user.displayName}</span>
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong">
+                <span className="shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong">
                   {roleLabels[user.role]}
                 </span>
               </Link>
               <form action={signOutAction} className="hidden sm:block">
-                <button type="submit" className="btn btn-sm btn-secondary">
+                <button type="submit" className="btn btn-sm btn-secondary whitespace-nowrap">
                   <LogOut className="size-4" aria-hidden="true" />
                   <span>Đăng xuất</span>
                 </button>

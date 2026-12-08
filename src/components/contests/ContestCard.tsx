@@ -50,7 +50,7 @@ export function ContestCard({ title, privateContest, status, score, primary, sec
       </div>
       {score?.note ? <p className="text-xs font-semibold text-ink-soft">{score.note}</p> : null}
       {score?.sections.length ? (
-        <dl className="grid gap-x-4 gap-y-1 border-t border-line pt-2.5 text-xs text-ink-soft tabular-nums sm:grid-cols-2">
+        <dl className="grid gap-y-1 border-t border-line pt-2.5 text-xs text-ink-soft tabular-nums">
           {score.sections.map(section => (
             <div key={section.label} className="flex flex-wrap justify-between gap-x-2 gap-y-0.5">
               <dt className="min-w-0 [overflow-wrap:anywhere]">{section.label}</dt>
