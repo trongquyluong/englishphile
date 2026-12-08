@@ -8,6 +8,8 @@ import { isTimedMockSlug, timedMockEnabled } from "./feature";
 import { learnerPaper, mockPaperSchema, type MockAnswer, type MockAnswers, type MockPaper } from "./paper";
 import { scoreMock, validAnswer, type MockResult } from "./scoring";
 
+import { projectMockReview } from "./review";
+
 export const durationMinutes = 150;
 type Transaction = Prisma.TransactionClient;
 export type MockState = ReturnType<typeof projectAttempt>;
@@ -145,6 +147,21 @@ export async function latestMock(slug: string, userId: string) {
     where: { contestId: contest.id, userId }, orderBy: { startedAt: "desc" }, select: { id: true },
   });
   return row ? changeMock(slug, row.id, userId, { operation: "read" }) : null;
+}
+
+export async function getMockReview(slug: string, attemptId: string, userId: string) {
+  const contest = await contestForMock(slug);
+  if (!contest) return null;
+  const attempt = await prisma.timedMockAttempt.findFirst({
+    where: { id: attemptId, contestId: contest.id, userId, submittedAt: { not: null } },
+    select: { paper: true, answers: true, result: true },
+  });
+  if (!attempt?.result) return null;
+  const snapshot = mockPaperSchema.safeParse(attempt.paper);
+  if (!snapshot.success) return null;
+  return { title: contest.title, ...projectMockReview(
+    snapshot.data, attempt.answers as MockAnswers, attempt.result as MockResult, isListeningLearnerEnabled(),
+  ) };
 }
 
 export async function settleExpiredMocks() {

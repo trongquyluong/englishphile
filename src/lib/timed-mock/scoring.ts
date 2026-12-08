@@ -62,26 +62,43 @@ export function writingTasks(paper: MockPaper, answers: MockAnswers) {
   return { tasks, missingSelection };
 }
 
+type MockPointAllocation = { points: number; matched?: MockQuestion };
+
+export function allocateMockPoints(paper: MockPaper, answers: MockAnswers, writing: WritingGrade[]) {
+  const allocations = new Map<string, MockPointAllocation>();
+  for (const section of paper.sections) {
+    const correctionKeys = section.correctionsInAnyOrder
+      ? section.questions.filter(item => item.type === "correction")
+      : null;
+    const remainingCorrections = new Set(correctionKeys);
+    for (const question of section.questions) {
+      const answer = answers[question.id];
+      if (question.type === "writing") {
+        const grade = writing.find(item => item.id === question.id);
+        allocations.set(question.id, { points: grade?.criteria.reduce((sum, item) => sum + item.score, 0) ?? 0 });
+      } else if (question.type === "correction" && correctionKeys) {
+        const matched = correctionKeys.find(item => remainingCorrections.has(item) && correct(item, answer));
+        if (matched) remainingCorrections.delete(matched);
+        const lineKey = typeof answer === "object" && "line" in answer
+          ? correctionKeys.find(item => item.pairs.some(pair => pair.line === Number(answer.line)))
+          : undefined;
+        allocations.set(question.id, { points: matched?.points ?? 0, matched: matched ?? lineKey });
+      } else {
+        allocations.set(question.id, { points: correct(question, answer) ? question.points : 0 });
+      }
+    }
+  }
+  return allocations;
+}
+
 export function scoreMock(paper: MockPaper, answers: MockAnswers, writing: WritingGrade[] = []): MockResult {
+  const allocations = allocateMockPoints(paper, answers, writing);
   const breakdown = sections.map(category => ({ category, points: 0, max: 0 }));
   for (const section of paper.sections) {
     const row = breakdown.find(item => item.category === section.category)!;
-    const remainingCorrections = section.correctionsInAnyOrder
-      ? new Set(section.questions.filter(item => item.type === "correction"))
-      : null;
     for (const question of section.questions) {
       row.max += question.points;
-      if (question.type === "writing") {
-        row.points += writing.find(item => item.id === question.id)?.criteria.reduce((sum, item) => sum + item.score, 0) ?? 0;
-      } else if (question.type === "correction" && remainingCorrections) {
-        const matched = [...remainingCorrections].find(item => correct(item, answers[question.id]));
-        if (matched) {
-          row.points += matched.points;
-          remainingCorrections.delete(matched);
-        }
-      } else if (correct(question, answers[question.id])) {
-        row.points += question.points;
-      }
+      row.points += allocations.get(question.id)?.points ?? 0;
     }
   }
   const { tasks, missingSelection } = writingTasks(paper, answers);
