@@ -70,7 +70,7 @@ describe("Hanoi mock scoring and delivery", () => {
       { category: "READING", max: 70, points: 70 },
       { category: "WRITING", max: 60, points: 30 },
     ] });
-    const partial = { ...all, [cleanLine]: "" };
+    const partial: MockAnswers = { ...all, [cleanLine]: "" };
     for (const q of paper.sections.filter(section => section.category === "READING").flatMap(section => section.questions).slice(0, 9)) {
       partial[q.id] = "";
     }
