@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, BarChart3, BookOpen, Dumbbell, Headphones, PenTool, Sparkles, Target } from "lucide-react";
+import { ResultCards } from "@/components/diagnostic-v2/ResultCards";
 import { DifficultyBadge } from "@/components/ui/Badges";
 import { AccuracyBar, LearnerCard } from "@/components/ui/LearnerCard";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -51,8 +52,14 @@ const gymCards = [
 
 export default async function GymPage() {
   const user = await getCurrentUser();
-  const pilotLink = user && pilotLearnerAllowed(user.id) ? (
-    <Link href="/diagnostic/v2" className="btn btn-secondary mt-4">Bài xếp lớp bốn kỹ năng</Link>
+  const pilotResults = user && pilotLearnerAllowed(user.id) ? (
+    <section className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-semibold">Bài đánh giá năng lực</h2>
+        <Link href="/diagnostic" className="btn btn-secondary">Mở bài đánh giá</Link>
+      </div>
+      <ResultCards userId={user.id} compact />
+    </section>
   ) : null;
   if (!isListeningLearnerEnabled()) {
     return (
@@ -61,8 +68,8 @@ export default async function GymPage() {
           <h1 className="text-3xl font-semibold">Gym</h1>
           <p className="mt-3 text-sm text-ink-soft">Gợi ý và tiến độ cá nhân tạm thời không khả dụng. Bạn vẫn có thể chọn kỹ năng để luyện tập.</p>
           <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary mt-4">Tạo buổi luyện theo mục tiêu</Link>
-          {pilotLink}
         </section>
+        {pilotResults}
         <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {gymCards.filter((card) => card.href !== "/gym/listening").map((card) => {
             const Icon = card.icon;
@@ -193,10 +200,10 @@ export default async function GymPage() {
             </Link>
           </aside>
         ) : null}
-        {pilotLink}
       </section>
+      {pilotResults}
 
-      {!diagnosticCompleted ? (
+      {!pilotResults && !diagnosticCompleted ? (
         <section className="surface rounded-3xl p-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>

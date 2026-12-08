@@ -1,6 +1,7 @@
 import "server-only";
 
 import { Prisma, QuestionType } from "@prisma/client";
+import { diagnosticV2Cohort, diagnosticV2Enabled, pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { prisma } from "@/lib/prisma";
 import {
@@ -82,10 +83,13 @@ function upcomingPublicContestWhere(now: Date): Prisma.ContestWhereInput {
   };
 }
 
-function visibleAnnouncementsWhere(now: Date): Prisma.AdminAnnouncementWhereInput {
+const diagnosticRolloutAnnouncementId = "diagnostic-v2-cohort-rollout";
+
+function visibleAnnouncementsWhere(now: Date, userId?: string | null): Prisma.AdminAnnouncementWhereInput {
   return {
     status: "PUBLISHED",
     OR: [{ publishedAt: null }, { publishedAt: { lte: now } }],
+    ...(userId && pilotLearnerAllowed(userId) ? {} : { id: { not: diagnosticRolloutAnnouncementId } }),
   };
 }
 
@@ -115,7 +119,7 @@ export async function getPublicNotificationFeed(options: {
       take: 50,
     }),
     prisma.adminAnnouncement.findMany({
-      where: visibleAnnouncementsWhere(now),
+      where: visibleAnnouncementsWhere(now, options.userId),
       select: {
         id: true,
         title: true,
@@ -165,6 +169,13 @@ export async function getPublicNotificationFeed(options: {
 export async function markNotificationReadForUser(userId: string, notificationKey: string) {
   if (!isValidNotificationKey(notificationKey)) {
     return { ok: false as const, message: "Mã thông báo không hợp lệ." };
+  }
+  if (notificationKey === `announcement:${diagnosticRolloutAnnouncementId}`) {
+    const visible = await prisma.adminAnnouncement.findFirst({
+      where: { AND: [{ id: diagnosticRolloutAnnouncementId }, visibleAnnouncementsWhere(new Date(), userId)] },
+      select: { id: true },
+    });
+    if (!visible) return { ok: false as const, message: "Thông báo chưa khả dụng." };
   }
   await prisma.userNotificationRead.upsert({
     where: {
@@ -237,6 +248,28 @@ export async function createAdminAnnouncement(input: AdminAnnouncementInput, act
       updatedAt: true,
       createdBy: { select: { displayName: true } },
     },
+  });
+}
+
+export async function publishDiagnosticRolloutAnnouncement(actorUserId: string) {
+  if (!diagnosticV2Enabled() || diagnosticV2Cohort().length === 0) return null;
+  // The fixed primary key and single INSERT make both concurrent requests and retries idempotent.
+  await prisma.adminAnnouncement.createMany({
+    skipDuplicates: true,
+    data: [{
+      id: diagnosticRolloutAnnouncementId,
+      title: "Bài đánh giá năng lực đã được cập nhật",
+      body: "Bạn được mời làm bài đánh giá mới với kết quả riêng cho Nghe, Nói, Đọc và Viết. Bạn vẫn có thể xem kết quả phiên bản cũ trong lịch sử.",
+      href: "/diagnostic",
+      status: "PUBLISHED",
+      publishedAt: new Date(),
+      createdById: actorUserId,
+      updatedById: actorUserId,
+    }],
+  });
+  return prisma.adminAnnouncement.findUniqueOrThrow({
+    where: { id: diagnosticRolloutAnnouncementId },
+    select: { id: true, status: true, publishedAt: true },
   });
 }
 

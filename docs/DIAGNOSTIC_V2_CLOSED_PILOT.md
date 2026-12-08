@@ -1,5 +1,15 @@
 # Tổ chức pilot kín Diagnostic V2
 
+## Mở thử nghiệm theo danh sách mời
+
+1. Xác minh Vercel Production đang trỏ đúng Neon Production. Kiểm tra sổ migration và tạo mốc khôi phục có thể đọc được. Diễn tập trên DB cô lập với V1 trước migration, chạy `npm run prisma:deploy` rồi kiểm tra V2 và quay lại V1. Trên Production áp migration additive `20261208000000_add_diagnostic_v2_pilot` một lần qua `DIRECT_URL`. V1 tiếp tục đọc schema sau migration.
+2. Chỉ đưa tài khoản đã được mời và đồng ý vào `DIAGNOSTIC_V2_LEARNER_IDS`. Xác nhận ba tài khoản chấm đủ quyền và khác nhau. Trên Production các điều kiện đồng thời là `DIAGNOSTIC_V2_PILOT_ENABLED=1`, `DIAGNOSTIC_V2_ROLLOUT=cohort` và danh sách mời có ít nhất một ID. Cấu hình này cần deployment mới trên Vercel.
+3. Tài khoản được mời vào `/diagnostic` sẽ thấy V2 và có thể bắt đầu từng kỹ năng dù đã có V1. Dùng `/diagnostic?version=1` để trở lại V1. Hệ thống giữ bằng chứng, điểm và gợi ý hồ sơ V1. Các ước lượng V2 xuất hiện ngay trên các thẻ kỹ năng, với mức chung luôn chờ đủ bằng chứng và quy tắc tổng hợp được kiểm định độc lập.
+4. Sau khi xác minh đúng deployment và tài khoản được mời truy cập được, người quản trị gửi một POST cùng origin tới `/api/admin/notifications/diagnostic-v2-rollout`. Kho thông báo hiện tại giữ một bản theo khóa cố định. Thử lại trả về cùng bản. Khách, người ngoài danh sách và người dùng khi V2 tắt đều không thấy thông báo.
+5. Khi cần quay về V1, đặt `DIAGNOSTIC_V2_PILOT_ENABLED=0` và triển khai lại. Giữ bảng V2 và toàn bộ bản nháp. Khi mở lại cho cùng người học, lượt cũ tiếp tục theo phiên bản đề đã lưu.
+
+Việc mở công khai cần dữ liệu người học thật, đối chiếu độc lập, báo cáo từng ranh giới và kiểm tra theo giọng, thiết bị. Nghe vẫn giới hạn theo pack pilot. Nói lấy mẫu bài nói ghi âm và trả lời câu hỏi cố định. Phiên thử nghiệm chưa có quy tắc tổng hợp Overall đủ điều kiện.
+
 ## Mời và giao bài
 
 1. Quản trị lập danh sách mời trên Preview với mã tài khoản trong `DIAGNOSTIC_V2_LEARNER_IDS`. Ba người chấm đã phân quyền có tài khoản riêng. Quản trị giữ bảng nối mã nghiên cứu với tài khoản ở nơi phân quyền riêng.

@@ -7,7 +7,8 @@ const mock = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   rate: vi.fn(),
   validateOrigin: vi.fn(),
-  upsert: vi.fn(),
+  createMany: vi.fn(),
+  findUniqueOrThrow: vi.fn(),
   findUnique: vi.fn(),
   findRecording: vi.fn(),
   queryRaw: vi.fn(),
@@ -18,7 +19,7 @@ vi.mock("@/lib/security/request-origin", () => ({ validateRequestOrigin: mock.va
 vi.mock("@/lib/security/rate-limit", () => ({ checkConfiguredRateLimit: mock.rate }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    diagnosticV2Attempt: { upsert: mock.upsert, findUnique: mock.findUnique },
+    diagnosticV2Attempt: { createMany: mock.createMany, findUniqueOrThrow: mock.findUniqueOrThrow, findUnique: mock.findUnique },
     diagnosticV2Recording: { findFirst: mock.findRecording },
     $transaction: (action: (tx: unknown) => unknown) => action({ $queryRaw: mock.queryRaw }),
   },
@@ -48,7 +49,7 @@ it("rejects the pilot route before auth or database access in Production", async
   vi.stubEnv("VERCEL_ENV", "production");
   expect((await updateRoute(request())).status).toBe(404);
   expect(mock.getCurrentUser).not.toHaveBeenCalled();
-  expect(mock.upsert).not.toHaveBeenCalled();
+  expect(mock.createMany).not.toHaveBeenCalled();
 });
 
 it("enforces the Listening flag on start, resume/read and audio delivery", async () => {
@@ -58,16 +59,16 @@ it("enforces the Listening flag on start, resume/read and audio delivery", async
   await expect(playPilot("learner", {
     id: "listening", sourceId: "welcome", playId: "00000000-0000-4000-8000-000000000000",
   })).rejects.toMatchObject({ status: 404 });
-  expect(mock.upsert).not.toHaveBeenCalled();
+  expect(mock.createMany).not.toHaveBeenCalled();
   expect(mock.findUnique).not.toHaveBeenCalled();
 });
 
 it("keeps Reading available when Listening is off and rejects cross-origin writes", async () => {
-  mock.upsert.mockResolvedValue({ id: "reading" });
+  mock.findUniqueOrThrow.mockResolvedValue({ id: "reading" });
   expect((await updateRoute(request())).status).toBe(200);
   mock.validateOrigin.mockResolvedValue({ valid: false, reason: "cross-site" });
   expect((await updateRoute(request())).status).toBe(403);
-  expect(mock.upsert).toHaveBeenCalledTimes(1);
+  expect(mock.createMany).toHaveBeenCalledTimes(1);
 });
 
 it("denies unassigned review API callers and scopes reads to the owner or an authorised pending reviewer", async () => {

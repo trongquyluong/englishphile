@@ -71,3 +71,5 @@ describe("historical learner data without verified Listening provenance", () => 
     await expect(DashboardPage()).rejects.toThrow("HISTORICAL_QUERY");
   });
 });
+
+vi.mock("@/components/diagnostic-v2/ResultCards", () => ({ ResultCards: () => null }));
