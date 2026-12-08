@@ -141,8 +141,13 @@ export function decodeContestWriting(
     const verified = (quote: z.infer<typeof evidence>) => resolveEvidence(paragraphs, quote) !== null;
     data.strengths = data.strengths.filter(item => verified(item.evidence));
     data.annotations = data.annotations.flatMap(note => {
-      if (!note.evidence || verified(note.evidence)) return [note];
-      return note.requirementId ? [{ ...note, evidence: null }] : [];
+      if (!Object.hasOwn(data.criteria, note.criterionId)) return [];
+      const evidence = note.evidence && verified(note.evidence) ? note.evidence : null;
+      const requirementId = note.requirementId && Object.hasOwn(data.requirements, note.requirementId) &&
+        data.requirements[note.requirementId].status !== "met" ? note.requirementId : null;
+      if (!evidence && !requirementId) return [];
+      const paragraphId = evidence?.paragraphId ?? (note.paragraphId && paragraphs[note.paragraphId - 1] ? note.paragraphId : null);
+      return [{ ...note, evidence, requirementId, paragraphId }];
     });
     const criteria = task.rubric.map(({ id, label, max }) => ({ id, label, max, score: data.criteria[id].score }));
     const feedback: StoredWritingFeedback = {

@@ -128,7 +128,13 @@ describe("contest Writing feedback validation", () => {
     const safe = decode(value)!;
     expect(safe[1].feedback?.data.annotations).toEqual([]);
     expect(JSON.stringify(safe[1])).not.toContain("borrow the empty greenhouse");
-    const grades = decode(output())!;
+    const linked = output();
+    const quote = linked.criteria["long-task:story"].annotations[0];
+    Object.assign(quote, { requirementId: "opening", paragraphId: 999 });
+    const grades = decode(linked)!;
+    expect(grades[1].feedback?.data.annotations).toMatchObject([{ requirementId: null, paragraphId: 2 }]);
+    quote.criterionId = "not-a-criterion";
+    expect(decode(linked)![1].feedback?.data.annotations).toEqual([]);
     expect(projectWritingFeedback(grades[0].feedback, tasks[0], "different-paper", grades[0].criteria)).toBeNull();
   });
 });

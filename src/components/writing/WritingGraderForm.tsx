@@ -483,7 +483,7 @@ export function WritingGraderForm({
               </div>
             </div>
             <div className="grid gap-2 text-sm font-medium">
-              {taskBasedGrading ? <>
+              {taskBasedGrading && !reviewingStoredResult ? <>
                 <span>Độ dài theo đề</span>
                 <div className="field flex min-h-11 items-center rounded-lg border border-panel bg-panel-muted px-3 text-sm text-ink-soft">
                   {prompt.targetWordCount ?? "Đề chưa nêu mục tiêu số từ"}
