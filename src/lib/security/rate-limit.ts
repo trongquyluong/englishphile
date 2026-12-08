@@ -1,5 +1,7 @@
 import "server-only";
 
+import type { Prisma } from "@prisma/client";
+
 import { prisma } from "@/lib/prisma";
 import {
   createDbRateLimitChecker,
@@ -25,9 +27,9 @@ export type { RateLimitPolicy, RateLimitResult } from "@/lib/security/rate-limit
  * concurrent writer commits. Therefore two concurrent expired-window requests
  * become counts 1 and 2 rather than two independent resets.
  */
-const postgresAuthorizationStore: RateLimitAuthorizationStore = {
+const postgresAuthorizationStore = (db: Pick<Prisma.TransactionClient, "$queryRaw">): RateLimitAuthorizationStore => ({
   async authorize({ action, subject, limit, now, expiresAt }) {
-    const rows = await prisma.$queryRaw<Array<{ count: number; expiresAt: Date }>>`
+    const rows = await db.$queryRaw<Array<{ count: number; expiresAt: Date }>>`
       INSERT INTO "RateLimitBucket" (
         "action",
         "subject",
@@ -58,9 +60,9 @@ const postgresAuthorizationStore: RateLimitAuthorizationStore = {
 
     return rows[0] ?? null;
   },
-};
+});
 
-export const checkDbRateLimit = createDbRateLimitChecker(postgresAuthorizationStore);
+export const checkDbRateLimit = createDbRateLimitChecker(postgresAuthorizationStore(prisma));
 
 export type ConfiguredRateLimit = {
   action: string;
@@ -70,6 +72,10 @@ export type ConfiguredRateLimit = {
 
 export function checkConfiguredRateLimit(config: ConfiguredRateLimit): Promise<RateLimitResult> {
   return checkDbRateLimit(config.action, config.subject, config.policy);
+}
+
+export function checkConfiguredRateLimitInTransaction(tx: Prisma.TransactionClient, config: ConfiguredRateLimit, now: Date) {
+  return createDbRateLimitChecker(postgresAuthorizationStore(tx), { now: () => now })(config.action, config.subject, config.policy);
 }
 
 export const RATE_LIMITS = {

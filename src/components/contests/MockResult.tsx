@@ -1,32 +1,31 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { categoryLabels, formatMockPoints } from "@/lib/timed-mock/paper";
-import type { MockResult as Result, PendingReason } from "@/lib/timed-mock/scoring";
+import { categoryLabels, formatMockPoints, formatMockWritingPoints } from "@/lib/timed-mock/paper";
+import type { MockResult as Result } from "@/lib/timed-mock/scoring";
+import type { MockState } from "@/lib/timed-mock/service";
+import { pendingNotes } from "./mock-writing-status";
 import styles from "./mock-desk.module.css";
-
-const pendingNotes: Record<PendingReason, string> = {
-  waiting: "Bài viết đã lưu và đang chờ gửi chấm.",
-  provider: "Dịch vụ chấm tạm thời gián đoạn. Bài viết đã được lưu.",
-  quota: "Đã hết lượt chấm khả dụng. Bạn có thể thử lại sau.",
-  unconfigured: "Dịch vụ chấm hiện chưa mở. Bài viết đã được lưu.",
-  selection: "Bài tự luận có nội dung nhưng thiếu lựa chọn đề.",
-};
 
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 
-export function MockResult({ result, href, busy, onGrade, onStart, scoreScale, excludedListening, durationMinutes }: {
+export function MockResult({ result, writing, grading, href, busy, onGrade, onRefresh, onStart, scoreScale, excludedListening, durationMinutes }: {
   result: Result;
+  writing: MockState["writing"];
+  grading: boolean;
   href: string;
   busy: boolean;
   scoreScale: number;
   excludedListening: boolean;
   durationMinutes: number;
   onGrade: () => void;
+  onRefresh: () => void;
   onStart: () => void;
 }) {
   const pointsText = (score: number) => formatMockPoints(score, scoreScale);
   const earned = result.sections.reduce((sum, section) => sum + section.points, 0);
   const final = result.total !== null;
+  const writingPoints = (score: number) => formatMockWritingPoints(score, scoreScale);
+  const missingPoints = writing.reduce((sum, task) => sum + (task.points === null ? task.max : 0), 0);
 
   return <section aria-labelledby="mock-result-title" className="grid gap-4">
     <div className={styles.resultHero}>
@@ -36,7 +35,7 @@ export function MockResult({ result, href, busy, onGrade, onStart, scoreScale, e
       </p> : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-ink-soft">{final ? "Tổng điểm" : "Điểm đã có"}</p>
+          <p className="text-sm text-ink-soft">{final ? "Tổng điểm" : "Điểm sơ bộ"}</p>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-3 tabular-nums">
             <span className="text-4xl font-semibold tracking-tight text-accent-strong sm:text-6xl">{pointsText(result.total ?? earned)}</span>
             {final ? <>
@@ -53,11 +52,15 @@ export function MockResult({ result, href, busy, onGrade, onStart, scoreScale, e
     {result.pending ? <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-warning-soft p-4">
       <div>
         <p className="font-semibold text-warning">Chờ chấm phần Viết</p>
-        <p className="mt-1 text-sm text-foreground">{pendingNotes[result.pending]}</p>
+        <p className="mt-1 text-sm text-foreground">
+          {grading || busy ? "Đang xử lý bài viết đã nộp." : pendingNotes[result.pending]}
+          {missingPoints ? ` Còn chờ phần bài viết có tối đa ${writingPoints(missingPoints)} điểm.` : null}
+        </p>
       </div>
-      {result.pending !== "selection" ? <button type="button" className={styles.secondary} disabled={busy} onClick={onGrade}>
-        {busy ? "Đang chấm…" : "Chấm phần Viết"}
-      </button> : null}
+      {grading ? <button type="button" className={styles.secondary} disabled={busy} onClick={onRefresh}>Cập nhật kết quả</button>
+        : result.pending !== "selection" ? <button type="button" className={styles.secondary} disabled={busy} onClick={onGrade}>
+          {busy ? "Đang chấm…" : result.pending === "waiting" ? "Chấm phần Viết" : "Thử chấm lại"}
+        </button> : null}
     </div> : null}
 
     <div className={styles.resultGrid}>
@@ -79,20 +82,27 @@ export function MockResult({ result, href, busy, onGrade, onStart, scoreScale, e
       <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">
         <h3 className="font-semibold">Chi tiết phần Viết</h3>
         <p className="mt-1 text-sm text-ink-soft">{scoreScale === 10 ? "Bài tự luận được AI chấm theo Rubric Englishphile." : "Hai bài viết được AI chấm theo barem thi thử."}</p>
-        {result.writing.length ? result.writing.map(grade => {
-          const max = grade.criteria.reduce((sum, criterion) => sum + criterion.max, 0);
-          const points = grade.criteria.reduce((sum, criterion) => sum + criterion.score, 0);
-          return <details key={grade.id} open className="mt-3 rounded-lg border border-line p-3">
-            <summary className="cursor-pointer text-sm font-semibold">
-              {max === 20 ? "Lá thư" : "Bài tự luận"} · {pointsText(points)} / {pointsText(max)}
-            </summary>
-            <dl className="mt-2 space-y-2 text-xs text-ink-soft">
-              {grade.criteria.map(criterion => <div key={criterion.id} className="flex justify-between gap-3">
-                <dt>{criterion.label}</dt><dd className="shrink-0 tabular-nums">{pointsText(criterion.score)} / {pointsText(criterion.max)}</dd>
-              </div>)}
-            </dl>
-          </details>;
-        }) : <p className="mt-3 text-sm text-ink-soft">{result.pending ? "Điểm từng bài sẽ hiện sau khi chấm." : "Lượt thi này chưa có điểm AI cho bài viết."}</p>}
+        {writing.map(task => {
+          const description = task.summary ?? (task.status === "graded" ? "Lượt này chưa có nhận xét chi tiết."
+            : task.status === "blank" ? "Bỏ trống." : task.status === "selection" ? "Thiếu lựa chọn đề." : "Chờ chấm.");
+          return <article key={task.id} className="mt-3 rounded-lg border border-line p-3">
+            <h4 className="text-sm font-semibold">
+              {task.title} · {task.points === null ? "Chưa có điểm" : `${writingPoints(task.points)} / ${writingPoints(task.max)}`}
+            </h4>
+            {task.status === "graded" ? <p className="mt-1 text-xs text-ink-soft">Đã chấm AI</p> : null}
+            <p className="mt-2 break-words text-sm">{description}</p>
+            {task.criteria.length ? <details className="mt-2 text-sm">
+              <summary className="cursor-pointer">Điểm theo tiêu chí</summary>
+              <dl className="mt-2 space-y-2 text-xs text-ink-soft">
+                {task.criteria.map(criterion => <div key={criterion.id} className="flex justify-between gap-3">
+                  <dt>{criterion.label}</dt><dd className="shrink-0 tabular-nums">{writingPoints(criterion.score)} / {writingPoints(criterion.max)}</dd>
+                </div>)}
+              </dl>
+            </details> : null}
+            <Link href={`${href}?task=${encodeURIComponent(task.id)}`} aria-label={`Xem nhận xét bài viết · ${task.title}`}
+              prefetch={false} className={`${styles.secondary} mt-3`}>Xem nhận xét bài viết <ArrowUpRight size={16} /></Link>
+          </article>;
+        })}
       </section>
     </div>
     <button type="button" className={`${styles.secondary} justify-self-start`} disabled={busy} onClick={onStart}>Bắt đầu lượt mới</button>

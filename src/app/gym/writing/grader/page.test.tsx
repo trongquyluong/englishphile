@@ -14,6 +14,7 @@ vi.mock("@/lib/auth/session", () => ({
   getCurrentUser: mocks.getCurrentUser,
 }));
 vi.mock("@/lib/ai/writing-grader", () => ({
+  writingGraderV2Enabled: () => false,
   isWritingGraderEnabled: mocks.isWritingGraderEnabled,
 }));
 vi.mock("@/lib/writing-prompts", () => ({

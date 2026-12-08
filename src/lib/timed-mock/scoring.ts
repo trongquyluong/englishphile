@@ -1,5 +1,7 @@
 import type { MockAnswer, MockAnswers, MockCategory, MockPaper, MockQuestion, RubricCriterion } from "./paper";
 import { sections } from "./paper";
+import { describeMockWritingTask } from "./writing-task";
+import type { StoredWritingFeedback } from "./writing-feedback";
 
 const normalize = (input: string) => input.normalize("NFKC").replace(/[‘’]/g, "'").trim().replace(/\s+/g, " ").toLowerCase();
 const normalizeHanoi = (input: string) => input.normalize("NFC").replace(/[‘’]/g, "'")
@@ -38,8 +40,12 @@ function correct(question: Exclude<MockQuestion, { type: "writing" }>, answer?: 
   }
 }
 
-export type WritingGrade = { id: string; criteria: Array<{ id: string; label: string; score: number; max: number }> };
-export type PendingReason = "waiting" | "provider" | "quota" | "unconfigured" | "selection";
+export type WritingGrade = {
+  id: string;
+  criteria: Array<{ id: string; label: string; score: number; max: number }>;
+  feedback?: StoredWritingFeedback;
+};
+export type PendingReason = "waiting" | "provider" | "quota" | "unconfigured" | "selection" | "timeout" | "blocked" | "invalid";
 export type MockResult = {
   paperVersion: string;
   sections: Array<{ category: MockCategory; points: number; max: number }>;
@@ -48,7 +54,15 @@ export type MockResult = {
   writing: WritingGrade[];
   pending: PendingReason | null;
 };
-export type WritingTask = { id: string; prompt: string; text: string; rubric: RubricCriterion[] };
+export type WritingTask = {
+  id: string;
+  optionId: string | null;
+  prompt: string;
+  selectedPrompt: string;
+  text: string;
+  rubric: RubricCriterion[];
+  description: ReturnType<typeof describeMockWritingTask>;
+};
 
 export function writingTasks(paper: MockPaper, answers: MockAnswers) {
   const tasks: WritingTask[] = [];
@@ -64,6 +78,13 @@ export function writingTasks(paper: MockPaper, answers: MockAnswers) {
     }
     tasks.push({
       id: question.id,
+      optionId: option?.id ?? null,
+      description: describeMockWritingTask(paper.version, question, option),
+      // The option contains its own topic and instructions. Other choices and
+      // any combined question prompt are excluded from the new grader.
+      selectedPrompt: option
+        ? [paper.version === "nghe-an-2026-27-text-draft-1" && question.id === "d3-long" ? question.prompt : "", option.prompt, option.instructions].filter(Boolean).join("\n")
+        : question.prompt,
       prompt: question.recommendedWords
         ? `${question.prompt}\nExpected length: ${question.recommendedWords.min}–${question.recommendedWords.max} words.`
         : option ? `${question.prompt}\n${option.prompt}\n${option.instructions}` : question.prompt,

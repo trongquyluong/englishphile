@@ -9,6 +9,7 @@ import {
   getCloudflareWritingModel,
   getWritingGlobalDailyLimit,
   gradeEssay,
+  requestWritingJson,
   isWritingGraderEnabled,
 } from "@/lib/ai/writing-grader";
 
@@ -65,6 +66,23 @@ afterEach(() => {
 });
 
 describe("Cloudflare Writing grader configuration", () => {
+  it.each([
+    ["duplicate nested key", `{"success":true,"result":{"response":"{\\"criteria\\":{\\"x\\":1,\\"x\\":2}}"}}`],
+    ["duplicate escaped key", `{"success":true,"result":{"criteria":{"x":1,"\\u0078":2}}}`],
+    ["truncated despite valid JSON", JSON.stringify({ success: true, result: { response: "{}", finish_reason: "length" } })],
+    ["oversized response", "x".repeat(128_001)],
+  ])("rejects %s", async (_name, envelope) => {
+    configureEnvironment();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(envelope)));
+    await expect(requestWritingJson("test", "test", {})).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  });
+
+  it("classifies a timed-out provider response", async () => {
+    configureEnvironment();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("synthetic timeout", "TimeoutError")));
+    await expect(requestWritingJson("test", "test", {})).rejects.toMatchObject({ code: "TIMEOUT" });
+  });
+
   it("uses a conservative default global allowance", () => {
     expect(getWritingGlobalDailyLimit()).toBe(DEFAULT_WRITING_GLOBAL_DAILY_LIMIT);
   });
