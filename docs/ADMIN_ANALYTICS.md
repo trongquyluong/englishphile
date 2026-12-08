@@ -48,9 +48,21 @@ Preview dùng cơ sở dữ liệu riêng. Traffic ở Preview hiện “Chưa k
 - Kiểm tra ngày đầu có tín hiệu, giới hạn gói và các lần tạm dừng thu thập trước khi khai báo độ bao phủ liên tục. Bucket 0 trước lúc có tín hiệu chưa đủ để xác nhận đã thu thập. Dashboard để trống ngày thiếu số đo hoặc số 0 chưa xác minh. Bảng ngày cho biết từng khoảng thiếu.
 - Tài liệu tham chiếu. [Web Analytics API](https://vercel.com/docs/analytics/web-analytics-api) · [Counts page views](https://vercel.com/docs/rest-api/web-analytics/counts-page-views) · [Aggregates page views](https://vercel.com/docs/rest-api/web-analytics/aggregates-page-views) · [Giới hạn theo gói](https://vercel.com/docs/analytics/limits-and-pricing).
 
+### Kết quả đối soát ngày 08/12/2026
+
+- Project Englishphile thuộc nhóm Hobby. So trực tiếp trang Analytics với REST API trên Production, tất cả domain và không có bộ lọc, từ 00:00 UTC ngày 01/12 đến hết 07/12. Tổng lượt xem và tổng khách khớp. Cửa sổ tương đương ở giao diện giờ Việt Nam là 07:00 ngày 01/12 đến 06:59 ngày 08/12.
+- Kết quả API theo giờ xác nhận đã có lượt xem trong bucket 02:00–02:59 UTC ngày 05/12 (09:00–09:59 giờ Việt Nam). Đây là bucket có lượt xem sớm nhất trong dải đã kiểm tra từ ngày 09/11. Chưa xác minh thời điểm thu thập đầu tiên chính xác hoặc các khoảng từng tạm dừng, nên hai biến bao phủ vẫn để trống.
+- Phần traffic của ứng dụng chờ credential đọc được cấp cho scope phù hợp. Dùng scope nhỏ nhất Vercel hỗ trợ. Cấu hình ngày bao phủ sau khi đối soát khả năng thu thập liên tục. Danh sách ID QA Production cũng chờ chủ site xác nhận.
+
 ## Tái lập kiểm thử
 
 1. Dùng PostgreSQL cô lập mới tạo, tên `englishphile_analytics_fixture`. Đặt `DATABASE_URL` và `DIRECT_URL` vào DB/schema đó rồi chạy `npm run prisma:deploy`.
 2. Đặt `ANALYTICS_FIXTURE_DATABASE_URL` trỏ đúng DB/schema cô lập còn trống. Chạy `npm test -- src/lib/admin-analytics`. Bộ ca SQL ghi fixture tổng hợp và không xóa dữ liệu.
 3. Với một DB/schema fixture mới, đặt thêm mật khẩu thử nghiệm qua `ANALYTICS_FIXTURE_PASSWORD` và chạy `npx tsx scripts/admin-analytics-fixture.ts --apply-fixture --current-date`. Dùng riêng `SESSION_SECRET`, `OWNER_EMAIL=owner@analytics-fixture.invalid` và `ANALYTICS_QA_USER_IDS=fixture-admin,fixture-owner,fixture-qa` cho môi trường này.
 4. Đăng nhập bằng tài khoản fixture có quyền quản trị, đi từ `/admin` đến trang thống kê. Đối chiếu kỳ 30 ngày vào ngày fixture có 10 tài khoản, 7 học viên hiện có, 6 học viên mới, 6 học viên có học và 11 lượt nộp. Kỳ 7 ngày có 5 học viên và 9 lượt nộp. Kỳ 90 ngày có 6 học viên và 12 lượt nộp. Sau đó mở URL trực tiếp bằng phiên học viên và phiên khách. Mở trước khung desktop và khung mobile, thử bộ lọc và bảng theo ngày.
+
+### Bằng chứng Preview
+
+Preview dùng Neon riêng, chứa fixture tổng hợp. Đã kiểm tra trên desktop 1440 px và mobile 390 px. Quyền `ADMIN` và chủ site có role `STUDENT` truy cập được. Khách và học viên thường bị chặn khi mở URL trực tiếp sau lượt tải của quản trị viên. Phản hồi trang được kiểm tra ở cả trạng thái cho phép và từ chối. Đã đối chiếu cả ba kỳ với SQL fixture.
+
+[Ảnh desktop](admin-analytics/analytics-desktop.png) · [Ảnh mobile](admin-analytics/analytics-mobile.png).

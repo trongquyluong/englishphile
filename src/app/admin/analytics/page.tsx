@@ -240,11 +240,12 @@ async function Dashboard({ period }: { period: AnalyticsPeriod }) {
               {LEARNING_FEATURES.map(key => {
                 const [label, help] = features[key];
                 const feature = neon.report.features.find(row => row.feature === key);
+                const missingEvidence = key === "diagnostic" && !feature && neon.report.diagnosticUncertain > 0;
                 return (
                   <tr key={key}>
                     <th scope="row" className="py-3 pr-2 text-left font-medium">{label}<span className="mt-0.5 block text-xs font-normal text-ink-soft">{help}</span></th>
-                    <td className="px-2 text-right tabular-nums">{format.format(feature?.submissions ?? 0)}</td>
-                    <td className="text-right tabular-nums">{format.format(feature?.learners ?? 0)}</td>
+                    <td className="px-2 text-right tabular-nums">{displayNumber(missingEvidence ? null : feature?.submissions ?? 0)}</td>
+                    <td className="text-right tabular-nums">{displayNumber(missingEvidence ? null : feature?.learners ?? 0)}</td>
                   </tr>
                 );
               })}
