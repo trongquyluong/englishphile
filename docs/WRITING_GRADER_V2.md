@@ -14,6 +14,8 @@ Cách đếm hiện hành cho Viết là một đơn vị cho mỗi chuỗi ký 
 
 Điểm và feedback của Contest ghi cùng lần hoàn tất claim trong JSON `TimedMockAttempt.result`. Phiên bản rubric được lưu theo snapshot. Mở bảng điểm hoặc trang xem lại chỉ đọc dữ liệu. Lượt cũ giữ nguyên điểm đã lưu, không gọi lại AI. Lượt lỗi giữ bài đã nộp và điểm sơ bộ. Nghệ An gửi hai bài cần chấm trong một lần gọi. Retry dùng cùng reservation người học, còn bộ đếm provider tăng khi chuẩn bị một request mới đã được cả quota và rate limit cho phép. Lease hết hạn hoặc đã bị thay thế không có quyền hoàn tất lần chấm cũ.
 
+Các bản hướng dẫn chấm Việt Nam cho thấy tỉ trọng thay đổi theo đề và theo dạng đoạn văn hay bài luận. Chúng được dùng để đối chiếu cách viết rubric. Khung Cambridge gợi ý xem hiệu quả giao tiếp theo thể loại và người đọc. Mô tả của IELTS gợi ý cách nêu mức đạt quan sát được. Điểm Englishphile giữ thang gốc của từng đề. [Hà Nam](https://www.studocu.vn/vn/document/truong-trung-hoc-pho-thong-chuyen-le-hong-phong/on-tap-tieng-anh/dap-an-chinh-thuc-ky-thi-tuyen-sinh-lop-10-chuyen-2025/171532597) · [Quảng Nam](https://fr.scribd.com/document/772549367/De-Tuyen-Sinh-10-TIENG-ANH-Chuyen-Quang-Nam-24-25) · [Đồng Nai](https://www.scribd.com/document/744547704/FILE-20230428-230059-EdnyU) · [Cambridge](https://www.cambridgeenglish.org/images/600976-teacher-guide-for-writing-c1-advanced.pdf) · [IELTS](https://ielts.org/cdn/Guides/ielts-writing-band-descriptors.pdf#page=7)
+
 ## Bật thử và quay về
 
 - Bật `WRITING_GRADER_V2_ENABLED=1` trên Preview hoặc môi trường phát triển cô lập. Production luôn dùng bản chấm trước trong PR này. Hạ cờ về `0` để các lần chấm mới quay về bản trước. Dữ liệu v2 đã lưu vẫn đọc được.

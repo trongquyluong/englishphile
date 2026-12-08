@@ -837,5 +837,14 @@ export async function gradeEssay(input: WritingGradeInput): Promise<WritingGrade
     parsed.data.detailedFeedback = parsed.data.detailedFeedback.filter(({ quote }) =>
       quote.length <= WRITING_RESULT_LIMITS.quote && input.essayText.includes(quote.trim()));
   }
-  return normalizeResult(parsed.data);
+  const result = normalizeResult(parsed.data);
+  if (v2 && (input.bankWordTarget === null || (!input.writingFormat && input.essayType === "other"))) {
+    const missing = [
+      ...(!input.writingFormat && input.essayType === "other" ? ["dạng bài"] : []),
+      ...(input.bankWordTarget === null ? ["mục tiêu số từ"] : []),
+    ];
+    result.warnings = [`Ngân hàng chưa nêu ${missing.join(" và ")}. Điểm dựa trên yêu cầu có trong đề.`,
+      ...result.warnings].slice(0, WRITING_RESULT_LIMITS.warnings);
+  }
+  return result;
 }

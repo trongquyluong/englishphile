@@ -83,6 +83,36 @@ describe("Cloudflare Writing grader configuration", () => {
     await expect(requestWritingJson("test", "test", {})).rejects.toMatchObject({ code: "TIMEOUT" });
   });
 
+  it("keeps the task genre and server bank target in v2, with the same practice result shape", async () => {
+    configureEnvironment();
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      success: true,
+      result: { response: {
+        criteria: {
+          content: { score: 9, comment: "Đủ ý." },
+          organization: { score: 9, comment: "Một đoạn có mạch rõ." },
+          language: { score: 8.5, comment: "Diễn đạt rõ." },
+          mechanics: { score: 3, comment: "Dấu câu phù hợp." },
+        },
+        overallComment: "Đoạn văn đã đáp ứng đề.",
+        strengths: [], priorityIssues: [],
+        detailedFeedback: [{ quote: "Only in the prompt", issue: "Thiếu ý.", explanation: "", suggestedRevision: "" }],
+        nextPracticeTasks: ["Đọc lại đoạn.", "Kiểm tra ví dụ.", "Sửa dấu câu."], warnings: [],
+      } },
+    })));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await gradeEssay({
+      ...input, prompt: "Only in the prompt. Write one paragraph.", essayType: "other",
+      writingFormat: "paragraph", bankWordTarget: null,
+    });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(JSON.parse(body.messages[1].content)).toMatchObject({ genre: "paragraph", recommendedLength: null, taskType: null });
+    expect(body.messages[0].content).not.toContain("300–350");
+    expect(result).toMatchObject({ totalScore: 29.5, maxScore: 30, detailedFeedback: [], warnings: [
+      "Ngân hàng chưa nêu mục tiêu số từ. Điểm dựa trên yêu cầu có trong đề.",
+    ] });
+  });
+
   it("uses a conservative default global allowance", () => {
     expect(getWritingGlobalDailyLimit()).toBe(DEFAULT_WRITING_GLOBAL_DAILY_LIMIT);
   });
