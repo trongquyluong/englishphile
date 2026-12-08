@@ -69,7 +69,7 @@ describe("disabled learner Listening recommendation boundaries", () => {
 
   it("does not query independent personalized recommendations on a verified diagnostic result", async () => {
     const html = renderToStaticMarkup(await DiagnosticResultPage({ searchParams: Promise.resolve({}) }));
-    expect(html).toContain("Kết quả diagnostic"); expect(html).toContain("Gợi ý cá nhân tạm thời không khả dụng"); expect(mocks.active).not.toHaveBeenCalled();
+    expect(html).toContain("Kết quả đầu vào · Phiên bản cũ"); expect(html).toContain("Gợi ý cá nhân tạm thời không khả dụng"); expect(mocks.active).not.toHaveBeenCalled();
   });
 
   it("links to the Reading bank without loading an oversized child set", async () => {
@@ -134,3 +134,5 @@ describe("disabled learner Listening recommendation boundaries", () => {
     expect(mocks.latest).toHaveBeenCalled(); expect(mocks.submission).toHaveBeenCalled();
   });
 });
+
+vi.mock("@/components/diagnostic-v2/ResultCards", () => ({ ResultCards: () => null }));
