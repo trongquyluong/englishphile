@@ -18,7 +18,7 @@ function stats(paper: MockPaper) {
 function verifyKeys(paper: MockPaper) {
   const answers: MockAnswers = {};
   for (const question of paper.sections.flatMap(section => section.questions)) {
-    if (question.type === "choice") answers[question.id] = question.key;
+    if (question.type === "choice" && question.key) answers[question.id] = question.key;
     if (question.type === "text") answers[question.id] = question.variants[0];
     if (question.type === "writing") answers[question.id] = { choice: "", text: question.modelAnswer ?? "" };
   }

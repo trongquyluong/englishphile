@@ -1,5 +1,5 @@
 import type { MockAnswer, MockAnswers, MockCategory, MockPaper, MockQuestion, RubricCriterion } from "./paper";
-import { sections } from "./paper";
+import { mockScoredPoints, sections } from "./paper";
 import { describeMockWritingTask } from "./writing-task";
 import type { StoredWritingFeedback } from "./writing-feedback";
 
@@ -22,7 +22,7 @@ export function validAnswer(question: MockQuestion, answer: MockAnswer): boolean
 
 function correct(question: Exclude<MockQuestion, { type: "writing" }>, answer?: MockAnswer, hanoi = false) {
   switch (question.type) {
-    case "choice": return typeof answer === "string" && (question.acceptedKeys ?? [question.key]).includes(answer);
+    case "choice": return !question.unscored && typeof answer === "string" && (question.acceptedKeys ?? [question.key]).includes(answer);
     case "text": {
       if (typeof answer !== "string") return false;
       const normalizeText = hanoi ? normalizeHanoi : normalize;
@@ -130,7 +130,7 @@ export function scoreMock(paper: MockPaper, answers: MockAnswers, writing: Writi
   for (const section of paper.sections) {
     const row = breakdown.find(item => item.category === section.category)!;
     for (const question of section.questions) {
-      row.max += question.points;
+      row.max += mockScoredPoints(question);
       row.points += allocations.get(question.id)?.points ?? 0;
     }
   }

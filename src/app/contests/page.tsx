@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { isTimedMockSlug, openingContestSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
-import { formatMockPoints } from "@/lib/timed-mock/paper";
+import { formatMockPoints, mockListeningCoverageLabel, mockQuestionCoverageLabel } from "@/lib/timed-mock/paper";
 import type { Metadata } from "next";
 import { Prisma, QuestionType } from "@prisma/client";
 import { ArrowRight, Clock, GraduationCap, ListChecks, Lock, Trophy } from "lucide-react";
@@ -9,6 +9,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getContestAvailability } from "@/lib/contests";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import { contestEducation, contestLevelHref, parseContestLevel } from "@/lib/contest-education";
 
 export const metadata: Metadata = {
   title: "Contests",
@@ -55,11 +56,15 @@ export default async function ContestsPage({ searchParams }: PageProps) {
   const user = await getCurrentUser();
   const query = await searchParams;
   const activeTab = getTab(query.tab);
+  const level = parseContestLevel(query.level);
   const now = new Date();
   const listeningEnabled = isListeningLearnerEnabled();
   const listingWhere: Prisma.ContestWhereInput = {
     visibility: { in: ["PUBLIC", "PRIVATE"] },
     status: { notIn: ["DRAFT", "ARCHIVED"] },
+    slug: level ? { in: [...contestEducation[level].slugs] } : {
+      notIn: [...contestEducation.thcs.slugs, ...contestEducation.thpt.slugs],
+    },
   };
   const listeningTypes = Object.values(QuestionType).filter((type) => type.startsWith("LISTENING_"));
   const archivedHistory = user && listeningEnabled ? prisma.contestAttempt.findFirst({
@@ -67,11 +72,8 @@ export default async function ContestsPage({ searchParams }: PageProps) {
     select: { id: true },
   }) : null;
   const contests = listeningEnabled ? await prisma.contest.findMany({
-    where: {
-      // Private contests are listed with a lock badge; unlisted ones stay reachable only by link.
-      visibility: { in: ["PUBLIC", "PRIVATE"] },
-      status: { notIn: ["DRAFT", "ARCHIVED"] },
-    },
+    // Private contests have a lock badge. Unlisted contests remain reachable by link.
+    where: listingWhere,
     include: {
       _count: { select: { problems: true } },
       attempts: user ? { where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 1 } : false,
@@ -145,8 +147,21 @@ export default async function ContestsPage({ searchParams }: PageProps) {
         </p>
       </section>
 
-      <section aria-labelledby="hosted-contests" className="grid gap-4">
-        <h2 id="hosted-contests" className="text-lg font-semibold">Contest</h2>
+      <section aria-labelledby="contest-level" className="grid gap-3">
+        <h2 id="contest-level" className="text-lg font-semibold">Chọn cấp học</h2>
+        <nav aria-labelledby="contest-level" className="grid max-w-sm grid-cols-2 gap-2">
+          {Object.entries(contestEducation).map(([id, option]) => (
+            <Link key={id} href={contestLevelHref(parseContestLevel(id), activeTab)}
+              aria-current={level === id ? "page" : undefined}
+              className={`btn ${level === id ? "btn-primary" : "btn-secondary"} min-h-11 justify-center`}>
+              {option.label}
+            </Link>
+          ))}
+        </nav>
+      </section>
+
+      {level || filteredContests.length ? <section aria-labelledby="hosted-contests" className="grid gap-4">
+        <h2 id="hosted-contests" className="text-lg font-semibold">{level ? `Contest ${contestEducation[level].label}` : "Contest chưa phân loại"}</h2>
 
         {!listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ; trạng thái lượt làm tạm không khả dụng.</p> : null}
 
@@ -154,7 +169,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
           {tabs.map((tab) => (
             <Link
               key={tab.id}
-              href={tab.id === "all" ? "/contests" : `/contests?tab=${tab.id}`}
+              href={contestLevelHref(level, tab.id)}
               aria-current={activeTab === tab.id ? "page" : undefined}
               className={`inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition-[background-color,color] duration-150 ${
                 activeTab === tab.id ? "bg-accent text-on-accent" : "bg-panel-muted text-ink-soft hover:text-foreground"
@@ -170,8 +185,12 @@ export default async function ContestsPage({ searchParams }: PageProps) {
             const mock = mockLandings.get(contest.slug);
             if (mock) return (
               <Link key={contest.id} href={`/contests/${contest.slug}/mock`} className="surface surface-hover rounded-2xl p-6">
-                <p className="text-xs font-semibold text-accent">{mock.excludedListening ? "Lược phần Nghe" : "Thi thử tự do"} · {mock.durationMinutes} phút · tối đa {formatMockPoints(mock.max, mock.scoreScale)} điểm</p>
+                <p className="text-xs font-semibold text-accent">
+                  {mock.practice ? `${mock.durationMinutes} phút · ${mockQuestionCoverageLabel(mock.practice)}`
+                    : `${mock.excludedListening ? "Lược phần Nghe" : "Thi thử tự do"} · ${mock.durationMinutes} phút · tối đa ${formatMockPoints(mock.max, mock.scoreScale)} điểm`}
+                </p>
                 <h3 className="mt-2 font-semibold">{mock.title}</h3>
+                {mock.practice ? <p className="mt-3 text-sm text-ink-soft">{mockListeningCoverageLabel(mock.practice)}</p> : null}
                 {contest.description ? <p className="mt-3 text-sm text-ink-soft">{contest.description}</p> : null}
                 <span className="btn btn-secondary mt-5">Mở phòng thi</span>
               </Link>
@@ -226,7 +245,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
           {!filteredContests.length ? (
             <div className="surface rounded-3xl p-6 md:col-span-2 xl:col-span-3">
               <h3 className="text-xl font-semibold">
-                {!listeningEnabled ? "Chưa có contest trong phạm vi hiển thị" : activeTab === "all" || activeTab === "open" ? "Chưa có contest đang mở" : "Chưa có contest trong mục này"}
+                {level ? `Chưa có contest ${contestEducation[level].label} trong mục này` : "Chưa có contest trong mục này"}
               </h3>
               <p className="mt-2 text-sm leading-6 text-ink-soft">Bạn có thể quay lại sau hoặc luyện trong Gym trước.</p>
               <Link href="/gym" className="btn btn-primary mt-4">
@@ -235,10 +254,10 @@ export default async function ContestsPage({ searchParams }: PageProps) {
             </div>
           ) : null}
         </div>
-        {hasArchivedHistory ? <Link href={`/contests/${openingContestSlug}`} className="self-start text-sm font-medium text-accent underline">
-          Xem lượt làm Contest Chuyên đã lưu
-        </Link> : null}
-      </section>
+      </section> : !listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ.</p> : null}
+      {hasArchivedHistory ? <Link href={`/contests/${openingContestSlug}`} className="self-start text-sm font-medium text-accent underline">
+        Xem lượt làm Contest Chuyên đã lưu
+      </Link> : null}
 
       <section aria-labelledby="exam-bank" className="grid gap-4">
         <div>

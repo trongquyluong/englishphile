@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { MockAnswer, MockAnswers } from "@/lib/timed-mock/paper";
 import type { MockState } from "@/lib/timed-mock/service";
-import { formatMockPoints } from "@/lib/timed-mock/paper";
+import { formatMockPoints, mockListeningCoverageLabel, mockQuestionCoverageLabel, type MockPracticeCoverage } from "@/lib/timed-mock/paper";
 import { MockActive } from "./MockActive";
 import { MockResult } from "./MockResult";
 import styles from "./mock-desk.module.css";
@@ -13,6 +13,7 @@ type Landing = {
   description: string | null;
   excludedListening: boolean;
   max: number;
+  practice?: MockPracticeCoverage;
   durationMinutes: number;
   scoreScale: number;
   sourceName: string | null;
@@ -213,7 +214,7 @@ export function MockRoom({ slug, landing, initial }: Props) {
 
   return <div ref={room} data-mock-room={active ? "active" : undefined} className="min-w-0 bg-background text-foreground">
     {active && state ? <MockActive key={state.id} attemptId={state.id} title={state.title} scoreScale={state.scoreScale}
-      sections={state.sections} answers={answers} seconds={seconds} hiddenListening={state.hiddenListening}
+      practice={state.practice} sections={state.sections} answers={answers} seconds={seconds} hiddenListening={state.hiddenListening}
       busy={busy} saved={saved} offline={offline} onEdit={edit} onNavigate={() => void flush()}
       onFullscreen={() => void enterFullscreen()} onSubmit={() => void act("submit")}
       message={<>{errorMessage}{focusWarning ? <p role="status" className="mt-2 text-xs text-ink-soft">{focusWarning}</p> : null}</>} />
@@ -221,17 +222,24 @@ export function MockRoom({ slug, landing, initial }: Props) {
         <header className="rounded-xl border border-line bg-panel p-4 sm:p-5">
           <h1 className="text-xl font-semibold sm:text-2xl">{landing.title}</h1>
           {!state ? <p className="mt-2 text-sm text-ink-soft">
-            {landing.excludedListening ? "Lược phần Nghe · " : ""}{landing.durationMinutes} phút · tối đa {formatMockPoints(landing.max, landing.scoreScale)} điểm
+            {landing.practice
+              ? `${landing.durationMinutes} phút · ${mockQuestionCoverageLabel(landing.practice)}`
+              : `${landing.excludedListening ? "Lược phần Nghe · " : ""}${landing.durationMinutes} phút · tối đa ${formatMockPoints(landing.max, landing.scoreScale)} điểm`}
           </p> : null}
         </header>
         {errorMessage}
-        {result && state ? <MockResult result={result} writing={state.writing} grading={state.grading} scoreScale={state.scoreScale} excludedListening={state.excludedListening} durationMinutes={state.durationMinutes}
+        {result && state ? <MockResult result={result} writing={state.writing} grading={state.grading} scoreScale={state.scoreScale} excludedListening={state.excludedListening} durationMinutes={state.durationMinutes} practice={state.practice}
           href={`/contests/${encodeURIComponent(slug)}/mock/review/${encodeURIComponent(state.id)}`}
           busy={busy} onGrade={() => void act("grade")} onRefresh={() => void send("read")} onStart={() => void act("start")} /> :
           <section className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:p-6">
             {landing.description ? <p>{landing.description}</p> : null}
             <ul className="grid list-disc gap-2 pl-5 text-sm sm:grid-cols-2">{landing.sections.map(item => <li key={item.id}>{item.title}</li>)}</ul>
-            <p className="text-sm text-ink-soft">Đồng hồ chạy từ lúc bắt đầu. Khi hết giờ, hệ thống chốt các câu đã lưu. Điểm bài viết do AI chấm theo barem thi thử.</p>
+            {landing.practice ? <div className="text-sm text-ink-soft">
+              <p>{mockListeningCoverageLabel(landing.practice)}</p>
+              <p>Điểm luyện tính theo số câu đúng trên số câu được chấm.</p>
+            </div> : null}
+            <p className="text-sm text-ink-soft">Đồng hồ chạy từ lúc bắt đầu. Khi hết giờ, hệ thống chốt các câu đã lưu.
+              {landing.practice ? null : " Điểm bài viết do AI chấm theo barem thi thử."}</p>
             {landing.sourceName ? <p className="text-sm text-ink-soft">Nguồn đề · {landing.sourceName}</p> : null}
             <button type="button" className={`${styles.primary} justify-self-start`} disabled={busy} onClick={() => void act("start")}>Bắt đầu thi thử</button>
           </section>}

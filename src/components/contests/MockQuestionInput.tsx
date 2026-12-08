@@ -2,6 +2,7 @@ import type { MockAnswer } from "@/lib/timed-mock/paper";
 import type { LearnerQuestion } from "@/lib/timed-mock/progress";
 import styles from "./mock-desk.module.css";
 import { countWords } from "@/lib/writing-grader-shared";
+import { MockPrompt } from "./MockDesk";
 import { describeWritingLength } from "@/lib/writing-task";
 
 export function MockQuestionInput({ question, value, onChange }: {
@@ -12,7 +13,9 @@ export function MockQuestionInput({ question, value, onChange }: {
   if (question.type === "choice") return <div className="grid gap-2">
     {question.choices.map(choice => <label key={choice.id} className={styles.option}>
       <input type="radio" name={question.id} value={choice.id} checked={value === choice.id} onChange={() => onChange(choice.id)} />
-      <span>{choice.text}</span>
+      <span lang="en">
+        {question.number ? <><strong>{choice.id.toUpperCase()}.</strong>{" "}</> : null}<MockPrompt text={choice.text} />
+      </span>
     </label>)}
   </div>;
   if (question.type === "correction") {
