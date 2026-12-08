@@ -46,7 +46,6 @@ const tasks = writingTasks(paper, answers).tasks;
 function output() {
   return { criteria: {
     letter: {
-      optionId: "",
       criteria: { content: { score: 15, comment: "Thư nêu mục đích nhưng thiếu kế hoạch." } },
       requirements: { purpose: { status: "met", comment: "Mục đích xuất hiện ở dòng hai." },
         plan: { status: "missing", comment: "Chưa có thời điểm sử dụng." } },
@@ -55,8 +54,7 @@ function output() {
       annotations: [{ kind: "error", criterionId: "content", requirementId: "plan", reason: "Nêu ngày và giờ mượn sau lời đề nghị." }],
       revisionPlan: ["Thêm lịch mượn sau câu đề nghị."],
     },
-    "long-task": {
-      optionId: "story",
+    "long-task:story": {
       criteria: { content: { score: 23, comment: "Lựa chọn của nhân vật đã rõ." } },
       requirements: { opening: { status: "met", comment: "Giữ nguyên câu mở bắt buộc." } },
       summary: "Phát triển hệ quả của lựa chọn.",
@@ -112,21 +110,24 @@ describe("contest Writing feedback validation", () => {
     ["negative", -1], ["above max", 31], ["wrong step", 22.3], ["NaN", NaN],
   ])("rejects a %s score", (_name, score) => {
     const value = output();
-    value.criteria["long-task"].criteria.content.score = score;
+    value.criteria["long-task:story"].criteria.content.score = score;
     expect(decode(value)).toBeNull();
   });
 
   it("rejects missing or extra entries, fabricated quotes, wrong option and oversized feedback", () => {
     const value = output();
-    const story = value.criteria["long-task"];
+    const story = value.criteria["long-task:story"];
     expect(decode({ criteria: { letter: value.criteria.letter } })).toBeNull();
     expect(decode({ criteria: { ...value.criteria, unknown: story } })).toBeNull();
-    expect(decode({ criteria: { ...value.criteria, "long-task": { ...story, criteria: {} } } })).toBeNull();
-    expect(decode({ criteria: { ...value.criteria, "long-task": { ...story, requirements: {} } } })).toBeNull();
-    expect(decode({ criteria: { ...value.criteria, "long-task": { ...story, optionId: "essay" } } })).toBeNull();
-    expect(decode({ criteria: { ...value.criteria, "long-task": { ...story, summary: "v".repeat(121) } } })).toBeNull();
+    expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, criteria: {} } } })).toBeNull();
+    expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, requirements: {} } } })).toBeNull();
+    expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, optionId: "essay" } } })).toBeNull();
+    expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, summary: "v".repeat(121) } } })).toBeNull();
+    expect(decode({ criteria: { letter: value.criteria.letter, "long-task:essay": story } })).toBeNull();
     story.annotations[0].evidence.excerpt = "borrow the empty greenhouse";
-    expect(decode(value)).toBeNull();
+    const safe = decode(value)!;
+    expect(safe[1].feedback?.data.annotations).toEqual([]);
+    expect(JSON.stringify(safe[1])).not.toContain("borrow the empty greenhouse");
     const grades = decode(output())!;
     expect(projectWritingFeedback(grades[0].feedback, tasks[0], "different-paper", grades[0].criteria)).toBeNull();
   });

@@ -14,11 +14,11 @@ const feedbackBody = z.object({
   annotations: z.array(z.object({
     criterionId: text(64),
     kind: z.enum(feedbackKinds),
-    evidence: evidence.optional(),
-    requirementId: text(40).optional(),
-    paragraphId: z.number().int().positive().optional(),
+    evidence: evidence.nullish(),
+    requirementId: text(40).nullish(),
+    paragraphId: z.number().int().positive().nullish(),
     reason: text(110),
-    revision: text(110).optional(),
+    revision: text(110).nullish(),
   }).strict()).max(6),
   revisionPlan: z.array(text(110)).min(1).max(3),
 }).strict();
@@ -49,11 +49,14 @@ function scoreSchema(max: number, step?: number) {
   return step && step !== 1 ? score.min(0).max(max).multipleOf(step) : score.min(0).max(max);
 }
 
+export function contestTaskKey(task: Pick<WritingTask, "id" | "optionId">) {
+  return task.optionId ? `${task.id}:${task.optionId}` : task.id;
+}
+
 export function contestWritingSchema(tasks: WritingTask[], integerPoints: boolean) {
   return z.object({ criteria: z.object(Object.fromEntries(tasks.map(task => [
-    task.id,
+    contestTaskKey(task),
     feedbackBody.extend({
-      optionId: z.literal(task.optionId ?? ""),
       criteria: z.object(Object.fromEntries(task.rubric.map(({ id, max }) => [
         id, criterion.extend({ score: scoreSchema(max, integerPoints ? 1 : task.description.scoreStep) }),
       ]))).strict(),
@@ -103,26 +106,53 @@ export function projectWritingFeedback(value: unknown, task: WritingTask, rubric
     const verified = evidence ? resolveEvidence(paragraphs, evidence) : null;
     if (evidence ? !verified : !requirementId) return null;
     if (paragraphId && (!paragraphs[paragraphId - 1] || (evidence && paragraphId !== evidence.paragraphId))) return null;
-    return { ...note, criterionId, requirementId: requirementId ?? null, paragraphId: verified?.paragraphId ?? paragraphId ?? null, evidence: verified };
+    return { ...note, revision: note.revision ?? null, criterionId, requirementId: requirementId ?? null, paragraphId: verified?.paragraphId ?? paragraphId ?? null, evidence: verified };
   });
   if (!criteria.every(item => item !== null) || !requirements.every(item => item !== null) ||
       !strengths.every(item => item !== null) || !annotations.every(item => item !== null)) return null;
   return { summary: data.summary, wordCount, strengths, annotations, criteria, requirements, revisionPlan: data.revisionPlan };
 }
 
-export function decodeContestWriting(value: unknown, tasks: WritingTask[], paperVersion: string, integerPoints: boolean, model: string): WritingGrade[] | null {
+const diagnosticFields = new Set([
+  "criteria", "requirements", "status", "summary", "score", "comment", "strengths",
+  "annotations", "criterionId", "kind", "evidence", "paragraphId", "excerpt",
+  "reason", "requirementId", "revision", "revisionPlan",
+]);
+
+type ValidationDiagnostic = (stage: "schema" | "binding", issues?: string[]) => void;
+
+export function decodeContestWriting(
+  value: unknown, tasks: WritingTask[], paperVersion: string, integerPoints: boolean, model: string,
+  diagnostic?: ValidationDiagnostic,
+): WritingGrade[] | null {
   const parsed = contestWritingSchema(tasks, integerPoints).safeParse(value);
-  if (!parsed.success) return null;
+  if (!parsed.success) {
+    diagnostic?.("schema", parsed.error.issues.slice(0, 8).map(({ code, path }) =>
+      [...path.filter(part => typeof part === "string" && diagnosticFields.has(part)), code].join(".")));
+    return null;
+  }
   const grades: WritingGrade[] = [];
   for (const task of tasks) {
-    const data = parsed.data.criteria[task.id];
+    const data = parsed.data.criteria[contestTaskKey(task)];
     if (!data) return null;
+    const paragraphs = writingParagraphs(task.text);
+    // Keep criterion explanations and the requirement checklist independently
+    // of optional examples. A fabricated excerpt never reaches storage or UI.
+    const verified = (quote: z.infer<typeof evidence>) => resolveEvidence(paragraphs, quote) !== null;
+    data.strengths = data.strengths.filter(item => verified(item.evidence));
+    data.annotations = data.annotations.flatMap(note => {
+      if (!note.evidence || verified(note.evidence)) return [note];
+      return note.requirementId ? [{ ...note, evidence: null }] : [];
+    });
     const criteria = task.rubric.map(({ id, label, max }) => ({ id, label, max, score: data.criteria[id].score }));
     const feedback: StoredWritingFeedback = {
       schemaVersion: 2, model, rubricVersion: paperVersion, promptVersion: "contest-writing-v2",
-      wordCount: countWords(task.text), data,
+      wordCount: countWords(task.text), data: { ...data, optionId: task.optionId ?? "" },
     };
-    if (!projectWritingFeedback(feedback, task, paperVersion, criteria)) return null;
+    if (!projectWritingFeedback(feedback, task, paperVersion, criteria)) {
+      diagnostic?.("binding");
+      return null;
+    }
     grades.push({ id: task.id, criteria, feedback });
   }
   return grades;

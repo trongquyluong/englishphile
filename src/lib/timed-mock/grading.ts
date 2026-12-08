@@ -16,7 +16,7 @@ import { writingParagraphs } from "@/lib/writing-task";
 import type { MockAnswers, MockPaper } from "./paper";
 import { changeMock, lockMockAttempt, mockClock, projectAttempt } from "./service";
 import { scoreMock, writingTasks, type MockResult, type PendingReason, type WritingGrade, type WritingTask } from "./scoring";
-import { contestWritingSchema, decodeContestWriting } from "./writing-feedback";
+import { contestTaskKey, contestWritingSchema, decodeContestWriting } from "./writing-feedback";
 
 const CLAIM_MS = 120_000;
 
@@ -39,7 +39,8 @@ const CONTEST_PROMPT_V2 = `You are assessing English writing in a practice exam.
 ${TASK_ASSESSMENT}
 Use each task's own criterion IDs, maxima, anchors and score step. Report integer scores when a step of 1 is supplied.
 Use the supplied word count. If openingMatches is false, the required opening was not copied exactly at the start.
-Use the exact task, option, criterion and requirement IDs in the JSON schema. Include all scores and requirement statuses.
+Use the exact task keys and criterion and requirement IDs in the JSON schema. The part after a colon identifies the selected option.
+Include all scores and requirement statuses. For each requirement, use "met", "partial" or "missing".
 Write short, concrete Vietnamese comments; keep revision examples in English. Avoid quoting in freeform comments.
 For each annotation use a verbatim excerpt and its numbered paragraph from the same response, or cite a missing/partial requirement ID.
 If a requirement is missing, explain where to add it; optionally give a paragraphId for that location without an excerpt.
@@ -53,7 +54,7 @@ export function contestWritingPayload(tasks: WritingTask[], integerPoints: boole
     const { genre, length, audience, register, opening, scoreStep, requirements } = description;
     const wordCount = countWords(text);
     return {
-      id, optionId: optionId ?? "", genre: genre ?? "infer from this task's explicit instructions",
+      id: contestTaskKey({ id, optionId }), optionId: optionId ?? "", genre: genre ?? "infer from this task's explicit instructions",
       prompt: selectedPrompt, length: length ?? "unknown", audience, register, opening,
       scoreStep: integerPoints ? 1 : scoreStep,
       wordCount,
@@ -67,9 +68,12 @@ export function contestWritingPayload(tasks: WritingTask[], integerPoints: boole
 export async function gradeContestWriting(tasks: WritingTask[], paper: Pick<MockPaper, "version" | "edition">) {
   const integer = paper.edition === "ha-noi";
   if (!writingGraderV2Enabled()) return gradeLegacy(tasks, integer);
-  const schema = z.toJSONSchema(contestWritingSchema(tasks, integer), { target: "draft-7", unrepresentable: "any" });
+  const schema = z.toJSONSchema(contestWritingSchema(tasks, integer), { target: "draft-7" });
+  delete schema.$schema;
   const result = await requestWritingJson(CONTEST_PROMPT_V2, JSON.stringify(contestWritingPayload(tasks, integer)), schema);
-  const grades = decodeContestWriting(result.value, tasks, paper.version, integer, result.model);
+  const grades = decodeContestWriting(result.value, tasks, paper.version, integer, result.model, (stage, issues) => {
+    console.warn("[contest-writing]", { event: "validation-failure", stage, issues, taskCount: tasks.length, finishReason: result.finishReason });
+  });
   if (!grades) throw new WritingGraderError("INVALID_RESPONSE", "Contest writing result failed validation");
   return grades;
 }

@@ -109,7 +109,7 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     const reply = (score: number) => ({
       model: "test-model",
       value: { criteria: { letter: {
-        optionId: "", summary: "Lá thư đã nêu mục đích.",
+        summary: "Lá thư đã nêu mục đích.",
         criteria: { content: { score, comment: "Cần nói rõ thời gian mượn." } },
         requirements: { response: { status: "partial", comment: "Mục đích đã rõ." } },
         strengths: [], annotations: [],
