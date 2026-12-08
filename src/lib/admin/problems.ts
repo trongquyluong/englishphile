@@ -1,4 +1,4 @@
-import { Prisma, type ContentStatus, type Difficulty, type QuestionType, type SkillType } from "@prisma/client";
+import { CefrLevel, Prisma, type ContentStatus, type Difficulty, type QuestionType, type SkillType } from "@prisma/client";
 import { createContentAuditLog } from "@/lib/admin/audit";
 import { problemAuditSnapshots } from "@/lib/admin/audit-snapshots";
 import { questionPublishErrors, updateQuestion, validateQuestionEditPayload, type AdminResult, type QuestionEditPayload } from "@/lib/admin/questions";
@@ -24,6 +24,7 @@ export type ProblemEditPayload = {
   skillType: SkillType;
   questionType: QuestionType;
   difficulty: Difficulty;
+  cefrLevel?: CefrLevel | null;
   estimatedMinutes?: number | null;
   sourceCollectionId?: string | null;
   topicTags: string[];
@@ -108,6 +109,7 @@ async function updateProblem(
   if (!payload.statement.trim()) return { ok: false, message: "Đề bài không được để trống." };
   if (!skillOrder.includes(payload.skillType)) return { ok: false, message: "Skill type không hợp lệ." };
   if (!difficultyOrder.includes(payload.difficulty)) return { ok: false, message: "Độ khó không hợp lệ." };
+  if (payload.cefrLevel && !Object.values(CefrLevel).includes(payload.cefrLevel)) return { ok: false, message: "Mức CEFR không hợp lệ." };
   if (!questionTypeIsValid(payload.questionType)) return { ok: false, message: "Question type không hợp lệ." };
   if (!contentStatusOrder.includes(payload.contentStatus)) return { ok: false, message: "Content status không hợp lệ." };
 
@@ -152,6 +154,18 @@ async function updateProblem(
     },
     include: { problemTopics: true },
   });
+
+  if (payload.cefrLevel !== undefined) {
+    if (payload.cefrLevel === null) {
+      await db.diagnosticV2ProblemLevel.deleteMany({ where: { problemId: payload.id } });
+    } else {
+      await db.diagnosticV2ProblemLevel.upsert({
+        where: { problemId: payload.id },
+        create: { problemId: payload.id, level: payload.cefrLevel },
+        update: { level: payload.cefrLevel },
+      });
+    }
+  }
 
   const audit = problemAuditSnapshots(before, updated);
   await createContentAuditLog({

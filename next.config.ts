@@ -9,6 +9,11 @@ const canonicalListeningPackFiles = [
 const nextConfig: NextConfig = {
   serverExternalPackages: ["exceljs"],
   outputFileTracingIncludes: {
+    "/api/admin/diagnostic-v2/listening/*": ["./src/lib/diagnostic-v2/pilot/review-audio/*.mp3"],
+    "/api/diagnostic-v2/play": [
+      "./src/lib/diagnostic-v2/pilot/audio/*.mp3",
+      "./public/media/listening/phase2-listening-pilot-001/*.mp3",
+    ],
     // The collector uses contains:true; prevent page matching inside API paths.
     "(?<!/api)/admin/listening-review{,/*}": canonicalListeningPackFiles,
     // Turbopack emits original app-entry names, including the page suffix.
