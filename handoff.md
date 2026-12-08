@@ -1076,3 +1076,10 @@ PR21B checkpoint ngày 2026-08-25 ghi nhận kết quả Preview thực tế `BL
 PR22 vẫn cần ủy quyền riêng và chưa hoàn tất; `BLOCKED_OTHER` không mở khóa PR22.
 
 Không truy cập hoặc thay đổi Englishphile Production hiện hữu; mã nguồn vẫn fail-closed nên workflow không khả dụng ở Production.
+
+### Diagnostic V2 · pilot bốn kỹ năng
+
+[Đặc tả Diagnostic V2](docs/DIAGNOSTIC_V2.md) ghi ma trận CEFR, điều kiện kết luận,
+nguồn đề Nghe, quy trình chấm đôi, cấu hình local/Preview và các điều kiện mở mức.
+Migration bổ sung mô hình pilot riêng và nhãn CEFR cho Gym. Bản pilot mặc định tắt.
+Xem [báo cáo kiểm thử V2](docs/DIAGNOSTIC_V2_TEST_REPORT.md) để biết phạm vi đã xác minh.

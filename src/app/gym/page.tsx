@@ -15,6 +15,7 @@ import { difficultyLabels } from "@/lib/labels";
 import { formatProblemDisplayTitle, getProblemDisplayTypeLabel } from "@/lib/problems/presentation";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 
 export const metadata: Metadata = {
   title: "Gym",
@@ -50,6 +51,9 @@ const gymCards = [
 
 export default async function GymPage() {
   const user = await getCurrentUser();
+  const pilotLink = user && pilotLearnerAllowed(user.id) ? (
+    <Link href="/diagnostic/v2" className="btn btn-secondary mt-4">Bài xếp lớp bốn kỹ năng</Link>
+  ) : null;
   if (!isListeningLearnerEnabled()) {
     return (
       <div className="grid gap-6">
@@ -57,6 +61,7 @@ export default async function GymPage() {
           <h1 className="text-3xl font-semibold">Gym</h1>
           <p className="mt-3 text-sm text-ink-soft">Gợi ý và tiến độ cá nhân tạm thời không khả dụng. Bạn vẫn có thể chọn kỹ năng để luyện tập.</p>
           <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary mt-4">Tạo buổi luyện theo mục tiêu</Link>
+          {pilotLink}
         </section>
         <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           {gymCards.filter((card) => card.href !== "/gym/listening").map((card) => {
@@ -188,6 +193,7 @@ export default async function GymPage() {
             </Link>
           </aside>
         ) : null}
+        {pilotLink}
       </section>
 
       {!diagnosticCompleted ? (

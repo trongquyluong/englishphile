@@ -7,6 +7,7 @@ import { startDiagnosticAction } from "@/app/diagnostic/actions";
 import { LearnerCard } from "@/components/ui/LearnerCard";
 import { FormSubmitButton } from "@/components/ui/FormSubmitButton";
 import { requireUser } from "@/lib/auth/session";
+import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 import { getLatestDiagnosticAttempt, hasCompletedDiagnostic, isDiagnosticSelectionReady, selectDiagnosticQuestions } from "@/lib/diagnostic";
 
 export const metadata: Metadata = {
@@ -50,6 +51,7 @@ type PageProps = {
 export default async function DiagnosticPage({ searchParams }: PageProps) {
   const user = await requireUser("/diagnostic");
   const params = await searchParams;
+  if (pilotLearnerAllowed(user.id) && params.version !== "1") redirect("/diagnostic/v2");
 
   const error = typeof params.error === "string" ? params.error : "";
 
@@ -61,7 +63,7 @@ export default async function DiagnosticPage({ searchParams }: PageProps) {
   const isInProgress = latest?.status === "IN_PROGRESS";
 
   // Diagnostic is onboarding-only: once finished, learners practice in Gym.
-  if (completed && !isInProgress) redirect("/gym");
+  if (completed && !isInProgress) redirect(pilotLearnerAllowed(user.id) ? "/diagnostic/result" : "/gym");
 
   let canStart = true;
   let searchIncomplete = false;

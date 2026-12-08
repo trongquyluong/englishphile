@@ -4,6 +4,7 @@ import { Activity, CheckCircle2, Info, SlidersHorizontal, TriangleAlert } from "
 import { updateDiagnosticEligibilityAction } from "@/app/admin/diagnostic/actions";
 import { DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
 import { requireAdmin } from "@/lib/auth/session";
+import { diagnosticV2Enabled, reviewerSlot } from "@/lib/diagnostic-v2/feature";
 import { diagnosticBlueprint, getDiagnosticCoverage, getGymAreaForSkill } from "@/lib/diagnostic-blueprint";
 import { difficultyLabels, difficultyOrder, skillLabels, skillOrder } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
@@ -30,7 +31,7 @@ function statusLabel(status: "enough" | "missing" | "empty") {
 }
 
 export default async function AdminDiagnosticBankPage({ searchParams }: PageProps) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const params = await searchParams;
   const skill = getParam(params, "skill") as SkillType | undefined;
   const difficulty = getParam(params, "difficulty") as Difficulty | undefined;
@@ -78,6 +79,9 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
           <Link href="/diagnostic" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-panel-muted px-3 text-sm font-semibold">
             Xem trang diagnostic
           </Link>
+          {diagnosticV2Enabled() && reviewerSlot(admin.id) ? (
+            <Link href="/admin/diagnostic-v2" className="btn btn-secondary">Chấm bài xếp lớp V2</Link>
+          ) : null}
         </div>
         {message ? <p className="mt-4 rounded-xl bg-accent-soft px-3 py-2 text-sm font-semibold text-accent-strong">{message}</p> : null}
       </header>

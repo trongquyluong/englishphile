@@ -296,6 +296,7 @@ model User {
   manualGradesGiven ManualGrade[]         @relation("ManualGradeGradedBy")
   contentPacksImported ContentPack[]       @relation("ContentPackImportedBy")
   diagnosticAttempts DiagnosticAttempt[]
+  diagnosticV2Attempts DiagnosticV2Attempt[]
   skillProfiles     UserSkillProfile[]
   topicProfiles     UserTopicProfile[]
   learningRecommendations LearningRecommendation[]
@@ -372,6 +373,7 @@ model Problem {
   skillType          SkillType
   questionType       QuestionType
   difficulty         Difficulty
+  diagnosticV2Level  DiagnosticV2ProblemLevel?
   sourceCollectionId String?
   sourceCollection   SourceCollection?   @relation(fields: [sourceCollectionId], references: [id], onDelete: SetNull)
   statement          String
@@ -402,6 +404,7 @@ model Problem {
   contestProblems   ContestProblem[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
+
 }
 
 model Question {
@@ -1128,4 +1131,93 @@ model UserNotificationRead {
 
   @@unique([userId, notificationKey], map: "UserNotificationRead_userId_notificationKey_key")
   @@index([userId, readAt], map: "UserNotificationRead_userId_readAt_idx")
+}
+
+enum CefrLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+enum DiagnosticV2Skill {
+  LISTENING
+  SPEAKING
+  READING
+  WRITING
+}
+
+enum DiagnosticV2Status {
+  IN_PROGRESS
+  SKIPPED
+  RECORD_AGAIN
+  PENDING
+  INSUFFICIENT
+  ESTIMATE
+}
+
+enum DiagnosticV2ReviewerSlot {
+  FIRST
+  SECOND
+  ADJUDICATOR
+}
+
+model DiagnosticV2Attempt {
+  id           String             @id @default(cuid())
+  userId       String
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill        DiagnosticV2Skill
+  status       DiagnosticV2Status @default(IN_PROGRESS)
+  formVersion  String
+  form         Json
+  progress     Json
+  revision     Int                @default(0)
+  round        Int                @default(0)
+  lastMutation String?
+  recordings   DiagnosticV2Recording[]
+  reviews      DiagnosticV2Review[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@unique([userId, skill])
+  @@index([status, updatedAt])
+}
+
+model DiagnosticV2Recording {
+  attemptId String
+  attempt   DiagnosticV2Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  taskId    String
+  uploadId  String
+  mimeType  String
+  audio     Bytes
+  expiresAt DateTime
+
+  @@id([attemptId, taskId])
+  @@index([expiresAt])
+}
+
+model DiagnosticV2Review {
+  attemptId  String
+  attempt    DiagnosticV2Attempt     @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  round      Int
+  slot       DiagnosticV2ReviewerSlot
+  reviewerId String
+  mutationId String
+  ratings    Json
+  outcome    Json
+  rationale  String
+  createdAt  DateTime               @default(now())
+
+  @@id([attemptId, round, slot])
+  @@unique([attemptId, round, reviewerId], map: "DiagnosticV2Review_one_vote_per_identity")
+}
+
+model DiagnosticV2ProblemLevel {
+  problemId String @id
+  problem   Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  level     CefrLevel
+
+  @@index([level])
 }

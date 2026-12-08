@@ -73,6 +73,12 @@ export default function PrivacyPage() {
         <p className="mt-2">
           Dữ liệu được giữ trong thời gian tài khoản của bạn còn hoạt động, hoặc trong mức cần thiết để vận hành dịch vụ.
         </p>
+        <h2 className="mt-6 text-lg font-semibold text-foreground">Bản ghi Nói trong bài xếp lớp thử nghiệm</h2>
+        <p className="mt-2">
+          Khi bạn chọn lưu bản ghi, Englishphile dùng bản ghi để chấm hai nhiệm vụ Nói. Bạn và người chấm được phân quyền
+          có thể nghe bản ghi trong thời gian cần thiết. Bạn có thể xóa ngay bản ghi từ trang kỹ năng Nói. Bản ghi hết
+          quyền truy cập sau 30 ngày và được xóa trong đợt dọn dữ liệu quá hạn của môi trường thử nghiệm.
+        </p>
 
         <h2 className="mt-6 text-lg font-semibold text-foreground">Lựa chọn của bạn</h2>
         <p className="mt-2">

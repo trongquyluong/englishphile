@@ -5,6 +5,8 @@ import { QuestionEditorSwitch } from "@/components/admin/QuestionEditors";
 import { ContentStatusBadge } from "@/components/ui/Badges";
 import { requireAdmin } from "@/lib/auth/session";
 import { contentStatusLabels, contentStatusOrder, difficultyLabels, difficultyOrder, questionTypeLabels, skillLabels, skillOrder } from "@/lib/labels";
+import { diagnosticV2Enabled } from "@/lib/diagnostic-v2/feature";
+import { levels } from "@/lib/diagnostic-v2/types";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = {
@@ -31,7 +33,8 @@ export default async function AdminProblemEditPage({ params, searchParams }: Pag
   const query = await searchParams;
   const error = getParam(query, "error");
 
-  const [problem, sources] = await Promise.all([
+  const pilotEnabled = diagnosticV2Enabled();
+  const [problem, sources, pilotLevel] = await Promise.all([
     prisma.problem.findUnique({
       where: { id },
       include: {
@@ -41,6 +44,7 @@ export default async function AdminProblemEditPage({ params, searchParams }: Pag
       },
     }),
     prisma.sourceCollection.findMany({ orderBy: { name: "asc" } }),
+    pilotEnabled ? prisma.diagnosticV2ProblemLevel.findUnique({ where: { problemId: id }, select: { level: true } }) : null,
   ]);
 
   if (!problem) notFound();
@@ -113,6 +117,13 @@ export default async function AdminProblemEditPage({ params, searchParams }: Pag
                 ))}
               </select>
             </label>
+            {pilotEnabled ? <label className="grid gap-1.5 text-sm font-medium">
+              Mức CEFR đã đối chiếu
+              <select name="cefrLevel" defaultValue={pilotLevel?.level ?? ""} className={inputClass()}>
+                <option value="">Chưa gắn mức</option>
+                {levels.map(level => <option key={level} value={level}>{level}</option>)}
+              </select>
+            </label> : null}
             <label className="grid gap-1.5 text-sm font-medium">
               Content status
               <select name="contentStatus" defaultValue={problem.contentStatus} className={inputClass()}>
