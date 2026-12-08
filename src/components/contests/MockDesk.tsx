@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Bookmark, Check, Minus, X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { categoryLabels, sections, type LearnerPaper } from "@/lib/timed-mock/paper";
 import type { indexMockQuestions } from "@/lib/timed-mock/progress";
+import { MockSplit } from "./MockSplit";
 import styles from "./mock-desk.module.css";
 
 export type IndexedQuestion = ReturnType<typeof indexMockQuestions>[number];
@@ -79,8 +80,11 @@ export function QuestionBoard({ entries, current, onJump, review = false }: {
 }
 
 export function MockPrompt({ text }: { text: string }) {
-  return text.split(/(\*\*[^*]+\*\*)/).map((part, index) =>
-    part.startsWith("**") && part.endsWith("**") ? <strong key={index}>{part.slice(2, -2)}</strong> : part);
+  return text.split(/(\*\*[^*]+\*\*|__[^_]+__)/).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("__") && part.endsWith("__")) return <span key={index} className="underline">{part.slice(2, -2)}</span>;
+    return part;
+  });
 }
 
 export function MockDesk({ section, questionId, board, children }: {
@@ -90,13 +94,16 @@ export function MockDesk({ section, questionId, board, children }: {
   children: ReactNode;
 }) {
   const position = section.questions.findIndex(question => question.id === questionId) + 1;
+  const question = section.questions[position - 1];
+  const questionMaterial = question?.type === "choice" ? question.material : undefined;
   const group = section.subjectGroups?.find(group => position >= group.first && position <= group.last);
-  const split = Boolean(section.audio || section.passage || section.numberedLines || section.wordBank);
+  const split = Boolean(section.audio || section.passage || section.numberedLines || section.wordBank || section.supplementalPassage || section.sharedOptions || questionMaterial);
   const content = <>
     <h2 className="text-base font-semibold">{section.title}</h2>
     {section.instructions ? <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">{section.instructions}</p> : null}
     {section.audio ? <audio aria-label={section.title} controls preload="metadata" src={section.audio} className="w-full min-w-0" /> : null}
     {section.passage ? <div className={styles.passage} lang="en"><MockPrompt text={section.passage} /></div> : null}
+    {questionMaterial ? <div className={styles.passage} lang="en"><MockPrompt text={questionMaterial} /></div> : null}
     {section.wordBank ? <table className="w-full border-collapse text-sm" aria-label="Ngân hàng từ">
       <tbody>{section.wordBank.map(row => <tr key={row.label}>
         <th scope="row" className="border border-line p-2 text-left">{row.label}</th>
@@ -118,8 +125,7 @@ export function MockDesk({ section, questionId, board, children }: {
     </dl> : null}
   </>;
   return <div className={styles.desk}>
-    <div className={styles.workArea} data-split={split}>
-      {split ? <section className={styles.material} aria-label="Ngữ liệu">{content}</section> : null}
+    <MockSplit material={split ? content : null}>
       <div className={styles.questionColumn}>
         {split ? null : <section className={styles.instructions}>{content}</section>}
         {group ? <section className={styles.instructions} lang="en">
@@ -128,7 +134,7 @@ export function MockDesk({ section, questionId, board, children }: {
         </section> : null}
         {children}
       </div>
-    </div>
+    </MockSplit>
     <aside className={styles.desktopBoard}>{board}</aside>
   </div>;
 }

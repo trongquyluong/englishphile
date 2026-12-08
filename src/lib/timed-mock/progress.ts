@@ -29,6 +29,6 @@ export function indexMockQuestions(paper: LearnerPaper) {
   return paper.flatMap(section => section.questions.map(question => {
     const number = (counts.get(section.category) ?? 0) + 1;
     counts.set(section.category, number);
-    return { id: question.id, section, question, number };
+    return { id: question.id, section, question, number: question.number ?? number };
   }));
 }

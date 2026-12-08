@@ -6,7 +6,7 @@ import { allocateMockPoints, writingTasks, type MockResult, type WritingGrade } 
 import { projectWritingCriteria, projectWritingFeedback, type WritingFeedback } from "./writing-feedback";
 import type { WritingLength } from "@/lib/writing-task";
 
-export type MockReviewStatus = "correct" | "incorrect" | "blank" | "pending" | "graded";
+export type MockReviewStatus = "correct" | "incorrect" | "blank" | "pending" | "graded" | "unscored";
 
 type AcceptedAnswer =
   | { type: "choice"; id: string; acceptedKeys?: string[] }
@@ -62,10 +62,15 @@ export function projectMockReview(paper: MockPaper, answers: MockAnswers, result
       continue;
     }
 
+    if (question.type === "choice" && question.unscored) {
+      items[question.id] = { answer, points: null, explanation: question.explanation, status: "unscored" };
+      continue;
+    }
+
     // An unordered row earns the points of the key it actually matched. If the
     // same line was used again, show that line's key and the zero it earned.
     const matched = allocation?.matched;
-    const accepted: AcceptedAnswer = question.type === "choice" ? { type: "choice", id: question.key, ...(question.acceptedKeys ? { acceptedKeys: question.acceptedKeys } : {}) }
+    const accepted: AcceptedAnswer = question.type === "choice" ? { type: "choice", id: question.key!, ...(question.acceptedKeys ? { acceptedKeys: question.acceptedKeys } : {}) }
       : question.type === "text" ? { type: "text", variants: question.variants }
       : { type: "correction", pairs: matched?.type === "correction" ? matched.pairs : question.pairs };
     const points = allocation?.points ?? 0;

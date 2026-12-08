@@ -28,6 +28,7 @@ const source = z.object({
 const base = {
   id: identifier, prompt: z.string().min(1).max(6000), points: z.number().int().positive().max(30),
   explanation: z.string().min(1).max(6000).optional(),
+  originalNumber: z.number().int().positive().optional(),
 };
 const choiceOption = z.object({ id: identifier, text: z.string().min(1).max(1000) });
 const rubric = z.array(z.object({
@@ -36,7 +37,7 @@ const rubric = z.array(z.object({
 })).min(1).max(10);
 const alternatives = z.array(z.string().trim().min(1).max(500)).min(1).max(30);
 const question = z.discriminatedUnion("type", [
-  z.object({ ...base, type: z.literal("choice"), choices: z.array(choiceOption).min(2).max(20), key: identifier, acceptedKeys: z.array(identifier).min(1).max(20).optional() }),
+  z.object({ ...base, type: z.literal("choice"), choices: z.array(choiceOption).min(2).max(20), key: identifier.optional(), material: z.string().min(1).max(6000).optional(), unscored: z.literal(true).optional(), acceptedKeys: z.array(identifier).min(1).max(20).optional() }),
   z.object({ ...base, type: z.literal("text"), variants: alternatives, wordLimit: z.number().int().positive().optional(),
     minWords: z.number().int().positive().optional(), requiredWord: z.string().regex(/^[A-Za-z]+$/).optional(),
   }),
@@ -48,7 +49,8 @@ const question = z.discriminatedUnion("type", [
 
 export const mockPaperSchema = z.object({
   version: identifier,
-  edition: z.literal("ha-noi").optional(),
+  edition: z.enum(["ha-noi", "hai-phong"]).optional(),
+  omittedListeningParts: z.array(z.union([z.literal(1), z.literal(2), z.literal(3)])).max(3).optional(),
   source,
   excludedListening: z.boolean(),
   sections: z.array(z.object({
@@ -63,7 +65,7 @@ export const mockPaperSchema = z.object({
       first: z.number().int().positive(), last: z.number().int().positive(),
       title: z.string().min(1).max(180), instructions: z.string().min(1).max(3000),
     })).min(1).max(10).optional(),
-    audio: source.extend({ playbackUrl: z.url({ protocol: /^https$/ }) }).optional(),
+    audio: source.extend({ playbackUrl: z.union([z.url({ protocol: /^https$/ }), z.string().regex(/^\/media\/listening\/[a-z0-9-]+\/[a-z0-9-]+\.mp3$/)]) }).optional(),
     correctionsInAnyOrder: z.literal(true).optional(),
     questions: z.array(question).min(1).max(40),
   })).min(1).max(20),
@@ -97,11 +99,18 @@ export const mockPaperSchema = z.object({
       if (next !== section.questions.length + 1) fail("Question groups must cover the section");
     }
     for (const item of section.questions) {
-      totals[section.category] += item.points;
+      totals[section.category] += mockScoredPoints(item);
       if (item.type === "choice") {
         const ids = item.choices.map(choice => choice.id);
-        const keys = item.acceptedKeys ?? [item.key];
-        if (duplicate(ids) || duplicate(keys) || !keys.includes(item.key) || keys.some(key => !ids.includes(key))) fail("Invalid selection key");
+        if (duplicate(ids)) fail("Duplicate choice ID");
+        if (item.unscored) {
+          if (paper.edition !== "hai-phong" || item.key || item.acceptedKeys || !item.explanation) fail("Invalid unscored choice");
+        } else if (!item.key) {
+          fail("Missing selection key");
+        } else {
+          const keys = item.acceptedKeys ?? [item.key];
+          if (duplicate(keys) || !keys.includes(item.key) || keys.some(key => !ids.includes(key))) fail("Invalid selection key");
+        }
       }
       if (item.type === "text" && item.minWords && (!item.wordLimit || item.minWords > item.wordLimit)) fail("Invalid word range");
       if (item.type === "correction" && item.pairs.some(pair => !pair.mistake.trim() || !pair.correction.trim() || (item.requireLine && !pair.line))) fail("Invalid error correction key");
@@ -113,6 +122,30 @@ export const mockPaperSchema = z.object({
       }
     }
   }
+  if (paper.edition === "hai-phong") {
+    const omitted = paper.omittedListeningParts;
+    if (!omitted || new Set(omitted).size !== omitted.length || paper.excludedListening !== (omitted.length === 3)) {
+      fail("Invalid coverage of Hai Phong Listening parts");
+      return;
+    }
+    const included = ([1, 2, 3] as const).filter(part => !omitted.includes(part));
+    const listening = paper.sections.filter(section => section.category === "LISTENING");
+    const other = paper.sections.filter(section => section.category !== "LISTENING").flatMap(section => section.questions);
+    if (listening.length !== included.length || paper.sections.slice(0, listening.length).some(section => section.category !== "LISTENING") ||
+        listening.some((section, index) => section.questions.length !== 5 ||
+          section.questions.some((item, position) => item.originalNumber !== (included[index] - 1) * 5 + position + 1)) ||
+        other.length !== 65 || other.some((item, index) => item.originalNumber !== index + 16) ||
+        paper.sections.some(section => section.category === "WRITING")) fail("Invalid Hai Phong paper structure");
+    for (const item of questions) {
+      const expectedOptions = item.originalNumber && item.originalNumber >= 6 && item.originalNumber <= 10 ? "ab" : "abcd";
+      if (!item.originalNumber || item.id !== `q${String(item.originalNumber).padStart(2, "0")}` ||
+          item.type !== "choice" || item.points !== 1 || !item.explanation ||
+          (item.unscored && item.originalNumber !== 65) ||
+          item.choices.map(option => option.id).join("") !== expectedOptions) fail("Invalid Hai Phong question");
+    }
+    return;
+  }
+  if (paper.omittedListeningParts || questions.some(item => item.originalNumber !== undefined)) fail("Unexpected original question numbering or Listening coverage");
   const writing = questions.filter(item => item.type === "writing");
   if (paper.edition === "ha-noi") {
     const essay = writing[0];
@@ -130,6 +163,34 @@ export const mockPaperSchema = z.object({
 
 export type MockPaper = z.infer<typeof mockPaperSchema>;
 export type MockQuestion = z.infer<typeof question>;
+export function mockScoredPoints(question: MockQuestion) {
+  return question.type === "choice" && question.unscored ? 0 : question.points;
+}
+
+export function mockPracticeCoverage(paper: MockPaper, listeningEnabled: boolean) {
+  if (paper.edition !== "hai-phong") return undefined;
+  const questions = paper.sections.flatMap(section =>
+    listeningEnabled || section.category !== "LISTENING" ? section.questions : []);
+  const scored = questions.reduce((sum, question) => sum + mockScoredPoints(question), 0);
+  return {
+    original: 80, available: questions.length, scored,
+    omittedListeningParts: listeningEnabled ? [...paper.omittedListeningParts!].sort() : [1, 2, 3],
+  };
+}
+
+export type MockPracticeCoverage = NonNullable<ReturnType<typeof mockPracticeCoverage>>;
+
+export function mockListeningCoverageLabel(coverage: MockPracticeCoverage) {
+  if (coverage.omittedListeningParts.length === 3) return "Không có phần Nghe (câu 1–15)";
+  if (!coverage.omittedListeningParts.length) return "Đủ 3 phần Nghe";
+  const missing = coverage.omittedListeningParts.map(part => `phần ${part} (câu ${(part - 1) * 5 + 1}–${part * 5})`).join(", ");
+  return `Listening chưa đầy đủ · Thiếu ${missing}`;
+}
+
+export function mockQuestionCoverageLabel(coverage: MockPracticeCoverage) {
+  return `Đề gốc ${coverage.original} câu · Làm được ${coverage.available} câu · Chấm ${coverage.scored} câu`;
+}
+
 export type RubricCriterion = z.infer<typeof rubric>[number];
 export type MockAnswer = string | { mistake: string; correction: string; line: string } | { text: string; choice: string };
 export type MockAnswers = Record<string, MockAnswer>;
@@ -141,9 +202,9 @@ export function learnerPaper(paper: MockPaper, listeningEnabled: boolean) {
     wordBank: section.wordBank, supplementalPassage: section.supplementalPassage, numberedLines: section.numberedLines,
     sharedOptions: section.sharedOptions, subjectGroups: section.subjectGroups,
     questions: section.questions.map(item => {
-      const base = { id: item.id, prompt: item.prompt, points: item.points };
+      const base = { id: item.id, prompt: item.prompt, points: mockScoredPoints(item), number: item.originalNumber };
       switch (item.type) {
-        case "choice": return { ...base, type: item.type, choices: item.choices };
+        case "choice": return { ...base, type: item.type, choices: item.choices, material: item.material, unscored: item.unscored };
         case "text": return { ...base, type: item.type, wordLimit: item.wordLimit, minWords: item.minWords,
           requiredWord: item.requiredWord, cleanLine: Boolean(section.numberedLines) };
         case "correction": return { ...base, type: item.type, requireLine: item.requireLine };

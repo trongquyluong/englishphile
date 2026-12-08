@@ -1,0 +1,17 @@
+import { haiPhongMockSlug, hanoiMockSlug, hsgMockSlug } from "@/lib/timed-mock/feature";
+
+export const contestEducation = {
+  thcs: { label: "THCS", slugs: [hanoiMockSlug, hsgMockSlug] },
+  thpt: { label: "THPT", slugs: [haiPhongMockSlug] },
+} as const;
+
+export function parseContestLevel(value: unknown) {
+  return value === "thcs" || value === "thpt" ? value : undefined;
+}
+
+export function contestLevelHref(level: keyof typeof contestEducation | undefined, tab: string) {
+  const params = new URLSearchParams();
+  if (level) params.set("level", level);
+  if (tab !== "all") params.set("tab", tab);
+  return params.size ? `/contests?${params}` : "/contests";
+}
