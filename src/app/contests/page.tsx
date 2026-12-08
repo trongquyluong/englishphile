@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { isTimedMockSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
+import { isTimedMockSlug, openingContestSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
+import { formatMockPoints } from "@/lib/timed-mock/paper";
 import type { Metadata } from "next";
 import { Prisma, QuestionType } from "@prisma/client";
 import { ArrowRight, Clock, GraduationCap, ListChecks, Lock, Trophy } from "lucide-react";
@@ -61,6 +62,10 @@ export default async function ContestsPage({ searchParams }: PageProps) {
     status: { notIn: ["DRAFT", "ARCHIVED"] },
   };
   const listeningTypes = Object.values(QuestionType).filter((type) => type.startsWith("LISTENING_"));
+  const archivedHistory = user && listeningEnabled ? prisma.contestAttempt.findFirst({
+    where: { userId: user.id, contest: { slug: openingContestSlug, status: "ARCHIVED" } },
+    select: { id: true },
+  }) : null;
   const contests = listeningEnabled ? await prisma.contest.findMany({
     where: {
       // Private contests are listed with a lock badge; unlisted ones stay reachable only by link.
@@ -111,15 +116,15 @@ export default async function ContestsPage({ searchParams }: PageProps) {
     return rows.slice(0, 50).map((row) => ({ ...row, attempts: [] }));
   }, { isolationLevel: "RepeatableRead" }));
   const timedMocks = timedMockEnabled() ? contests.filter(contest => isTimedMockSlug(contest.slug)) : [];
-  const mockSlugs = new Set<string>();
+  const mockLandings = new Map<string, NonNullable<Awaited<ReturnType<typeof import("@/lib/timed-mock/service").getMockLanding>>>>();
   if (timedMocks.length) {
     const { getMockLanding } = await import("@/lib/timed-mock/service");
-    const availableMocks = await Promise.all(timedMocks.map(async contest => await getMockLanding(contest.slug) ? contest.slug : null));
-    for (const slug of availableMocks) if (slug) mockSlugs.add(slug);
+    const landings = await Promise.all(timedMocks.map(async contest => [contest.slug, await getMockLanding(contest.slug)] as const));
+    for (const [slug, landing] of landings) if (landing) mockLandings.set(slug, landing);
   }
   const filteredContests = contests.filter((contest) => {
     if (isTimedMockSlug(contest.slug)) {
-      return mockSlugs.has(contest.slug) && ["all", "past", "open"].includes(activeTab);
+      return mockLandings.has(contest.slug) && ["all", "past", "open"].includes(activeTab);
     }
     if (activeTab === "past") return contest.contestType === "PAST_EXAM";
     if (activeTab === "open") return getContestAvailability(contest, now).canStart && contest.status !== "ENDED";
@@ -127,6 +132,8 @@ export default async function ContestsPage({ searchParams }: PageProps) {
     if (activeTab === "ended") return contest.status === "ENDED" || Boolean(contest.endsAt && contest.endsAt < now);
     return true;
   });
+
+  const hasArchivedHistory = Boolean(await archivedHistory);
 
   return (
     <div className="grid gap-6">
@@ -160,10 +167,11 @@ export default async function ContestsPage({ searchParams }: PageProps) {
 
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {filteredContests.map((contest) => {
-            if (mockSlugs.has(contest.slug)) return (
+            const mock = mockLandings.get(contest.slug);
+            if (mock) return (
               <Link key={contest.id} href={`/contests/${contest.slug}/mock`} className="surface surface-hover rounded-2xl p-6">
-                <p className="text-xs font-semibold text-accent">Thi thử tự do · 150 phút</p>
-                <h3 className="mt-2 font-semibold">{contest.title}</h3>
+                <p className="text-xs font-semibold text-accent">{mock.excludedListening ? "Lược phần Nghe" : "Thi thử tự do"} · {mock.durationMinutes} phút · tối đa {formatMockPoints(mock.max, mock.scoreScale)} điểm</p>
+                <h3 className="mt-2 font-semibold">{mock.title}</h3>
                 {contest.description ? <p className="mt-3 text-sm text-ink-soft">{contest.description}</p> : null}
                 <span className="btn btn-secondary mt-5">Mở phòng thi</span>
               </Link>
@@ -227,6 +235,9 @@ export default async function ContestsPage({ searchParams }: PageProps) {
             </div>
           ) : null}
         </div>
+        {hasArchivedHistory ? <Link href={`/contests/${openingContestSlug}`} className="self-start text-sm font-medium text-accent underline">
+          Xem lượt làm Contest Chuyên đã lưu
+        </Link> : null}
       </section>
 
       <section aria-labelledby="exam-bank" className="grid gap-4">

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { isTimedMockSlug } from "@/lib/timed-mock/feature";
+import { isTimedMockSlug, openingContestSlug } from "@/lib/timed-mock/feature";
 import { redirect } from "next/navigation";
 import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscriptCard";
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
@@ -197,9 +197,15 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
         <Link href="/gym" className="btn btn-sm btn-primary">
           Vào Gym
         </Link>
-        <Link href={`/contests/${contest.slug}/leaderboard`} className="btn btn-sm btn-secondary">
-          Leaderboard
-        </Link>
+        {contest.slug === openingContestSlug && contest.status === "ARCHIVED" ? (
+          <Link href={`/contests/${contest.slug}`} className="btn btn-sm btn-secondary">
+            Xem các lượt đã lưu
+          </Link>
+        ) : (
+          <Link href={`/contests/${contest.slug}/leaderboard`} className="btn btn-sm btn-secondary">
+            Leaderboard
+          </Link>
+        )}
       </div>
     </div>
   );

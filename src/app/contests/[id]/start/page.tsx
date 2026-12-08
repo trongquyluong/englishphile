@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { isTimedMockSlug } from "@/lib/timed-mock/feature";
+import { isTimedMockSlug, openingContestSlug } from "@/lib/timed-mock/feature";
 import type { ContestAttempt } from "@prisma/client";
 import { Clock, Eye } from "lucide-react";
 import { submitContestAction } from "@/app/contests/actions";
@@ -11,7 +11,7 @@ import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
 import { returnPath } from "@/lib/auth/return-destination";
 import {
-  findContestByIdOrSlug,
+  canFinishArchivedContest, findContestByIdOrSlug,
   type ContestWithProblems,
 } from "@/lib/contests";
 import { toLearnerQuestionDTO } from "@/lib/dto/learner-question";
@@ -304,6 +304,8 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
     });
     if (!attempt) redirect(`/contests/${contest.slug}`);
     if (attempt.status !== "IN_PROGRESS") redirect(`/contests/${contest.slug}/result?attempt=${attempt.id}`);
+    if (contest.status === "ARCHIVED" && contest.slug === openingContestSlug &&
+        !canFinishArchivedContest(contest, attempt.startedAt)) redirect(`/contests/${contest.slug}`);
   }
 
   // Precompute cumulative offsets for section-based questions

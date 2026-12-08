@@ -42,11 +42,18 @@ export function MockQuestionInput({ question, value, onChange }: {
           disabled={Boolean(question.choices.length && !selected)}
           onChange={event => onChange({ ...writing, text: event.target.value })} />
       </label>
-      <p className="text-sm text-ink-soft">{writing.text.trim().split(/\s+/).filter(Boolean).length} từ</p>
+      <p className="text-sm text-ink-soft">{writing.text.trim().split(/\s+/).filter(Boolean).length} từ
+        {question.recommendedWords ? ` · Yêu cầu ${question.recommendedWords.min}–${question.recommendedWords.max} từ` : null}</p>
     </div>;
   }
-  return <label className="grid gap-1">
-    {question.wordLimit ? `Trả lời tối đa ${question.wordLimit} từ` : "Câu trả lời"}
-    <input className="field min-h-11 px-3" maxLength={500} value={typeof value === "string" ? value : ""} onChange={event => onChange(event.target.value)} />
-  </label>;
+  return <div className="grid gap-3">
+    <label className="grid gap-1">
+      {question.minWords ? `Trả lời từ ${question.minWords} đến ${question.wordLimit} từ`
+        : question.wordLimit ? `Trả lời tối đa ${question.wordLimit} từ` : "Câu trả lời"}
+      {question.requiredWord ? <span className="text-sm text-ink-soft">Giữ nguyên từ <strong>{question.requiredWord}</strong></span> : null}
+      <input className="field min-h-11 px-3" maxLength={500} value={typeof value === "string" ? value : ""} onChange={event => onChange(event.target.value)} />
+    </label>
+    {question.cleanLine ? <button type="button" className={`${styles.secondary} justify-self-start`}
+      aria-pressed={value === "✓"} onClick={() => onChange(value === "✓" ? "" : "✓")}>✓ Dòng đúng</button> : null}
+  </div>;
 }

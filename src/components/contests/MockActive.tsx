@@ -2,9 +2,9 @@
 
 import { Bookmark, Clock3, LayoutGrid, Maximize } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { categoryLabels, type LearnerPaper, type MockAnswers } from "@/lib/timed-mock/paper";
+import { categoryLabels, formatMockPoints, type LearnerPaper, type MockAnswers } from "@/lib/timed-mock/paper";
 import { answerProgress, indexMockQuestions } from "@/lib/timed-mock/progress";
-import { focusMockQuestion, MockDesk, MockDialog, QuestionBoard, QuestionPager } from "./MockDesk";
+import { focusMockQuestion, MockDesk, MockDialog, MockPrompt, QuestionBoard, QuestionPager } from "./MockDesk";
 import { MockQuestionInput } from "./MockQuestionInput";
 import styles from "./mock-desk.module.css";
 
@@ -15,6 +15,7 @@ type ActiveProps = {
   sections: LearnerPaper;
   answers: MockAnswers;
   seconds: number;
+  scoreScale: number;
   busy: boolean;
   saved: boolean;
   offline: boolean;
@@ -32,7 +33,7 @@ function clockText(seconds: number) {
 }
 
 export function MockActive({
-  attemptId, title, sections, answers, seconds, busy, saved, offline, hiddenListening,
+  attemptId, title, sections, answers, seconds, scoreScale, busy, saved, offline, hiddenListening,
   message, onEdit, onNavigate, onFullscreen, onSubmit,
 }: ActiveProps) {
   const questions = useMemo(() => indexMockQuestions(sections), [sections]);
@@ -130,16 +131,16 @@ export function MockActive({
     {message}
     {hiddenListening ? <p role="status" className="mt-2 px-2 text-sm text-ink-soft">Phần Nghe đang tạm tắt.</p> : null}
 
-    <MockDesk section={section} board={board}>
+    <MockDesk section={section} questionId={question.id} board={board}>
       <section className={styles.questionPanel} aria-labelledby="mock-active-question">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-semibold">Câu {number} <span className="font-normal text-ink-soft">· {question.points} điểm</span></p>
+          <p className="text-sm font-semibold">Câu {number} <span className="font-normal text-ink-soft">· {formatMockPoints(question.points, scoreScale)} điểm</span></p>
           <button type="button" className={styles.secondary} aria-pressed={marked} onClick={toggleMark}>
             <Bookmark size={15} fill={marked ? "currentColor" : "none"} className={marked ? "text-warning" : ""} />
             {marked ? "Đã đánh dấu" : "Đánh dấu xem lại"}
           </button>
         </div>
-        <h3 id="mock-active-question" ref={heading} tabIndex={-1} lang="en" className={styles.questionTitle}>{question.prompt}</h3>
+        <h3 id="mock-active-question" ref={heading} tabIndex={-1} lang="en" className={styles.questionTitle}><MockPrompt text={question.prompt} /></h3>
         <fieldset aria-labelledby="mock-active-question" disabled={busy || isExpired} className="mt-4 min-w-0">
           <MockQuestionInput question={question} value={answers[question.id]} onChange={answer => onEdit(question.id, answer)} />
         </fieldset>
