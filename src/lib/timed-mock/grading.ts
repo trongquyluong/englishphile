@@ -42,10 +42,8 @@ Use the supplied word count. If openingMatches is false, the required opening wa
 Use the exact task keys and criterion and requirement IDs in the JSON schema. The part after a colon identifies the selected option.
 Include all scores and requirement statuses. For each requirement, use "met", "partial" or "missing".
 Write short, concrete Vietnamese comments; keep revision examples in English. Avoid quoting in freeform comments.
-When a meaningful weakness is supported by the response, give one prioritized annotation tied to the primary criterion.
-Set criterionId to the criterion's ID field exactly. Copy a short excerpt from one numbered paragraph and use its exact number.
-If the point is missing, cite a relevant partial or missing requirement by ID instead, with a reason that says where to add it.
-Omit requirementId for a quoted annotation unless it directly explains a partial or missing requirement.
+For each annotation use a verbatim excerpt and its numbered paragraph from the same response, or cite a missing/partial requirement ID.
+If a requirement is missing, explain where to add it; optionally give a paragraphId for that location without an excerpt.
 Use "error" for a flaw and "improvement" for an optional upgrade. Order by impact. Include at most 1–2 high-impact annotations per task when useful.
 Keep most comments under twelve words. Give one clear next revision step; add steps only when needed.
 Use at most one strength with a short verbatim excerpt, or leave strengths empty.
@@ -70,7 +68,7 @@ export function contestWritingPayload(tasks: WritingTask[], integerPoints: boole
 export async function gradeContestWriting(tasks: WritingTask[], paper: Pick<MockPaper, "version" | "edition">) {
   const integer = paper.edition === "ha-noi";
   if (!writingGraderV2Enabled()) return gradeLegacy(tasks, integer);
-  const schema = z.toJSONSchema(contestWritingSchema(tasks, integer, true), { target: "draft-7" });
+  const schema = z.toJSONSchema(contestWritingSchema(tasks, integer), { target: "draft-7" });
   delete schema.$schema;
   const result = await requestWritingJson(CONTEST_PROMPT_V2, JSON.stringify(contestWritingPayload(tasks, integer)), schema);
   const grades = decodeContestWriting(result.value, tasks, paper.version, integer, result.model, (stage, issues) => {
