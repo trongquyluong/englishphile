@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { categoryLabels, type LearnerPaper, type MockAnswer, type MockAnswers } from "@/lib/timed-mock/paper";
 import type { PendingReason } from "@/lib/timed-mock/scoring";
 import type { MockState } from "@/lib/timed-mock/service";
 
-type Landing = { title: string; description: string | null; excludedListening: boolean; max: number; source: string;
+type Landing = { title: string; description: string | null; excludedListening: boolean; max: number; sourceName: string | null;
   sections: Array<{ id: string; title: string }> };
 type Props = { slug: string; landing: Landing; initial: MockState | null };
 type Operation = "start" | "save" | "read" | "submit" | "grade";
@@ -76,6 +75,18 @@ function monotonicTime() {
   return performance.now();
 }
 
+function queuedSaveBatch(queue: MockAnswers): MockAnswers {
+  const encoder = new TextEncoder();
+  const batch: MockAnswers = {};
+  let bytes = 0;
+  for (const [id, answer] of Object.entries(queue).slice(0, 50)) {
+    bytes += encoder.encode(JSON.stringify({ [id]: answer })).byteLength;
+    if (bytes > 80_000) break;
+    batch[id] = answer;
+  }
+  return batch;
+}
+
 export function MockRoom({ slug, landing, initial }: Props) {
   const [state, setState] = useState(initial);
   const [answers, setAnswers] = useState<MockAnswers>(initial?.answers ?? {});
@@ -107,7 +118,7 @@ export function MockRoom({ slug, landing, initial }: Props) {
 
   function send(operation: Operation): Promise<boolean> {
     const current = latest.current;
-    const changes = operation === "save" ? { ...queue.current } : undefined;
+    const changes = operation === "save" ? queuedSaveBatch(queue.current) : undefined;
     const req = fetch(`/api/contests/mock/${encodeURIComponent(slug)}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ operation, attempt: current?.id, revision: current?.revision, changes }),
@@ -238,7 +249,7 @@ export function MockRoom({ slug, landing, initial }: Props) {
   const result = state?.result;
   const section = state?.sections[sectionIndex] ?? state?.sections[0];
   return <div ref={room} data-mock-room={active || entered && !result ? "active" : undefined}
-    className="min-w-0 bg-background text-foreground fullscreen:h-screen fullscreen:overflow-auto fullscreen:p-4">
+    className="min-w-0 bg-background text-foreground">
     <div className="mx-auto grid max-w-5xl gap-5">
       <header className="surface rounded-2xl p-5">
         <p className="text-sm font-semibold text-accent">Thi thử tự do</p>
@@ -253,7 +264,7 @@ export function MockRoom({ slug, landing, initial }: Props) {
         {landing.excludedListening ? <p>Đề này lược toàn bộ ba phần Nghe. Tổng điểm thực là {landing.max} điểm.</p> : null}
         <ul className="list-disc pl-5">{landing.sections.map(item => <li key={item.id}>{item.title}</li>)}</ul>
         <p>Đồng hồ chạy từ lúc bắt đầu. Khi hết giờ, hệ thống chốt các câu đã lưu. Điểm bài viết do AI chấm theo barem thi thử.</p>
-        <Link className="underline" href={landing.source}>Nguồn đề</Link>
+        {landing.sourceName ? <p className="text-sm text-ink-soft">Nguồn đề · {landing.sourceName}</p> : null}
         <button type="button" className="btn btn-primary justify-self-start" disabled={busy} onClick={() => void act("start")}>Bắt đầu thi thử</button>
       </section> : null}
       {active && state && section ? <>

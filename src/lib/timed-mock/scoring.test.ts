@@ -30,3 +30,22 @@ it("scores the complete and shortened versions on their actual scales", () => {
   expect(scoreMock(paper, { ...answers, letter: "", "long-task": "" })).toMatchObject({ total: 150, pending: null });
   expect(scoreMock(paper, { ...answers, "long-task": { choice: "", text: "Some text" } })).toMatchObject({ total: null, pending: "selection" });
 });
+
+it("accepts unordered correction rows and counts each key only once", () => {
+  const paper = testMockPaper();
+  const section = paper.sections.find(item => item.id === "lexico")!;
+  const original = section.questions[0];
+  if (original.type !== "correction") throw new Error("Expected a correction question");
+  section.correctionsInAnyOrder = true;
+  const secondQuestion = { ...original, id: "correction-two", points: 10, pairs: [{ line: 4, mistake: "has", correction: "have" }] };
+  section.questions = [{ ...original, points: 10 }, secondQuestion];
+  expect(mockPaperSchema.safeParse(paper).success).toBe(true);
+
+  const first = { line: "2", mistake: "is", correction: "are" };
+  const second = { line: "4", mistake: "has", correction: "have" };
+  expect(scoreMock(paper, { correction: second, "correction-two": first }).total).toBe(20);
+  expect(scoreMock(paper, { correction: second, "correction-two": second }).total).toBe(10);
+  expect(scoreMock(paper, { correction: { ...first, line: "3" } }).total).toBe(0);
+  secondQuestion.pairs = [{ line: 2, mistake: "is", correction: "are" }];
+  expect(mockPaperSchema.safeParse(paper).success).toBe(false);
+});

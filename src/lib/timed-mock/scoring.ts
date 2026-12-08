@@ -66,10 +66,19 @@ export function scoreMock(paper: MockPaper, answers: MockAnswers, writing: Writi
   const breakdown = sections.map(category => ({ category, points: 0, max: 0 }));
   for (const section of paper.sections) {
     const row = breakdown.find(item => item.category === section.category)!;
+    const remainingCorrections = section.correctionsInAnyOrder
+      ? new Set(section.questions.filter(item => item.type === "correction"))
+      : null;
     for (const question of section.questions) {
       row.max += question.points;
       if (question.type === "writing") {
         row.points += writing.find(item => item.id === question.id)?.criteria.reduce((sum, item) => sum + item.score, 0) ?? 0;
+      } else if (question.type === "correction" && remainingCorrections) {
+        const matched = [...remainingCorrections].find(item => correct(item, answers[question.id]));
+        if (matched) {
+          row.points += matched.points;
+          remainingCorrections.delete(matched);
+        }
       } else if (correct(question, answers[question.id])) {
         row.points += question.points;
       }

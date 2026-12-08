@@ -26,7 +26,7 @@ async function contestForMock(slug: string, db: Transaction = prisma) {
   if (!timedMockEnabled() || !isTimedMockSlug(slug)) return null;
   return db.contest.findFirst({
     where: { slug, contestType: "PAST_EXAM", status: "ENDED", visibility: { in: ["PUBLIC", "UNLISTED"] }, startsAt: null, endsAt: null },
-    select: { id: true, title: true, description: true, durationMinutes: true, timedMockPaper: { select: { paper: true } } },
+    select: { id: true, title: true, description: true, durationMinutes: true, sourceName: true, timedMockPaper: { select: { paper: true } } },
   });
 }
 
@@ -41,7 +41,7 @@ export async function getMockLanding(slug: string) {
   const paper = playablePaper(contest.timedMockPaper?.paper);
   if (!paper) return null;
   return { title: contest.title, description: contest.description, excludedListening: paper.excludedListening,
-    max: scoreMock(paper, {}).max, source: paper.source.url, sections: paper.sections.map(({ id, title }) => ({ id, title })) };
+    max: scoreMock(paper, {}).max, sourceName: contest.sourceName, sections: paper.sections.map(({ id, title }) => ({ id, title })) };
 }
 
 export function projectAttempt(row: TimedMockAttempt, title: string, now: Date) {

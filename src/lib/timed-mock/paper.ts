@@ -31,6 +31,7 @@ export const mockPaperSchema = z.object({
     instructions: z.string().max(3000),
     passage: z.string().max(18000).optional(),
     audio: source.extend({ playbackUrl: z.url({ protocol: /^https$/ }) }).optional(),
+    correctionsInAnyOrder: z.literal(true).optional(),
     questions: z.array(question).min(1).max(40),
   })).min(1).max(20),
 }).superRefine((paper, ctx) => {
@@ -41,6 +42,14 @@ export const mockPaperSchema = z.object({
   const totals = { LISTENING: 0, LEXICO_GRAMMAR: 0, READING: 0, WRITING: 0 };
   for (const section of paper.sections) {
     if (Boolean(section.audio) !== (section.category === "LISTENING")) fail("Each Listening part requires its own recording and rights reference");
+    if (section.correctionsInAnyOrder) {
+      const corrections = section.questions.filter(item => item.type === "correction");
+      if (corrections.length !== section.questions.length || corrections.some(item => !item.requireLine || item.points !== corrections[0].points)) {
+        fail("Unordered corrections must all use numbered lines and the same points");
+      }
+      const lines = corrections.flatMap(item => [...new Set(item.pairs.map(pair => String(pair.line)))]);
+      if (duplicate(lines)) fail("A line may only earn points in one unordered correction key");
+    }
     for (const item of section.questions) {
       totals[section.category] += item.points;
       if (item.type === "choice" && (duplicate(item.choices.map(choice => choice.id)) || !item.choices.some(choice => choice.id === item.key))) fail("Invalid selection key");
