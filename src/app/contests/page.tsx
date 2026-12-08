@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isTimedMockSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
 import type { Metadata } from "next";
 import { Prisma, QuestionType } from "@prisma/client";
 import { ArrowRight, Clock, GraduationCap, ListChecks, Lock, Trophy } from "lucide-react";
@@ -109,7 +110,17 @@ export default async function ContestsPage({ searchParams }: PageProps) {
     });
     return rows.slice(0, 50).map((row) => ({ ...row, attempts: [] }));
   }, { isolationLevel: "RepeatableRead" }));
+  const timedMocks = timedMockEnabled() ? contests.filter(contest => isTimedMockSlug(contest.slug)) : [];
+  const mockSlugs = new Set<string>();
+  if (timedMocks.length) {
+    const { getMockLanding } = await import("@/lib/timed-mock/service");
+    const availableMocks = await Promise.all(timedMocks.map(async contest => await getMockLanding(contest.slug) ? contest.slug : null));
+    for (const slug of availableMocks) if (slug) mockSlugs.add(slug);
+  }
   const filteredContests = contests.filter((contest) => {
+    if (isTimedMockSlug(contest.slug)) {
+      return mockSlugs.has(contest.slug) && ["all", "past", "open"].includes(activeTab);
+    }
     if (activeTab === "past") return contest.contestType === "PAST_EXAM";
     if (activeTab === "open") return getContestAvailability(contest, now).canStart && contest.status !== "ENDED";
     if (activeTab === "upcoming") return contest.startsAt && contest.startsAt > now;
@@ -149,6 +160,14 @@ export default async function ContestsPage({ searchParams }: PageProps) {
 
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {filteredContests.map((contest) => {
+            if (mockSlugs.has(contest.slug)) return (
+              <Link key={contest.id} href={`/contests/${contest.slug}/mock`} className="surface surface-hover rounded-2xl p-6">
+                <p className="text-xs font-semibold text-accent">Thi thử tự do · 150 phút</p>
+                <h3 className="mt-2 font-semibold">{contest.title}</h3>
+                {contest.description ? <p className="mt-3 text-sm text-ink-soft">{contest.description}</p> : null}
+                <span className="btn btn-secondary mt-5">Mở phòng thi</span>
+              </Link>
+            );
             const attempt = Array.isArray(contest.attempts) ? contest.attempts[0] : null;
             const availability = getContestAvailability(contest, now);
             const contestProblems = "problems" in contest && Array.isArray(contest.problems) ? contest.problems : null;

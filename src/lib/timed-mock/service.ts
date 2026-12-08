@@ -1,0 +1,160 @@
+import "server-only";
+
+import { isDeepStrictEqual } from "node:util";
+import { Prisma, type TimedMockAttempt } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import { isTimedMockSlug, timedMockEnabled } from "./feature";
+import { learnerPaper, mockPaperSchema, type MockAnswer, type MockAnswers, type MockPaper } from "./paper";
+import { scoreMock, validAnswer, type MockResult } from "./scoring";
+
+export const durationMinutes = 150;
+type Transaction = Prisma.TransactionClient;
+export type MockState = ReturnType<typeof projectAttempt>;
+export class MockConflict extends Error {
+  constructor(public status: 404 | 409 | 422, message: string) { super(message); }
+}
+const missing = () => new MockConflict(404, "Bài thi thử chưa khả dụng.");
+const asJson = (value: MockAnswers | MockPaper | MockResult) => value as Prisma.InputJsonValue;
+
+export async function mockClock(tx: Transaction) {
+  const [row] = await tx.$queryRaw<Array<{ now: Date }>>`SELECT date_trunc('milliseconds', clock_timestamp()) AS now`;
+  return row.now;
+}
+
+async function contestForMock(slug: string, db: Transaction = prisma) {
+  if (!timedMockEnabled() || !isTimedMockSlug(slug)) return null;
+  return db.contest.findFirst({
+    where: { slug, contestType: "PAST_EXAM", status: "ENDED", visibility: { in: ["PUBLIC", "UNLISTED"] }, startsAt: null, endsAt: null },
+    select: { id: true, title: true, description: true, durationMinutes: true, timedMockPaper: { select: { paper: true } } },
+  });
+}
+
+function playablePaper(value: unknown) {
+  const parsed = mockPaperSchema.safeParse(value);
+  return parsed.success && (parsed.data.excludedListening || isListeningLearnerEnabled()) ? parsed.data : null;
+}
+
+export async function getMockLanding(slug: string) {
+  const contest = await contestForMock(slug);
+  if (!contest || contest.durationMinutes !== durationMinutes) return null;
+  const paper = playablePaper(contest.timedMockPaper?.paper);
+  if (!paper) return null;
+  return { title: contest.title, description: contest.description, excludedListening: paper.excludedListening,
+    max: scoreMock(paper, {}).max, source: paper.source.url, sections: paper.sections.map(({ id, title }) => ({ id, title })) };
+}
+
+export function projectAttempt(row: TimedMockAttempt, title: string, now: Date) {
+  const listening = isListeningLearnerEnabled();
+  const paper = row.paper as MockPaper;
+  const visible = learnerPaper(paper, listening);
+  const visibleIds = new Set(visible.flatMap(section => section.questions.map(question => question.id)));
+  const result = row.result as MockResult | null;
+  const hiddenListening = !listening && !paper.excludedListening;
+  return {
+    id: row.id, title, revision: row.revision,
+    deadline: row.deadline.toISOString(), serverTime: now.toISOString(),
+    submittedAt: row.submittedAt?.toISOString() ?? null,
+    sections: row.submittedAt ? [] : visible,
+    answers: row.submittedAt ? {} : Object.fromEntries(Object.entries(row.answers as MockAnswers).filter(([id]) => visibleIds.has(id))),
+    result: result && hiddenListening ? { ...result, total: null, sections: result.sections.filter(section => section.category !== "LISTENING") } : result,
+    hiddenListening,
+  };
+}
+
+async function complete(tx: Transaction, row: TimedMockAttempt, now: Date) {
+  if (row.submittedAt) return row;
+  return tx.timedMockAttempt.update({
+    where: { id: row.id },
+    data: {
+      submittedAt: now >= row.deadline ? row.deadline : now,
+      result: asJson(scoreMock(row.paper as MockPaper, row.answers as MockAnswers)),
+    },
+  });
+}
+
+export async function lockMockAttempt(tx: Transaction, id: string, userId?: string, contestId?: string) {
+  const rows = await tx.$queryRaw<TimedMockAttempt[]>`
+    SELECT * FROM "TimedMockAttempt" WHERE "id" = ${id}
+    ${userId ? Prisma.sql`AND "userId" = ${userId}` : Prisma.empty}
+    ${contestId ? Prisma.sql`AND "contestId" = ${contestId}` : Prisma.empty}
+    FOR UPDATE`;
+  const row = rows[0];
+  if (!row) throw missing();
+  return row;
+}
+
+export async function startMock(slug: string, userId: string) {
+  return prisma.$transaction(async tx => {
+    const contest = await contestForMock(slug, tx);
+    const paper = playablePaper(contest?.timedMockPaper?.paper);
+    if (!contest || !paper || contest.durationMinutes !== durationMinutes) throw missing();
+    const key = `timed-mock:${contest.id}:${userId}`;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))::text`;
+    const existing = await tx.timedMockAttempt.findFirst({ where: { contestId: contest.id, userId, submittedAt: null }, select: { id: true } });
+    const row = existing ? await lockMockAttempt(tx, existing.id, userId, contest.id) : null;
+    const now = await mockClock(tx);
+    if (row && !row.submittedAt) return projectAttempt(now >= row.deadline ? await complete(tx, row, now) : row, contest.title, now);
+    if (row) return projectAttempt(row, contest.title, now);
+    const created = await tx.timedMockAttempt.create({
+      data: { contestId: contest.id, userId, startedAt: now, deadline: new Date(now.getTime() + durationMinutes * 60_000),
+        answers: {}, paper: asJson(paper) },
+    });
+    return projectAttempt(created, contest.title, now);
+  });
+}
+
+type MockOperation =
+  | { operation: "read" | "submit" }
+  | { operation: "save"; revision: number; changes: Record<string, MockAnswer> };
+
+export async function changeMock(slug: string, attemptId: string, userId: string, input: MockOperation) {
+  const contest = await contestForMock(slug);
+  if (!contest) throw missing();
+  return prisma.$transaction(async tx => {
+    const row = await lockMockAttempt(tx, attemptId, userId, contest.id);
+    const now = await mockClock(tx);
+    if (row.submittedAt) return projectAttempt(row, contest.title, now);
+    if (now >= row.deadline || input.operation === "submit") return projectAttempt(await complete(tx, row, now), contest.title, now);
+    if (input.operation !== "save") return projectAttempt(row, contest.title, now);
+    const answers = row.answers as MockAnswers;
+    if (input.revision !== row.revision) {
+      const repeated = Object.entries(input.changes).every(([id, value]) => isDeepStrictEqual(value, answers[id]));
+      if (!repeated) throw new MockConflict(409, "Bài đã thay đổi trên thiết bị khác. Hãy tải lại trước khi ghi đè.");
+      return projectAttempt(row, contest.title, now);
+    }
+    const listening = isListeningLearnerEnabled();
+    const paper = row.paper as MockPaper;
+    const questions = new Map(paper.sections.filter(section => listening || section.category !== "LISTENING")
+      .flatMap(section => section.questions.map(question => [question.id, question] as const)));
+    for (const [id, answer] of Object.entries(input.changes)) {
+      const question = questions.get(id);
+      if (!question || !validAnswer(question, answer)) throw new MockConflict(422, "Câu trả lời không hợp lệ.");
+    }
+    const updated = await tx.timedMockAttempt.update({
+      where: { id: row.id }, data: { answers: asJson({ ...answers, ...input.changes }), revision: { increment: 1 } },
+    });
+    return projectAttempt(updated, contest.title, now);
+  });
+}
+
+export async function latestMock(slug: string, userId: string) {
+  const contest = await contestForMock(slug);
+  if (!contest) return null;
+  const row = await prisma.timedMockAttempt.findFirst({
+    where: { contestId: contest.id, userId }, orderBy: { startedAt: "desc" }, select: { id: true },
+  });
+  return row ? changeMock(slug, row.id, userId, { operation: "read" }) : null;
+}
+
+export async function settleExpiredMocks() {
+  if (!timedMockEnabled()) return 0;
+  return prisma.$transaction(async tx => {
+    const now = await mockClock(tx);
+    const rows = await tx.$queryRaw<TimedMockAttempt[]>`
+      SELECT * FROM "TimedMockAttempt" WHERE "submittedAt" IS NULL AND "deadline" <= ${now}
+      ORDER BY "deadline" FOR UPDATE SKIP LOCKED LIMIT 25`;
+    for (const row of rows) await complete(tx, row, now);
+    return rows.length;
+  });
+}

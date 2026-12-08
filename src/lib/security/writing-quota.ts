@@ -13,9 +13,10 @@ import type { CleanupOperationResult } from "@/lib/security/cleanup-core";
 
 export type { WritingReservationResult as ReservationResult } from "@/lib/security/writing-quota-core";
 
-const writingSlotStore: WritingSlotStore = {
+function writingSlotStore(db: Pick<Prisma.TransactionClient, "$queryRaw">): WritingSlotStore {
+  return {
   async tryCreateSlot({ userId, quotaKey, slotNumber, expiresAt }) {
-    const rows = await prisma.$queryRaw<Array<{ id: string }>>`
+    const rows = await db.$queryRaw<Array<{ id: string }>>`
       INSERT INTO "WritingQuotaReservation" (
         "userId",
         "quota_date",
@@ -35,10 +36,15 @@ const writingSlotStore: WritingSlotStore = {
     `;
     return rows[0] ?? null;
   },
-};
+  };
+}
 
 export const reserveWritingQuota: (userId: string) => Promise<WritingReservationResult> =
-  createWritingQuotaReserver(writingSlotStore);
+  createWritingQuotaReserver(writingSlotStore(prisma));
+
+export function reserveWritingQuotaInTransaction(tx: Prisma.TransactionClient, userId: string, now: Date) {
+  return createWritingQuotaReserver(writingSlotStore(tx), { now: () => now })(userId);
+}
 
 export async function markProviderStarted(reservationId: string, userId: string): Promise<boolean> {
   try {

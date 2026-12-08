@@ -3,6 +3,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { runSecurityCleanup } from "@/lib/security/cleanup";
 import { isCronRequestAuthorized } from "@/lib/security/cleanup-core";
+import { settleExpiredMocks } from "@/lib/timed-mock/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await runSecurityCleanup();
+    const [result, mockAttemptsSettled] = await Promise.all([runSecurityCleanup(), settleExpiredMocks()]);
     const logEntry = {
       event: "security_cleanup",
       success: result.status === "success",
@@ -40,6 +41,7 @@ export async function GET(request: Request) {
       totalAffected: result.totalAffected,
       failedComponents: result.failedComponents,
       durationMs: result.durationMs,
+      mockAttemptsSettled,
     };
 
     if (result.status === "failure") {

@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+body:has([data-mock-room="active"]) :has(> #main-content) > :not(#main-content) {
+  display: none;
+}
+
+body:has([data-mock-room="active"]) #main-content {
+  max-width: none;
+}
+
 /*
  * Lush forest design tokens.
  * Raw palette hex values live here only — components use the semantic

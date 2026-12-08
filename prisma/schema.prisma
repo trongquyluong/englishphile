@@ -302,6 +302,7 @@ model User {
   learningRecommendations LearningRecommendation[]
   contestsCreated   Contest[]            @relation("ContestCreatedBy")
   contestAttempts   ContestAttempt[]
+  timedMockAttempts TimedMockAttempt[]
   writingSubmissions WritingSubmission[]
   contestAccessGrants ContestAccessGrant[]
   writingQuotaReservations WritingQuotaReservation[]
@@ -650,10 +651,39 @@ model Contest {
   sections             ContestSection[]
   attempts             ContestAttempt[]
   accessGrants        ContestAccessGrant[]
+  timedMockPaper      TimedMockPaper?
   createdAt            DateTime            @default(now())
   updatedAt            DateTime            @updatedAt
 
   @@index([accessCodeUpdatedAt], map: "Contest_accessCodeUpdatedAt_idx")
+}
+
+model TimedMockPaper {
+  contestId String         @id
+  paper     Json
+  contest   Contest        @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  attempts  TimedMockAttempt[]
+}
+
+model TimedMockAttempt {
+  id            String         @id @default(cuid())
+  contestId     String
+  userId        String
+  startedAt     DateTime
+  deadline      DateTime
+  submittedAt   DateTime?
+  paper         Json
+  answers       Json
+  revision      Int            @default(0)
+  result        Json?
+  quotaId       String?
+  gradingToken  String?
+  gradingUntil  DateTime?
+  paperRecord   TimedMockPaper @relation(fields: [contestId], references: [contestId], onDelete: Restrict)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([contestId, userId, startedAt])
+  @@index([submittedAt, deadline])
 }
 
 model ContestProblem {

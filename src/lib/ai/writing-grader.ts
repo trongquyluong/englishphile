@@ -642,7 +642,7 @@ function parseStructuredResult(value: unknown): StructuredResultParse {
   }
 }
 
-export async function gradeEssay(input: WritingGradeInput): Promise<WritingGradeResult> {
+export async function requestWritingJson(system: string, prompt: string, schema: object) {
   const accountId = getCloudflareAccountId();
   const apiToken = getCloudflareApiToken();
   const model = getCloudflareWritingModel();
@@ -662,12 +662,12 @@ export async function gradeEssay(input: WritingGradeInput): Promise<WritingGrade
       },
       body: JSON.stringify({
         messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: buildUserPrompt(input) },
+          { role: "system", content: system },
+          { role: "user", content: prompt },
         ],
         response_format: {
           type: "json_schema",
-          json_schema: responseSchema,
+          json_schema: schema,
         },
         temperature: 0.2,
         max_tokens: MAX_OUTPUT_TOKENS,
@@ -739,10 +739,15 @@ export async function gradeEssay(input: WritingGradeInput): Promise<WritingGrade
     throw new WritingGraderError("INVALID_RESPONSE", "AI provider returned invalid JSON");
   }
 
-  const parsed = rawResultSchema.safeParse(parsedJson.value);
+  return { value: parsedJson.value, finishReason: extracted.finishReason, model };
+}
+
+export async function gradeEssay(input: WritingGradeInput): Promise<WritingGradeResult> {
+  const response = await requestWritingJson(SYSTEM_PROMPT, buildUserPrompt(input), responseSchema);
+  const parsed = rawResultSchema.safeParse(response.value);
   if (!parsed.success) {
     logProviderDiagnostic("result-schema-validation-failure", {
-      finishReason: extracted.finishReason,
+      finishReason: response.finishReason,
     });
     throw new WritingGraderError("INVALID_RESPONSE", "AI provider returned an unexpected result shape");
   }
