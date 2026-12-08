@@ -7,18 +7,24 @@ import { getMockReview } from "@/lib/timed-mock/service";
 
 type Props = {
   params: Promise<{ id: string; attempt: string }>;
-  searchParams: Promise<{ group?: string }>;
+  searchParams: Promise<{ group?: string; task?: string }>;
 };
 
 export default async function MockReviewPage({ params, searchParams }: Props) {
   const { id: slug, attempt } = await params;
   if (!timedMockEnabled() || !isTimedMockSlug(slug) || attempt.length > 80) notFound();
-  const { group } = await searchParams;
+  const { group, task } = await searchParams;
+  const requestedTask = typeof task === "string" && /^[a-z0-9][a-z0-9-]{0,63}$/.test(task) ? task : undefined;
   const initialGroup = sections.find((category: MockCategory) => category === group);
   const path = `/contests/${encodeURIComponent(slug)}/mock/review/${encodeURIComponent(attempt)}`;
-  const user = await requireUser(initialGroup ? `${path}?group=${initialGroup}` : path);
+  const user = await requireUser(requestedTask ? `${path}?task=${requestedTask}` : initialGroup ? `${path}?group=${initialGroup}` : path);
   const review = await getMockReview(slug, attempt, user.id);
   if (!review) notFound();
 
-  return <MockReview key={initialGroup ?? "all"} slug={slug} attempt={attempt} initialGroup={initialGroup} review={review} />;
+  const initialTask = review.sections.some(section =>
+    section.questions.some(question => question.type === "writing" && question.id === requestedTask),
+  ) ? requestedTask : undefined;
+
+  return <MockReview key={initialTask ?? initialGroup ?? "all"} slug={slug} attempt={attempt}
+    initialGroup={initialGroup} initialTask={initialTask} review={review} />;
 }

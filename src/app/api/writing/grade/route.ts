@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
+  DEFAULT_CLOUDFLARE_WRITING_MODEL,
   getWritingGlobalDailyLimit,
   gradeEssay,
   isWritingGraderEnabled,
   WritingGraderError,
+  writingGraderV2Enabled,
 } from "@/lib/ai/writing-grader";
 import { getCurrentUser } from "@/lib/auth/session";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
@@ -22,6 +24,7 @@ import { Prisma } from "@prisma/client";
 import {
   countWords,
   isWritingReviewTimestamp,
+  targetWordCountOptions,
   targetWordCountValues,
   WRITING_GRADER_MAX_ESSAY_CHARS,
   WRITING_GRADER_MAX_WORDS,
@@ -44,7 +47,7 @@ function errorResponse(message: string, status: number, remaining?: number) {
       error: message,
       ...(remaining === undefined ? {} : { remaining }),
     },
-    { status },
+    { status, headers: { "Cache-Control": "no-store" } },
   );
 }
 
@@ -110,6 +113,7 @@ const graderErrorResponses: Record<WritingGraderError["code"], { message: string
     message: "Không tạo được kết quả chấm hợp lệ. Vui lòng thử lại.",
     status: 502,
   },
+  TIMEOUT: { message: "Hệ thống chấm phản hồi quá chậm. Vui lòng thử lại sau.", status: 504 },
   NETWORK_ERROR: {
     message: "Không kết nối được tới hệ thống chấm bài. Vui lòng thử lại sau.",
     status: 504,
@@ -280,13 +284,17 @@ export async function POST(request: Request) {
   }
 
   const essayType = mapEssayTypeToGraderValue(prompt.essayType);
+  const v2 = writingGraderV2Enabled();
+  const target = v2 ? targetWordCountOptions.find(option => option.label === prompt.targetWordCount)?.value
+    ?? parsed.data.targetWordCount : parsed.data.targetWordCount;
   let result: Awaited<ReturnType<typeof gradeEssay>>;
   try {
     // Call AI grader OUTSIDE the database transaction
     result = await gradeEssay({
       prompt: prompt.statement,
       essayType: essayType as "opinion" | "discussion" | "advantage-disadvantage" | "outweigh" | "cause-effect-solution" | "double-question" | "other",
-      targetWordCount: parsed.data.targetWordCount,
+      targetWordCount: target,
+      ...(v2 ? { bankWordTarget: prompt.targetWordCount ?? null, writingFormat: prompt.writingFormat } : {}),
       essayText: parsed.data.essayText,
     });
   } catch (error) {
@@ -316,9 +324,14 @@ export async function POST(request: Request) {
       promptSlug: prompt.slug,
       promptText: prompt.statement,
       essayType: prompt.essayType,
-      targetWordCount: parsed.data.targetWordCount,
+      targetWordCount: target,
       essayText: parsed.data.essayText,
-      resultJson: result as unknown as Prisma.InputJsonValue,
+      resultJson: (v2 ? {
+        ...result, grader: {
+          schemaVersion: 2, promptVersion: "practice-writing-v2", rubricVersion: "practice-30-v1",
+          model: DEFAULT_CLOUDFLARE_WRITING_MODEL, wordCount, bankWordTarget: prompt.targetWordCount ?? null,
+        },
+      } : result) as unknown as Prisma.InputJsonValue,
     });
     const reviewTimestamp = submission.createdAt.getTime();
     const timestampValid = isWritingReviewTimestamp(reviewTimestamp);
@@ -333,7 +346,7 @@ export async function POST(request: Request) {
       result,
       ...(timestampValid ? { reviewTimestamp } : {}),
       ...(remaining === undefined ? {} : { remaining }),
-    });
+    }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     console.error("[writing-grade]", { event: "persistence-failure" });
     const remaining = await releaseFailedGradeReservation(

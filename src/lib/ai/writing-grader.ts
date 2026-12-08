@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { TASK_ASSESSMENT } from "./writing-task-prompt";
 import {
   countWords,
   essayTypeOptions,
@@ -16,6 +17,7 @@ const MAX_WRITING_GLOBAL_DAILY_LIMIT = 100;
 const CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4/accounts";
 const REQUEST_TIMEOUT_MS = 50_000;
 const MAX_OUTPUT_TOKENS = 2_000;
+const MAX_PROVIDER_RESPONSE_BYTES = 128_000;
 
 export const WRITING_RESULT_LIMITS = {
   criterionComment: 140,
@@ -49,6 +51,7 @@ export type WritingGraderErrorCode =
   | "PROVIDER_RATE_LIMITED"
   | "CONTENT_BLOCKED"
   | "INVALID_RESPONSE"
+  | "TIMEOUT"
   | "NETWORK_ERROR"
   | "PROVIDER_ERROR";
 
@@ -105,11 +108,17 @@ export function isWritingGraderEnabled(): boolean {
   );
 }
 
+export function writingGraderV2Enabled(): boolean {
+  return process.env.WRITING_GRADER_V2_ENABLED === "1" && process.env.VERCEL_ENV !== "production";
+}
+
 export type WritingGradeInput = {
   prompt: string;
   essayType: EssayType;
   targetWordCount: TargetWordCount;
   essayText: string;
+  bankWordTarget?: string | null;
+  writingFormat?: "paragraph" | "essay" | "letter" | "story";
 };
 
 const SYSTEM_PROMPT = `You are a strict but supportive English writing examiner for Vietnamese upper-secondary students preparing for "Chuyên Anh" specialized-school entrance exams and HSG (excellent student) English competitions.
@@ -636,10 +645,49 @@ function parseStructuredResult(value: unknown): StructuredResultParse {
   const text = extractJsonText(value);
   if (!text) return { parsed: false, reason: "empty" };
   try {
-    return { parsed: true, value: JSON.parse(text) };
+    return { parsed: true, value: parseUniqueJson(text) };
   } catch {
     return { parsed: false, reason: "json-decoding" };
   }
+}
+
+function parseUniqueJson(text: string): unknown {
+  const value: unknown = JSON.parse(text);
+  // JSON.parse alone silently keeps the last value for duplicate object keys.
+  // Scan validated JSON tokens, so escaped keys are compared after decoding.
+  const stack: Array<Set<string> | null> = [];
+  for (const token of text.matchAll(/"(?:\\[\s\S]|[^"\\])*"\s*:?|[{}\[\]]/g)) {
+    const part = token[0].trimEnd();
+    if (part === "{") stack.push(new Set());
+    else if (part === "[") stack.push(null);
+    else if (part === "}" || part === "]") stack.pop();
+    else if (part.endsWith(":")) {
+      const key: string = JSON.parse(part.slice(0, -1));
+      const seen = stack.at(-1);
+      if (seen?.has(key)) throw new Error("Duplicate JSON key");
+      seen?.add(key);
+    }
+  }
+  return value;
+}
+
+async function readProviderEnvelope(response: Response): Promise<CloudflareResponse> {
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Missing provider response body");
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = "";
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    bytes += chunk.value.byteLength;
+    if (bytes > MAX_PROVIDER_RESPONSE_BYTES) {
+      await reader.cancel();
+      throw new Error("Provider response exceeded size limit");
+    }
+    text += decoder.decode(chunk.value, { stream: true });
+  }
+  return parseUniqueJson(text + decoder.decode()) as CloudflareResponse;
 }
 
 export async function requestWritingJson(system: string, prompt: string, schema: object) {
@@ -675,10 +723,13 @@ export async function requestWritingJson(system: string, prompt: string, schema:
       cache: "no-store",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-  } catch {
+  } catch (error) {
     // Never log thrown errors or request payloads here: either may contain
     // learner/provider data.
     logProviderDiagnostic("network-failure");
+    if (error instanceof Error && error.name === "TimeoutError") {
+      throw new WritingGraderError("TIMEOUT", "AI provider response timed out");
+    }
     throw new WritingGraderError("NETWORK_ERROR", "Could not reach the AI provider");
   }
 
@@ -698,8 +749,11 @@ export async function requestWritingJson(system: string, prompt: string, schema:
 
   let data: CloudflareResponse;
   try {
-    data = (await response.json()) as CloudflareResponse;
-  } catch {
+    data = await readProviderEnvelope(response);
+  } catch (error) {
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      throw new WritingGraderError("TIMEOUT", "AI provider response timed out");
+    }
     logProviderDiagnostic("unreadable-envelope");
     throw new WritingGraderError("INVALID_RESPONSE", "AI provider returned unreadable data");
   }
@@ -720,6 +774,10 @@ export async function requestWritingJson(system: string, prompt: string, schema:
       finishReason: extracted.finishReason,
     });
     throw new WritingGraderError("CONTENT_BLOCKED", "AI provider blocked the response");
+  }
+  if (extracted.finishReason === "length") {
+    logProviderDiagnostic("result-json-decoding-failure", { finishReason: "length" });
+    throw new WritingGraderError("INVALID_RESPONSE", "AI provider truncated the response");
   }
   if (!extracted.recognized) {
     logProviderDiagnostic("unreadable-envelope", {
@@ -742,8 +800,25 @@ export async function requestWritingJson(system: string, prompt: string, schema:
   return { value: parsedJson.value, finishReason: extracted.finishReason, model };
 }
 
+const PRACTICE_PROMPT_V2 = `You grade English practice writing for Vietnamese students. Give estimated scores only.
+${TASK_ASSESSMENT}
+Use the practice rubric: content /9 (coverage, relevance and support), organization /9 (coherence for this task's genre),
+language /9 (meaning, word choice and grammar), and mechanics /3 (spelling, punctuation, capitals and formatting).
+Return exact scores in half-point steps. Use each criterion comment to explain the score.
+Write concise feedback in Vietnamese. Quote exact excerpts from the response only. If no excerpt is useful, leave detailedFeedback empty.
+Identify what to revise first. Offer specific practice steps and, if useful, a short revised example preserving the writer's meaning.
+Use warnings for substantive limitations including missing prompt or length guidance, incomplete or non-English work.
+Return only JSON adhering to the supplied keys and bounds.`;
+
 export async function gradeEssay(input: WritingGradeInput): Promise<WritingGradeResult> {
-  const response = await requestWritingJson(SYSTEM_PROMPT, buildUserPrompt(input), responseSchema);
+  const v2 = input.bankWordTarget !== undefined;
+  const response = await requestWritingJson(v2 ? PRACTICE_PROMPT_V2 : SYSTEM_PROMPT,
+    v2 ? JSON.stringify({
+      prompt: input.prompt, taskType: input.essayType === "other" ? null : input.essayType,
+      genre: input.writingFormat ?? (input.essayType === "other" ? null : "essay"),
+      recommendedLength: input.bankWordTarget, wordCount: countWords(input.essayText),
+      response: input.essayText,
+    }) : buildUserPrompt(input), responseSchema);
   const parsed = rawResultSchema.safeParse(response.value);
   if (!parsed.success) {
     logProviderDiagnostic("result-schema-validation-failure", {
@@ -752,5 +827,24 @@ export async function gradeEssay(input: WritingGradeInput): Promise<WritingGrade
     throw new WritingGraderError("INVALID_RESPONSE", "AI provider returned an unexpected result shape");
   }
 
-  return normalizeResult(parsed.data);
+  if (v2) {
+    const criteria = parsed.data.criteria;
+    const valid = (Object.keys(CRITERIA_MAX) as Array<keyof typeof CRITERIA_MAX>).every(id => {
+      const score = criteria[id].score;
+      return score >= 0 && score <= CRITERIA_MAX[id] && Number.isInteger(score * 2);
+    });
+    if (!valid) throw new WritingGraderError("INVALID_RESPONSE", "AI provider returned invalid scores");
+    parsed.data.detailedFeedback = parsed.data.detailedFeedback.filter(({ quote }) =>
+      quote.length <= WRITING_RESULT_LIMITS.quote && input.essayText.includes(quote.trim()));
+  }
+  const result = normalizeResult(parsed.data);
+  if (v2 && (input.bankWordTarget === null || (!input.writingFormat && input.essayType === "other"))) {
+    const missing = [
+      ...(!input.writingFormat && input.essayType === "other" ? ["dạng bài"] : []),
+      ...(input.bankWordTarget === null ? ["mục tiêu số từ"] : []),
+    ];
+    result.warnings = [`Ngân hàng chưa nêu ${missing.join(" và ")}. Điểm dựa trên yêu cầu có trong đề.`,
+      ...result.warnings].slice(0, WRITING_RESULT_LIMITS.warnings);
+  }
+  return result;
 }

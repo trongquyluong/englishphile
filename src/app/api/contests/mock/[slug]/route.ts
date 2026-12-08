@@ -7,6 +7,8 @@ import { changeMock, MockConflict, startMock } from "@/lib/timed-mock/service";
 import { isTimedMockSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
 import { gradeMockWriting } from "@/lib/timed-mock/grading";
 
+export const maxDuration = 60;
+
 const answer = z.union([
   z.string().max(500),
   z.object({ mistake: z.string().max(500), correction: z.string().max(500), line: z.string().max(3) }),

@@ -26,6 +26,8 @@ vi.mock("@/lib/ai/writing-grader", () => {
   }
   return {
     gradeEssay: mocks.gradeEssay,
+    DEFAULT_CLOUDFLARE_WRITING_MODEL: "synthetic-model",
+    writingGraderV2Enabled: () => process.env.WRITING_GRADER_V2_ENABLED === "1",
     getWritingGlobalDailyLimit: mocks.getWritingGlobalDailyLimit,
     isWritingGraderEnabled: mocks.isWritingGraderEnabled,
     WritingGraderError,
@@ -88,13 +90,13 @@ const gradeResult = {
 };
 const persistedReviewTimestamp = Date.parse("2026-07-28T12:00:00.000Z");
 
-function request() {
+function request(targetWordCount = "250-300") {
   return new Request("http://localhost/api/writing/grade", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       promptSlug: "machines-at-home",
-      targetWordCount: "250-300",
+      targetWordCount,
       essayText: "Machines can save time for families and reduce repetitive household work. ".repeat(
         14,
       ),
@@ -160,6 +162,24 @@ describe("Writing grade route daily quota boundaries", () => {
     expect(
       mocks.releaseProviderStartedWritingReservation,
     ).not.toHaveBeenCalled();
+  });
+
+  it("uses the server bank's target and keeps grader metadata out of the learner response", async () => {
+    vi.stubEnv("WRITING_GRADER_V2_ENABLED", "1");
+    try {
+      const response = await POST(request("300-350"));
+      expect(response.status).toBe(200);
+      expect(mocks.gradeEssay).toHaveBeenCalledWith(expect.objectContaining({
+        bankWordTarget: "250–300 từ", targetWordCount: "250-300",
+      }));
+      expect(mocks.persistCompletedWritingSubmission.mock.calls[0][2]).toMatchObject({
+        targetWordCount: "250-300",
+        resultJson: { totalScore: 20, grader: { schemaVersion: 2, rubricVersion: "practice-30-v1" } },
+      });
+      expect(await response.json()).toEqual({ result: gradeResult, reviewTimestamp: persistedReviewTimestamp, remaining: 1 });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("releases an unstarted user reservation when the site-wide free allowance is exhausted", async () => {

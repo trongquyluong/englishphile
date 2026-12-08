@@ -32,6 +32,7 @@ type PromptData = WritingPrompt;
 
 type Props = {
   enabled: boolean;
+  taskBasedGrading?: boolean;
   isAuthenticated: boolean;
   prompt: PromptData;
   quota: {
@@ -242,6 +243,7 @@ function GradeResultView({ result }: { result: WritingGradeResult }) {
 
 export function WritingGraderForm({
   enabled,
+  taskBasedGrading = false,
   isAuthenticated,
   prompt,
   quota,
@@ -481,6 +483,12 @@ export function WritingGraderForm({
               </div>
             </div>
             <div className="grid gap-2 text-sm font-medium">
+              {taskBasedGrading && !reviewingStoredResult ? <>
+                <span>Độ dài theo đề</span>
+                <div className="field flex min-h-11 items-center rounded-lg border border-panel bg-panel-muted px-3 text-sm text-ink-soft">
+                  {prompt.targetWordCount ?? "Đề chưa nêu mục tiêu số từ"}
+                </div>
+              </> : <>
               <label htmlFor="target-word-count">Độ dài mục tiêu</label>
               <select
                 id="target-word-count"
@@ -499,6 +507,7 @@ export function WritingGraderForm({
                   </option>
                 ))}
               </select>
+              </>}
             </div>
           </div>
 

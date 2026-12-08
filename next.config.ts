@@ -34,6 +34,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/auth/:path*", headers: sensitiveAuthHeaders },
       { source: "/api/auth/:path*", headers: sensitiveAuthHeaders },
+      { source: "/contests/:slug/mock/review/:attempt", headers: sensitiveAuthHeaders },
     ];
   },
   turbopack: {

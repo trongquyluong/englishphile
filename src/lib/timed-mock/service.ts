@@ -6,7 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { mockEditionForSlug, timedMockEnabled } from "./feature";
 import { learnerPaper, mockPaperSchema, mockPaperSettings, type MockAnswer, type MockAnswers, type MockPaper } from "./paper";
-import { scoreMock, validAnswer, type MockResult } from "./scoring";
+import { scoreMock, validAnswer, writingTasks, type MockResult } from "./scoring";
+import { projectWritingCriteria, projectWritingFeedback } from "./writing-feedback";
 
 import { projectMockReview } from "./review";
 
@@ -52,7 +53,13 @@ export function projectAttempt(row: TimedMockAttempt, title: string, now: Date) 
   const paper = row.paper as MockPaper;
   const visible = learnerPaper(paper, listening);
   const visibleIds = new Set(visible.flatMap(section => section.questions.map(question => question.id)));
-  const result = row.result as MockResult | null;
+  const stored = row.result as MockResult | null;
+  const result = stored && {
+    paperVersion: stored.paperVersion, max: stored.max, total: stored.total, pending: stored.pending,
+    sections: stored.sections.map(({ category, points, max }) => ({ category, points, max })),
+    writing: stored.writing.map(grade => ({ id: grade.id, criteria: projectWritingCriteria(grade) })),
+  };
+  const writing = row.submittedAt && stored ? writingRecap(visible, row.answers as MockAnswers, paper, stored) : [];
   const hiddenListening = !listening && !paper.excludedListening;
   return {
     id: row.id, title, revision: row.revision,
@@ -61,8 +68,30 @@ export function projectAttempt(row: TimedMockAttempt, title: string, now: Date) 
     sections: row.submittedAt ? [] : visible,
     answers: row.submittedAt ? {} : Object.fromEntries(Object.entries(row.answers as MockAnswers).filter(([id]) => visibleIds.has(id))),
     result: result && hiddenListening ? { ...result, total: null, sections: result.sections.filter(section => section.category !== "LISTENING") } : result,
+    grading: Boolean(result?.pending && row.gradingUntil && row.gradingUntil > now), writing,
     hiddenListening, excludedListening: paper.excludedListening, ...mockPaperSettings(paper),
   };
+}
+
+function writingRecap(visible: ReturnType<typeof learnerPaper>, answers: MockAnswers, paper: MockPaper, result: MockResult) {
+  const tasks = new Map(writingTasks(paper, answers).tasks.map(task => [task.id, task]));
+  return visible.flatMap(section => section.questions.flatMap(question => {
+    if (question.type !== "writing") return [];
+    const answer = answers[question.id];
+    const writing = typeof answer === "object" && "text" in answer ? answer : undefined;
+    const selected = question.choices.find(choice => choice.id === writing?.choice);
+    const grade = result.writing.find(item => item.id === question.id);
+    const task = tasks.get(question.id);
+    const feedback = grade?.feedback && task && projectWritingFeedback(grade.feedback, task, paper.version, grade.criteria);
+    const status = grade ? "graded" : !writing?.text.trim() ? "blank" : task ? "pending" : "selection";
+    return [{
+      id: question.id, title: selected?.title ?? question.title, max: question.points,
+      points: grade ? grade.criteria.reduce((sum, item) => sum + item.score, 0) : status === "blank" ? 0 : null,
+      criteria: grade ? projectWritingCriteria(grade) : [],
+      summary: feedback ? feedback.summary : null,
+      status,
+    }];
+  }));
 }
 
 async function complete(tx: Transaction, row: TimedMockAttempt, now: Date) {
@@ -157,14 +186,16 @@ export async function getMockReview(slug: string, attemptId: string, userId: str
   if (!contest) return null;
   const attempt = await prisma.timedMockAttempt.findFirst({
     where: { id: attemptId, contestId: contest.id, userId, submittedAt: { not: null } },
-    select: { paper: true, answers: true, result: true },
+    select: { paper: true, answers: true, result: true, gradingUntil: true },
   });
   if (!attempt?.result) return null;
   const snapshot = mockPaperSchema.safeParse(attempt.paper);
   if (!snapshot.success) return null;
-  return { title: contest.title, ...mockPaperSettings(snapshot.data), ...projectMockReview(
-    snapshot.data, attempt.answers as MockAnswers, attempt.result as MockResult, isListeningLearnerEnabled(),
-  ) };
+  const result = attempt.result as MockResult;
+  return { title: contest.title, ...mockPaperSettings(snapshot.data),
+    pending: result.pending, grading: Boolean(attempt.gradingUntil && attempt.gradingUntil > new Date()),
+    ...projectMockReview(snapshot.data, attempt.answers as MockAnswers, result, isListeningLearnerEnabled()),
+  };
 }
 
 export async function settleExpiredMocks() {

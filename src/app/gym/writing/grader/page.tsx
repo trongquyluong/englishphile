@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
 import { WritingGraderForm } from "@/components/writing/WritingGraderForm";
-import { isWritingGraderEnabled } from "@/lib/ai/writing-grader";
+import { isWritingGraderEnabled, writingGraderV2Enabled } from "@/lib/ai/writing-grader";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getWritingPromptBySlug } from "@/lib/writing-prompts";
 import { getWritingQuotaStatus } from "@/lib/security/writing-quota";
@@ -20,8 +20,8 @@ type PageProps = {
 
 const rubricItems = [
   { label: "Nội dung", maxScore: 9, description: "Bám sát đề, trả lời đủ các vế, ý rõ và có dẫn chứng." },
-  { label: "Bố cục", maxScore: 9, description: "Mở – thân – kết rõ ràng, thesis rõ, liên kết tự nhiên." },
-  { label: "Ngôn ngữ", maxScore: 9, description: "Từ vựng chính xác, ngữ pháp đúng, câu đa dạng, văn phong trang trọng." },
+  { label: "Bố cục", maxScore: 9, description: "Mạch ý rõ ràng, tổ chức phù hợp với dạng bài, liên kết tự nhiên." },
+  { label: "Ngôn ngữ", maxScore: 9, description: "Từ vựng và ngữ pháp chính xác, diễn đạt phù hợp với đề." },
   { label: "Chính tả & trình bày", maxScore: 3, description: "Chính tả, dấu câu, viết hoa và kỷ luật số từ." },
 ];
 
@@ -90,6 +90,7 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
           <WritingGraderForm
             key={promptData.slug}
             enabled={enabled}
+            taskBasedGrading={writingGraderV2Enabled()}
             isAuthenticated={Boolean(user)}
             prompt={promptData}
             quota={usage}

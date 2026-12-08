@@ -1,9 +1,15 @@
 import { z } from "zod";
 import { mockEditions } from "./feature";
+import { describeMockWritingTask, writingTaskMetadata } from "./writing-task";
 
 const pointFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 export function formatMockPoints(points: number, scale: number) {
   return pointFormat.format(points / scale);
+}
+
+const tenthsFormat = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export function formatMockWritingPoints(points: number, scale: number) {
+  return scale === 10 ? tenthsFormat.format(points / scale) : formatMockPoints(points, scale);
 }
 
 export function mockPaperSettings(paper: { edition?: keyof typeof mockEditions }) {
@@ -36,7 +42,8 @@ const question = z.discriminatedUnion("type", [
   }),
   z.object({ ...base, type: z.literal("correction"), pairs: z.array(z.object({ line: z.number().int().positive().optional(), mistake: z.string(), correction: z.string() })).min(1).max(20), requireLine: z.boolean() }),
   z.object({ ...base, type: z.literal("writing"), rubric, modelAnswer: z.string().min(1).max(8000).optional(),
-    recommendedWords: z.object({ min: z.number().int().positive(), max: z.number().int().positive() }).optional(), choices: z.array(z.object({ id: identifier, prompt: z.string().min(1).max(6000), instructions: z.string().min(1).max(2000), rubric: rubric.optional() })).max(4) }),
+    writingTask: writingTaskMetadata.optional(),
+    recommendedWords: z.object({ min: z.number().int().positive(), max: z.number().int().positive() }).optional(), choices: z.array(z.object({ id: identifier, prompt: z.string().min(1).max(6000), instructions: z.string().min(1).max(2000), rubric: rubric.optional(), writingTask: writingTaskMetadata.optional() })).max(4) }),
 ]);
 
 export const mockPaperSchema = z.object({
@@ -140,7 +147,13 @@ export function learnerPaper(paper: MockPaper, listeningEnabled: boolean) {
         case "text": return { ...base, type: item.type, wordLimit: item.wordLimit, minWords: item.minWords,
           requiredWord: item.requiredWord, cleanLine: Boolean(section.numberedLines) };
         case "correction": return { ...base, type: item.type, requireLine: item.requireLine };
-        case "writing": return { ...base, type: item.type, recommendedWords: item.recommendedWords, choices: item.choices.map(({ id, prompt, instructions }) => ({ id, prompt, instructions })) };
+        case "writing": {
+          const { title, length } = describeMockWritingTask(paper.version, item);
+          return { ...base, type: item.type, title, length, recommendedWords: item.recommendedWords, choices: item.choices.map(choice => {
+            const { title, length } = describeMockWritingTask(paper.version, item, choice);
+            return { id: choice.id, prompt: choice.prompt, instructions: choice.instructions, title, length };
+          }) };
+        }
       }
     }),
   }));

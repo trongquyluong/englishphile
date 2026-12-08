@@ -6,6 +6,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { formatMockPoints, type MockCategory } from "@/lib/timed-mock/paper";
 import { indexMockQuestions, type LearnerQuestion } from "@/lib/timed-mock/progress";
 import type { MockReviewItem, MockReviewStatus, projectMockReview } from "@/lib/timed-mock/review";
+import type { PendingReason } from "@/lib/timed-mock/scoring";
+import { MockWritingReview } from "./MockWritingReview";
+import { pendingNotes } from "./mock-writing-status";
 import { focusMockQuestion, MockDesk, MockDialog, MockPrompt, QuestionBoard, QuestionPager, type BoardEntry } from "./MockDesk";
 import styles from "./mock-desk.module.css";
 
@@ -20,49 +23,10 @@ const labels: Record<MockReviewStatus, string> = {
 const statusIcons = { correct: Check, incorrect: X, blank: Minus, pending: Clock3, graded: Check };
 
 function ReviewAnswer({ question, item, scoreScale }: { question: LearnerQuestion; item: MockReviewItem; scoreScale: number }) {
-  const { answer, accepted, points, grade, explanation, modelAnswer, rubric } = item;
+  const { answer, accepted, points, explanation } = item;
   const pointsText = (score: number) => formatMockPoints(score, scoreScale);
   const answerLine = (line?: string | number) => line ? `Dòng ${line} · ` : "";
-  if (question.type === "writing") {
-    const writing = typeof answer === "object" && "text" in answer ? answer : null;
-    const selected = question.choices.find(choice => choice.id === writing?.choice);
-    return <div className="mt-4 grid gap-4">
-      {selected ? <div className="rounded-lg bg-background p-3">
-        <h4 className="text-sm font-semibold">Đề đã chọn</h4>
-        <p className="mt-1 whitespace-pre-wrap text-sm" lang="en">{selected.prompt}</p>
-        <p className="mt-1 text-xs text-ink-soft" lang="en">{selected.instructions}</p>
-      </div> : null}
-      <div>
-        <h4 className="text-sm font-semibold">Bài của bạn</h4>
-        <p className="mt-2 whitespace-pre-wrap break-words rounded-lg border border-line p-3 text-sm" lang={writing?.text.trim() ? "en" : "vi"}>
-          {writing?.text.trim() ? writing.text : "Bỏ trống"}
-        </p>
-      </div>
-      <p className="text-sm font-semibold">{points === null ? "Điểm · Chờ chấm" : `Điểm · ${pointsText(points)} / ${pointsText(question.points)}`}</p>
-      {grade ? <div className="rounded-lg bg-panel-muted p-3">
-        <h4 className="text-sm font-semibold">Tiêu chí chấm AI</h4>
-        <dl className="mt-2 space-y-2 text-sm">
-          {grade.criteria.map(criterion => <div key={criterion.id} className="flex justify-between gap-2">
-            <dt>{criterion.label}</dt><dd className="shrink-0 tabular-nums">{pointsText(criterion.score)} / {pointsText(criterion.max)}</dd>
-          </div>)}
-        </dl>
-      </div> : null}
-      {rubric ? <details className="rounded-lg bg-panel-muted p-3">
-        <summary className="cursor-pointer text-sm font-semibold">Rubric Englishphile</summary>
-        <dl className="mt-2 grid gap-3 text-sm">
-          {rubric.map(criterion => <div key={criterion.id}>
-            <dt className="font-medium">{criterion.label} · tối đa {pointsText(criterion.max)} điểm</dt>
-            <dd>{criterion.anchors}</dd>
-          </div>)}
-        </dl>
-      </details> : null}
-      {explanation ? <p className="whitespace-pre-wrap text-sm">{explanation}</p> : null}
-      {modelAnswer ? <details className="rounded-lg bg-panel-muted p-3">
-        <summary className="cursor-pointer text-sm font-semibold">Bài mẫu</summary>
-        <p className="mt-2 whitespace-pre-wrap text-sm" lang="en">{modelAnswer}</p>
-      </details> : null}
-    </div>;
-  }
+  if (question.type === "writing") return <MockWritingReview question={question} item={item} scoreScale={scoreScale} />;
 
   const chosen = question.type === "choice" ? question.choices.find(choice => choice.id === answer)?.text : undefined;
   const correctChoice = question.type === "choice" && accepted?.type === "choice"
@@ -100,18 +64,19 @@ function ReviewAnswer({ question, item, scoreScale }: { question: LearnerQuestio
   </div>;
 }
 
-export function MockReview({ slug, attempt, initialGroup, review }: {
+export function MockReview({ slug, attempt, initialGroup, initialTask, review }: {
   slug: string;
   attempt: string;
   initialGroup?: MockCategory;
-  review: ReturnType<typeof projectMockReview> & { title: string; scoreScale: number };
+  initialTask?: string;
+  review: ReturnType<typeof projectMockReview> & { title: string; scoreScale: number; grading: boolean; pending: PendingReason | null };
 }) {
   const questions = useMemo(() => indexMockQuestions(review.sections), [review.sections]);
   const [filter, setFilter] = useState<Filter>("all");
-  const [selected, setSelected] = useState(() => questions.find(item => item.section.category === initialGroup)?.id ?? questions[0]?.id);
+  const [selected, setSelected] = useState(() => initialTask ?? questions.find(item => item.section.category === initialGroup)?.id ?? questions[0]?.id);
   const [boardOpen, setBoardOpen] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const focused = useRef(false);
+  const focused = useRef(Boolean(initialTask));
   const visible = questions.filter(item => filter === "all" || review.items[item.id]?.status === filter);
   const current = visible.find(item => item.id === selected) ?? visible[0];
   const index = current ? visible.indexOf(current) : -1;
@@ -162,6 +127,10 @@ export function MockReview({ slug, attempt, initialGroup, review }: {
               </span>
             </div>
             <h3 ref={heading} tabIndex={-1} className={styles.questionTitle} lang="en"><MockPrompt text={current.question.prompt} /></h3>
+            {item.status === "pending" && review.pending ? <p className="mt-3 text-sm text-ink-soft" role="status">
+              {review.grading ? "Đang xử lý bài viết đã nộp." : pendingNotes[review.pending]}{" "}
+              <Link href={href} prefetch={false} className="font-semibold underline">Về bảng điểm sơ bộ</Link>
+            </p> : null}
             <ReviewAnswer question={current.question} item={item} scoreScale={review.scoreScale} />
             <QuestionPager previous={visible[index - 1]} next={visible[index + 1]} onJump={jump} />
           </section>

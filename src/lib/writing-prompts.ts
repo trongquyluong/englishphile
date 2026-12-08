@@ -16,7 +16,8 @@ export type WritingPrompt = {
     | "Cause/Effect/Solution essay"
     | "Double-question essay"
     | "Other";
-  targetWordCount: "250–300 từ";
+  targetWordCount?: string;
+  writingFormat?: "paragraph" | "essay" | "letter" | "story";
   difficulty: "Chuyên";
 };
 

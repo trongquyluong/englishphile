@@ -1,6 +1,8 @@
 import type { MockAnswer } from "@/lib/timed-mock/paper";
 import type { LearnerQuestion } from "@/lib/timed-mock/progress";
 import styles from "./mock-desk.module.css";
+import { countWords } from "@/lib/writing-grader-shared";
+import { describeWritingLength } from "@/lib/writing-task";
 
 export function MockQuestionInput({ question, value, onChange }: {
   question: LearnerQuestion;
@@ -31,6 +33,7 @@ export function MockQuestionInput({ question, value, onChange }: {
   if (question.type === "writing") {
     const writing = typeof value === "object" && "text" in value ? value : { text: "", choice: "" };
     const selected = question.choices.find(choice => choice.id === writing.choice);
+    const length = selected?.length ?? question.length;
     return <div className="grid gap-3">
       {question.choices.map(choice => <label key={choice.id} className={styles.option}>
         <input className="mt-1.5" type="radio" name={question.id} checked={selected?.id === choice.id}
@@ -42,8 +45,7 @@ export function MockQuestionInput({ question, value, onChange }: {
           disabled={Boolean(question.choices.length && !selected)}
           onChange={event => onChange({ ...writing, text: event.target.value })} />
       </label>
-      <p className="text-sm text-ink-soft">{writing.text.trim().split(/\s+/).filter(Boolean).length} từ
-        {question.recommendedWords ? ` · Yêu cầu ${question.recommendedWords.min}–${question.recommendedWords.max} từ` : null}</p>
+      <p className="text-sm text-ink-soft">{countWords(writing.text)} từ{length ? ` · ${describeWritingLength(length)}` : null}</p>
     </div>;
   }
   return <div className="grid gap-3">

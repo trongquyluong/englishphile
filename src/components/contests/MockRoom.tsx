@@ -225,9 +225,9 @@ export function MockRoom({ slug, landing, initial }: Props) {
           </p> : null}
         </header>
         {errorMessage}
-        {result && state ? <MockResult result={result} scoreScale={state.scoreScale} excludedListening={state.excludedListening} durationMinutes={state.durationMinutes}
+        {result && state ? <MockResult result={result} writing={state.writing} grading={state.grading} scoreScale={state.scoreScale} excludedListening={state.excludedListening} durationMinutes={state.durationMinutes}
           href={`/contests/${encodeURIComponent(slug)}/mock/review/${encodeURIComponent(state.id)}`}
-          busy={busy} onGrade={() => void act("grade")} onStart={() => void act("start")} /> :
+          busy={busy} onGrade={() => void act("grade")} onRefresh={() => void send("read")} onStart={() => void act("start")} /> :
           <section className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:p-6">
             {landing.description ? <p>{landing.description}</p> : null}
             <ul className="grid list-disc gap-2 pl-5 text-sm sm:grid-cols-2">{landing.sections.map(item => <li key={item.id}>{item.title}</li>)}</ul>
