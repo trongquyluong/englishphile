@@ -14,11 +14,10 @@ export default async function MockPage({ params, searchParams }: Props) {
   if (!landing) notFound();
   const user = await requireUser(`/contests/${slug}/mock`);
   const { attempt } = await searchParams;
-  try {
-    const state = attempt ? await changeMock(slug, attempt, user.id, { operation: "read" }) : await latestMock(slug, user.id);
-    return <MockRoom slug={slug} landing={landing} initial={state} />;
-  } catch (error) {
+  const loaded = attempt ? changeMock(slug, attempt, user.id, { operation: "read" }) : latestMock(slug, user.id);
+  const state = await loaded.catch(error => {
     if (error instanceof MockConflict && error.status === 404) notFound();
     throw error;
-  }
+  });
+  return <MockRoom slug={slug} landing={landing} initial={state} />;
 }

@@ -71,6 +71,10 @@ function formatTime(seconds: number) {
     .map(value => String(value).padStart(2, "0")).join(":");
 }
 
+function monotonicTime() {
+  return performance.now();
+}
+
 export function MockRoom({ slug, landing, initial }: Props) {
   const [state, setState] = useState(initial);
   const [answers, setAnswers] = useState<MockAnswers>(initial?.answers ?? {});
@@ -80,6 +84,7 @@ export function MockRoom({ slug, landing, initial }: Props) {
   const [focusWarning, setFocusWarning] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(true);
+  const [hasConflict, setHasConflict] = useState(false);
   const [entered, setEntered] = useState(Boolean(initial && !initial.submittedAt));
   const room = useRef<HTMLDivElement>(null);
   const latest = useRef(initial);
@@ -110,7 +115,10 @@ export function MockRoom({ slug, landing, initial }: Props) {
     return req.then(async response => {
       const data: { state?: MockState; error?: string } = await response.json();
       if (!response.ok || !data.state) {
-        if (response.status === 409) conflict.current = true;
+        if (response.status === 409) {
+          conflict.current = true;
+          setHasConflict(true);
+        }
         setError(data.error ?? "Chưa thể lưu. Hãy thử lại.");
         return false;
       }
@@ -160,10 +168,10 @@ export function MockRoom({ slug, landing, initial }: Props) {
 
   useEffect(() => {
     if (!active || !state) return;
-    const deadline = Date.parse(state.deadline);
-    const correctedClock = Date.parse(state.serverTime) - Date.now();
+    const remaining = Date.parse(state.deadline) - Date.parse(state.serverTime);
+    const receivedAt = monotonicTime();
     const tick = () => {
-      const next = Math.max(0, Math.ceil((deadline - (Date.now() + correctedClock)) / 1000));
+      const next = Math.max(0, Math.ceil((remaining - (monotonicTime() - receivedAt)) / 1000));
       setSeconds(next);
       return next;
     };
@@ -237,7 +245,7 @@ export function MockRoom({ slug, landing, initial }: Props) {
         {!active ? <p className="mt-2 text-sm text-ink-soft">150 phút mỗi lượt · {landing.max} điểm</p> : null}
       </header>
       {error ? <p role="alert" className="rounded-xl bg-danger-soft p-3 text-danger">{error}
-        {conflict.current ? <button className="btn btn-secondary ml-3" onClick={() => window.location.reload()}>Tải lại bài</button> : null}
+        {hasConflict ? <button className="btn btn-secondary ml-3" onClick={() => window.location.reload()}>Tải lại bài</button> : null}
       </p> : null}
       {!active && !result ? <section className="surface grid gap-3 rounded-2xl p-5">
         <p>{landing.description}</p>
