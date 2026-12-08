@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { isTimedMockSlug } from "@/lib/timed-mock/feature";
 import type { ContestAttempt } from "@prisma/client";
 import { Clock, Eye } from "lucide-react";
 import { submitContestAction } from "@/app/contests/actions";
@@ -292,6 +293,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
   const isPreview = query.preview === "1" && isContentAdminUser(user);
   const contest = await findContestByIdOrSlug(id);
   if (!contest) redirect("/contests");
+  if (isTimedMockSlug(contest.slug)) redirect(`/contests/${contest.slug}/mock`);
 
   // Admin preview renders the candidate view without an attempt; nothing is saved.
   let attempt: ContestAttempt | null = null;

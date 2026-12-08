@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isTimedMockSlug } from "@/lib/timed-mock/feature";
 import { Clock, ListChecks, Lock, Trophy } from "lucide-react";
 import { startContestAction, submitAccessCodeAction } from "@/app/contests/actions";
 import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
@@ -20,6 +21,7 @@ export default async function ContestDetailPage({ params, searchParams }: PagePr
   const error = typeof query.error === "string" ? query.error : "";
   const contest = await findContestByIdOrSlug(id);
   if (!contest || contest.status === "DRAFT" || contest.status === "ARCHIVED") notFound();
+  if (isTimedMockSlug(contest.slug)) redirect(`/contests/${contest.slug}/mock`);
   const latestAttempt = user
     ? await prisma.contestAttempt.findFirst({
         where: { contestId: contest.id, userId: user.id },
