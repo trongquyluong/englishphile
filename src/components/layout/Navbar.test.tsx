@@ -41,8 +41,8 @@ describe("Navbar", () => {
     const menu = buttons.find((button) => /aria-label="Menu chính"/.test(button));
 
     expect(menu).toBeDefined();
-    expect(html).toMatch(/class="xl:hidden"><div class="relative"><button[^>]*aria-label="Menu chính"/);
-    expect(html).toMatch(/<nav class="hidden [^"]* xl:flex" aria-label="Điều hướng chính"/);
+    expect(html).toMatch(/class="min-\[1440px\]:hidden"><div class="relative"><button[^>]*aria-label="Menu chính"/);
+    expect(html).toMatch(/<nav class="hidden [^"]* flex-nowrap [^"]* min-\[1440px\]:flex" aria-label="Điều hướng chính"/);
     expect(menu).toContain("aria-expanded=\"false\"");
     expect(menu).not.toContain("aria-haspopup");
     const menuIcons = menu?.match(/<svg\b[^>]*>/g) ?? [];
@@ -73,13 +73,13 @@ describe("Navbar", () => {
     );
     expect(studentHtml).toContain(`class="max-w-28 truncate">${longName}</span>`);
     expect(studentHtml).not.toContain(">Quản trị<");
-    expect(studentHtml).toMatch(/<form[^>]*class="hidden sm:block"[^>]*>[\s\S]*Đăng xuất/);
+    expect(studentHtml).toMatch(/<form[^>]*class="hidden lg:block"[^>]*>[\s\S]*Đăng xuất/);
 
     const guestHtml = renderToStaticMarkup(<Navbar user={null} canAdmin={false} />);
     expect(guestHtml).toContain('aria-label="Menu chính"');
     expect(guestHtml.match(/role="switch"/g)).toHaveLength(1);
     expect(guestHtml).toContain('aria-label="Giao diện tối"');
-    expect(guestHtml).toMatch(/class="hidden items-center gap-2 whitespace-nowrap sm:flex"/);
+    expect(guestHtml).toMatch(/class="hidden items-center gap-2 whitespace-nowrap lg:flex"/);
     expect(guestHtml).not.toContain(">Cá nhân<");
     expect(guestHtml).not.toContain(">Quản trị<");
   });

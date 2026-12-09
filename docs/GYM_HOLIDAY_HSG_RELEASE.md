@@ -83,3 +83,13 @@ Bộ lọc Writing [320 px](evidence/gym-holiday/after-writing-320-filters.jpg) 
 - Đổi giao diện giữa bài nghe giữ nguyên đáp án, deadline, vị trí audio và chiều rộng. Hoàn tất một lượt lật thẻ ghi lại tiến độ cho bộ từ.
 - Đo năm yêu cầu đã làm nóng trên cùng máy với trang About. TTFB trung vị là 330 ms ở bản đối chiếu và 165 ms ở bản mới. Đây là số đo của máy kiểm thử local.
 - Vercel Preview trả kết nối Neon, hai trang lọc Listening đều có bảy bài, hai thẻ thi thử xuất hiện ở Contests THCS, sitemap trả 200 và MP3 mẫu trả 206 cho yêu cầu Range.
+
+## Đợt phát hành Production ngày 09/12/2026
+
+Chủ site xác nhận quyền phát các tệp của đợt này trong bàn giao hotfix navbar. Phạm vi gồm mười đoạn Listening Practice 002 và MP3 đi kèm đề Đà Nẵng. Quyết định với Hưng Yên vẫn dùng phiên bản đã đối chiếu, lược phần Nghe, tối đa 15,8 trên 20.
+
+Các tệp MP3 dùng đường dẫn cùng nguồn dưới `/media/listening/`, theo cơ chế phát đang dùng trên Production. Gói biên tập và dữ liệu chấm giữ trong quy trình nhập nội bộ. Tên riêng và lỗi nhận dạng rõ ràng được sửa trong bản chép lời dùng khi xem lại. Đối chiếu bản cắt với bản thu gốc, mốc của 100 câu và SHA-256 của từng MP3. Các nguồn công bố điều khoản tái sử dụng và credit tương ứng. [VOA Learning English](https://learningenglish.voanews.com/p/6861.html) · [NASA](https://www.nasa.gov/nasa-brand-center/images-and-media/) · [USGS](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits)
+
+Bản thu Đà Nẵng nguyên gốc dài 21 phút 54 giây và có SHA-256 `23613bb73d2bfcd80ed084070f7fca2ee7e57b8f735b1615618df523cb353e06`. Hai phiên bản đã kiểm là `da-nang-2025-26-original-audio-v1` và `hung-yen-2026-27-no-listening-v1`.
+
+Trước khi nhập, đối chiếu tồn kho và lịch sử chấm trên nhánh Neon Production. Điểm khôi phục dùng snapshot thủ công tại mốc kiểm kê. Các gói Gym đi qua dry run và Content QA. Các đề được nạp nháp và kiểm phiên bản trước khi mở.

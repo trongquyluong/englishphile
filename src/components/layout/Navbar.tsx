@@ -164,13 +164,13 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
 
   return (
     <header data-shell-header className="sticky top-0 z-40 border-b border-line bg-panel">
-      <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex min-h-16 w-full max-w-[90rem] items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg pr-2 font-semibold">
           <BrandMark />
-          <span className="text-base tracking-tight">Englishphile</span>
+          <span className="text-base tracking-tight max-[360px]:sr-only">Englishphile</span>
         </Link>
 
-        <nav className="hidden flex-wrap items-center gap-0.5 [&>a]:px-2 xl:flex" aria-label="Điều hướng chính">
+        <nav className="hidden shrink-0 flex-nowrap items-center gap-0.5 whitespace-nowrap [&>a]:px-2 min-[1440px]:flex" aria-label="Điều hướng chính">
           <NavLinks links={mainLinks} />
           {user ? (
             <Dropdown trigger="Cá nhân" className="w-56">
@@ -195,7 +195,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <NotificationBell isAuthenticated={Boolean(user)} />
           <ThemeSwitch />
-          <div className="xl:hidden">
+          <div className="min-[1440px]:hidden">
             <Dropdown
               trigger={<><Menu className="size-5 shrink-0" aria-hidden="true" /><span className="max-[360px]:sr-only">Menu</span></>}
               ariaLabel="Menu chính"
@@ -207,7 +207,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
               </nav>
               {user ? (
                 <>
-                  <Link href="/dashboard" className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted sm:hidden">
+                  <Link href="/dashboard" className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted lg:hidden">
                     Tiến độ học tập
                   </Link>
                   {[...visibleUserLinks, ...(canAdmin ? adminLinks : [])].map((link) => (
@@ -215,7 +215,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
                       {link.label}
                     </Link>
                   ))}
-                  <form action={signOutAction} className="border-t border-line pt-1 sm:hidden">
+                  <form action={signOutAction} className="border-t border-line pt-1 lg:hidden">
                     <button
                       type="submit"
                       className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-panel-muted"
@@ -226,7 +226,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
                   </form>
                 </>
               ) : (
-                <div className="grid gap-1 border-t border-line pt-1 sm:hidden">
+                <div className="grid gap-1 border-t border-line pt-1 lg:hidden">
                   <Link href={signInHref} className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
                     Đăng nhập
                   </Link>
@@ -242,7 +242,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
             <>
               <Link
                 href="/dashboard"
-                className="hidden min-h-11 items-center gap-2 rounded-full px-2.5 text-sm text-ink-soft transition-[background-color,color] duration-150 hover:bg-panel-muted hover:text-foreground sm:flex"
+                className="hidden min-h-11 items-center gap-2 rounded-full px-2.5 text-sm text-ink-soft transition-[background-color,color] duration-150 hover:bg-panel-muted hover:text-foreground lg:flex"
               >
                 <UserRound className="size-4" aria-hidden="true" />
                 <span className="max-w-28 truncate">{user.displayName}</span>
@@ -250,7 +250,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
                   {roleLabels[user.role]}
                 </span>
               </Link>
-              <form action={signOutAction} className="hidden sm:block">
+              <form action={signOutAction} className="hidden lg:block">
                 <button type="submit" className="btn btn-sm btn-secondary whitespace-nowrap">
                   <LogOut className="size-4" aria-hidden="true" />
                   <span>Đăng xuất</span>
@@ -258,7 +258,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
               </form>
             </>
           ) : (
-            <div className="hidden items-center gap-2 whitespace-nowrap sm:flex">
+            <div className="hidden items-center gap-2 whitespace-nowrap lg:flex">
               <Link href={signInHref} className="btn btn-sm btn-ghost text-ink-soft">
                 Đăng nhập
               </Link>
