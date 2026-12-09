@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { Prisma } from "@prisma/client";
+import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
 import { bulkUpdateProblemStatus } from "@/lib/admin/problems";
 import { importContentPackFiles, validateContentPackFiles } from "@/lib/content-packs/importer";
 import { getContentQaReport } from "@/lib/content-packs/qa";
@@ -84,11 +85,9 @@ async function main() {
     withSubmissions: legacy.filter(row => row.submissions > 0).length,
   }));
   if (!write) return;
-  const admin = await prisma.user.findFirst({
-    where: { id: process.env.HSG_CONTENT_ADMIN_ID ?? "", role: "ADMIN" },
-    select: { id: true },
-  });
-  if (!admin) fail("HSG_CONTENT_ADMIN_ID phải là tài khoản quản trị được chỉ định.");
+  const adminId = process.env.HSG_CONTENT_ADMIN_ID;
+  if (!adminId) fail("Cần chỉ định HSG_CONTENT_ADMIN_ID của người điều hành.");
+  await prisma.$transaction(tx => requireContentAdminInTransaction(tx, adminId));
   if (replacementRows.some(row => !priorPack || row.contentPackId !== priorPack.id || row._count.questions !== expected.get(row.slug))) {
     fail("Các slug đã tồn tại không khớp gói hoặc số câu. Cần đối soát trước khi chạy tiếp.");
   }
@@ -99,7 +98,7 @@ async function main() {
         validation.summary.questionsToCreate !== expectedQuestions || validation.summary.possibleDuplicateQuestionsFlagged) {
       fail("Dry run không khớp manifest hoặc phát hiện câu cần kiểm tra trùng.");
     }
-    await importContentPackFiles(input, admin.id, {
+    await importContentPackFiles(input, adminId, {
       publishImmediately: false,
       fileName: directory,
       ...(priorPack ? { resumeContentPackId: priorPack.id } : {}),
@@ -124,7 +123,7 @@ async function main() {
     const unpublished = items.filter(row => row.contentStatus !== "PUBLISHED");
     if (unpublished.some(row => row.contentStatus !== "NEEDS_REVIEW")) fail("Bài Preview phải ở trạng thái cần review.");
     if (unpublished.length) {
-      const result = await bulkUpdateProblemStatus(unpublished.map(row => row.id), "PUBLISHED", admin.id, { qaRequirement: "safe", contentPackId: packId });
+      const result = await bulkUpdateProblemStatus(unpublished.map(row => row.id), "PUBLISHED", adminId, { qaRequirement: "safe", contentPackId: packId });
       if (!result.ok) fail(result.message);
       console.log(result.message);
     }
@@ -133,7 +132,7 @@ async function main() {
     if (items.some(row => row.contentStatus !== "PUBLISHED")) fail("Phải publish và QA xong kho thay thế trước khi lưu trữ.");
     const targets = legacy.filter(row => row.linked === 0);
     for (let index = 0; index < targets.length; index += 25) {
-      const result = await bulkUpdateProblemStatus(targets.slice(index, index + 25).map(row => row.id), "ARCHIVED", admin.id, { skipContestProblems: true });
+      const result = await bulkUpdateProblemStatus(targets.slice(index, index + 25).map(row => row.id), "ARCHIVED", adminId, { skipContestProblems: true });
       if (!result.ok) fail(result.message);
     }
     console.log(JSON.stringify({ archived: targets.length }));

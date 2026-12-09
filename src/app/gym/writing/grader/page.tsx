@@ -91,7 +91,7 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
           </section> : null}
 
           <WritingGraderForm
-            key={promptData.slug + ":" + (submissionId ?? "")}
+            key={submissionId ? promptData.slug + ":" + submissionId : promptData.slug}
             enabled={enabled}
             canSaveWithoutGrading={Boolean(rubric)}
             taskBasedGrading={Boolean(rubric) || taskBasedGrading}

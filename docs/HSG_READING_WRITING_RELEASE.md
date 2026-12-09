@@ -72,7 +72,7 @@ Briefing, Review, Report, Article và Proposal chuyển về toàn danh mục
   `HSG_CONTENT_EXPECTED_HOST` của cơ sở dữ liệu đã sao lưu. Script xác minh
   checksum, dùng importer để dò trùng và mặc định nhập ở `NEEDS_REVIEW`.
   Sau khi người điều hành duyệt nội dung, publish qua `publish-safe` trong
-  trang content pack. `--preview-publish` là lệnh QA dành cho Preview.
+  trang content pack. Xác nhận bản Production hỗ trợ xem lại lượt đã lưu trữ trước khi chuyển trạng thái kho cũ. `--preview-publish` là lệnh QA dành cho Preview.
 - Chạy `--archive` khi đủ 12 bài thay thế đã publish và còn đạt QA.
   Phạm vi là Reading HSG XL001 và Writing XL001 có slug, nguồn và loại câu
   đúng như kiểm kê. Bài gắn với contest được bỏ qua. Tác vụ dùng cơ chế
