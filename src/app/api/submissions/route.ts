@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
 import { prisma } from "@/lib/prisma";
 import { markRecommendationsCompletedForProblem } from "@/lib/recommendations";
+import { listeningKeyForReview } from "@/lib/problems/listening-review";
 import { readingChoiceForReview } from "@/lib/problems/reading-review";
 import { learnerFeedbackForCorrectness, toSubmissionResultDTO } from "@/lib/dto/submission";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
@@ -99,7 +100,7 @@ export async function POST(request: Request) {
         problem: { select: { contentStatus: true } },
         submissionAnswers: {
           orderBy: { question: { orderIndex: "asc" } },
-          include: { question: { select: { contentStatus: true, explanation: true, type: true, answer: true } } },
+          include: { question: { select: { contentStatus: true, explanation: true, type: true, answer: true, options: true } } },
         },
       },
     });
@@ -123,6 +124,7 @@ export async function POST(request: Request) {
           problemPublished && answer.question?.contentStatus === "PUBLISHED"
             ? answer.question.explanation
             : null,
+        listeningKey: problemPublished && answer.question?.contentStatus === "PUBLISHED" ? listeningKeyForReview(answer.question) : undefined,
         readingReview: problemPublished && answer.question?.contentStatus === "PUBLISHED"
           ? readingChoiceForReview(answer.question, answer.studentAnswer)
           : undefined,
@@ -321,6 +323,7 @@ export async function POST(request: Request) {
       questionId: result.question.id,
       isCorrect: result.isCorrect,
       explanation: result.question.explanation,
+      listeningKey: listeningKeyForReview(result.question),
       readingReview: readingChoiceForReview(result.question, result.studentAnswer),
     })),
     listeningTranscripts,

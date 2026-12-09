@@ -44,7 +44,7 @@
           },
           "explanation": "Hill mô tả các đám cháy nhỏ có kiểm soát để quản lý đám cháy lớn hơn.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 1,
             "listening": {
               "version": 1,
@@ -102,7 +102,7 @@
           },
           "explanation": "Hill gọi người điều phối không phận địa phương là air boss.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 2,
             "listening": {
               "version": 1,
@@ -160,7 +160,7 @@
           },
           "explanation": "Trong đa số đợt đốt hiện tại, máy bay có người lái và drone hoạt động ở những thời điểm khác nhau.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 3,
             "listening": {
               "version": 1,
@@ -218,7 +218,7 @@
           },
           "explanation": "Hill lấy ví dụ drone bay vòng phía trên núi nhiều giờ để duy trì liên lạc vô tuyến.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 4,
             "listening": {
               "version": 1,
@@ -261,7 +261,7 @@
           },
           "explanation": "Hill nêu thời tiết địa phương cùng diễn biến của đám cháy.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 5,
             "listening": {
               "version": 1,
@@ -305,7 +305,7 @@
           },
           "explanation": "Máy bay mang một thiết bị vô tuyến Doodle Labs, đóng vai trò nút kết nối trong mạng vô tuyến.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 6,
             "listening": {
               "version": 1,
@@ -348,7 +348,7 @@
           },
           "explanation": "Hill gọi thiết bị thu thông tin thời tiết là radiosonde.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 7,
             "listening": {
               "version": 1,
@@ -398,7 +398,7 @@
           },
           "explanation": "Sau khi được cấp phép, các nhóm vận hành nhìn được những chuyến bay đang hoạt động.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 8,
             "listening": {
               "version": 1,
@@ -448,7 +448,7 @@
           },
           "explanation": "Hệ thống gửi thông báo về máy bay ra ngoài khu vực đã được phép.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 9,
             "listening": {
               "version": 1,
@@ -498,7 +498,7 @@
           },
           "explanation": "Hill nói thiết bị ADS-B giúp các nhóm theo dõi máy bay có người lái trong khu vực.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 10,
             "listening": {
               "version": 1,

@@ -26,6 +26,13 @@ export function SubmissionResult({ result }: { result: SubmissionResultPayload }
                       <div className="flex gap-2 text-success"><dt>Đáp án đúng</dt><dd className="font-semibold">{answer.readingReview.correct}</dd></div>
                     </dl>
                   ) : null}
+                  {answer.listeningKey ? (
+                    <dl className="mt-2 text-sm text-success">
+                      <div className="flex flex-wrap gap-x-2">
+                        <dt>Đáp án đúng</dt><dd className="font-semibold" lang="en">{answer.listeningKey}</dd>
+                      </div>
+                    </dl>
+                  ) : null}
                   {answer.explanation ? (
                     <div className="mt-2 rounded-xl bg-panel-muted px-3 py-2 text-sm leading-6 text-foreground">
                       <p className="text-xs font-semibold text-ink-soft">Lời giải</p>

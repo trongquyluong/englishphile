@@ -8,6 +8,7 @@ import { ListeningPractice, collectListeningAssets } from "@/components/question
 import { clampListeningSeek } from "@/components/questions/ListeningPracticePlayer";
 import { checkQuestionAnswer } from "@/lib/answer-checking";
 import { toLearnerQuestionDTO } from "@/lib/dto/learner-question";
+import { listeningKeyForReview } from "@/lib/problems/listening-review";
 import { normalizeJsonPayload } from "@/lib/import/validation";
 import { isReadyListeningPresentation, validateListeningMCQAnswerContract } from "./listening-contract";
 
@@ -32,6 +33,7 @@ describe("Listening Practice 001", () => {
     expect(problem.questions.filter(({ type }) => type === "LISTENING_SHORT_ANSWER")).toHaveLength(3);
     const ready = problem.questions.map((question, index) => {
       const answer = question.answer as { correctOptionId?: string; acceptedAnswers?: string[] };
+      expect(listeningKeyForReview(question)).toBeTruthy();
       const keys = answer.acceptedAnswers?.includes("CO2") ? [...answer.acceptedAnswers, "CO₂"] : answer.acceptedAnswers ?? [answer.correctOptionId];
       for (const key of keys) {
         expect(checkQuestionAnswer({ ...question, explanation: question.explanation ?? null, answer: question.answer as never }, key).isCorrect).toBe(true);
@@ -50,7 +52,7 @@ describe("Listening Practice 001", () => {
     }));
     expect(html.match(/<audio\b/g)).toHaveLength(1);
     expect(html.match(/Nguồn âm thanh/g)).toHaveLength(1);
-    expect(html).not.toMatch(/TRANSCRIPT_SHOULD_STAY_PRIVATE|acceptedAnswers|correctOptionId/);
+    expect(html).not.toMatch(/TRANSCRIPT_SHOULD_STAY_PRIVATE|acceptedAnswers|correctOptionId|listeningKey/);
     expect(ready.every(({ passage, listeningPresentation }) =>
       passage === null && isReadyListeningPresentation(listeningPresentation) && listeningPresentation.transcript === null,
     )).toBe(true);

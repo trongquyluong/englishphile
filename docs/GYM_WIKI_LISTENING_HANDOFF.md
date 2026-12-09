@@ -34,3 +34,16 @@ Pack vào `NEEDS_REVIEW` qua đường nhập hiện có. Bốn đề đã qua d
 Hai bài Wiki có canonical tuyệt đối, Open Graph, Article và BreadcrumbList. Mốc cập nhật sẽ lấy từ lần xuất bản thực tế khi có bằng chứng. Bộ lọc và tìm kiếm có canonical về `/wiki`. Preview gửi `X-Robots-Tag: noindex, nofollow` và chặn crawl qua robots.txt. Sau khi phát hành, xác minh hai bài từ phiên khách trên Englishphile, kiểm tra sitemap rồi gửi bằng tài khoản có quyền Search Console.
 
 Giáng sinh áp dụng trên Trang chủ, Về Englishphile và chỉ mục Wiki từ 00:00 ngày 09/12 đến trước 00:00 ngày 27/12/2026, giờ Việt Nam. Để kiểm thử ngoài khoảng đó, đặt `ENGLISHPHILE_CHRISTMAS_PREVIEW=1` cho local hoặc Preview. Production sử dụng duy nhất khoảng giờ đã cấu hình.
+
+## Kiểm định Preview ngày 09/12/2026
+
+[Preview dùng Neon riêng](https://englishphile-pr21b-preview-mt6zt72bvaztzy-5qfiw217v.vercel.app) trả 200 với `database: connected`. Chạy dry run và publish qua Content Packs trên Neon Preview. Bốn bài đủ 40 câu, 0 lỗi QA. Reading dùng bài *Cooling a street is more than planting trees*. Kiểm mục Contests, bộ lọc cấp và hai bài Wiki trên cùng Preview.
+
+| Đề | Mốc kiểm nội dung | Kết quả nộp |
+| --- | --- | --- |
+| Keeping a Conversation Going | Kiểm trọn MP3 và 10 mốc trong hồ sơ | 10/10 |
+| An Outdoor Laboratory at a Museum | Kiểm trọn MP3 và 10 mốc, gồm biến thể `1½` | 10/10 |
+| Drones on the Night Shift | Câu hỏi của host tới hết đoạn ADS-B, 140,96–297,38 giây bản gốc | 10/10 |
+| Observing Earth from Orbit | Câu hỏi về vai trò NASA tới hết phần SWOT, 77,98–292,03 giây bản gốc. Câu 8 gọi tên SWOT và câu 5 nhận `CO₂` | 10/10 |
+
+Đối chiếu toàn bộ âm thanh bằng giải mã và nhận dạng lời nói có mốc, rồi so lại với transcript chính thức, credit và chính sách nguồn. Bốn MP3 tải từ Preview khớp SHA-256 và trả 206 khi tua. Mỗi đề hiển thị một player và 10 câu. Kiểm phát, tua và tốc độ trực tiếp trên trình duyệt. HTML và RSC trước nộp không chứa khóa đáp án. API và giao diện của chủ lượt hiển thị một đáp án đúng đại diện mỗi câu sau khi nộp, cùng transcript. Tài khoản khác nhận 404 qua API review. Sau khi archive thử cả hai đề 4 câu, mỗi chủ lượt vẫn xem được điểm 4/4 và transcript. Không dùng dữ liệu Production cho các lượt thử.

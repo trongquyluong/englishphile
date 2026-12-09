@@ -23,6 +23,7 @@ export type SubmissionResultPayload = {
     feedback: string;
     explanation?: string;
     readingReview?: { selected: string | null; correct: string };
+    listeningKey?: string;
   }>;
   listeningTranscripts: ListeningTranscriptReviewDTO[];
 };

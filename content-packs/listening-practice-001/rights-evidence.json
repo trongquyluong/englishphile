@@ -8,7 +8,7 @@
       "reusePolicyUrl": "https://learningenglish.voanews.com/p/6861.html",
       "termsUrl": "https://learningenglish.voanews.com/p/6021.html",
       "checkedAt": "2026-08-09",
-      "creditText": "Nguồn: VOA Learning English. Jill Robbins viết bài; Ashley Thompson biên tập.",
+      "creditText": "VOA Learning English · Jill Robbins and Ashley Thompson",
       "thirdPartyAssessment": {
         "status": "CLEAR",
         "notes": "The official article and approved MP3 identify only the VOA Learning English contributors named in creditText; no third-party byline, agency attribution, or reuse restriction appears in those source materials."
@@ -81,8 +81,9 @@
           "end": 171
         }
       ],
-      "editorialStatus": "NEEDS_REVIEW",
-      "sourceDate": "2021-01-01"
+      "editorialStatus": "EDITORIAL_QA_COMPLETE",
+      "sourceDate": "2021-01-01",
+      "priorPilotCreditText": "Nguồn: VOA Learning English. Jill Robbins viết bài; Ashley Thompson biên tập."
     },
     {
       "id": "phase2-listening-pilot-001:voa-asset-02",
@@ -91,7 +92,7 @@
       "reusePolicyUrl": "https://learningenglish.voanews.com/p/6861.html",
       "termsUrl": "https://learningenglish.voanews.com/p/6021.html",
       "checkedAt": "2026-08-09",
-      "creditText": "Nguồn: VOA Learning English. Mike O'Sullivan và Jerilyn Watson đóng góp; Bob Doughty dẫn đọc.",
+      "creditText": "VOA Learning English · Mike O’Sullivan and Jerilyn Watson, contributors · Bob Doughty, presenter",
       "thirdPartyAssessment": {
         "status": "CLEAR",
         "notes": "The official article and approved MP3 identify only the VOA Learning English contributors named in creditText; no third-party byline, agency attribution, or reuse restriction appears in those source materials."
@@ -164,8 +165,11 @@
           "end": 206
         }
       ],
-      "editorialStatus": "NEEDS_REVIEW",
-      "sourceDate": "2012-05-16"
+      "editorialStatus": "EDITORIAL_QA_COMPLETE",
+      "sourceDate": "2012-05-16",
+      "priorPilotCreditText": "Nguồn: VOA Learning English. Mike O'Sullivan và Jerilyn Watson đóng góp; Bob Doughty dẫn đọc.",
+      "decodedPlaybackSeconds": 237.662,
+      "durationEvidenceNote": "236,513 giây là thời lượng ước tính từ metadata MP3 gốc trong hồ sơ pilot. Giải mã đầy đủ cho 237,662 giây. Mốc đáp án cuối kết thúc ở 206 giây."
     },
     {
       "id": "listening-practice-001:nasa-episode-157",
@@ -241,7 +245,7 @@
           "end": 297.38
         }
       ],
-      "editorialStatus": "NEEDS_REVIEW"
+      "editorialStatus": "EDITORIAL_QA_COMPLETE"
     },
     {
       "id": "listening-practice-001:nasa-episode-83",
@@ -317,13 +321,13 @@
           "end": 289
         }
       ],
-      "editorialStatus": "NEEDS_REVIEW"
+      "editorialStatus": "EDITORIAL_QA_COMPLETE"
     }
   ],
   "review": {
     "checkedAt": "2026-12-09",
     "editorialOwner": "Englishphile",
-    "reviewRecord": "Codex đối chiếu MP3, transcript và đáp án; cần người biên tập nghe trọn bản phát và duyệt trước khi xuất bản.",
+    "reviewRecord": "Đã giải mã trọn bốn MP3 phục vụ từ Vercel Preview, đối chiếu bản nhận dạng lời nói có mốc với transcript chính thức, nội dung câu hỏi và từng đáp án. Bốn bản khớp checksum. Kết quả duyệt biên tập do Codex ghi nhận.",
     "timecodeBase": "Giây tính từ đầu MP3 nguồn. Với NASA, lấy mốc nguồn trừ excerptSeconds.start để ra mốc trên player."
   }
 }

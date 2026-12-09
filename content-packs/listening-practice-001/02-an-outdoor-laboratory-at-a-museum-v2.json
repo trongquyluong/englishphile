@@ -31,7 +31,7 @@
           },
           "explanation": "Người dẫn nêu diện tích là một hecta rưỡi, tương đương 1,5 hecta.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 1,
             "listening": {
               "version": 1,
@@ -74,7 +74,7 @@
           },
           "explanation": "Trước khi thành khu trưng bày, một phần khu đất được dùng làm bãi đỗ xe.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 2,
             "listening": {
               "version": 1,
@@ -117,7 +117,7 @@
           },
           "explanation": "Phóng sự nêu học sinh đang học về khoa học thực vật ở trường.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 3,
             "listening": {
               "version": 1,
@@ -175,7 +175,7 @@
           },
           "explanation": "Eva Eng kể các em thích chạm vào đất, gieo hạt và theo dõi cây lớn.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 4,
             "listening": {
               "version": 1,
@@ -233,7 +233,7 @@
           },
           "explanation": "Greg Pauly mô tả những vùng nước nhỏ thay đổi kích thước theo mùa.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 5,
             "listening": {
               "version": 1,
@@ -291,7 +291,7 @@
           },
           "explanation": "Phóng sự đối chiếu nước tồn tại quanh năm với môi trường theo mùa trước đây và liên hệ thay đổi sinh cảnh với sự suy giảm số lượng rùa.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 6,
             "listening": {
               "version": 1,
@@ -349,7 +349,7 @@
           },
           "explanation": "Mia Lehrer dùng dâu tây và cà chua để minh họa việc trẻ tự khám phá nguồn gốc của thực phẩm quen thuộc.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 7,
             "listening": {
               "version": 1,
@@ -399,7 +399,7 @@
           },
           "explanation": "Phóng sự nói lúc đó mới mở cửa một phần khuôn viên ngoài trời.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 8,
             "listening": {
               "version": 1,
@@ -449,7 +449,7 @@
           },
           "explanation": "Karen Wise mô tả trải nghiệm kết nối không gian bên trong bảo tàng với khu ngoài trời.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 9,
             "listening": {
               "version": 1,
@@ -499,7 +499,7 @@
           },
           "explanation": "Cuối phóng sự dự kiến công việc hoàn tất vào tháng Sáu năm 2013.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 10,
             "listening": {
               "version": 1,

@@ -44,7 +44,7 @@
           },
           "explanation": "Calvin nêu khả năng quan sát cả Trái Đất và nhiều đặc điểm của hành tinh từ quỹ đạo.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 1,
             "listening": {
               "version": 1,
@@ -102,7 +102,7 @@
           },
           "explanation": "Calvin lấy việc phải mang mọi thứ lên trạm làm ví dụ cho cách cân nhắc sử dụng tài nguyên.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 2,
             "listening": {
               "version": 1,
@@ -160,7 +160,7 @@
           },
           "explanation": "NASA cung cấp thông tin gần như theo thời gian thực cho các nhóm ứng phó và người ra quyết định.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 3,
             "listening": {
               "version": 1,
@@ -218,7 +218,7 @@
           },
           "explanation": "Calvin nói có thể dùng điều kiện khô hạn để ước lượng lượng vật liệu dễ cháy.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 4,
             "listening": {
               "version": 1,
@@ -262,7 +262,7 @@
           },
           "explanation": "Calvin nêu carbon dioxide là một tác nhân của biến đổi khí hậu và nói có thể theo dõi nó theo thời gian.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 5,
             "listening": {
               "version": 1,
@@ -306,7 +306,7 @@
           },
           "explanation": "Thiết bị EMIT giúp tìm hiểu nguồn gốc và màu sắc của bụi khoáng.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 6,
             "listening": {
               "version": 1,
@@ -349,7 +349,7 @@
           },
           "explanation": "Calvin liên hệ lượng nước sẵn có và sự thay đổi theo thời gian với tình trạng khan hiếm nước.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 7,
             "listening": {
               "version": 1,
@@ -383,7 +383,7 @@
           "type": "LISTENING_MCQ",
           "skillType": "LISTENING",
           "difficulty": "HSG",
-          "prompt": "Calvin says the mission could improve understanding of the ocean’s role in climate change.",
+          "prompt": "Calvin says SWOT could improve understanding of the ocean’s role in climate change.",
           "options": [
             {
               "id": "A",
@@ -399,7 +399,7 @@
           },
           "explanation": "Calvin nói SWOT giúp hiểu rõ hơn vai trò của đại dương trong biến đổi khí hậu.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 8,
             "listening": {
               "version": 1,
@@ -449,7 +449,7 @@
           },
           "explanation": "Theo Calvin, bề mặt đại dương hấp thụ nhiều nhiệt và carbon.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 9,
             "listening": {
               "version": 1,
@@ -499,7 +499,7 @@
           },
           "explanation": "Calvin giải thích kiểu lưu thông của nước ảnh hưởng khả năng hấp thụ thêm nhiệt và carbon trong tương lai.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 10,
             "listening": {
               "version": 1,

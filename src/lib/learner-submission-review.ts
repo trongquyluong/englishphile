@@ -1,5 +1,6 @@
 import "server-only";
 
+import { listeningKeyForReview } from "@/lib/problems/listening-review";
 import { readingChoiceForReview } from "@/lib/problems/reading-review";
 import { prisma } from "@/lib/prisma";
 import { toSubmissionResultDTO, type SubmissionResultDTO } from "@/lib/dto/submission";
@@ -57,7 +58,7 @@ export async function getLearnerSubmissionResult(input: {
           isCorrect: true,
           studentAnswer: true,
           question: {
-            select: { contentStatus: true, explanation: true, type: true, answer: true },
+            select: { contentStatus: true, explanation: true, type: true, answer: true, options: true },
           },
         },
       },
@@ -108,6 +109,7 @@ export async function getLearnerSubmissionResult(input: {
         questionId: answer.questionId,
         isCorrect: answer.isCorrect,
         explanation: visible ? question?.explanation : null,
+        listeningKey: visible ? listeningKeyForReview(question) : undefined,
         readingReview: visible ? readingChoiceForReview(question, answer.studentAnswer) : undefined,
       };
     }),

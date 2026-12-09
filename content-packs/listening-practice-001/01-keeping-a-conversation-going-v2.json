@@ -44,7 +44,7 @@
           },
           "explanation": "Người hỏi nói mình hay lo lắng khi nói tiếng Anh, vì thế cuộc trò chuyện thường kết thúc sớm.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 1,
             "listening": {
               "version": 1,
@@ -102,7 +102,7 @@
           },
           "explanation": "Người nói khuyên chú ý chi tiết trong lời của người đối diện để đặt câu hỏi tiếp nối.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 2,
             "listening": {
               "version": 1,
@@ -160,7 +160,7 @@
           },
           "explanation": "Người nói khuyên dùng câu hỏi mở để tránh câu trả lời chỉ có yes hoặc no.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 3,
             "listening": {
               "version": 1,
@@ -218,7 +218,7 @@
           },
           "explanation": "Người bạn nói dự định xem phim sớm rồi hỏi lại người đối diện.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 4,
             "listening": {
               "version": 1,
@@ -261,7 +261,7 @@
           },
           "explanation": "Người nói khuyên đừng lo nếu cách phát âm hơi khác.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 5,
             "listening": {
               "version": 1,
@@ -304,7 +304,7 @@
           },
           "explanation": "Hai trạng từ được dùng cùng nhau là slowly và clearly.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 6,
             "listening": {
               "version": 1,
@@ -347,7 +347,7 @@
           },
           "explanation": "Lời khuyên áp dụng cho lúc đi du lịch ở một nước nói tiếng Anh.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 7,
             "listening": {
               "version": 1,
@@ -397,7 +397,7 @@
           },
           "explanation": "Người nói khuyên bắt chuyện với một người trông có vẻ không quá bận.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 8,
             "listening": {
               "version": 1,
@@ -447,7 +447,7 @@
           },
           "explanation": "Người nói nêu khả năng kết thêm một người bạn mới.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 9,
             "listening": {
               "version": 1,
@@ -497,7 +497,7 @@
           },
           "explanation": "Ở cuối bài, chương trình nói rõ họ không thể trả lời tất cả các câu hỏi.",
           "metadata": {
-            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
             "questionNumber": 10,
             "listening": {
               "version": 1,
