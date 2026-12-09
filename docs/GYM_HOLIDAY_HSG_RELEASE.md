@@ -1,13 +1,13 @@
 # Gym, Từ vựng, Giáng sinh và hai đề HSG THCS
 
-Mốc so sánh là `9fe3a1270a8832a002444e98bb3e476baa342f9f`, sau PR #60. Kiểm thử dùng database Neon rỗng tạo riêng trên nhánh Preview, với tài khoản giả và nội dung nhập qua dry run, kiểm trùng và kiểm tra chất lượng. Bốn bài Listening, 12 bài Reading và 16 đề Writing được tái sử dụng. Gói mới bổ sung hai bài Reading và 14 bài Lexico, tổng cộng 123 câu. Hàng Writing dùng catalog luyện và bảng điểm bài viết hiện có.
+Mốc so sánh là `9fe3a1270a8832a002444e98bb3e476baa342f9f`, sau PR #60. Kiểm thử dùng database Neon rỗng tạo riêng trên nhánh Preview, với tài khoản giả và nội dung nhập qua dry run, kiểm trùng và kiểm tra chất lượng. Bốn bài Listening, 12 bài Reading và 16 đề Writing được tái sử dụng. Các gói mới bổ sung 10 bài Listening, hai bài Reading và 14 bài Lexico, tổng cộng 223 câu. Hàng Writing dùng catalog luyện và bảng điểm bài viết hiện có.
 
 ## Kiểm kê Preview
 
 | Kho | Cấp | Tổng | Dễ | Trung bình | Khó | Chưa xếp |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Listening | THCS | 2 | 1 | 1 | 0 | 0 |
-| Listening | THPT | 2 | 0 | 1 | 1 | 0 |
+| Listening | THCS | 7 | 2 | 3 | 2 | 0 |
+| Listening | THPT | 7 | 2 | 3 | 2 | 0 |
 | Reading | THCS | 7 | 1 | 0 | 0 | 6 |
 | Reading | THPT | 7 | 0 | 1 | 0 | 6 |
 | Lexico | THCS | 7 | 2 | 3 | 2 | 0 |
@@ -17,8 +17,8 @@ Mốc so sánh là `9fe3a1270a8832a002444e98bb3e476baa342f9f`, sau PR #60. Kiể
 
 | Kho / cấp | Từng dạng theo độ khó |
 | --- | --- |
-| Listening THCS | Kết hợp 1 Dễ, 1 Trung bình |
-| Listening THPT | Kết hợp 1 Trung bình, 1 Khó |
+| Listening THCS | 1 Điền chỗ trống Dễ, 1 Trắc nghiệm Trung bình, 1 Đúng/Sai Khó, Kết hợp 1 Dễ, 2 Trung bình, 1 Khó |
+| Listening THPT | 1 Điền chỗ trống Dễ, Trắc nghiệm 1 Dễ và 1 Trung bình, 1 Đúng/Sai/Không có thông tin Trung bình, Kết hợp 1 Trung bình và 2 Khó |
 | Reading THCS | 6 Trắc nghiệm chưa xếp độ khó, 1 Đúng/Sai/Không có thông tin Dễ |
 | Reading THPT | 6 Trắc nghiệm chưa xếp độ khó, 1 Ghép tiêu đề Trung bình |
 | Lexico THCS | 2 Trắc nghiệm Dễ, 2 Biến đổi từ Trung bình, 1 Điền từ có lựa chọn Trung bình, 1 Điền từ tự do Khó, 1 Kết hợp Khó |
@@ -26,9 +26,11 @@ Mốc so sánh là `9fe3a1270a8832a002444e98bb3e476baa342f9f`, sau PR #60. Kiể
 | Writing THCS | 1 Đoạn văn Dễ và 1 Trung bình, 1 Thư/Email Dễ và 1 Trung bình, 2 Tóm tắt Trung bình, 2 Bài luận Khó |
 | Writing THPT | 1 Đoạn văn Dễ và 1 Trung bình, 1 Thư/Email Dễ và 1 Trung bình, 1 Tóm tắt Trung bình và 1 Khó, 2 Bài luận Khó |
 
-Mỗi bài được tính một lần theo dạng chính. Các dạng thành phần của bài kết hợp vẫn tìm được trong bộ lọc. Hai đề thi thử không tính vào Gym. 12 bài Reading cũ dùng cấp đã gắn và còn chờ hiệu chuẩn độ khó theo từng cấp. Với mục tiêu bảy bài mỗi cấp, Listening còn thiếu năm bài THCS và năm bài THPT.
+Mỗi bài được tính một lần theo dạng chính. Các dạng thành phần của bài kết hợp vẫn tìm được trong bộ lọc. Hai đề thi thử không tính vào Gym. 12 bài Reading cũ dùng cấp đã gắn và còn chờ hiệu chuẩn độ khó theo từng cấp.
 
 Gói `content-packs/gym-school-practice-001` dùng bốn tệp tách theo kỹ năng và cấp. Dry run trên kho kiểm thử có bốn tệp hợp lệ, 16 bài và 123 câu, không có lỗi hay trùng lặp. Báo cáo QA có 16 cảnh báo thiếu trường hướng dẫn riêng và 52 cảnh báo lời giải ngắn. Lời giải trong từng mục giải thích đáp án theo ngữ cảnh. Cần đối chiếu kho đích và duyệt lại nội dung trước khi xuất bản.
+
+Gói Listening Practice 002 có năm bài THCS, năm bài THPT và một bản ghi thật cho mỗi bài. Nguồn gồm VOA Learning English, NASA APPEL và USGS. Dùng các tập thay thế khi bản thu ứng viên không tải được hoặc có nhạc bên thứ ba. Mỗi câu có mốc đối chiếu trong hồ sơ biên tập. Dry run tạo đủ 10 bài và 100 câu, không có câu bị loại vì trùng. QA Preview có 0 lỗi và 20 cảnh báo. Nộp thử đủ 10 bài qua API đều đạt 10/10. Kiểm 10 checksum, HTTP 206, tua, một player mỗi bài và bộ lọc trả 7 bài mỗi cấp.
 
 ## Hai đề thi thử
 
@@ -53,7 +55,7 @@ Giữ JSON biên tập, câu trả lời, bản scan, PDF gốc và hồ sơ âm
 
 ## Điều kiện phát hành
 
-Hoàn tất bài nghe bổ sung với chứng cứ quyền phát của từng đoạn, tọa độ câu trả lời và kiểm thử chấm đủ mười câu. Xác nhận quyền tái sử dụng bản ghi Đà Nẵng trước khi chuyển tài sản từ Preview được bảo vệ ra public. Đối soát kho Production, điểm khôi phục và dữ liệu lịch sử trước khi ghi. Thống kê trên đây lấy từ Neon Preview.
+Đối chiếu lần cuối transcript, tên riêng và tiếng nền của 10 đoạn Listening trước khi phát hành. Xác nhận quyền tái sử dụng bản ghi Đà Nẵng trước khi chuyển tài sản từ Preview được bảo vệ ra public. Đối soát kho Production, điểm khôi phục và dữ liệu lịch sử trước khi ghi. Thống kê trên đây lấy từ Neon Preview.
 
 ## Ảnh kiểm thử
 
@@ -70,3 +72,14 @@ Hoàn tất bài nghe bổ sung với chứng cứ quyền phát của từng đ
 | Wiki | | [Sáng](evidence/gym-holiday/after-wiki-light.jpg) | [Tối](evidence/gym-holiday/after-wiki-dark.jpg) |
 
 Bộ lọc Writing [320 px](evidence/gym-holiday/after-writing-320-filters.jpg) · [390 px](evidence/gym-holiday/after-writing-390-filters.jpg).
+
+## Kết quả chạy thử
+
+- 26 bài bổ sung đã được nộp qua API trên Neon Preview và chấm đủ 223 câu. Kiểm điểm 0/10, nộp lại, xem lại lượt cũ và ngăn truy cập khi đổi tài khoản hoặc đăng xuất.
+- Chrome kiểm các bộ lọc OR/AND, lịch sử trình duyệt, tải lại, xóa lọc, tham số lạ, 320 px, 390 px và reflow ở 720 px. Hai tab Từ vựng dùng được qua bàn phím, chọn từ qua tìm kiếm và giữ lựa chọn khi đổi kết quả.
+- Hai đề giữ đúng 150 phút. Hưng Yên đạt 13,8 điểm khách quan trên mẫu số 15,8. Đà Nẵng đạt 90 điểm khách quan trên mẫu số 100. Đã kiểm phiên bản, biến thể đáp án, tự nộp khi hết giờ, Writing chờ chấm và quyền xem lại của chủ lượt. Kết quả Writing hoàn tất được kiểm ở bộ chấm với điểm rubric giả lập.
+- [Vercel Preview được bảo vệ](https://englishphile-pr21b-preview-mt6zt72bvaztzy-9v0qimono.vercel.app) dùng cùng database Neon dành riêng cho các ca kiểm thử.
+
+- Đổi giao diện giữa bài nghe giữ nguyên đáp án, deadline, vị trí audio và chiều rộng. Hoàn tất một lượt lật thẻ ghi lại tiến độ cho bộ từ.
+- Đo năm yêu cầu đã làm nóng trên cùng máy với trang About. TTFB trung vị là 330 ms ở bản đối chiếu và 165 ms ở bản mới. Đây là số đo của máy kiểm thử local.
+- Vercel Preview trả kết nối Neon, hai trang lọc Listening đều có bảy bài, hai thẻ thi thử xuất hiện ở Contests THCS, sitemap trả 200 và MP3 mẫu trả 206 cho yêu cầu Range.
