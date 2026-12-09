@@ -339,11 +339,6 @@ li {
     var(--season-paper);
 }
 
-[data-christmas-shell]:has([data-seasonal-page]) [data-shell-header] {
-  border-color: var(--season-line);
-  box-shadow: inset 0 2px var(--season-berry);
-}
-
 [data-christmas-shell]:has([data-seasonal-page]) :is([data-shell-footer], [data-seasonal-page] > section, [data-seasonal-page] > header) {
   border-color: var(--season-line);
 }

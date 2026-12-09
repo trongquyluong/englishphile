@@ -41,8 +41,8 @@ describe("Navbar", () => {
     const menu = buttons.find((button) => /aria-label="Menu chính"/.test(button));
 
     expect(menu).toBeDefined();
-    expect(html).toMatch(/class="xl:hidden"><div class="relative"><button[^>]*aria-label="Menu chính"/);
-    expect(html).toMatch(/<nav class="hidden [^"]* xl:flex" aria-label="Điều hướng chính"/);
+    expect(html).toMatch(/class="min-\[1440px\]:hidden"><div class="relative"><button[^>]*aria-label="Menu chính"/);
+    expect(html).toMatch(/<nav class="hidden [^"]* flex-nowrap [^"]* min-\[1440px\]:flex" aria-label="Điều hướng chính"/);
     expect(menu).toContain("aria-expanded=\"false\"");
     expect(menu).not.toContain("aria-haspopup");
     const menuIcons = menu?.match(/<svg\b[^>]*>/g) ?? [];
