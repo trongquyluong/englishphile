@@ -96,7 +96,9 @@ export default async function ProblemDetailPage({ params, searchParams }: PagePr
 
   return (
     <div className="grid gap-5">
-      <ProblemHeader problem={clientProblem} questionCount={initialResult?.answers.length} />
+      <ProblemHeader problem={clientProblem} questionCount={initialResult?.answers.length} compact={
+        !initialResult && problem.contentStatus === "PUBLISHED" && (problem.skillType === "READING" || problem.skillType === "LISTENING")
+      } />
       <ProblemClient
         key={`${problem.id}:${currentQuestionSetVersion}:${requestedSubmissionId}`}
         problem={clientProblem}

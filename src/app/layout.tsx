@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 import { initializeThemeScript } from "@/lib/theme-preference";
+import { isIndexableDeployment } from "@/lib/site-indexing";
 import "./globals.css";
 
 const lexend = Lexend({
@@ -30,6 +31,7 @@ function getMetadataBase() {
 }
 
 export const metadata: Metadata = {
+  ...(!isIndexableDeployment() ? { robots: { index: false, follow: false } } : {}),
   metadataBase: getMetadataBase(),
   title: {
     default: "Englishphile",

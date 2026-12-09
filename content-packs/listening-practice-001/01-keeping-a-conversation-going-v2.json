@@ -1,0 +1,538 @@
+{
+  "sourceCollection": {
+    "name": "Englishphile Listening Practice 001 · Keeping a Conversation Going",
+    "sourceType": "OTHER",
+    "description": "THCS khởi động",
+    "originalFileName": "01-keeping-a-conversation-going-v2.json",
+    "copyrightNote": "VOA Learning English · Jill Robbins and Ashley Thompson. Hồ sơ nguồn trong rights-evidence.json."
+  },
+  "problems": [
+    {
+      "title": "Keeping a Conversation Going",
+      "slug": "keeping-a-conversation-going-v2",
+      "skillType": "LISTENING",
+      "questionType": "LISTENING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Listen to the recording and answer the questions below.",
+      "estimatedMinutes": 10,
+      "questions": [
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "Why do the listener’s conversations with colleagues often end early?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The colleagues rarely have free time."
+            },
+            {
+              "id": "B",
+              "text": "The listener feels nervous while speaking."
+            },
+            {
+              "id": "C",
+              "text": "The colleagues keep switching languages."
+            },
+            {
+              "id": "D",
+              "text": "The listener has recently changed jobs."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Người hỏi nói mình hay lo lắng khi nói tiếng Anh, vì thế cuộc trò chuyện thường kết thúc sớm.",
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 1,
+            "listening": {
+              "version": 1,
+              "partLabel": "Keeping a Conversation Going",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Jill Robbins and Ashley Thompson"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "LOWER_SECONDARY_STARTER"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "What should help you decide what to ask next?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A list of topics you prepared in advance."
+            },
+            {
+              "id": "B",
+              "text": "The other person’s pronunciation."
+            },
+            {
+              "id": "C",
+              "text": "How long you have been speaking."
+            },
+            {
+              "id": "D",
+              "text": "A detail the other person just mentioned."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Người nói khuyên chú ý chi tiết trong lời của người đối diện để đặt câu hỏi tiếp nối.",
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 2,
+            "listening": {
+              "version": 1,
+              "partLabel": "Keeping a Conversation Going",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Jill Robbins and Ashley Thompson"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "LOWER_SECONDARY_STARTER"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "What does the speaker advise you to avoid relying on?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Questions that need only a yes or no."
+            },
+            {
+              "id": "B",
+              "text": "Questions about someone’s experiences."
+            },
+            {
+              "id": "C",
+              "text": "Follow-up questions about a location."
+            },
+            {
+              "id": "D",
+              "text": "Responses that offer a relevant detail."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Người nói khuyên dùng câu hỏi mở để tránh câu trả lời chỉ có yes hoặc no.",
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 3,
+            "listening": {
+              "version": 1,
+              "partLabel": "Keeping a Conversation Going",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Jill Robbins and Ashley Thompson"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "LOWER_SECONDARY_STARTER"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "In the Star Wars example, what does the longer reply add besides a direct answer?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A review of the film and its actors."
+            },
+            {
+              "id": "B",
+              "text": "An apology and a reason for arriving late."
+            },
+            {
+              "id": "C",
+              "text": "A future intention and a question in return."
+            },
+            {
+              "id": "D",
+              "text": "A request to borrow the film."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Người bạn nói dự định xem phim sớm rồi hỏi lại người đối diện.",
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 4,
+            "listening": {
+              "version": 1,
+              "partLabel": "Keeping a Conversation Going",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Jill Robbins and Ashley Thompson"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "LOWER_SECONDARY_STARTER"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_SHORT_ANSWER",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "You don’t need to worry if your _____ sounds a little different.",
+          "options": null,
+          "answer": {
+            "acceptedAnswers": [
+              "pronunciation"
+            ]
+          },
+          "explanation": "Người nói khuyên đừng lo nếu cách phát âm hơi khác.",
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 5,
+            "listening": {
+              "version": 1,
+              "partLabel": "Keeping a Conversation Going",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Jill Robbins and Ashley Thompson"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "NOTES_ONE_WORD",
+              "practiceLevel": "LOWER_SECONDARY_STARTER"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_SHORT_ANSWER",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "Try speaking slowly and _____ so the other person can understand.",
+          "options": null,
+          "answer": {
+            "acceptedAnswers": [
+              "clearly"
+            ]
+          },
+          "explanation": "Hai trạng từ được dùng cùng nhau là slowly và clearly.",
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 6,
+            "listening": {
+              "version": 1,
+              "partLabel": "Keeping a Conversation Going",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Jill Robbins and Ashley Thompson"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "NOTES_ONE_WORD",
+              "practiceLevel": "LOWER_SECONDARY_STARTER"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_SHORT_ANSWER",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "The speaker suggests practising while travelling in an _____-speaking country.",
+          "options": null,
+          "answer": {
+            "acceptedAnswers": [
+              "English"
+            ]
+          },
+          "explanation": "Lời khuyên áp dụng cho lúc đi du lịch ở một nước nói tiếng Anh.",
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 7,
+            "listening": {
+              "version": 1,
+              "partLabel": "Keeping a Conversation Going",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Jill Robbins and Ashley Thompson"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "NOTES_ONE_WORD",
+              "practiceLevel": "LOWER_SECONDARY_STARTER"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "The speaker suggests approaching someone who does not seem busy.",
+          "options": [
+            {
+              "id": "A",
+              "text": "TRUE"
+            },
+            {
+              "id": "B",
+              "text": "FALSE"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Người nói khuyên bắt chuyện với một người trông có vẻ không quá bận.",
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 8,
+            "listening": {
+              "version": 1,
+              "partLabel": "Keeping a Conversation Going",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Jill Robbins and Ashley Thompson"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "TRUE_FALSE",
+              "practiceLevel": "LOWER_SECONDARY_STARTER"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "The speaker suggests that speaking to a new person could lead to a friendship.",
+          "options": [
+            {
+              "id": "A",
+              "text": "TRUE"
+            },
+            {
+              "id": "B",
+              "text": "FALSE"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Người nói nêu khả năng kết thêm một người bạn mới.",
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 9,
+            "listening": {
+              "version": 1,
+              "partLabel": "Keeping a Conversation Going",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Jill Robbins and Ashley Thompson"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "TRUE_FALSE",
+              "practiceLevel": "LOWER_SECONDARY_STARTER"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "The programme promises an answer to every question it receives.",
+          "options": [
+            {
+              "id": "A",
+              "text": "TRUE"
+            },
+            {
+              "id": "B",
+              "text": "FALSE"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Ở cuối bài, chương trình nói rõ họ không thể trả lời tất cả các câu hỏi.",
+          "metadata": {
+            "reviewStatus": "PENDING_HUMAN_SIGN_OFF",
+            "questionNumber": 10,
+            "listening": {
+              "version": 1,
+              "partLabel": "Keeping a Conversation Going",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2906532,
+                "durationMs": 181629
+              },
+              "transcript": {
+                "text": "This week, we answer a question from a VOA listener who writes:\n\nQuestion:\n\nI work with some native speakers of English. I want to practice speaking with them so I improve my English. But sometimes, I get nervous, so our conversation ends quickly. How can I talk with these friends for a longer time?\n– VOA fan\n\nAnswer:\n\nDear VOA fan,\n\nYou are right. It is not always easy to keep a conversation going in English. You might not be sure about what to say. Or maybe you are afraid that your pronunciation is not good.\n\nListen and follow up\n\nFirst, remember the importance of listening. Listen to the other person carefully, so that you can ask a follow-up question. For example, let’s say the other person tells you, “I just got back from a trip to Canada.”\n\nYou can follow up with a question using Who, What, Where, When, Why, or How:\n\nWhere did you go in Canada?\nWhat was your favorite place there?\nHow was the food there?\n\nAvoid simple ‘yes’ or ‘no’ questions\n\nIf you want to keep a conversation going, it’s a good idea to ask questions that cannot be answered with a simple ‘yes’ or ‘no.’\n\nIf the other person asks you a ‘yes’ or ‘no’ question, try to give a longer answer to help keep the conversation going.\n\nFor example, a friend might ask, “Hey, have you seen the new Star Wars movie?”\n\nYou could just answer, “No, I haven’t.” Or, you could say more.\n\nYou could answer: “No, but I plan to see it soon. How about you?”\n\nBe brave and practice often\n\nDo not worry about your pronunciation. If your pronunciation is a little different, the other person will still understand your message if you try speaking slowly and clearly. When you are traveling in an English-speaking country and have some free time, be brave and speak in English with someone who does not look too busy. You may make a new friend.\n\nDo you have a question for the teacher? We want to hear from you. Please understand that we cannot answer all of the questions our listeners send us. Write to us at learningenglish@voanews.com.\n\nAnd that’s Ask a Teacher.\n\nI’m Jill Robbins.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Jill Robbins and Ashley Thompson"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-01"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "TRUE_FALSE",
+              "practiceLevel": "LOWER_SECONDARY_STARTER"
+            }
+          }
+        }
+      ],
+      "instructions": "You may replay the recording as needed.",
+      "topics": [
+        "Conversation strategies",
+        "Speaking confidence"
+      ]
+    }
+  ]
+}

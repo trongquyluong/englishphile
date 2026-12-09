@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { GymPracticeToolbar } from "./GymPracticeToolbar";
 import { QuestionRenderer } from "@/components/questions/QuestionRenderer";
 import { SubmissionResult } from "@/components/submissions/SubmissionResult";
 import type { AnswerMap, ClientProblem, SubmissionResultPayload } from "@/lib/problem-types";
@@ -91,6 +92,8 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const [result, setResult] = useState<SubmissionResultPayload | null>(initialResult ?? null);
   const [visibleHistory, setVisibleHistory] = useState(history);
+  const submittingRef = useRef(false);
+  const [confirm, setConfirm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
@@ -100,6 +103,9 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
   const [historyError, setHistoryError] = useState<string | null>(null);
   const draftKey = !previewMode && !reviewOnly && questionSetVersion ? `englishphile:practice-draft:${problem.id}:${questionSetVersion}` : null;
   const pendingKey = draftKey && isAuthenticated ? `${draftKey}:pending:${learnerId ?? "learner"}` : null;
+
+  const gymWorkspace = !previewMode && !reviewOnly && (problem.skillType === "READING" || problem.skillType === "LISTENING");
+  const timerKey = gymWorkspace && draftKey ? draftKey + ":timer:" + (learnerId ?? (isAuthenticated ? "learner" : "guest")) : null;
 
   useEffect(() => {
     if (result) resultHeading.current?.focus();
@@ -160,7 +166,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
   };
 
   const handleSubmit = async () => {
-    if (isSubmitting) return;
+    if (submittingRef.current) return;
     if (preventsProblemSubmission(previewMode)) {
       setError("Chế độ xem trước dành cho quản trị — không lưu kết quả.");
       return;
@@ -171,6 +177,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
       return;
     }
 
+    submittingRef.current = true;
     setIsSubmitting(true);
     setError(null);
     setResult(null);
@@ -245,6 +252,9 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
         try { window.sessionStorage.removeItem(draftKey); } catch { /* Result has already been persisted. */ }
       }
       try { window.sessionStorage.removeItem(pendingKey); } catch { /* Retrying the same result remains safe. */ }
+      if (timerKey) {
+        try { window.sessionStorage.removeItem(timerKey); } catch { /* The submission already succeeded. */ }
+      }
       setPendingPayload(null);
     } catch (caught) {
       const isTimeout = caught instanceof Error && caught.name === "AbortError";
@@ -255,6 +265,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
       );
     } finally {
       if (timeoutId !== null) clearTimeout(timeoutId);
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -315,8 +326,27 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
         </section>
       ) : reviewOnly ? null : (
         <>
-          <QuestionRenderer practice problem={problem} answers={answers} onChange={handleChange} disabled={isSubmitting || pending} />
-          {!previewMode ? (
+          {gymWorkspace ? (
+            <GymPracticeToolbar
+              backHref={problem.skillType === "READING" ? "/gym/reading" : "/gym/listening"}
+              signInHref={!isAuthenticated || sessionExpired ? authUrl("/auth/sign-in", reviewHref) : undefined}
+              minutes={problem.estimatedMinutes ?? null}
+              timerKey={timerKey}
+              pending={pending || Boolean(error && answeredCount)}
+              isSubmitting={isSubmitting}
+              emptyCount={problem.questions.length - answeredCount}
+              canSubmit={Boolean(problem.questions.length)}
+              confirm={confirm}
+              onConfirm={() => setConfirm(true)}
+              onCancel={() => setConfirm(false)}
+              onSubmit={handleSubmit}
+            />
+          ) : null}
+          {gymWorkspace && error ? <p role="alert" className="rounded-lg border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
+          {gymWorkspace && draftUnavailable ? <p role="alert" className="text-sm text-warning">Không thể giữ câu trả lời trong thẻ này. Hãy sao chép câu trả lời trước khi rời trang.</p> : null}
+          {gymWorkspace && draftKey && !draftUnavailable && !isAuthenticated ? <p className="text-xs text-ink-soft">Câu trả lời được giữ tạm trong thẻ này.</p> : null}
+          <QuestionRenderer practice gymWorkspace={gymWorkspace} problem={problem} answers={answers} onChange={handleChange} disabled={isSubmitting || pending} />
+          {!previewMode && !gymWorkspace ? (
             <footer className="grid gap-3 border-t border-line py-4">
               {error ? <p role="alert" className="rounded-xl border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
               {draftUnavailable ? (

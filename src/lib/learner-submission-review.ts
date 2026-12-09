@@ -87,6 +87,7 @@ export async function getLearnerSubmissionResult(input: {
     listeningTranscripts = await getPracticeListeningTranscriptReviews({
       submissionId: saved.id,
       userId: input.userId,
+      ...(saved.problem?.contentStatus === "ARCHIVED" ? { archivedPractice: true } : {}),
     });
   } catch {
     console.error("LISTENING_TRANSCRIPT_REVIEW_FAILED");

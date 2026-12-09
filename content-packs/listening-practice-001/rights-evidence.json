@@ -1,0 +1,329 @@
+{
+  "version": 1,
+  "records": [
+    {
+      "id": "phase2-listening-pilot-001:voa-asset-01",
+      "sourcePageUrl": "https://learningenglish.voanews.com/a/how-do-i-continue-a-conversation-in-english/5240355.html",
+      "sourceAudioUrl": "https://voa-audio.voanews.eu/vle/2020/01/10/40adeb50-c35d-4eeb-b3c7-cf994ff904e3_hq.mp3?download=1",
+      "reusePolicyUrl": "https://learningenglish.voanews.com/p/6861.html",
+      "termsUrl": "https://learningenglish.voanews.com/p/6021.html",
+      "checkedAt": "2026-08-09",
+      "creditText": "Nguồn: VOA Learning English. Jill Robbins viết bài; Ashley Thompson biên tập.",
+      "thirdPartyAssessment": {
+        "status": "CLEAR",
+        "notes": "The official article and approved MP3 identify only the VOA Learning English contributors named in creditText; no third-party byline, agency attribution, or reuse restriction appears in those source materials."
+      },
+      "media": {
+        "repositoryPath": "public/media/listening/phase2-listening-pilot-001/continue-a-conversation-v1.mp3",
+        "mimeType": "audio/mpeg",
+        "byteLength": 2906532,
+        "durationMs": 181629,
+        "sha256": "2f358c36f0f11c8ab362af3a704ed28ba250a090c499b580e78f419edbfaba09"
+      },
+      "transcript": {
+        "source": "OFFICIAL_VOA",
+        "normalization": "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF",
+        "artifactPath": "content-packs/phase2-listening-pilot-001/evidence/transcripts/continue-a-conversation-v1.transcript.txt",
+        "sha256": "71468f5ef772110455d3210dbbd66ad1fad49d9572ac50c5ad5f39024bbd013d",
+        "listenCheck": "VERIFIED_FULL_AUDIO",
+        "discrepancies": []
+      },
+      "practiceSlug": "keeping-a-conversation-going-v2",
+      "questionCueSourceSeconds": [
+        {
+          "question": 1,
+          "start": 18,
+          "end": 25
+        },
+        {
+          "question": 2,
+          "start": 55,
+          "end": 70
+        },
+        {
+          "question": 3,
+          "start": 88,
+          "end": 99
+        },
+        {
+          "question": 4,
+          "start": 117,
+          "end": 128
+        },
+        {
+          "question": 5,
+          "start": 128,
+          "end": 138
+        },
+        {
+          "question": 6,
+          "start": 138,
+          "end": 145
+        },
+        {
+          "question": 7,
+          "start": 144,
+          "end": 151
+        },
+        {
+          "question": 8,
+          "start": 150,
+          "end": 156
+        },
+        {
+          "question": 9,
+          "start": 155,
+          "end": 159
+        },
+        {
+          "question": 10,
+          "start": 161,
+          "end": 171
+        }
+      ],
+      "editorialStatus": "NEEDS_REVIEW",
+      "sourceDate": "2021-01-01"
+    },
+    {
+      "id": "phase2-listening-pilot-001:voa-asset-02",
+      "sourcePageUrl": "https://learningenglish.voanews.com/a/science-museum-los-angeles/666856.html",
+      "sourceAudioUrl": "https://av.voanews.com/Videoroot/Archive/media/VOA_LearningEnglish/85/107/se-ed-outdoor-laboratory-17may12.Mp3?download=1",
+      "reusePolicyUrl": "https://learningenglish.voanews.com/p/6861.html",
+      "termsUrl": "https://learningenglish.voanews.com/p/6021.html",
+      "checkedAt": "2026-08-09",
+      "creditText": "Nguồn: VOA Learning English. Mike O'Sullivan và Jerilyn Watson đóng góp; Bob Doughty dẫn đọc.",
+      "thirdPartyAssessment": {
+        "status": "CLEAR",
+        "notes": "The official article and approved MP3 identify only the VOA Learning English contributors named in creditText; no third-party byline, agency attribution, or reuse restriction appears in those source materials."
+      },
+      "media": {
+        "repositoryPath": "public/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3",
+        "mimeType": "audio/mpeg",
+        "byteLength": 950648,
+        "durationMs": 236513,
+        "sha256": "6f8db4e76e44de31f4f899ed78332abf37cf9c3cd12f9bd802f42865837ffa3c"
+      },
+      "transcript": {
+        "source": "OFFICIAL_VOA",
+        "normalization": "CRLF_TO_LF_TRIM_LINE_ENDS_COLLAPSE_BLANK_LINES_FINAL_LF",
+        "artifactPath": "content-packs/phase2-listening-pilot-001/evidence/transcripts/living-science-exhibit-v1.transcript.txt",
+        "sha256": "12dc1da1223bf17fb5ca8d9e5be7940f263bc8c5a27cbc56330e4d1f4614e061",
+        "listenCheck": "VERIFIED_FULL_AUDIO",
+        "discrepancies": []
+      },
+      "practiceSlug": "an-outdoor-laboratory-at-a-museum-v2",
+      "questionCueSourceSeconds": [
+        {
+          "question": 1,
+          "start": 39,
+          "end": 45
+        },
+        {
+          "question": 2,
+          "start": 45,
+          "end": 48
+        },
+        {
+          "question": 3,
+          "start": 70,
+          "end": 74
+        },
+        {
+          "question": 4,
+          "start": 74,
+          "end": 82
+        },
+        {
+          "question": 5,
+          "start": 106,
+          "end": 115
+        },
+        {
+          "question": 6,
+          "start": 127,
+          "end": 144
+        },
+        {
+          "question": 7,
+          "start": 164,
+          "end": 177
+        },
+        {
+          "question": 8,
+          "start": 177,
+          "end": 181
+        },
+        {
+          "question": 9,
+          "start": 193,
+          "end": 201
+        },
+        {
+          "question": 10,
+          "start": 201,
+          "end": 206
+        }
+      ],
+      "editorialStatus": "NEEDS_REVIEW",
+      "sourceDate": "2012-05-16"
+    },
+    {
+      "id": "listening-practice-001:nasa-episode-157",
+      "sourcePageUrl": "https://www.nasa.gov/podcasts/small-steps-giant-leaps/small-steps-giant-leaps-episode-157-fighting-wildland-fires-with-drones/",
+      "sourceAudioUrl": "https://www.nasa.gov/wp-content/uploads/2025/07/ssgl-157-acero.mp3",
+      "sourceDate": "2025-07-09",
+      "reusePolicyUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "creditText": "NASA APPEL · Small Steps, Giant Leaps, episode 157 · Andres Almeida and Patrick Hill · excerpt",
+      "sourceAudioSha256": "5a1793edac04c28dcd7007e34c8d223a0fdd13cbbbddcf53b424f3c40461020f",
+      "excerptSeconds": {
+        "start": 140.96,
+        "end": 297.38
+      },
+      "media": {
+        "repositoryPath": "public/media/listening/listening-practice-001/drones-on-the-night-shift-v1.mp3",
+        "mimeType": "audio/mpeg",
+        "byteLength": 1877804,
+        "durationMs": 156456,
+        "sha256": "f221e1b48969c84c80e69ae7b502e84dd2b845a962079abdcdb1b4b81725fff4"
+      },
+      "rightsAssessment": "Phỏng vấn do NASA APPEL xuất bản, người dẫn và khách mời là nhân sự NASA. Đoạn cắt liên tục chỉ chứa lời phỏng vấn, không có nhạc mở đầu hoặc logo. Giữ credit NASA và không hàm ý chứng thực.",
+      "timestampMethod": "Định vị trên MP3 chính thức, đối chiếu nội dung với transcript NASA. Các khoảng câu hỏi là mốc biên tập, làm tròn theo giây.",
+      "practiceSlug": "drones-on-the-night-shift-v1",
+      "questionCueSourceSeconds": [
+        {
+          "question": 1,
+          "start": 149,
+          "end": 160
+        },
+        {
+          "question": 2,
+          "start": 169,
+          "end": 176
+        },
+        {
+          "question": 3,
+          "start": 175,
+          "end": 184
+        },
+        {
+          "question": 4,
+          "start": 192,
+          "end": 203
+        },
+        {
+          "question": 5,
+          "start": 202,
+          "end": 209
+        },
+        {
+          "question": 6,
+          "start": 229,
+          "end": 241
+        },
+        {
+          "question": 7,
+          "start": 243,
+          "end": 248
+        },
+        {
+          "question": 8,
+          "start": 273,
+          "end": 284
+        },
+        {
+          "question": 9,
+          "start": 283,
+          "end": 291
+        },
+        {
+          "question": 10,
+          "start": 290,
+          "end": 297.38
+        }
+      ],
+      "editorialStatus": "NEEDS_REVIEW"
+    },
+    {
+      "id": "listening-practice-001:nasa-episode-83",
+      "sourcePageUrl": "https://www.nasa.gov/podcasts/small-steps-giant-leaps/small-steps-giant-leaps-episode-83-nasas-role-in-climate-research/",
+      "sourceAudioUrl": "https://www.nasa.gov/wp-content/uploads/2023/07/episode-83-nasas-role-in-climate-research.mp3",
+      "sourceDate": "2022-05-04",
+      "reusePolicyUrl": "https://www.nasa.gov/nasa-brand-center/images-and-media/",
+      "creditText": "NASA APPEL · Small Steps, Giant Leaps, episode 83 · Deana Nunley and Kate Calvin · excerpt",
+      "sourceAudioSha256": "6d993625002257fa97362c7dbfea1154760d04ce14bfaf1ca235746a620a84fc",
+      "excerptSeconds": {
+        "start": 77.98,
+        "end": 292.03
+      },
+      "media": {
+        "repositoryPath": "public/media/listening/listening-practice-001/observing-earth-from-orbit-v1.mp3",
+        "mimeType": "audio/mpeg",
+        "byteLength": 2569552,
+        "durationMs": 214100,
+        "sha256": "254fe31cac369177f5eb1123eda3d3fddab5a064c6ae48a6962c23a0295fbed2"
+      },
+      "rightsAssessment": "Phỏng vấn do NASA APPEL xuất bản, người dẫn và khách mời là nhân sự NASA. Đoạn cắt liên tục chỉ chứa lời phỏng vấn, không có nhạc mở đầu hoặc logo. Giữ credit NASA và không hàm ý chứng thực.",
+      "timestampMethod": "Định vị trên MP3 chính thức, đối chiếu nội dung với transcript NASA. Các khoảng câu hỏi là mốc biên tập, làm tròn theo giây.",
+      "practiceSlug": "observing-earth-from-orbit-v1",
+      "questionCueSourceSeconds": [
+        {
+          "question": 1,
+          "start": 81,
+          "end": 100
+        },
+        {
+          "question": 2,
+          "start": 99,
+          "end": 113
+        },
+        {
+          "question": 3,
+          "start": 128,
+          "end": 137
+        },
+        {
+          "question": 4,
+          "start": 152,
+          "end": 162
+        },
+        {
+          "question": 5,
+          "start": 169,
+          "end": 184
+        },
+        {
+          "question": 6,
+          "start": 224,
+          "end": 234
+        },
+        {
+          "question": 7,
+          "start": 250,
+          "end": 269
+        },
+        {
+          "question": 8,
+          "start": 268,
+          "end": 276
+        },
+        {
+          "question": 9,
+          "start": 275,
+          "end": 282
+        },
+        {
+          "question": 10,
+          "start": 279,
+          "end": 289
+        }
+      ],
+      "editorialStatus": "NEEDS_REVIEW"
+    }
+  ],
+  "review": {
+    "checkedAt": "2026-12-09",
+    "editorialOwner": "Englishphile",
+    "reviewRecord": "Codex đối chiếu MP3, transcript và đáp án; cần người biên tập nghe trọn bản phát và duyệt trước khi xuất bản.",
+    "timecodeBase": "Giây tính từ đầu MP3 nguồn. Với NASA, lấy mốc nguồn trừ excerptSeconds.start để ra mốc trên player."
+  }
+}

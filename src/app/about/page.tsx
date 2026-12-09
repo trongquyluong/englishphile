@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { BookOpen, Users, Mail, ExternalLink } from "lucide-react";
+import { ArrowUpRight, ExternalLink, Snowflake } from "lucide-react";
+import Link from "next/link";
+import { connection } from "next/server";
+import { christmasActive } from "@/lib/christmas";
 import { FounderPortrait } from "@/components/about/FounderPortrait";
-import { EnglishphileLogo } from "@/components/about/EnglishphileLogo";
 
 export const metadata: Metadata = {
   title: "Về Englishphile",
@@ -31,17 +33,6 @@ const milestones = [
   },
 ];
 
-const blogStats = [
-  { value: "8.000+", label: "người theo dõi" },
-  { value: "100+", label: "bài viết" },
-  { value: "3", label: "mùa thi thử" },
-  { value: "2", label: "sự kiện ôn thi vào chuyên" },
-];
-
-const founderProfile = {
-  name: "Lương Trọng Quý",
-};
-
 const awardsTimeline = [
   { year: "2024", detail: "Học bổng toàn phần ASEAN Scholar" },
   { year: "2023", detail: "Á khoa chuyên Anh Quốc Học Huế" },
@@ -52,7 +43,6 @@ const awardsTimeline = [
 
 const founderHighlights = [
   {
-    icon: BookOpen,
     title: "Học thuật",
     items: [
       "Cựu học sinh chuyên Anh Quốc Học Huế",
@@ -62,10 +52,8 @@ const founderHighlights = [
     ],
   },
   {
-    icon: Users,
-    title: "Kinh nghiệm mentor",
+    title: "Kinh nghiệm cố vấn",
     items: [
-      "Blog hỗ trợ các bạn ôn thi chuyên Anh với hơn 7.000 người theo dõi",
       "Diễn giả cho các sự kiện và dự án liên quan tới ôn thi chuyên Anh",
       "4 năm cố vấn và gia sư tiếng Anh cho các bạn ôn thi vào trường chuyên",
       "Thiết kế bài giảng, đề thi và bài tập phù hợp với năng lực của từng bạn",
@@ -89,224 +77,98 @@ const otherExperience = {
   ],
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  await connection();
   return (
-    <div className="mx-auto grid w-full max-w-4xl gap-6">
-      {/* Hero */}
-      <section className="surface-mint rounded-[2rem] p-6 sm:p-10" aria-labelledby="about-title">
-        <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
-          <div>
-            <p className="text-sm font-semibold text-accent">Về Englishphile</p>
-            <h1 id="about-title" className="mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              Từ một blog ôn chuyên Anh đến website ôn thi chuyên Anh
-            </h1>
-            <p className="mt-4 text-base leading-8 text-ink-soft text-pretty">
-              Englishphile bắt đầu vào năm 2022 như một blog chia sẻ kiến thức chuyên Anh. Sau gần bốn năm, tớ đang mở
-              rộng dự án thành website — để các bạn có thể vừa đọc, vừa luyện, vừa xem lại lỗi của mình rõ ràng hơn.
-            </p>
-          </div>
-          <div className="mx-auto w-full max-w-[17rem] sm:max-w-xs lg:justify-self-end">
-            <EnglishphileLogo />
+    <div className="mx-auto w-full max-w-5xl pb-10">
+      <section className="christmas-surface about-hero relative grid items-center gap-8 rounded-2xl border border-line bg-paper px-5 py-8 sm:px-9 sm:py-10 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:px-12 lg:py-12" data-christmas={christmasActive() || undefined} aria-labelledby="about-title">
+        <Snowflake className="christmas-mark absolute right-5 top-5 size-6" aria-hidden="true" />
+        <div>
+          <h1 id="about-title" className="max-w-[16ch] text-balance font-serif text-[clamp(2.4rem,5.5vw,4.1rem)] leading-[1.08] tracking-tight">
+            Từ blog ôn chuyên Anh đến Englishphile
+          </h1>
+          <p className="mt-5 max-w-[45ch] text-pretty leading-8 text-ink-soft">
+            Tớ bắt đầu Englishphile năm 2022 để chia sẻ cách ôn chuyên Anh. Hôm nay, các bạn có thể làm bài, xem mình sai ở đâu và chọn phần cần luyện tiếp.
+          </p>
+          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href="/gym" className="btn btn-primary">Bắt đầu luyện <ArrowUpRight className="size-4" aria-hidden="true" /></Link>
+            <Link href="/wiki" className="inline-flex min-h-11 items-center font-semibold text-accent-strong underline underline-offset-4">Đọc Wiki</Link>
           </div>
         </div>
+        <figure className="w-full max-w-[17rem] md:justify-self-center">
+          <FounderPortrait />
+          <figcaption className="mt-3 text-sm leading-6 text-ink-soft">Lương Trọng Quý · Người sáng lập Englishphile</figcaption>
+        </figure>
       </section>
 
-      {/* Story */}
-      <section className="surface rounded-3xl p-6 md:p-8" aria-labelledby="story-heading">
-        <h2 id="story-heading" className="text-xl font-semibold tracking-tight text-balance md:text-2xl">
-          Englishphile là gì?
-        </h2>
-        <div className="mt-4 grid max-w-3xl gap-4 text-[15px] leading-7 text-ink-soft text-pretty">
-          <p>
-            Năm 2022, tớ mở một blog để chia sẻ những gì tớ học được khi ôn chuyên Anh. Lý do rất đơn giản: nhiều bạn
-            quanh tớ không có đủ tài liệu rõ ràng — kinh nghiệm làm bài, cách học từng dạng, đề luyện chất lượng đều nằm
-            rải rác ở nhiều nơi.
-          </p>
-          <p>
-            Gần bốn năm sau, blog đã đi xa hơn dự tính ban đầu. Cùng các cộng sự, tớ duy trì bài viết đều đặn, đồng tổ
-            chức ba mùa thi thử và hai sự kiện ôn thi vào trường chuyên.
-          </p>
-          <p>
-            Năm 2026, tớ bắt đầu chuyển Englishphile lên website để việc ôn thi không chỉ dừng lại ở việc đọc bài viết. Các
-            bạn có thể làm bài, xem lại lỗi và tìm phần cần luyện tiếp rõ ràng hơn.
-          </p>
-        </div>
+      <nav className="mt-4 flex flex-wrap gap-x-5 gap-y-1 border-b border-line pb-4 text-sm font-semibold text-accent-strong" aria-label="Nội dung giới thiệu">
+        <a className="py-2 hover:underline" href="#cau-chuyen">Câu chuyện</a>
+        <a className="py-2 hover:underline" href="#nguoi-sang-lap">Người sáng lập</a>
+        <a className="py-2 hover:underline" href="#lien-he">Liên hệ</a>
+      </nav>
 
-        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {blogStats.map((stat) => (
-            <div key={stat.label} className="flex flex-col-reverse gap-1 rounded-2xl bg-panel-muted p-4">
-              <dt className="text-xs font-medium leading-5 text-ink-soft">{stat.label}</dt>
-              <dd className="text-xl font-semibold tabular">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <ol className="mt-7 grid gap-6 border-l border-line-strong pl-6">
-          {milestones.map((milestone) => (
-            <li key={milestone.period} className="relative">
-              <span
-                aria-hidden="true"
-                className="absolute -left-[calc(1.5rem+4.5px)] top-1.5 size-2 rounded-full bg-accent ring-4 ring-accent-soft"
-              />
-              <p className="text-sm font-semibold text-accent-strong">{milestone.period}</p>
-              <p className="mt-1 text-sm leading-6 text-ink-soft text-pretty">{milestone.detail}</p>
+      <section id="cau-chuyen" className="scroll-mt-24 border-b border-line py-8 sm:py-12">
+        <h2 className="font-serif text-3xl tracking-tight">Câu chuyện Englishphile</h2>
+        <ol className="mt-5 grid gap-5 sm:grid-cols-3 sm:gap-6">
+          {milestones.map(({ period, detail }) => (
+            <li key={period} className="border-l-2 border-accent-soft pl-4">
+              <p className="font-semibold tabular-nums text-accent-strong">{period}</p>
+              <p className="mt-2 text-pretty text-sm leading-7 text-ink-soft">{detail}</p>
             </li>
           ))}
         </ol>
-
-        <p className="mt-7 max-w-3xl text-[15px] leading-7 text-ink-soft text-pretty">
-          Mục tiêu vẫn như những ngày đầu, chỉ rộng hơn: đến được với nhiều bạn muốn vào lớp chuyên Anh ở các trường
-          chuyên trên cả nước — và lần này, không chỉ dừng ở việc đọc.
-        </p>
       </section>
 
-      {/* Founder */}
-      <section className="surface rounded-3xl p-6 md:p-8" aria-labelledby="founder-heading">
-        <h2 id="founder-heading" className="text-xl font-semibold tracking-tight text-balance md:text-2xl">
-          Và về tớ, founder của Englishphile
-        </h2>
-
-        <div className="mt-6 grid gap-6 lg:grid-cols-[auto_1fr] lg:items-start">
-          {/* Founder photo */}
-          <div className="mx-auto w-full max-w-[14rem] sm:max-w-[16rem]">
-            <FounderPortrait />
+      <section id="nguoi-sang-lap" className="scroll-mt-24 border-b border-line py-8 sm:py-12">
+        <h2 className="font-serif text-3xl tracking-tight">Người sáng lập</h2>
+        <div className="mt-6 grid gap-7 sm:grid-cols-2 sm:gap-8">
+          <div>
+            <h3 className="font-semibold">Thành tích nổi bật</h3>
+            <ol className="mt-3 divide-y divide-line">
+              {awardsTimeline.map(({ year, detail }) => (
+                <li key={year + detail} className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-2 py-2 text-sm leading-6">
+                  <span className="font-medium text-accent-strong">{year}</span>
+                  <span className="text-ink-soft">{detail}</span>
+                </li>
+              ))}
+            </ol>
           </div>
-
-          {/* Founder info */}
-          <div className="space-y-4">
-            <p className="text-lg font-semibold">{founderProfile.name}</p>
-
-            {/* Awards timeline */}
-            <div className="rounded-2xl bg-panel-muted p-4">
-              <p className="mb-3 text-sm font-semibold">Thành tích nổi bật</p>
-              <ol className="space-y-2">
-                {awardsTimeline.map((award) => (
-                  <li key={award.year + award.detail} className="flex gap-3 text-sm">
-                    <span className="w-16 flex-shrink-0 font-medium text-accent-strong">{award.year}</span>
-                    <span className="text-ink-soft">{award.detail}</span>
-                  </li>
-                ))}
-              </ol>
+          {founderHighlights.map(({ title, items }) => (
+            <div key={title}>
+              <h3 className="font-semibold">{title}</h3>
+              <ul className="mt-3 grid list-disc gap-2 pl-5 text-sm leading-6 text-ink-soft marker:text-accent">
+                {items.map((item) => <li key={item}>{item}</li>)}
+              </ul>
             </div>
-          </div>
+          ))}
         </div>
-
-        {/* Highlights - 2 columns */}
-        <div className="mt-6 grid gap-4 md:grid-cols-2">
-          {founderHighlights.map((highlight) => {
-            const Icon = highlight.icon;
-            return (
-              <div key={highlight.title} className="rounded-2xl bg-panel-muted p-5">
-                <span className="flex size-10 items-center justify-center rounded-xl bg-panel text-accent-strong">
-                  <Icon className="size-5" aria-hidden="true" />
-                </span>
-                <h3 className="mt-3 font-semibold">{highlight.title}</h3>
-                <ul className="mt-2 grid list-disc gap-1.5 pl-4 text-sm leading-6 text-ink-soft marker:text-accent">
-                  {highlight.items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
+        <details className="mt-6 rounded-lg border border-line px-4 py-3">
+          <summary className="cursor-pointer text-sm font-semibold">Hoạt động khác</summary>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {[["Giải thưởng", otherExperience.awards], ["Hoạt động", otherExperience.activities]].map(([label, items]) => (
+              <div key={String(label)}>
+                <h3 className="text-sm font-semibold text-accent-strong">{label}</h3>
+                <ul className="mt-2 grid list-disc gap-2 pl-5 text-sm leading-6 text-ink-soft">
+                  {(items as string[]).map((item) => <li key={item}>{item}</li>)}
                 </ul>
               </div>
-            );
-          })}
-        </div>
-
-        {/* Other experience - full width */}
-        <div className="mt-4 rounded-2xl bg-panel-muted p-5">
-          <h3 className="mb-4 font-semibold">Kinh nghiệm khác</h3>
-          <div className="grid gap-4 md:grid-cols-2">
-            {/* Awards */}
-            <div>
-              <p className="mb-2 text-sm font-medium text-accent-strong">Giải thưởng</p>
-              <ul className="space-y-1.5 text-sm text-ink-soft">
-                {otherExperience.awards.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-            {/* Activities */}
-            <div>
-              <p className="mb-2 text-sm font-medium text-accent-strong">Hoạt động</p>
-              <ul className="space-y-1.5 text-sm text-ink-soft">
-                {otherExperience.activities.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
+            ))}
           </div>
-        </div>
+        </details>
       </section>
 
-      {/* Contact */}
-      <section className="surface rounded-3xl p-6 md:p-8" aria-labelledby="contact-heading">
-        <h2 id="contact-heading" className="text-xl font-semibold tracking-tight text-balance md:text-2xl">
-          Liên hệ & góp ý
-        </h2>
-        <p className="mt-3 max-w-3xl text-[15px] leading-7 text-ink-soft text-pretty">
-          Nếu bạn gặp lỗi, muốn góp ý nội dung, hoặc cần hỏi về dữ liệu tài khoản, hãy liên hệ qua email dưới đây.
-        </p>
-        <p className="mt-4 text-sm font-semibold text-accent-strong">{CONTACT_EMAIL}</p>
-
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          {/* Primary: Email */}
-          <a
-            href={`mailto:${CONTACT_EMAIL}`}
-            className="btn btn-primary"
-            aria-label="Gửi email cho Englishphile"
-          >
-            <Mail className="size-4" aria-hidden="true" />
-            Gửi email
-          </a>
-        </div>
-
-        {/* Social links - smaller, secondary */}
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <a
-            href={FACEBOOK_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-sm btn-ghost text-ink-soft"
-            aria-label="Facebook của tớ"
-          >
-            Facebook
-            <ExternalLink className="size-3" aria-hidden="true" />
-          </a>
-          <a
-            href={INSTAGRAM_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-sm btn-ghost text-ink-soft"
-            aria-label="Instagram của tớ"
-          >
-            Instagram
-            <ExternalLink className="size-3" aria-hidden="true" />
-          </a>
-          <a
-            href={LINKEDIN_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn btn-sm btn-ghost text-ink-soft"
-            aria-label="LinkedIn của tớ"
-          >
-            LinkedIn
-            <ExternalLink className="size-3" aria-hidden="true" />
-          </a>
-        </div>
-
-        <p className="mt-4 text-sm leading-6 text-ink-soft">
-          Khi báo lỗi, bạn có thể xem thêm{" "}
-          <a href="/contact" className="font-semibold text-accent-strong hover:underline">
-            hướng dẫn liên hệ
-          </a>{" "}
-          để admin kiểm tra nhanh hơn.
-        </p>
+      <section id="lien-he" className="scroll-mt-24 pt-8 sm:pt-12">
+        <h2 className="font-serif text-3xl tracking-tight">Liên hệ</h2>
+        <p className="mt-3 max-w-[58ch] leading-7 text-ink-soft">Gửi email nếu bạn gặp lỗi, muốn góp ý nội dung hoặc cần hỏi về dữ liệu tài khoản.</p>
+        <a href={"mailto:" + CONTACT_EMAIL} className="mt-4 inline-block break-all font-medium text-accent-strong underline underline-offset-4">{CONTACT_EMAIL}</a>
+        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+          {[["Facebook", FACEBOOK_URL], ["Instagram", INSTAGRAM_URL], ["LinkedIn", LINKEDIN_URL], ["Hướng dẫn liên hệ", "/contact"]].map(([name, href]) => (
+            <li key={href}><a href={href} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink-soft hover:underline">
+              {name}{href.startsWith("https:") ? <ExternalLink className="size-3" aria-hidden="true" /> : null}
+            </a></li>
+          ))}
+        </ul>
       </section>
-
-      {/* Closing note */}
-      <p className="rounded-3xl bg-panel-muted px-6 py-5 text-center text-sm leading-7 text-ink-soft text-pretty">
-        Nếu bạn thấy một câu hỏi sai, một phần giải thích chưa rõ, hoặc một
-        tính năng khó dùng, góp ý của bạn sẽ giúp website tốt hơn.
-      </p>
     </div>
   );
 }

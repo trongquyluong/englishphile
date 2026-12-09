@@ -1,16 +1,23 @@
 import type { ClientProblem } from "@/lib/problem-types";
+import { listeningPracticeLevels } from "@/lib/questions/listening-contract";
 import { formatProblemDisplayTitle } from "@/lib/problems/presentation";
 
-export function ProblemHeader({ problem, questionCount = problem.questions.length }: { problem: ClientProblem; questionCount?: number }) {
+export function ProblemHeader({ problem, questionCount = problem.questions.length, compact = false }: { problem: ClientProblem; questionCount?: number; compact?: boolean }) {
+  const listening = problem.skillType === "LISTENING"
+    ? problem.questions.find(({ listeningPresentation }) => listeningPresentation?.state === "READY" && listeningPresentation.practiceLevel)?.listeningPresentation
+    : null;
+  const level = listening?.state === "READY" ? listening.practiceLevel : undefined;
+
   return (
     <header className="grid gap-2">
-      <h1 className="break-words font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+      <h1 lang={level ? "en" : undefined} className="break-words font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
         {formatProblemDisplayTitle(problem)}
       </h1>
-      <p className="text-sm text-ink-soft tabular-nums">
+      {compact && level ? <p className="text-xs font-medium text-ink-soft">{listeningPracticeLevels[level]}</p> : null}
+      {compact ? null : <p className="text-sm text-ink-soft tabular-nums">
         {questionCount} câu
         {problem.estimatedMinutes ? " · " + problem.estimatedMinutes + " phút" : ""}
-      </p>
+      </p>}
     </header>
   );
 }
