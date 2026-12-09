@@ -17,7 +17,8 @@ vi.mock("@/lib/ai/writing-grader", () => ({
   writingGraderV2Enabled: () => false,
   isWritingGraderEnabled: mocks.isWritingGraderEnabled,
 }));
-vi.mock("@/lib/writing-prompts", () => ({
+vi.mock("@/lib/writing-prompts", async original => ({
+  ...await original<typeof import("@/lib/writing-prompts")>(),
   getWritingPromptBySlug: mocks.getWritingPromptBySlug,
 }));
 vi.mock("@/lib/security/writing-quota", () => ({
@@ -51,7 +52,7 @@ function findElement(node: ReactNode, type: unknown): ReactElement | null {
 }
 
 const prompt = {
-  slug: "machines-at-home",
+  slug: "active-writing-fixture",
   title: "Machines at home",
   statement: "Do machines bring more advantages or disadvantages?",
   essayType: "Advantage–Disadvantage essay",
@@ -94,19 +95,19 @@ describe("Writing grader review page boundary", () => {
 
   it("loads the current learner's latest prompt review and hydrates the client form", async () => {
     const page = await WritingGraderPage({
-      searchParams: Promise.resolve({ prompt: "machines-at-home" }),
+      searchParams: Promise.resolve({ prompt: "active-writing-fixture" }),
     });
 
     expect(mocks.getLatestWritingReview).toHaveBeenCalledWith(
       "current-user",
-      "machines-at-home",
+      "active-writing-fixture",
     );
     expect(mocks.deriveWritingDraftKey).toHaveBeenCalledWith(
       "current-user",
-      "machines-at-home",
+      "active-writing-fixture",
     );
     const form = findElement(page, WritingGraderForm);
-    expect(form?.key).toBe("machines-at-home");
+    expect(form?.key).toBe("active-writing-fixture");
     expect(form?.props).toMatchObject({
       enabled: true,
       isAuthenticated: true,
@@ -121,7 +122,7 @@ describe("Writing grader review page boundary", () => {
     mocks.getCurrentUser.mockResolvedValue(null);
 
     const page = await WritingGraderPage({
-      searchParams: Promise.resolve({ prompt: "machines-at-home" }),
+      searchParams: Promise.resolve({ prompt: "active-writing-fixture" }),
     });
 
     expect(mocks.getLatestWritingReview).not.toHaveBeenCalled();
@@ -146,7 +147,7 @@ describe("Writing grader review page boundary", () => {
     );
 
     const firstPage = await WritingGraderPage({
-      searchParams: Promise.resolve({ prompt: "machines-at-home" }),
+      searchParams: Promise.resolve({ prompt: "active-writing-fixture" }),
     });
     const secondPage = await WritingGraderPage({
       searchParams: Promise.resolve({ prompt: "school-uniforms" }),
@@ -154,15 +155,36 @@ describe("Writing grader review page boundary", () => {
     const firstForm = findElement(firstPage, WritingGraderForm);
     const secondForm = findElement(secondPage, WritingGraderForm);
 
-    expect(firstForm?.key).toBe("machines-at-home");
+    expect(firstForm?.key).toBe("active-writing-fixture");
     expect(secondForm?.key).toBe("school-uniforms");
     expect(firstForm?.props).toMatchObject({
-      draftKey: "opaque-machines-at-home",
-      prompt: { slug: "machines-at-home" },
+      draftKey: "opaque-active-writing-fixture",
+      prompt: { slug: "active-writing-fixture" },
     });
     expect(secondForm?.props).toMatchObject({
       draftKey: "opaque-school-uniforms",
       prompt: { slug: "school-uniforms" },
     });
   });
+  it("renders the owner's legacy review without mounting a form or checking quota", async () => {
+    const page = await WritingGraderPage({
+      searchParams: Promise.resolve({ prompt: "machines-at-home", writingSubmission: "old-submission" }),
+    });
+    expect(mocks.getLatestWritingReview).toHaveBeenCalledWith("current-user", "machines-at-home", undefined, "old-submission");
+    expect(findElement(page, WritingGraderForm)).toBeNull();
+    expect(mocks.getWritingQuotaStatus).not.toHaveBeenCalled();
+    expect(mocks.deriveWritingDraftKey).not.toHaveBeenCalled();
+  });
+
+  it("does not open new attempts or reveal reviews to other users", async () => {
+    await expect(WritingGraderPage({
+      searchParams: Promise.resolve({ prompt: "machines-at-home" }),
+    })).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK");
+    mocks.getLatestWritingReview.mockResolvedValueOnce(null);
+    await expect(WritingGraderPage({
+      searchParams: Promise.resolve({ prompt: "machines-at-home", writingSubmission: "another-users-submission" }),
+    })).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK");
+    expect(mocks.getLatestWritingReview).toHaveBeenCalledOnce();
+  });
+
 });

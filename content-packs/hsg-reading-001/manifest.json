@@ -20,7 +20,7 @@
       "skills": [
         "READING"
       ],
-      "sha256": "1fdb3509fdbd3c974830c703e2ba453dde6769917907aaab2e8ee9998bbc2c1b"
+      "sha256": "bf0130e3864d19b902da68d6108e301be5811355d0071251231bacef3e9bf5bd"
     },
     {
       "file": "02-hsg-reading-thpt.json",
@@ -32,7 +32,7 @@
       "skills": [
         "READING"
       ],
-      "sha256": "970825cbfd446be702da28f84215e7934e98d77e78051c5ecad756c1870d3960"
+      "sha256": "8e4ce0fe997a25aa97d2bd96c67ab7f7374fea24e751d56a31cd9a58c823eb34"
     }
   ]
 }

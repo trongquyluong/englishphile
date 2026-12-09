@@ -2,10 +2,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
-import { WritingGraderForm } from "@/components/writing/WritingGraderForm";
+import { GradeResultView, WritingGraderForm } from "@/components/writing/WritingGraderForm";
 import { isWritingGraderEnabled, writingGraderV2Enabled } from "@/lib/ai/writing-grader";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getWritingPromptBySlug, toPublicWritingPrompt } from "@/lib/writing-prompts";
+import { getWritingPromptBySlug, isReviewOnlyWritingPrompt, toPublicWritingPrompt } from "@/lib/writing-prompts";
 import { getWritingQuotaStatus } from "@/lib/security/writing-quota";
 import { deriveWritingDraftKey } from "@/lib/security/writing-draft-key";
 import { getLatestWritingReview } from "@/lib/writing-review";
@@ -19,13 +19,6 @@ type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const rubricItems = [
-  { label: "Nội dung", maxScore: 9, description: "Bám sát đề, trả lời đủ các vế, ý rõ và có dẫn chứng." },
-  { label: "Bố cục", maxScore: 9, description: "Mạch ý rõ ràng, tổ chức phù hợp với dạng bài, liên kết tự nhiên." },
-  { label: "Ngôn ngữ", maxScore: 9, description: "Từ vựng và ngữ pháp chính xác, diễn đạt phù hợp với đề." },
-  { label: "Chính tả & trình bày", maxScore: 3, description: "Chính tả, dấu câu, viết hoa và kỷ luật số từ." },
-];
-
 export default async function WritingGraderPage({ searchParams }: PageProps) {
   const [user, params] = await Promise.all([getCurrentUser(), searchParams]);
   const taskBasedGrading = writingGraderV2Enabled();
@@ -33,6 +26,28 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
   const promptSlug = typeof params.prompt === "string" ? params.prompt : "";
 
   const promptData = promptSlug ? getWritingPromptBySlug(promptSlug) : null;
+
+  if (isReviewOnlyWritingPrompt(promptSlug)) {
+    if (!user || !promptData || !submissionId) notFound();
+    const saved = await getLatestWritingReview(user.id, promptSlug, undefined, submissionId);
+    if (!saved) notFound();
+    return (
+      <div id="writing-grade-result" className="mx-auto grid w-full max-w-3xl scroll-mt-24 gap-6">
+        <Link href="/gym/writing" className="justify-self-start text-accent underline">Quay lại Gym Writing</Link>
+        <header>
+          <p className="text-sm text-ink-soft">Bài viết đã lưu</p>
+          <h1 className="font-serif text-3xl font-semibold">{promptData.title}</h1>
+        </header>
+        <section className="surface grid gap-4 rounded-2xl p-5">
+          <h2 className="font-semibold">Đề bài</h2>
+          <p lang="en">{promptData.statement}</p>
+          <h2 className="font-semibold">Bài viết của bạn</h2>
+          <p lang="en" className="whitespace-pre-wrap break-words">{saved.essayText}</p>
+        </section>
+        {saved.result ? <GradeResultView result={saved.result} /> : <p>Chưa có nhận xét cho lượt này.</p>}
+      </div>
+    );
+  }
 
   const rubric = promptData && "rubric" in promptData && typeof promptData.rubric === "string" ? promptData.rubric : undefined;
   const enabled = isWritingGraderEnabled() && (!rubric || taskBasedGrading);
@@ -76,20 +91,6 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
         </section>
       ) : (
         <>
-          {!rubric ? <section className="surface rounded-3xl p-6">
-            <h2 className="text-lg font-semibold">Thang điểm 30 theo tiêu chí chuyên Anh</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {rubricItems.map((item) => (
-                <div key={item.label} className="rounded-2xl bg-panel-muted p-4">
-                  <p className="text-sm font-semibold">
-                    {item.label} <span className="tabular-nums font-medium text-ink-soft">/{item.maxScore}</span>
-                  </p>
-                  <p className="mt-1.5 text-sm leading-6 text-ink-soft">{item.description}</p>
-                </div>
-              ))}
-            </div>
-          </section> : null}
-
           <WritingGraderForm
             key={submissionId ? promptData.slug + ":" + submissionId : promptData.slug}
             enabled={enabled}

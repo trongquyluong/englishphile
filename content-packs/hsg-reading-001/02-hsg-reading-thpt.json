@@ -63,7 +63,7 @@
           "options": [
             {
               "id": "A",
-              "text": "More shade spread across the full street."
+              "text": "Less time in full sunlight for people waiting."
             },
             {
               "id": "B",
@@ -71,7 +71,7 @@
             },
             {
               "id": "C",
-              "text": "Less time in full sunlight for people waiting."
+              "text": "More shade spread across the full street."
             },
             {
               "id": "D",
@@ -79,7 +79,7 @@
             }
           ],
           "answer": {
-            "correctOptionId": "C"
+            "correctOptionId": "A"
           },
           "explanation": "Đoạn 2. Bóng của cây lớn gần điểm sang đường giúp người chờ ít phải đứng dưới nắng.",
           "metadata": {
@@ -223,7 +223,7 @@
           "options": [
             {
               "id": "A",
-              "text": "Relate pedestrian behaviour to independently measured conditions."
+              "text": "Replace observations when planting began."
             },
             {
               "id": "B",
@@ -231,7 +231,7 @@
             },
             {
               "id": "C",
-              "text": "Replace observations when planting began."
+              "text": "Relate pedestrian behaviour to independently measured conditions."
             },
             {
               "id": "D",
@@ -239,7 +239,7 @@
             }
           ],
           "answer": {
-            "correctOptionId": "A"
+            "correctOptionId": "C"
           },
           "explanation": "Đoạn 4. Cảm biến đo điều kiện vật lý, còn tình nguyện viên ghi hành vi; giữ cả hai để đối chiếu.",
           "metadata": {
@@ -1191,11 +1191,11 @@
           "options": [
             {
               "id": "A",
-              "text": "The title sounded plausible in context and so the joke lost force."
+              "text": "It made the unfamiliar rank harder to recognise in the credits."
             },
             {
               "id": "B",
-              "text": "It made the unfamiliar rank harder to recognise in the credits."
+              "text": "The title sounded plausible in context and so the joke lost force."
             },
             {
               "id": "C",
@@ -1207,7 +1207,7 @@
             }
           ],
           "answer": {
-            "correctOptionId": "A"
+            "correctOptionId": "B"
           },
           "explanation": "Đoạn 2. Chức danh quen nhưng hợp tình huống quá, làm mất mức khoa trương.",
           "metadata": {
@@ -1287,11 +1287,11 @@
           "options": [
             {
               "id": "A",
-              "text": "To suggest making a film about the clerk’s rank."
+              "text": "To show that exact terminology could serve a different purpose."
             },
             {
               "id": "B",
-              "text": "To show that exact terminology could serve a different purpose."
+              "text": "To suggest making a film about the clerk’s rank."
             },
             {
               "id": "C",
@@ -1303,7 +1303,7 @@
             }
           ],
           "answer": {
-            "correctOptionId": "B"
+            "correctOptionId": "A"
           },
           "explanation": "Đoạn 4. Chức danh trong tài liệu có thể làm dữ kiện của lập luận, cần quyết định khác.",
           "metadata": {
@@ -1465,7 +1465,7 @@
           "options": [
             {
               "id": "A",
-              "text": "To give the historian enough information to extend the graph to earlier years."
+              "text": "To compare sites in the same weather and identify a site effect."
             },
             {
               "id": "B",
@@ -1477,11 +1477,11 @@
             },
             {
               "id": "D",
-              "text": "To compare sites in the same weather and identify a site effect."
+              "text": "To give the historian enough information to extend the graph to earlier years."
             }
           ],
           "answer": {
-            "correctOptionId": "D"
+            "correctOptionId": "A"
           },
           "explanation": "Đoạn 3. Đo song song giúp tách khác biệt vị trí khỏi thời tiết theo kỳ.",
           "metadata": {
@@ -1625,7 +1625,7 @@
           "options": [
             {
               "id": "A",
-              "text": "Observations around the figures can be needed to interpret them."
+              "text": "A blank beside a value reveals the missing measurement."
             },
             {
               "id": "B",
@@ -1637,11 +1637,11 @@
             },
             {
               "id": "D",
-              "text": "A blank beside a value reveals the missing measurement."
+              "text": "Observations around the figures can be needed to interpret them."
             }
           ],
           "answer": {
-            "correctOptionId": "A"
+            "correctOptionId": "D"
           },
           "explanation": "Đoạn 1–4. Ghi chú lề tượng trưng cho vị trí, gió và gián đoạn cần khi giải nghĩa số liệu.",
           "metadata": {

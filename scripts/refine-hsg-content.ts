@@ -2,11 +2,11 @@ import "dotenv/config";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { Prisma } from "@prisma/client";
 import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
 import { bulkUpdateProblemStatus } from "@/lib/admin/problems";
 import { importContentPackFiles, validateContentPackFiles } from "@/lib/content-packs/importer";
 import { getContentQaReport } from "@/lib/content-packs/qa";
+import { editorialWritingRetirements, practiceRetirementKind } from "@/lib/problems/practice-retirement";
 import { prisma } from "@/lib/prisma";
 
 const directory = "content-packs/hsg-reading-001";
@@ -25,8 +25,8 @@ function fail(message: string): never {
 
 async function main() {
   const command = process.argv[2] ?? "--dry-run";
-  if (!["--dry-run", "--import", "--preview-publish", "--archive"].includes(command)) {
-    fail("Chọn --dry-run, --import, --preview-publish hoặc --archive.");
+  if (!["--dry-run", "--import", "--preview-publish", "--publish-safe", "--archive"].includes(command)) {
+    fail("Chọn --dry-run, --import, --preview-publish, --publish-safe hoặc --archive.");
   }
   const write = command !== "--dry-run";
   const database = new URL(process.env.DIRECT_URL ?? "");
@@ -69,26 +69,34 @@ async function main() {
   const validation = await validateContentPackFiles(input);
   console.log(JSON.stringify({ validation: validation.summary, replacementsPresent: replacementRows.length }, null, 2));
 
-  const legacy = await prisma.$queryRaw<Array<{ id: string; slug: string; source: string; linked: number; submissions: number }>>(
-    Prisma.sql`
-      SELECT p.id, p.slug, s.name AS source,
-        (SELECT count(*)::int FROM "ContestProblem" cp WHERE cp."problemId" = p.id) AS linked,
-        (SELECT count(*)::int FROM "Submission" a WHERE a."problemId" = p.id) AS submissions
-      FROM "Problem" p JOIN "SourceCollection" s ON s.id = p."sourceCollectionId"
-      WHERE p."contentStatus" = 'PUBLISHED' AND (
-        (p.slug ~ '^xl001-reading-hsg-[0-9]+$' AND p."questionType" = 'READING_MCQ' AND
-          s.name IN ('XL001 Reading HSG', 'Englishphile XL 001 — Reading HSG', 'Englishphile Opening Launch Batch v1 (44 Approved)')) OR
-        (p.slug ~ '^xl001-writing-(b2|c1|c2|chuyen|hsg)-[0-9]+$' AND p."questionType" = 'WRITING_PROMPT' AND
-          s.name IN (
-            'XL001 Writing ' || upper(split_part(p.slug, '-', 3)),
-            'Englishphile XL 001 — Writing ' || CASE WHEN split_part(p.slug, '-', 3) = 'chuyen' THEN 'Chuyên'
-              ELSE upper(split_part(p.slug, '-', 3)) END,
-            'Englishphile Opening Launch Batch v1 (44 Approved)'
-          ))
-      ) ORDER BY p.slug`);
+  const published = await prisma.problem.findMany({
+    where: { contentStatus: "PUBLISHED", OR: [
+      { skillType: { in: ["READING", "WRITING"] } }, { questionType: "READING_MCQ" },
+    ] },
+    select: {
+      id: true, slug: true, contentStatus: true, skillType: true, questionType: true, difficulty: true,
+      sourceCollection: { select: { name: true } },
+      questions: { where: { contentStatus: "PUBLISHED" }, select: { contentStatus: true } },
+      contestProblems: { select: { contest: { select: { slug: true } } } },
+      _count: { select: { submissions: true } },
+    },
+    orderBy: { slug: "asc" },
+  });
+  const legacy = published.flatMap(row => {
+    const group = practiceRetirementKind(row);
+    return group ? [{
+      id: row.id, slug: row.slug, group, difficulty: row.difficulty,
+      source: row.sourceCollection?.name ?? null, playable: row.questions.length,
+      contests: row.contestProblems.map(link => link.contest.slug).sort(),
+      submissions: row._count.submissions,
+      ...(group === "WRITING_EDITORIAL" ? { reason: editorialWritingRetirements[row.slug as keyof typeof editorialWritingRetirements] } : {}),
+    }] : [];
+  });
   console.log(JSON.stringify({
-    legacyCandidates: legacy.length, keptForContest: legacy.filter(row => row.linked > 0).map(row => row.slug),
+    legacyCandidates: legacy.length, linkedContests: legacy.filter(row => row.contests.length),
     withSubmissions: legacy.filter(row => row.submissions > 0).length,
+    remainingReading: published.filter(row => row.skillType === "READING" && !practiceRetirementKind(row)).length,
+    retirementPlan: legacy.map(({ slug, group, difficulty, source, playable, contests, submissions, reason }) => ({ slug, group, difficulty, source, playable, contests, submissions, reason })),
   }));
   if (!write) return;
   const adminId = process.env.HSG_CONTENT_ADMIN_ID;
@@ -125,9 +133,9 @@ async function main() {
       ? { blocked: qa.problems.filter(row => !row.canPublish).map(row => row.slug) } : {}),
   }));
   if (qa.problems.length !== known.length || qa.problems.some(row => !row.canPublish)) fail("QA chặn gói Reading.");
-  if (command === "--preview-publish") {
+  if (command === "--preview-publish" || command === "--publish-safe") {
     const unpublished = items.filter(row => row.contentStatus !== "PUBLISHED");
-    if (unpublished.some(row => row.contentStatus !== "NEEDS_REVIEW")) fail("Bài Preview phải ở trạng thái cần review.");
+    if (unpublished.some(row => row.contentStatus !== "NEEDS_REVIEW")) fail("Bài phải ở trạng thái cần review.");
     if (unpublished.length) {
       const result = await bulkUpdateProblemStatus(unpublished.map(row => row.id), "PUBLISHED", adminId, { qaRequirement: "safe", contentPackId: packId });
       if (!result.ok) fail(result.message);
@@ -136,12 +144,16 @@ async function main() {
   }
   if (command === "--archive") {
     if (items.some(row => row.contentStatus !== "PUBLISHED")) fail("Phải publish và QA xong kho thay thế trước khi lưu trữ.");
-    const targets = legacy.filter(row => row.linked === 0);
+    const targets = legacy;
     for (let index = 0; index < targets.length; index += 25) {
-      const result = await bulkUpdateProblemStatus(targets.slice(index, index + 25).map(row => row.id), "ARCHIVED", adminId, { skipContestProblems: true });
+      const result = await bulkUpdateProblemStatus(targets.slice(index, index + 25).map(row => row.id), "ARCHIVED", adminId, { practiceArchive: true });
       if (!result.ok) fail(result.message);
     }
-    console.log(JSON.stringify({ archived: targets.length }));
+    console.log(JSON.stringify({
+      archived: targets.length,
+      groups: Object.fromEntries(["READING_FOUR", "WRITING_XL001", "WRITING_EDITORIAL"].map(group => [group, targets.filter(row => row.group === group).length])),
+      contestQuestionSetsPreserved: targets.filter(row => row.contests.length).map(row => row.slug),
+    }));
   }
 }
 

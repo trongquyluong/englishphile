@@ -47,7 +47,7 @@ export async function getLatestWritingReview(
   }
 
   const result = toLearnerWritingGradeResult(submission.resultJson);
-  if (!result && (submission.resultJson !== null || !rubric)) return null;
+  if (!result && submission.resultJson !== null) return null;
   const reviewTimestamp = submission.createdAt.getTime();
   if (!isWritingReviewTimestamp(reviewTimestamp)) return null;
 

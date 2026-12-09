@@ -29,15 +29,15 @@ mỗi cấp. Bốn dạng có hai đề mỗi cấp. THPT có cả tóm tắt v�
 tắt số liệu, mỗi dạng dùng barem riêng. Slug có hậu tố `-v1` để giữ
 đúng đề ở thời điểm làm bài. Danh mục lưu đầu vào, người nhận nếu phù
 hợp và barem tại máy chủ. Khi tắt V2, bài được lưu với trạng thái chưa
-chấm và tiêu chí tự xem lại. Kho cũ 10 đề được tra theo slug và từ
-“Bài viết đã lưu”. [Đề HSGQG
+chấm và tiêu chí tự xem lại. Kho beta 10 đề chỉ mở lại từ “Bài viết đã lưu” theo chủ lượt.
+API trả 410 cho lượt nộp mới vào các slug beta. [Đề HSGQG
 2024–2025](https://vqa.moet.gov.vn/vi/news/tin-tuc-su-kien/de-thi-va-dap-an-ky-thi-chon-hoc-sinh-gioi-quoc-gia-thpt-nam-hoc-2024-2025-171.html) ·
 [Đề HSGQG
 2025–2026](https://vqa.moet.gov.vn/vi/news/tin-tuc-su-kien/de-thi-dap-an-ky-thi-chon-hoc-sinh-gioi-quoc-gia-thpt-nam-hoc-2025-2026-242.html)
 
 Bảng dưới dùng để gợi ý bài luyện tiếp theo khi thay kho HSG. Điểm, câu
 sai và lượt nộp vẫn gắn với slug cũ. Bài XL001 Reading mức B2, C1, C2 và
-Chuyên có thể tìm trong nhóm “Luyện nhanh”.
+Chuyên được lưu trữ cùng mức HSG.
 
 | Slug Reading XL001 cũ | Bài thực hành tiếp theo theo kỹ năng |
 | --- | --- |
@@ -57,6 +57,37 @@ Briefing, Review, Report, Article và Proposal chuyển về toàn danh mục
 để học viên chọn mục tiêu. URL xem lượt nộp tiếp tục dùng
 `/problems/<slug>?submission=<id>` theo chủ lượt.
 
+## Đối soát dọn kho
+
+| Nhóm | Trước phát hành | Kết quả theo danh sách đã đối soát |
+| --- | ---: | --- |
+| Reading có đúng bốn câu PUBLISHED | 105 | Lưu trữ 105 bài. Một bài còn liên kết Contest Chuyên đã lưu trữ, giữ nguyên bộ câu hỏi và liên kết. |
+| Reading có năm câu PUBLISHED | 2 | Hai bài Reading Pack 001 tiếp tục xuất hiện. |
+| Reading HSG mới | 0 | 12 bài, 91 câu. Mỗi bài có chuỗi đáp án riêng. |
+| Writing XL001 | 105 | Lưu trữ 105 bài. |
+| Writing khác trong ngân hàng | 1 | Lưu trữ bộ năm đề theo quyết định biên tập bên dưới. |
+| Gym Writing beta | 10 | Chỉ xem theo chủ lượt, giữ feedback đã lưu. |
+| Gym Writing HSG | 16 đề trong mã | 8 THCS và 8 THPT. |
+
+### Quyết định biên tập Writing
+
+Rubric rà soát dùng cấp học, mục tiêu thể loại, yêu cầu và độ dài rõ, đầu
+vào đủ dùng, barem riêng và quy trình học viên đang được hỗ trợ.
+
+| Slug | Lý do ngừng mở lượt mới |
+| --- | --- |
+| writing-pack-001-writing-prompts-set-01 | Gộp năm đề, barem chung, thiếu cấp học và hướng dẫn còn phụ thuộc quy trình chấm đã ngừng. |
+| machines-at-home | Thiếu cấp học, barem theo đề và cần sửa cách diễn đạt câu dẫn. |
+| technology-and-social-interaction | Thiếu cấp học và barem theo đề. |
+| technology-in-the-workplace | Thiếu cấp học, barem cho từng yêu cầu và yêu cầu triển khai cụ thể. |
+| technology-and-inequality | Thiếu cấp học và barem định hướng so sánh hai quan điểm. |
+| household-appliances-and-working-mothers | Thiếu cấp học và barem, phạm vi hai câu hỏi chưa nhất quán. |
+| children-and-technology | Thiếu cấp học và barem, nhãn thể loại lệch yêu cầu chỉ hỏi vấn đề. |
+| internet-and-socialising | Thiếu cấp học và barem định hướng thảo luận hai phía. |
+| children-using-the-internet-unsupervised | Thiếu cấp học và barem liên kết vấn đề với giải pháp. |
+| tv-video-games-and-mental-health | Thiếu cấp học và barem, câu dẫn cần sửa cách diễn đạt. |
+| modern-technology-in-the-family | Thiếu cấp học, barem và phạm vi dẫn chứng. |
+
 ## Vận hành Preview và Production
 
 - Preview dùng nhánh Neon riêng `preview-reading-writing-contests`. Điểm
@@ -72,12 +103,14 @@ Briefing, Review, Report, Article và Proposal chuyển về toàn danh mục
   `HSG_CONTENT_EXPECTED_HOST` của cơ sở dữ liệu đã sao lưu. Script xác minh
   checksum, dùng importer để dò trùng và mặc định nhập ở `NEEDS_REVIEW`.
   Sau khi người điều hành duyệt nội dung, publish qua `publish-safe` trong
-  trang content pack. Xác nhận bản Production hỗ trợ xem lại lượt đã lưu trữ trước khi chuyển trạng thái kho cũ. `--preview-publish` là lệnh QA dành cho Preview.
+  trang content pack hoặc dùng lệnh `--publish-safe` chạy cùng kiểm tra trong transaction. Xác nhận bản Production hỗ trợ xem lại lượt đã lưu trữ trước khi chuyển trạng thái kho cũ. `--preview-publish` là lệnh QA dành cho Preview.
 - Chạy `--archive` khi đủ 12 bài thay thế đã publish và còn đạt QA.
-  Phạm vi là Reading HSG XL001 và Writing XL001 có slug, nguồn và loại câu
-  đúng như kiểm kê. Bài gắn với contest được bỏ qua. Tác vụ dùng cơ chế
-  trạng thái và audit của admin, có thể chạy lại. Bản ghi, quan hệ câu hỏi
-  và lượt nộp cũ được giữ lại.
+  Phạm vi Reading dựa trên đúng bốn câu có trạng thái PUBLISHED, kể cả bài
+  có thêm câu nháp. Phạm vi Writing gồm 105 slug XL001 và các slug có quyết
+  định biên tập dưới đây. Tác vụ dùng kiểm tra trạng thái và audit của admin,
+  có thể chạy lại. Với bài gắn contest, trạng thái ARCHIVED áp dụng cho bài
+  luyện độc lập và giữ nguyên toàn bộ câu hỏi, liên kết, barem và snapshot
+  của đề thi.
 - Contests phân cấp ba đề thi thử hiện hành theo danh mục trong mã.
   Các cuộc thi còn lại thuộc cả hai cấp vì mô hình hiện tại không lưu
   cấp học của cuộc thi. Hai bộ lọc “Đang mở” và “Đang diễn ra” dùng chung

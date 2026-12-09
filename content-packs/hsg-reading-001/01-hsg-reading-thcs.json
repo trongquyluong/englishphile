@@ -1280,15 +1280,15 @@
             },
             {
               "id": "C",
-              "text": "At a bend with a particularly clear view."
+              "text": "Where the path ended at a meadow gate."
             },
             {
               "id": "D",
-              "text": "Where the path ended at a meadow gate."
+              "text": "At a bend with a particularly clear view."
             }
           ],
           "answer": {
-            "correctOptionId": "C"
+            "correctOptionId": "D"
           },
           "explanation": "Đoạn 1. Dấu chân mở rộng lối tại khúc quanh có tầm nhìn rõ.",
           "metadata": {
@@ -1441,15 +1441,15 @@
             },
             {
               "id": "C",
-              "text": "To produce a better picture of the birds mentioned on the map."
+              "text": "To make visible changes easier to compare over time."
             },
             {
               "id": "D",
-              "text": "To make visible changes easier to compare over time."
+              "text": "To produce a better picture of the birds mentioned on the map."
             }
           ],
           "answer": {
-            "correctOptionId": "D"
+            "correctOptionId": "C"
           },
           "explanation": "Đoạn 4. Góc chụp cố định giúp đối chiếu mức che phủ và diễn biến của cùng khu vực.",
           "metadata": {

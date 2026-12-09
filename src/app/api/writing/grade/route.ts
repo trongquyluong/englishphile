@@ -32,7 +32,7 @@ import {
   WRITING_GRADER_MAX_WORDS,
   WRITING_GRADER_MIN_WORDS,
 } from "@/lib/writing-grader-shared";
-import { getWritingPromptBySlug, mapEssayTypeToGraderValue } from "@/lib/writing-prompts";
+import { getWritingPromptBySlug, isReviewOnlyWritingPrompt, mapEssayTypeToGraderValue } from "@/lib/writing-prompts";
 
 // Grading calls the AI provider and can take longer than the default limit.
 export const maxDuration = 60;
@@ -138,6 +138,22 @@ export async function POST(request: Request) {
     return errorResponse("Bạn cần đăng nhập để nộp bài Writing.", 401);
   }
 
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse("Dữ liệu gửi lên không hợp lệ.", 400);
+  }
+
+  const parsed = requestSchema.safeParse(body);
+  if (!parsed.success) {
+    return errorResponse(validationMessage(parsed.error), 400);
+  }
+
+  if (isReviewOnlyWritingPrompt(parsed.data.promptSlug)) {
+    return errorResponse("Đề này chỉ còn mở cho lượt đã lưu.", 410);
+  }
+
   const enabled = isWritingGraderEnabled();
   const v2 = writingGraderV2Enabled();
   const gradingAvailable = enabled && v2;
@@ -158,18 +174,6 @@ export async function POST(request: Request) {
       `Bạn đã gửi khá nhiều bài trong thời gian ngắn. Thử lại sau khoảng ${minutes} phút nhé.`,
       429,
     );
-  }
-
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return learnerErrorResponse(user.id, "Dữ liệu gửi lên không hợp lệ.", 400);
-  }
-
-  const parsed = requestSchema.safeParse(body);
-  if (!parsed.success) {
-    return learnerErrorResponse(user.id, validationMessage(parsed.error), 400);
   }
 
   // Resolve the authored prompt and rubric by slug on the server.

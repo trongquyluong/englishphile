@@ -29,7 +29,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   const type = getParam(params, "type");
   const mode = getParam(params, "mode");
   const difficulty = getParam(params, "difficulty");
-  const readingPool = mode === "reading" || skill === "READING" ? getParam(params, "readingPool") : undefined;
+  const readingPool = (mode === "reading" || skill === "READING") && getParam(params, "readingPool") === "hsg" ? "hsg" : undefined;
   const topic = getParam(params, "topic");
   const statusFilter = getParam(params, "status") as ProblemStatus | undefined;
   const source = getParam(params, "source");
@@ -87,12 +87,6 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   }
 
   if (readingPool === "hsg") where.slug = { startsWith: "hsg-reading-" };
-  if (readingPool === "quick") {
-    where.AND = [
-      { slug: { startsWith: "xl001-reading-" } },
-      { difficulty: { not: "HSG" } },
-    ];
-  }
 
   if (topic) {
     where.problemTopics = { some: { topic: { slug: topic } } };
@@ -313,7 +307,6 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
               {[
                 ["", "Tất cả bài đọc"],
                 ["hsg", "Luyện đề HSG"],
-                ["quick", "Luyện nhanh"],
               ].map(([pool, label]) => (
                 <Link key={label} href={"/problems?mode=reading" + (pool ? "&readingPool=" + pool : "")}
                   aria-current={(readingPool ?? "") === pool ? "page" : undefined}

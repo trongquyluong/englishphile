@@ -92,7 +92,7 @@ function CriterionCard({ label, score, maxScore, comment }: { label: string; sco
   );
 }
 
-function GradeResultView({ result }: { result: WritingGradeResult }) {
+export function GradeResultView({ result }: { result: WritingGradeResult }) {
   return (
     <div className="grid gap-4">
       <section className="surface-mint rounded-3xl p-6 md:p-8">

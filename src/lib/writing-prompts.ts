@@ -118,6 +118,10 @@ const legacyWritingPrompts: WritingPrompt[] = [
   },
 ];
 
+export function isReviewOnlyWritingPrompt(slug: string) {
+  return legacyWritingPrompts.some(prompt => prompt.slug === slug);
+}
+
 /**
  * Find a prompt by slug. Returns undefined if not found.
  */
