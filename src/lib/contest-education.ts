@@ -1,7 +1,7 @@
-import { haiPhongMockSlug, hanoiMockSlug, hsgMockSlug } from "@/lib/timed-mock/feature";
+import { haiPhongMockSlug, hanoiMockSlug, hsgMockSlug, daNangMockSlug, hungYenMockSlug } from "@/lib/timed-mock/feature";
 
 export const contestEducation = {
-  thcs: { label: "THCS", slugs: [hanoiMockSlug, hsgMockSlug] },
+  thcs: { label: "THCS", slugs: [hanoiMockSlug, hsgMockSlug, daNangMockSlug, hungYenMockSlug] },
   thpt: { label: "THPT", slugs: [haiPhongMockSlug] },
 } as const;
 

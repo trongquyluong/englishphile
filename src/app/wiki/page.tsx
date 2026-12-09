@@ -26,7 +26,7 @@ export default async function WikiPage({ searchParams }: PageProps) {
     terms.every((term) => normalizeWikiSearch([article.title, article.description, wikiCategoryLabels[article.category]].join(" ")).includes(term)),
   );
 
-  return <div className="mx-auto max-w-5xl pb-8">
+  return <div data-seasonal-page className="mx-auto max-w-5xl pb-8">
     <header className="christmas-surface rounded-2xl border border-line bg-paper px-5 py-7 sm:px-9 sm:py-10" data-christmas={christmasActive() || undefined}>
       <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">Wiki Englishphile</h1>
       <p className="mt-3 max-w-[54ch] leading-7 text-ink-soft">Tra cứu cách làm bài tiếng Anh, xem ví dụ có lời giải và luyện tiếp trong Gym.</p>

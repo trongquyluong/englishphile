@@ -1,7 +1,7 @@
 import "server-only";
 
 import { prisma } from "@/lib/prisma";
-import { toLearnerWritingGradeResult } from "@/lib/dto/writing-grade";
+import { toLearnerWritingFeedback, toLearnerWritingGradeResult } from "@/lib/dto/writing-grade";
 import {
   isWritingReviewTimestamp,
   targetWordCountValues,
@@ -47,7 +47,8 @@ export async function getLatestWritingReview(
   }
 
   const result = toLearnerWritingGradeResult(submission.resultJson);
-  if (!result && submission.resultJson !== null) return null;
+  const feedback = result ? null : toLearnerWritingFeedback(submission.resultJson);
+  if (!result && !feedback && submission.resultJson !== null) return null;
   const reviewTimestamp = submission.createdAt.getTime();
   if (!isWritingReviewTimestamp(reviewTimestamp)) return null;
 
@@ -56,6 +57,7 @@ export async function getLatestWritingReview(
     essayText: submission.essayText,
     targetWordCount: submission.targetWordCount as TargetWordCount,
     result,
+    ...(feedback ? { feedback } : {}),
     reviewTimestamp,
   };
 }

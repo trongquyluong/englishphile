@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import { mockPaperSchema, mockPaperSettings, mockPracticeCoverage } from "../src/lib/timed-mock/paper";
-import { haiPhongMockSlug, hsgMockSlug } from "../src/lib/timed-mock/feature";
+import { daNangMockSlug, haiPhongMockSlug, hsgMockSlug, hungYenMockSlug } from "../src/lib/timed-mock/feature";
 import { scoreMock } from "../src/lib/timed-mock/scoring";
 
 const contests = {
@@ -15,6 +15,16 @@ const contests = {
     slug: haiPhongMockSlug, level: "THPT",
     title: "Thi thử HSG Tiếng Anh THPT Hải Phòng 2026–2027, Bảng B",
     sourceName: "Sở Giáo dục và Đào tạo Hải Phòng",
+  },
+  "hung-yen": {
+    slug: hungYenMockSlug, level: "THCS",
+    title: "Thi thử HSG Tiếng Anh THCS Hưng Yên 2026–2027",
+    sourceName: "Sở Giáo dục và Đào tạo Hưng Yên",
+  },
+  "da-nang": {
+    slug: daNangMockSlug, level: "THCS",
+    title: "Thi thử HSG Tiếng Anh 9 Đà Nẵng 2025–2026",
+    sourceName: "Sở Giáo dục và Đào tạo thành phố Đà Nẵng",
   },
 };
 
@@ -38,11 +48,11 @@ async function main() {
   const edition = paper.edition ?? "nghe-an";
   if (edition === "ha-noi") throw new StageError("Dùng release-hanoi-mock.ts để nạp phiên bản Hà Nội.");
   const { slug, title, sourceName, level } = contests[edition];
-  const { durationMinutes } = mockPaperSettings(paper);
+  const { durationMinutes, scoreScale } = mockPaperSettings(paper);
   const result = scoreMock(paper, {});
   const practice = mockPracticeCoverage(paper, true);
   console.log(JSON.stringify({
-    slug, edition, level, version: paper.version, durationMinutes, max: result.max, practice,
+    slug, edition, level, version: paper.version, durationMinutes, max: result.max / scoreScale, practice,
     sections: paper.sections.map(section => ({
       id: section.id, category: section.category, count: section.questions.length, audio: Boolean(section.audio),
       firstNumber: section.questions[0].originalNumber, lastNumber: section.questions.at(-1)?.originalNumber,
@@ -53,7 +63,16 @@ async function main() {
   }, null, 2));
   if (!argument) return;
 
-  const description = edition === "hai-phong"
+  const omitted = paper.omittedListeningParts ?? [];
+  const description = edition === "hung-yen"
+    ? [
+        "Đề gốc /20. Bản luyện tối đa " + (result.max / scoreScale).toLocaleString("vi-VN") + " điểm.",
+        omitted.length ? "Lược phần Nghe " + omitted.join(", ") + " vì bản ghi đang chờ xác minh." : "",
+        "Câu D.I.2 không tính điểm." + (omitted.includes(2) ? "" : " Câu A.II.2 không tính điểm."),
+      ].filter(Boolean).join(" ")
+    : edition === "da-nang"
+    ? "Đề chính thức ngày 24/03/2026, thang điểm 100. Bản ghi gốc dùng chung cho ba phần Nghe."
+    : edition === "hai-phong"
     ? "Đề thi ngày 30/10/2026, mã 906. Điểm luyện tính theo số câu đúng trên số câu được chấm."
     : paper.excludedListening ? "Lược phần Nghe. Tổng điểm thực 150." : "Thi thử tự do. Tổng điểm 200.";
   const storedPaper = paper as Prisma.InputJsonValue;

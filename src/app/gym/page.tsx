@@ -62,7 +62,7 @@ export default async function GymPage() {
   ) : null;
   if (!isListeningLearnerEnabled()) {
     return (
-      <div className="grid gap-6">
+      <div data-seasonal-page className="grid gap-6">
         <section className="surface-mint rounded-3xl p-6">
           <h1 className="text-3xl font-semibold">Gym</h1>
           <p className="mt-3 text-sm text-ink-soft">Gợi ý và tiến độ cá nhân tạm thời không khả dụng. Bạn vẫn có thể chọn kỹ năng để luyện tập.</p>
@@ -116,7 +116,7 @@ export default async function GymPage() {
   const weakestSkill = skillStats.filter((skill) => skill.attempted > 0).sort((a, b) => (a.accuracy ?? 1) - (b.accuracy ?? 1))[0];
 
   return (
-    <div className="grid gap-6">
+    <div data-seasonal-page className="grid gap-6">
       <section
         className={`rounded-2xl border border-line bg-paper p-6 sm:p-10 ${
           featuredRecommendation ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.85fr)] lg:items-center lg:gap-8" : ""

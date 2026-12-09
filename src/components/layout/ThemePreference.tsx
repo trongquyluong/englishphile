@@ -1,15 +1,24 @@
 "use client";
 
-import { useEffect, useId, useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { Moon, Sun } from "lucide-react";
 import { applyThemePreference, parseThemePreference, themeChangeEvent, themeStorageKey } from "@/lib/theme-preference";
 
+const darkScheme = "(prefers-color-scheme: dark)";
+
 function subscribe(listener: () => void) {
+  const scheme = window.matchMedia(darkScheme);
+  scheme.addEventListener("change", listener);
   window.addEventListener(themeChangeEvent, listener);
-  return () => window.removeEventListener(themeChangeEvent, listener);
+  return () => {
+    scheme.removeEventListener("change", listener);
+    window.removeEventListener(themeChangeEvent, listener);
+  };
 }
 
-function getPreference() {
-  return parseThemePreference(document.documentElement.dataset.theme);
+function isDark() {
+  const preference = parseThemePreference(document.documentElement.dataset.theme);
+  return preference === "dark" || (preference === "system" && window.matchMedia(darkScheme).matches);
 }
 
 export function ThemePreferenceSync() {
@@ -25,21 +34,24 @@ export function ThemePreferenceSync() {
   return null;
 }
 
-export function ThemePreferenceSelect() {
-  const id = useId();
-  const preference = useSyncExternalStore(subscribe, getPreference, () => "system");
+export function ThemeSwitch() {
+  const dark = useSyncExternalStore(subscribe, isDark, () => false);
   return (
-    <div className="grid gap-1 px-2 py-1.5">
-      <label htmlFor={id} className="text-xs font-semibold text-ink-soft">Giao diện</label>
-      <select id={id} className="field min-h-11 w-full" value={preference} onChange={event => {
-        const next = parseThemePreference(event.currentTarget.value);
+    <button
+      type="button"
+      role="switch"
+      aria-checked={dark}
+      aria-label="Giao diện tối"
+      title="Đổi giao diện sáng hoặc tối"
+      className="theme-switch relative inline-grid size-11 shrink-0 place-items-center rounded-lg border border-line hover:bg-panel-muted"
+      onClick={() => {
+        const next = isDark() ? "light" : "dark";
         applyThemePreference(next);
-        try { localStorage.setItem(themeStorageKey, next); } catch { /* Apply for this tab even if storage is unavailable. */ }
-      }}>
-        <option value="system">Theo hệ thống</option>
-        <option value="light">Sáng</option>
-        <option value="dark">Tối</option>
-      </select>
-    </div>
+        try { localStorage.setItem(themeStorageKey, next); } catch { /* The current tab still updates. */ }
+      }}
+    >
+      <Sun className="theme-switch-sun size-5" aria-hidden="true" />
+      <Moon className="theme-switch-moon size-5" aria-hidden="true" />
+    </button>
   );
 }

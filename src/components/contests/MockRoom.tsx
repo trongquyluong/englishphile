@@ -12,6 +12,7 @@ type Landing = {
   title: string;
   description: string | null;
   excludedListening: boolean;
+  originalPoints?: number;
   max: number;
   practice?: MockPracticeCoverage;
   durationMinutes: number;
@@ -225,7 +226,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
           {!state ? <p className="mt-2 text-sm text-ink-soft">
             {landing.practice
               ? `${landing.durationMinutes} phút · ${mockQuestionCoverageLabel(landing.practice)}`
-              : `${landing.excludedListening ? "Lược phần Nghe · " : ""}${landing.durationMinutes} phút · tối đa ${formatMockPoints(landing.max, landing.scoreScale)} điểm`}
+              : `${landing.excludedListening ? "Lược phần Nghe · " : ""}${landing.durationMinutes} phút · tối đa ${formatMockPoints(landing.max, landing.scoreScale)} điểm${landing.originalPoints ? " · đề gốc /" + landing.originalPoints : ""}`}
           </p> : null}
         </header>
         {errorMessage}

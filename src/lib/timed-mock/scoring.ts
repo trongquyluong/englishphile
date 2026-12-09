@@ -4,7 +4,7 @@ import { describeMockWritingTask } from "./writing-task";
 import type { StoredWritingFeedback } from "./writing-feedback";
 
 const normalize = (input: string) => input.normalize("NFKC").replace(/[‘’]/g, "'").trim().replace(/\s+/g, " ").toLowerCase();
-const normalizeHanoi = (input: string) => input.normalize("NFC").replace(/[‘’]/g, "'")
+const normalizeEditorial = (input: string) => input.normalize("NFC").replace(/[‘’]/g, "'")
   .replace(/[‐‑‒–—−]/g, "-").trim().replace(/[.!?]+$/, "").trim().replace(/\s+/g, " ").toLowerCase();
 const matches = (text: string, variants: string[]) => variants.some(variant => normalize(text) === normalize(variant));
 
@@ -20,12 +20,12 @@ export function validAnswer(question: MockQuestion, answer: MockAnswer): boolean
   }
 }
 
-function correct(question: Exclude<MockQuestion, { type: "writing" }>, answer?: MockAnswer, hanoi = false) {
+function correct(question: Exclude<MockQuestion, { type: "writing" }>, answer?: MockAnswer, editorial = false) {
   switch (question.type) {
     case "choice": return !question.unscored && typeof answer === "string" && (question.acceptedKeys ?? [question.key]).includes(answer);
     case "text": {
       if (typeof answer !== "string") return false;
-      const normalizeText = hanoi ? normalizeHanoi : normalize;
+      const normalizeText = editorial ? normalizeEditorial : normalize;
       const text = normalizeText(answer);
       if (!text) return false;
       const words = text.split(" ");
@@ -99,6 +99,7 @@ type MockPointAllocation = { points: number; matched?: MockQuestion };
 
 export function allocateMockPoints(paper: MockPaper, answers: MockAnswers, writing: WritingGrade[]) {
   const allocations = new Map<string, MockPointAllocation>();
+  const editorial = paper.edition === "ha-noi" || paper.edition === "hung-yen" || paper.edition === "da-nang";
   for (const section of paper.sections) {
     const correctionKeys = section.correctionsInAnyOrder
       ? section.questions.filter(item => item.type === "correction")
@@ -117,7 +118,7 @@ export function allocateMockPoints(paper: MockPaper, answers: MockAnswers, writi
           : undefined;
         allocations.set(question.id, { points: matched?.points ?? 0, matched: matched ?? lineKey });
       } else {
-        allocations.set(question.id, { points: correct(question, answer, paper.edition === "ha-noi") ? question.points : 0 });
+        allocations.set(question.id, { points: correct(question, answer, editorial) ? question.points : 0 });
       }
     }
   }

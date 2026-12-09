@@ -1019,14 +1019,14 @@ describe("content-pack repository audit", () => {
     const repeated = auditContentPacks(await loadRepositoryContentPacks());
 
     expect(report.inventory).toEqual({
-      packs: 5,
-      splitFiles: 25,
-      problems: 119,
-      questions: 634,
-      optionQuestions: 353,
+      packs: 6,
+      splitFiles: 29,
+      problems: 135,
+      questions: 757,
+      optionQuestions: 404,
     });
-    expect(report.answerPositions).toEqual({ A: 187, B: 80, C: 46, D: 40 });
-    expect(report.findings.shortExplanations).toHaveLength(409);
+    expect(report.answerPositions).toEqual({ A: 201, B: 93, C: 58, D: 50, F: 1, G: 1 });
+    expect(report.findings.shortExplanations).toHaveLength(461);
     expect(report.findings.rendererIncompatibleOptions).toEqual([]);
     expect(report.findings.rendererIncompatibleOptions.every(
       (finding) => !Object.hasOwn(finding, "selectedAnswer"),

@@ -131,7 +131,7 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review }:
                 <Icon size={16} />{labels[status]}
               </span>
             </div>
-            <h3 ref={heading} tabIndex={-1} className={styles.questionTitle} lang="en"><MockPrompt text={current.question.prompt} /></h3>
+            <h3 ref={heading} tabIndex={-1} className={styles.questionTitle + " whitespace-pre-line"} lang="en"><MockPrompt text={current.question.prompt} /></h3>
             {item.status === "pending" && review.pending ? <p className="mt-3 text-sm text-ink-soft" role="status">
               {review.grading ? "Đang xử lý bài viết đã nộp." : pendingNotes[review.pending]}{" "}
               <Link href={href} prefetch={false} className="font-semibold underline">Về bảng điểm sơ bộ</Link>

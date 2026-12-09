@@ -30,7 +30,10 @@ export type MockReviewItem = {
 };
 
 export function projectMockReview(paper: MockPaper, answers: MockAnswers, result: MockResult, listening: boolean) {
-  const sections = learnerPaper(paper, listening);
+  const transcriptBySection = new Map(paper.sections.map(section => [section.id, section.transcript]));
+  const sections = learnerPaper(paper, listening).map(section => ({
+    ...section, transcript: transcriptBySection.get(section.id),
+  }));
   const visible = new Map(sections.flatMap(section => section.questions.map(question => [question.id, question] as const)));
   const allocations = allocateMockPoints(paper, answers, result.writing);
   const tasks = new Map(writingTasks(paper, answers).tasks.map(task => [task.id, task]));
@@ -57,7 +60,7 @@ export function projectMockReview(paper: MockPaper, answers: MockAnswers, result
         writingStatus: hasText && !task ? "selection" : status,
         explanation: question.explanation, modelAnswer: question.modelAnswer, status,
         rubricLabel: task?.description.rubricLabel ?? (paper.edition === "ha-noi" ? "Rubric Englishphile" : undefined),
-        rubric: paper.edition === "ha-noi" ? question.rubric : undefined,
+        rubric: paper.edition === "ha-noi" || paper.edition === "hung-yen" || paper.edition === "da-nang" ? question.rubric : undefined,
       };
       continue;
     }

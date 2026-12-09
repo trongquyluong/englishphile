@@ -11,7 +11,7 @@ import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { roleLabels } from "@/lib/labels";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Role } from "@prisma/client";
-import { ThemePreferenceSelect } from "./ThemePreference";
+import { ThemeSwitch } from "./ThemePreference";
 
 type NavbarProps = {
   user: {
@@ -163,7 +163,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
     : userLinks.filter((link) => link.href !== "/diagnostic");
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-panel">
+    <header data-shell-header className="sticky top-0 z-40 border-b border-line bg-panel">
       <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg pr-2 font-semibold">
           <BrandMark />
@@ -194,11 +194,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <NotificationBell isAuthenticated={Boolean(user)} />
-          <div className="hidden xl:block">
-            <Dropdown trigger="Giao diện" alignRight>
-              <ThemePreferenceSelect />
-            </Dropdown>
-          </div>
+          <ThemeSwitch />
           <div className="xl:hidden">
             <Dropdown
               trigger={<><Menu className="size-5 shrink-0" aria-hidden="true" /><span className="max-[360px]:sr-only">Menu</span></>}
@@ -206,7 +202,6 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
               className="w-[min(15rem,calc(100vw-2rem))]"
               alignRight
             >
-              <ThemePreferenceSelect />
               <nav className="grid gap-1 border-t border-line pt-1" aria-label="Điều hướng chính">
                 <NavLinks links={mainLinks} />
               </nav>

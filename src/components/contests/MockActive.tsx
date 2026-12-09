@@ -145,7 +145,7 @@ export function MockActive({
             {marked ? "Đã đánh dấu" : "Đánh dấu xem lại"}
           </button>
         </div>
-        <h3 id="mock-active-question" ref={heading} tabIndex={-1} lang="en" className={styles.questionTitle}><MockPrompt text={question.prompt} /></h3>
+        <h3 id="mock-active-question" ref={heading} tabIndex={-1} lang="en" className={styles.questionTitle + " whitespace-pre-line"}><MockPrompt text={question.prompt} /></h3>
         <fieldset aria-labelledby="mock-active-question" disabled={busy || isExpired} className="mt-4 min-w-0">
           <MockQuestionInput question={question} value={answers[question.id]} onChange={answer => onEdit(question.id, answer)} />
         </fieldset>

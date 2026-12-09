@@ -58,6 +58,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   } else if (mode === "use-of-english") {
     where.skillType = {
       in: [
+        "USE_OF_ENGLISH",
         "PRONUNCIATION",
         "MULTIPLE_CHOICE",
         "OPEN_CLOZE",

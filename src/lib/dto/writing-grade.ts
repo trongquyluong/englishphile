@@ -53,3 +53,14 @@ export function toLearnerWritingGradeResult(value: unknown): WritingGradeResult 
   const parsed = writingGradeResultSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
 }
+
+const writingFeedbackSchema = z.object({
+  totalScore: z.null().optional(),
+  maxScore: z.null().optional(),
+  overallComment: z.string().trim().min(1).max(4_000),
+});
+
+export function toLearnerWritingFeedback(value: unknown): string | null {
+  const parsed = writingFeedbackSchema.safeParse(value);
+  return parsed.success ? parsed.data.overallComment : null;
+}

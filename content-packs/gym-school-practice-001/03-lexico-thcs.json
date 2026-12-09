@@ -1,0 +1,1357 @@
+{
+  "sourceCollection": {
+    "name": "Englishphile biên soạn · Ngữ pháp và từ vựng THCS",
+    "description": "Ngữ liệu và câu hỏi nguyên bản. Bản chờ duyệt theo ma trận Gym.",
+    "originalFileName": "03-lexico-thcs.json",
+    "sourceType": "MANUAL",
+    "copyrightNote": "Englishphile tự biên soạn."
+  },
+  "problems": [
+    {
+      "slug": "gym-lexico-thcs-weekend-volunteers-v1",
+      "title": "Getting ready for the weekend",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "MCQ",
+      "difficulty": "B2",
+      "statement": "Đọc yêu cầu từng câu và trả lời.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THCS",
+        "Dễ",
+        "Sinh hoạt"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "By the time the volunteers arrived, the groundskeeper had already _____ the side gate.",
+          "options": [
+            {
+              "id": "A",
+              "text": "unlocked"
+            },
+            {
+              "id": "B",
+              "text": "collected"
+            },
+            {
+              "id": "C",
+              "text": "missed"
+            },
+            {
+              "id": "D",
+              "text": "followed"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Unlock the gate nghĩa là mở khóa cổng."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "Nora checked the bus app to find out _____ the next bus would arrive.",
+          "options": [
+            {
+              "id": "A",
+              "text": "whose"
+            },
+            {
+              "id": "B",
+              "text": "which"
+            },
+            {
+              "id": "C",
+              "text": "when"
+            },
+            {
+              "id": "D",
+              "text": "who"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "When hỏi thời điểm xe tới."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "I stayed indoors because the rain was too _____ for a bike ride.",
+          "options": [
+            {
+              "id": "A",
+              "text": "crowded"
+            },
+            {
+              "id": "B",
+              "text": "sharp"
+            },
+            {
+              "id": "C",
+              "text": "tall"
+            },
+            {
+              "id": "D",
+              "text": "heavy"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Heavy rain là cụm chỉ mưa lớn."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "If we _____ the small bags first, we will have room for the model at the top.",
+          "options": [
+            {
+              "id": "A",
+              "text": "pack"
+            },
+            {
+              "id": "B",
+              "text": "packed"
+            },
+            {
+              "id": "C",
+              "text": "will pack"
+            },
+            {
+              "id": "D",
+              "text": "had packed"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Mệnh đề if của câu điều kiện loại một dùng hiện tại đơn."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "The hall was empty _____ a caretaker who was putting away chairs.",
+          "options": [
+            {
+              "id": "A",
+              "text": "because of"
+            },
+            {
+              "id": "B",
+              "text": "apart from"
+            },
+            {
+              "id": "C",
+              "text": "instead of"
+            },
+            {
+              "id": "D",
+              "text": "along with"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Apart from nêu người duy nhất là ngoại lệ."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "The lockers belong to two classes, so neither class can claim they are entirely _____.",
+          "options": [
+            {
+              "id": "A",
+              "text": "their"
+            },
+            {
+              "id": "B",
+              "text": "they"
+            },
+            {
+              "id": "C",
+              "text": "them"
+            },
+            {
+              "id": "D",
+              "text": "theirs"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Theirs là đại từ sở hữu đứng độc lập."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "Would you mind _____ the lid while I carry the tray?",
+          "options": [
+            {
+              "id": "A",
+              "text": "hold"
+            },
+            {
+              "id": "B",
+              "text": "held"
+            },
+            {
+              "id": "C",
+              "text": "holding"
+            },
+            {
+              "id": "D",
+              "text": "to hold"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Would you mind theo sau bởi động từ thêm -ing."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "Jamie put a label on each tray _____ nobody would take the wrong seedlings.",
+          "options": [
+            {
+              "id": "A",
+              "text": "so that"
+            },
+            {
+              "id": "B",
+              "text": "as soon as"
+            },
+            {
+              "id": "C",
+              "text": "unless"
+            },
+            {
+              "id": "D",
+              "text": "even though"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "So that giới thiệu mục đích của việc dán nhãn."
+        }
+      ]
+    },
+    {
+      "slug": "gym-lexico-thcs-tickets-tools-v1",
+      "title": "Tickets, tools and timetables",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "MCQ",
+      "difficulty": "B2",
+      "statement": "Đọc yêu cầu từng câu và trả lời.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THCS",
+        "Dễ",
+        "Sinh hoạt"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "Please _____ a note of the room number before the receptionist leaves.",
+          "options": [
+            {
+              "id": "A",
+              "text": "keep"
+            },
+            {
+              "id": "B",
+              "text": "make"
+            },
+            {
+              "id": "C",
+              "text": "do"
+            },
+            {
+              "id": "D",
+              "text": "get"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Make a note nghĩa là ghi lại thông tin."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "I did not borrow the blue coat because its sleeves were too short _____ me.",
+          "options": [
+            {
+              "id": "A",
+              "text": "to"
+            },
+            {
+              "id": "B",
+              "text": "with"
+            },
+            {
+              "id": "C",
+              "text": "by"
+            },
+            {
+              "id": "D",
+              "text": "for"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Too short for me nói chiếc áo ngắn đối với người mặc."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "We lost our place in the queue when we _____ to fetch the tickets.",
+          "options": [
+            {
+              "id": "A",
+              "text": "turned back"
+            },
+            {
+              "id": "B",
+              "text": "showed off"
+            },
+            {
+              "id": "C",
+              "text": "put away"
+            },
+            {
+              "id": "D",
+              "text": "gave in"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Turned back nghĩa là quay lại nơi vừa đi qua."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "The meeting was short, but we _____ on who would carry the equipment.",
+          "options": [
+            {
+              "id": "A",
+              "text": "supposed"
+            },
+            {
+              "id": "B",
+              "text": "belonged"
+            },
+            {
+              "id": "C",
+              "text": "agreed"
+            },
+            {
+              "id": "D",
+              "text": "depended"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Agree on a point nghĩa là thống nhất về một vấn đề."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "The poster needs _____ by noon because the printer closes at one.",
+          "options": [
+            {
+              "id": "A",
+              "text": "to be finished"
+            },
+            {
+              "id": "B",
+              "text": "finished it"
+            },
+            {
+              "id": "C",
+              "text": "be finishing"
+            },
+            {
+              "id": "D",
+              "text": "to finish it"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Chủ ngữ poster nhận hành động nên dùng to be finished."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "The cooking class has twelve seats left, but the morning class is already _____ booked.",
+          "options": [
+            {
+              "id": "A",
+              "text": "closely"
+            },
+            {
+              "id": "B",
+              "text": "fully"
+            },
+            {
+              "id": "C",
+              "text": "badly"
+            },
+            {
+              "id": "D",
+              "text": "hardly"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Fully booked nghĩa là hết chỗ đặt trước."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "The bicycle path is wider now _____ it was last spring.",
+          "options": [
+            {
+              "id": "A",
+              "text": "then"
+            },
+            {
+              "id": "B",
+              "text": "like"
+            },
+            {
+              "id": "C",
+              "text": "as"
+            },
+            {
+              "id": "D",
+              "text": "than"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Than đi sau tính từ so sánh hơn."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "Only a _____ of paint was left in the small tin after we finished the signs.",
+          "options": [
+            {
+              "id": "A",
+              "text": "drop"
+            },
+            {
+              "id": "B",
+              "text": "crowd"
+            },
+            {
+              "id": "C",
+              "text": "stack"
+            },
+            {
+              "id": "D",
+              "text": "pair"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "A drop chỉ một lượng chất lỏng rất nhỏ."
+        }
+      ]
+    },
+    {
+      "slug": "gym-lexico-thcs-notices-club-v1",
+      "title": "Notes from the school club",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "WORD_FORMATION",
+      "difficulty": "CHUYEN",
+      "statement": "Điền dạng đúng của từ gợi ý.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THCS",
+        "Trung bình",
+        "Trường học"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "A bright stripe made each case _____ even when the lights were dim.",
+          "rootWord": "NOTICE",
+          "answer": {
+            "accepted": [
+              "noticeable"
+            ]
+          },
+          "explanation": "Noticeable là tính từ sau made each case."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The club thanked the _____ of the community centre for lending a room.",
+          "rootWord": "MANAGE",
+          "answer": {
+            "accepted": [
+              "manager"
+            ]
+          },
+          "explanation": "Manager chỉ người quản lý một địa điểm."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The instructions were so _____ that everyone finished the puzzle without asking for help.",
+          "rootWord": "HELP",
+          "answer": {
+            "accepted": [
+              "helpful"
+            ]
+          },
+          "explanation": "Helpful là tính từ làm rõ tác dụng của hướng dẫn."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "Double-checking each address reduced the risk of _____ during delivery.",
+          "rootWord": "CONFUSE",
+          "answer": {
+            "accepted": [
+              "confusion"
+            ]
+          },
+          "explanation": "Of đặt trước danh từ confusion."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "Tala folded the paper _____ so that the small corners would line up.",
+          "rootWord": "CARE",
+          "answer": {
+            "accepted": [
+              "carefully"
+            ]
+          },
+          "explanation": "Carefully bổ nghĩa cho hành động gấp giấy."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "Fewer visitors arrived after the path became completely _____ in the storm.",
+          "rootWord": "DANGER",
+          "answer": {
+            "accepted": [
+              "dangerous"
+            ]
+          },
+          "explanation": "Sau became cần tính từ chỉ tình trạng nguy hiểm."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The library is putting the novelist’s _____ notebook on display.",
+          "rootWord": "ORIGIN",
+          "answer": {
+            "accepted": [
+              "original"
+            ]
+          },
+          "explanation": "Original bổ nghĩa cho notebook theo nghĩa nguyên gốc."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The race organisers received more _____ than the hall could hold.",
+          "rootWord": "ENTER",
+          "answer": {
+            "accepted": [
+              "entries"
+            ]
+          },
+          "explanation": "Entries là danh từ số nhiều chỉ số đơn đăng ký."
+        }
+      ]
+    },
+    {
+      "slug": "gym-lexico-thcs-plans-that-change-v1",
+      "title": "Plans that change",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "WORD_FORMATION",
+      "difficulty": "CHUYEN",
+      "statement": "Điền dạng đúng của từ gợi ý.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THCS",
+        "Trung bình",
+        "Kế hoạch"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The map was not very _____ because it omitted the steepest section of the walk.",
+          "rootWord": "INFORM",
+          "answer": {
+            "accepted": [
+              "informative"
+            ]
+          },
+          "explanation": "Informative nghĩa là cung cấp đủ thông tin hữu ích."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The guide stressed the _____ of letting injured birds rest undisturbed.",
+          "rootWord": "IMPORTANT",
+          "answer": {
+            "accepted": [
+              "importance"
+            ]
+          },
+          "explanation": "The importance of là cụm danh từ nói về tầm quan trọng."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "After recovering the old table, Jo painted it an _____ shade of yellow.",
+          "rootWord": "EXPECT",
+          "answer": {
+            "accepted": [
+              "unexpected"
+            ]
+          },
+          "explanation": "Màu sắc gây bất ngờ nên dùng unexpected."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The engine was too _____ for us to hear the guide at the back.",
+          "rootWord": "NOISE",
+          "answer": {
+            "accepted": [
+              "noisy"
+            ]
+          },
+          "explanation": "Sau too cần tính từ noisy."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The pair worked _____, checking each other's notes before the interview.",
+          "rootWord": "COOPERATE",
+          "answer": {
+            "accepted": [
+              "cooperatively"
+            ]
+          },
+          "explanation": "Cooperatively là trạng từ chỉ cách hai người phối hợp."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "A broken zip made the old tent practically _____ during the storm.",
+          "rootWord": "USE",
+          "answer": {
+            "accepted": [
+              "useless"
+            ]
+          },
+          "explanation": "Lều không còn tác dụng nên dùng useless."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "Mai’s _____ to apologise helped solve the disagreement before lunch.",
+          "rootWord": "WILL",
+          "answer": {
+            "accepted": [
+              "willingness"
+            ]
+          },
+          "explanation": "Willingness to do something là sự sẵn lòng thực hiện."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The last delivery included three boxes whose labels had been printed _____.",
+          "rootWord": "CORRECT",
+          "answer": {
+            "accepted": [
+              "incorrectly"
+            ]
+          },
+          "explanation": "Nhãn in sai nên cần trạng từ incorrectly."
+        }
+      ]
+    },
+    {
+      "slug": "gym-lexico-thcs-a-question-worth-asking-v1",
+      "title": "A question worth asking",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "GUIDED_CLOZE",
+      "difficulty": "CHUYEN",
+      "statement": "Chọn phương án phù hợp nhất cho mỗi ô.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THCS",
+        "Trung bình",
+        "Phỏng vấn"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "GUIDED_CLOZE",
+          "prompt": "Ô 1 · out why",
+          "options": [
+            {
+              "id": "A",
+              "text": "find"
+            },
+            {
+              "id": "B",
+              "text": "bring"
+            },
+            {
+              "id": "C",
+              "text": "make"
+            },
+            {
+              "id": "D",
+              "text": "hand"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Find out nghĩa là tìm ra nguyên nhân.",
+          "passage": "The pupils who run the school radio station noticed that their lunchtime interviews were too short. Their teacher asked them to (1) _____ out why. They listened to older episodes and found that presenters rarely gave a guest time to (2) _____ an answer. The pupils decided to put fewer questions on each card. They also agreed to (3) _____ notes while guests spoke rather than reading the next question at once.\n\nAt first, listeners did not (4) _____ the small change. A week later, however, a science guest told a story that lasted three minutes and explained an experiment especially (5) _____. The producer kept the whole recording (6) _____ the guest's answer gave useful details. The pupils now test a question by asking whether a simple yes or no could be (7) _____. If it can, they revise it. As a (8) _____, some speakers volunteer more information on the first try.",
+          "metadata": {
+            "blankNumber": 1,
+            "passageTitle": "A question worth asking"
+          }
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "GUIDED_CLOZE",
+          "prompt": "Ô 2 · an answer",
+          "options": [
+            {
+              "id": "A",
+              "text": "raise"
+            },
+            {
+              "id": "B",
+              "text": "complete"
+            },
+            {
+              "id": "C",
+              "text": "set"
+            },
+            {
+              "id": "D",
+              "text": "score"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Complete an answer là trả lời cho trọn ý.",
+          "passage": "The pupils who run the school radio station noticed that their lunchtime interviews were too short. Their teacher asked them to (1) _____ out why. They listened to older episodes and found that presenters rarely gave a guest time to (2) _____ an answer. The pupils decided to put fewer questions on each card. They also agreed to (3) _____ notes while guests spoke rather than reading the next question at once.\n\nAt first, listeners did not (4) _____ the small change. A week later, however, a science guest told a story that lasted three minutes and explained an experiment especially (5) _____. The producer kept the whole recording (6) _____ the guest's answer gave useful details. The pupils now test a question by asking whether a simple yes or no could be (7) _____. If it can, they revise it. As a (8) _____, some speakers volunteer more information on the first try.",
+          "metadata": {
+            "blankNumber": 2,
+            "passageTitle": "A question worth asking"
+          }
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "GUIDED_CLOZE",
+          "prompt": "Ô 3 · notes",
+          "options": [
+            {
+              "id": "A",
+              "text": "send"
+            },
+            {
+              "id": "B",
+              "text": "spend"
+            },
+            {
+              "id": "C",
+              "text": "take"
+            },
+            {
+              "id": "D",
+              "text": "get"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Take notes nghĩa là ghi chú.",
+          "passage": "The pupils who run the school radio station noticed that their lunchtime interviews were too short. Their teacher asked them to (1) _____ out why. They listened to older episodes and found that presenters rarely gave a guest time to (2) _____ an answer. The pupils decided to put fewer questions on each card. They also agreed to (3) _____ notes while guests spoke rather than reading the next question at once.\n\nAt first, listeners did not (4) _____ the small change. A week later, however, a science guest told a story that lasted three minutes and explained an experiment especially (5) _____. The producer kept the whole recording (6) _____ the guest's answer gave useful details. The pupils now test a question by asking whether a simple yes or no could be (7) _____. If it can, they revise it. As a (8) _____, some speakers volunteer more information on the first try.",
+          "metadata": {
+            "blankNumber": 3,
+            "passageTitle": "A question worth asking"
+          }
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "GUIDED_CLOZE",
+          "prompt": "Ô 4 · the small change",
+          "options": [
+            {
+              "id": "A",
+              "text": "win"
+            },
+            {
+              "id": "B",
+              "text": "cast"
+            },
+            {
+              "id": "C",
+              "text": "create"
+            },
+            {
+              "id": "D",
+              "text": "notice"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Notice là nhận ra thay đổi.",
+          "passage": "The pupils who run the school radio station noticed that their lunchtime interviews were too short. Their teacher asked them to (1) _____ out why. They listened to older episodes and found that presenters rarely gave a guest time to (2) _____ an answer. The pupils decided to put fewer questions on each card. They also agreed to (3) _____ notes while guests spoke rather than reading the next question at once.\n\nAt first, listeners did not (4) _____ the small change. A week later, however, a science guest told a story that lasted three minutes and explained an experiment especially (5) _____. The producer kept the whole recording (6) _____ the guest's answer gave useful details. The pupils now test a question by asking whether a simple yes or no could be (7) _____. If it can, they revise it. As a (8) _____, some speakers volunteer more information on the first try.",
+          "metadata": {
+            "blankNumber": 4,
+            "passageTitle": "A question worth asking"
+          }
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "GUIDED_CLOZE",
+          "prompt": "Ô 5 · explained especially",
+          "options": [
+            {
+              "id": "A",
+              "text": "clearly"
+            },
+            {
+              "id": "B",
+              "text": "barely"
+            },
+            {
+              "id": "C",
+              "text": "loosely"
+            },
+            {
+              "id": "D",
+              "text": "lately"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Clearly bổ nghĩa cho explained.",
+          "passage": "The pupils who run the school radio station noticed that their lunchtime interviews were too short. Their teacher asked them to (1) _____ out why. They listened to older episodes and found that presenters rarely gave a guest time to (2) _____ an answer. The pupils decided to put fewer questions on each card. They also agreed to (3) _____ notes while guests spoke rather than reading the next question at once.\n\nAt first, listeners did not (4) _____ the small change. A week later, however, a science guest told a story that lasted three minutes and explained an experiment especially (5) _____. The producer kept the whole recording (6) _____ the guest's answer gave useful details. The pupils now test a question by asking whether a simple yes or no could be (7) _____. If it can, they revise it. As a (8) _____, some speakers volunteer more information on the first try.",
+          "metadata": {
+            "blankNumber": 5,
+            "passageTitle": "A question worth asking"
+          }
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "GUIDED_CLOZE",
+          "prompt": "Ô 6 · the answer gave useful details",
+          "options": [
+            {
+              "id": "A",
+              "text": "although"
+            },
+            {
+              "id": "B",
+              "text": "because"
+            },
+            {
+              "id": "C",
+              "text": "while"
+            },
+            {
+              "id": "D",
+              "text": "until"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Because đưa ra lý do giữ bản thu.",
+          "passage": "The pupils who run the school radio station noticed that their lunchtime interviews were too short. Their teacher asked them to (1) _____ out why. They listened to older episodes and found that presenters rarely gave a guest time to (2) _____ an answer. The pupils decided to put fewer questions on each card. They also agreed to (3) _____ notes while guests spoke rather than reading the next question at once.\n\nAt first, listeners did not (4) _____ the small change. A week later, however, a science guest told a story that lasted three minutes and explained an experiment especially (5) _____. The producer kept the whole recording (6) _____ the guest's answer gave useful details. The pupils now test a question by asking whether a simple yes or no could be (7) _____. If it can, they revise it. As a (8) _____, some speakers volunteer more information on the first try.",
+          "metadata": {
+            "blankNumber": 6,
+            "passageTitle": "A question worth asking"
+          }
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "GUIDED_CLOZE",
+          "prompt": "Ô 7 · yes or no could be",
+          "options": [
+            {
+              "id": "A",
+              "text": "kept"
+            },
+            {
+              "id": "B",
+              "text": "held"
+            },
+            {
+              "id": "C",
+              "text": "enough"
+            },
+            {
+              "id": "D",
+              "text": "whole"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Enough có nghĩa là một câu trả lời ngắn đã đủ.",
+          "passage": "The pupils who run the school radio station noticed that their lunchtime interviews were too short. Their teacher asked them to (1) _____ out why. They listened to older episodes and found that presenters rarely gave a guest time to (2) _____ an answer. The pupils decided to put fewer questions on each card. They also agreed to (3) _____ notes while guests spoke rather than reading the next question at once.\n\nAt first, listeners did not (4) _____ the small change. A week later, however, a science guest told a story that lasted three minutes and explained an experiment especially (5) _____. The producer kept the whole recording (6) _____ the guest's answer gave useful details. The pupils now test a question by asking whether a simple yes or no could be (7) _____. If it can, they revise it. As a (8) _____, some speakers volunteer more information on the first try.",
+          "metadata": {
+            "blankNumber": 7,
+            "passageTitle": "A question worth asking"
+          }
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "GUIDED_CLOZE",
+          "prompt": "Ô 8 · as a",
+          "options": [
+            {
+              "id": "A",
+              "text": "reason"
+            },
+            {
+              "id": "B",
+              "text": "purpose"
+            },
+            {
+              "id": "C",
+              "text": "cause"
+            },
+            {
+              "id": "D",
+              "text": "result"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "As a result giới thiệu kết quả.",
+          "passage": "The pupils who run the school radio station noticed that their lunchtime interviews were too short. Their teacher asked them to (1) _____ out why. They listened to older episodes and found that presenters rarely gave a guest time to (2) _____ an answer. The pupils decided to put fewer questions on each card. They also agreed to (3) _____ notes while guests spoke rather than reading the next question at once.\n\nAt first, listeners did not (4) _____ the small change. A week later, however, a science guest told a story that lasted three minutes and explained an experiment especially (5) _____. The producer kept the whole recording (6) _____ the guest's answer gave useful details. The pupils now test a question by asking whether a simple yes or no could be (7) _____. If it can, they revise it. As a (8) _____, some speakers volunteer more information on the first try.",
+          "metadata": {
+            "blankNumber": 8,
+            "passageTitle": "A question worth asking"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "gym-lexico-thcs-labels-for-garden-v1",
+      "title": "Labels for the garden",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "OPEN_CLOZE",
+      "difficulty": "HSG",
+      "statement": "Điền một từ phù hợp vào mỗi ô.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THCS",
+        "Khó",
+        "Môi trường"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 1 · not ___ punish",
+          "passage": "A neighbourhood garden asks its volunteers to report any plants they cannot identify. This is not (1) _____ punish a mistake, but to help the whole group learn. The noticeboard has a photograph beside each plant, some (2) _____ which were taken at different times of the year. The labels are kept low so that even children can read them (3) _____ needing to move a pot.\n\nThe team used to count (4) _____ one visitor to check every label. If that person was away, information was sometimes left out of date. Now two people share the role, (5) _____ of whom has a different weekday free. Because the volunteers send messages to each other, a note changed on Monday is less likely (6) _____ become confusing by Thursday. It takes no (7) _____ than a few minutes to read the latest changes, and gardens in nearby streets have started to follow the example. One of them is setting (8) _____ a similar system this month.",
+          "metadata": {
+            "blankNumber": 1,
+            "passageTitle": "Labels for the garden"
+          },
+          "answer": {
+            "accepted": [
+              "to"
+            ]
+          },
+          "explanation": "Not to … but to … đối chiếu hai mục đích."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 2 · some ___ which",
+          "passage": "A neighbourhood garden asks its volunteers to report any plants they cannot identify. This is not (1) _____ punish a mistake, but to help the whole group learn. The noticeboard has a photograph beside each plant, some (2) _____ which were taken at different times of the year. The labels are kept low so that even children can read them (3) _____ needing to move a pot.\n\nThe team used to count (4) _____ one visitor to check every label. If that person was away, information was sometimes left out of date. Now two people share the role, (5) _____ of whom has a different weekday free. Because the volunteers send messages to each other, a note changed on Monday is less likely (6) _____ become confusing by Thursday. It takes no (7) _____ than a few minutes to read the latest changes, and gardens in nearby streets have started to follow the example. One of them is setting (8) _____ a similar system this month.",
+          "metadata": {
+            "blankNumber": 2,
+            "passageTitle": "Labels for the garden"
+          },
+          "answer": {
+            "accepted": [
+              "of"
+            ]
+          },
+          "explanation": "Some of which chỉ một phần số ảnh."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 3 · ___ needing",
+          "passage": "A neighbourhood garden asks its volunteers to report any plants they cannot identify. This is not (1) _____ punish a mistake, but to help the whole group learn. The noticeboard has a photograph beside each plant, some (2) _____ which were taken at different times of the year. The labels are kept low so that even children can read them (3) _____ needing to move a pot.\n\nThe team used to count (4) _____ one visitor to check every label. If that person was away, information was sometimes left out of date. Now two people share the role, (5) _____ of whom has a different weekday free. Because the volunteers send messages to each other, a note changed on Monday is less likely (6) _____ become confusing by Thursday. It takes no (7) _____ than a few minutes to read the latest changes, and gardens in nearby streets have started to follow the example. One of them is setting (8) _____ a similar system this month.",
+          "metadata": {
+            "blankNumber": 3,
+            "passageTitle": "Labels for the garden"
+          },
+          "answer": {
+            "accepted": [
+              "without"
+            ]
+          },
+          "explanation": "Without + động từ -ing nêu việc không cần làm."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 4 · count ___ one visitor",
+          "passage": "A neighbourhood garden asks its volunteers to report any plants they cannot identify. This is not (1) _____ punish a mistake, but to help the whole group learn. The noticeboard has a photograph beside each plant, some (2) _____ which were taken at different times of the year. The labels are kept low so that even children can read them (3) _____ needing to move a pot.\n\nThe team used to count (4) _____ one visitor to check every label. If that person was away, information was sometimes left out of date. Now two people share the role, (5) _____ of whom has a different weekday free. Because the volunteers send messages to each other, a note changed on Monday is less likely (6) _____ become confusing by Thursday. It takes no (7) _____ than a few minutes to read the latest changes, and gardens in nearby streets have started to follow the example. One of them is setting (8) _____ a similar system this month.",
+          "metadata": {
+            "blankNumber": 4,
+            "passageTitle": "Labels for the garden"
+          },
+          "answer": {
+            "accepted": [
+              "on"
+            ]
+          },
+          "explanation": "Count on somebody nghĩa là trông cậy vào ai."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 5 · ___ of whom",
+          "passage": "A neighbourhood garden asks its volunteers to report any plants they cannot identify. This is not (1) _____ punish a mistake, but to help the whole group learn. The noticeboard has a photograph beside each plant, some (2) _____ which were taken at different times of the year. The labels are kept low so that even children can read them (3) _____ needing to move a pot.\n\nThe team used to count (4) _____ one visitor to check every label. If that person was away, information was sometimes left out of date. Now two people share the role, (5) _____ of whom has a different weekday free. Because the volunteers send messages to each other, a note changed on Monday is less likely (6) _____ become confusing by Thursday. It takes no (7) _____ than a few minutes to read the latest changes, and gardens in nearby streets have started to follow the example. One of them is setting (8) _____ a similar system this month.",
+          "metadata": {
+            "blankNumber": 5,
+            "passageTitle": "Labels for the garden"
+          },
+          "answer": {
+            "accepted": [
+              "each"
+            ]
+          },
+          "explanation": "Each of whom nói riêng từng người trong cặp."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 6 · less likely ___ become",
+          "passage": "A neighbourhood garden asks its volunteers to report any plants they cannot identify. This is not (1) _____ punish a mistake, but to help the whole group learn. The noticeboard has a photograph beside each plant, some (2) _____ which were taken at different times of the year. The labels are kept low so that even children can read them (3) _____ needing to move a pot.\n\nThe team used to count (4) _____ one visitor to check every label. If that person was away, information was sometimes left out of date. Now two people share the role, (5) _____ of whom has a different weekday free. Because the volunteers send messages to each other, a note changed on Monday is less likely (6) _____ become confusing by Thursday. It takes no (7) _____ than a few minutes to read the latest changes, and gardens in nearby streets have started to follow the example. One of them is setting (8) _____ a similar system this month.",
+          "metadata": {
+            "blankNumber": 6,
+            "passageTitle": "Labels for the garden"
+          },
+          "answer": {
+            "accepted": [
+              "to"
+            ]
+          },
+          "explanation": "Likely to đi với động từ nguyên mẫu có to."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 7 · no ___ than a few minutes",
+          "passage": "A neighbourhood garden asks its volunteers to report any plants they cannot identify. This is not (1) _____ punish a mistake, but to help the whole group learn. The noticeboard has a photograph beside each plant, some (2) _____ which were taken at different times of the year. The labels are kept low so that even children can read them (3) _____ needing to move a pot.\n\nThe team used to count (4) _____ one visitor to check every label. If that person was away, information was sometimes left out of date. Now two people share the role, (5) _____ of whom has a different weekday free. Because the volunteers send messages to each other, a note changed on Monday is less likely (6) _____ become confusing by Thursday. It takes no (7) _____ than a few minutes to read the latest changes, and gardens in nearby streets have started to follow the example. One of them is setting (8) _____ a similar system this month.",
+          "metadata": {
+            "blankNumber": 7,
+            "passageTitle": "Labels for the garden"
+          },
+          "answer": {
+            "accepted": [
+              "more"
+            ]
+          },
+          "explanation": "No more than nghĩa là không quá."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 8 · setting ___ a system",
+          "passage": "A neighbourhood garden asks its volunteers to report any plants they cannot identify. This is not (1) _____ punish a mistake, but to help the whole group learn. The noticeboard has a photograph beside each plant, some (2) _____ which were taken at different times of the year. The labels are kept low so that even children can read them (3) _____ needing to move a pot.\n\nThe team used to count (4) _____ one visitor to check every label. If that person was away, information was sometimes left out of date. Now two people share the role, (5) _____ of whom has a different weekday free. Because the volunteers send messages to each other, a note changed on Monday is less likely (6) _____ become confusing by Thursday. It takes no (7) _____ than a few minutes to read the latest changes, and gardens in nearby streets have started to follow the example. One of them is setting (8) _____ a similar system this month.",
+          "metadata": {
+            "blankNumber": 8,
+            "passageTitle": "Labels for the garden"
+          },
+          "answer": {
+            "accepted": [
+              "up"
+            ]
+          },
+          "explanation": "Set up a system nghĩa là thiết lập một hệ thống."
+        }
+      ]
+    },
+    {
+      "slug": "gym-lexico-thcs-keeping-events-safe-v1",
+      "title": "Keeping events safe",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "MCQ",
+      "difficulty": "HSG",
+      "statement": "Đọc yêu cầu từng câu và trả lời.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THCS",
+        "Khó",
+        "An toàn"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "MCQ",
+          "prompt": "The trainer asked the class to _____ their voices when they reached the bird hide.",
+          "options": [
+            {
+              "id": "A",
+              "text": "settle"
+            },
+            {
+              "id": "B",
+              "text": "lift"
+            },
+            {
+              "id": "C",
+              "text": "lower"
+            },
+            {
+              "id": "D",
+              "text": "drop off"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Lower one's voice nghĩa là nói nhỏ hơn."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "MCQ",
+          "prompt": "The old notice directs visitors to the west gate, _____ the entrance is now on the east side.",
+          "options": [
+            {
+              "id": "A",
+              "text": "yet"
+            },
+            {
+              "id": "B",
+              "text": "unless"
+            },
+            {
+              "id": "C",
+              "text": "nor"
+            },
+            {
+              "id": "D",
+              "text": "so that"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Yet nối hai mệnh đề có thông tin tương phản."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "MCQ",
+          "prompt": "I asked Miko what had happened, but she gave no _____ of the missing bag.",
+          "options": [
+            {
+              "id": "A",
+              "text": "instance"
+            },
+            {
+              "id": "B",
+              "text": "mention"
+            },
+            {
+              "id": "C",
+              "text": "request"
+            },
+            {
+              "id": "D",
+              "text": "treatment"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Give no mention of nghĩa là không nhắc đến."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "MCQ",
+          "prompt": "If the corridor stays busy, we will have to bring the chairs in one at a _____.",
+          "options": [
+            {
+              "id": "A",
+              "text": "line"
+            },
+            {
+              "id": "B",
+              "text": "minute"
+            },
+            {
+              "id": "C",
+              "text": "number"
+            },
+            {
+              "id": "D",
+              "text": "time"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "One at a time nghĩa là từng chiếc một."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "WORD_FORMATION",
+          "prompt": "The school asked for an independent _____ of the river water before allowing pupils to swim.",
+          "rootWord": "ASSESS",
+          "answer": {
+            "accepted": [
+              "assessment"
+            ]
+          },
+          "explanation": "Assessment là danh từ chỉ kết quả kiểm tra, đánh giá."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "WORD_FORMATION",
+          "prompt": "Resting after each lap made the afternoon ride more _____ for less experienced riders.",
+          "rootWord": "MANAGE",
+          "answer": {
+            "accepted": [
+              "manageable"
+            ]
+          },
+          "explanation": "Manageable nghĩa là vừa sức, có thể thực hiện được."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "WORD_FORMATION",
+          "prompt": "A marked path has helped the reserve reduce _____ damage to fragile plants.",
+          "rootWord": "ACCIDENT",
+          "answer": {
+            "accepted": [
+              "accidental"
+            ]
+          },
+          "explanation": "Accidental mô tả hư hại xảy ra ngoài ý muốn."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "WORD_FORMATION",
+          "prompt": "By giving clear directions at each corner, the helpers made a _____ to the race's safety.",
+          "rootWord": "CONTRIBUTE",
+          "answer": {
+            "accepted": [
+              "contribution"
+            ]
+          },
+          "explanation": "Contribution là danh từ đi với make a contribution."
+        }
+      ]
+    }
+  ]
+}
