@@ -73,13 +73,13 @@ describe("Navbar", () => {
     );
     expect(studentHtml).toContain(`class="max-w-28 truncate">${longName}</span>`);
     expect(studentHtml).not.toContain(">Quản trị<");
-    expect(studentHtml).toMatch(/<form[^>]*class="hidden sm:block"[^>]*>[\s\S]*Đăng xuất/);
+    expect(studentHtml).toMatch(/<form[^>]*class="hidden lg:block"[^>]*>[\s\S]*Đăng xuất/);
 
     const guestHtml = renderToStaticMarkup(<Navbar user={null} canAdmin={false} />);
     expect(guestHtml).toContain('aria-label="Menu chính"');
     expect(guestHtml.match(/role="switch"/g)).toHaveLength(1);
     expect(guestHtml).toContain('aria-label="Giao diện tối"');
-    expect(guestHtml).toMatch(/class="hidden items-center gap-2 whitespace-nowrap sm:flex"/);
+    expect(guestHtml).toMatch(/class="hidden items-center gap-2 whitespace-nowrap lg:flex"/);
     expect(guestHtml).not.toContain(">Cá nhân<");
     expect(guestHtml).not.toContain(">Quản trị<");
   });
