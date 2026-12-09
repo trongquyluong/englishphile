@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readingChoiceForReview } from "@/lib/problems/reading-review";
 import { prisma } from "@/lib/prisma";
 import { toSubmissionResultDTO, type SubmissionResultDTO } from "@/lib/dto/submission";
 import {
@@ -20,7 +21,7 @@ function validId(value: string | undefined): value is string {
 
 /**
  * Loads a learner's own saved practice submission result with authored
- * explanations (only for currently PUBLISHED problem/questions) and any
+ * explanations for published content or a version the owner already attempted before archival, and any
  * post-submission Listening transcripts. Strictly scoped to userId with no
  * cross-user bypass.
  */
@@ -28,6 +29,7 @@ export async function getLearnerSubmissionResult(input: {
   submissionId: string;
   userId: string;
   problemId?: string;
+  archivedOnly?: boolean;
 }): Promise<SubmissionResultDTO | null> {
   if (!validId(input.submissionId) || !validId(input.userId)) return null;
   if (input.problemId !== undefined && !validId(input.problemId)) return null;
@@ -37,6 +39,7 @@ export async function getLearnerSubmissionResult(input: {
       id: input.submissionId,
       userId: input.userId,
       ...(input.problemId ? { problemId: input.problemId } : {}),
+      ...(input.archivedOnly ? { mode: { in: ["SINGLE_PROBLEM", "RANDOM_PRACTICE"] }, problem: { contentStatus: "ARCHIVED" } } : {}),
     },
     select: {
       id: true,
@@ -52,8 +55,9 @@ export async function getLearnerSubmissionResult(input: {
         select: {
           questionId: true,
           isCorrect: true,
+          studentAnswer: true,
           question: {
-            select: { contentStatus: true, explanation: true },
+            select: { contentStatus: true, explanation: true, type: true, answer: true },
           },
         },
       },
@@ -89,19 +93,23 @@ export async function getLearnerSubmissionResult(input: {
   }
 
   const problemPublished = saved.problem?.contentStatus === "PUBLISHED";
+  const problemArchived = saved.problem?.contentStatus === "ARCHIVED";
   return toSubmissionResultDTO({
     submissionId: saved.id,
     status: saved.status,
     score: saved.score,
     total: saved.total,
-    answers: saved.submissionAnswers.map((answer) => ({
-      questionId: answer.questionId,
-      isCorrect: answer.isCorrect,
-      explanation:
-        problemPublished && answer.question?.contentStatus === "PUBLISHED"
-          ? answer.question.explanation
-          : null,
-    })),
+    answers: saved.submissionAnswers.map((answer) => {
+      const question = answer.question;
+      const visible = question?.contentStatus === "PUBLISHED" && (problemPublished || problemArchived) ||
+        question?.contentStatus === "ARCHIVED" && problemArchived;
+      return {
+        questionId: answer.questionId,
+        isCorrect: answer.isCorrect,
+        explanation: visible ? question?.explanation : null,
+        readingReview: visible ? readingChoiceForReview(question, answer.studentAnswer) : undefined,
+      };
+    }),
     listeningTranscripts,
   });
 }

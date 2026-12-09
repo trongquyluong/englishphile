@@ -1,3 +1,4 @@
+import { openingContestSlug } from "@/lib/timed-mock/feature";
 import Link from "next/link";
 import type { ContentStatus } from "@prisma/client";
 import {
@@ -128,7 +129,7 @@ export default async function DashboardPage() {
         prisma.diagnosticAttempt.count({ where: { status: { in: ["COMPLETED", "NEEDS_REVIEW"] } } }),
         prisma.importBatch.count(),
       ]),
-      prisma.contest.count({ where: { status: { in: ["SCHEDULED", "LIVE"] }, visibility: "PUBLIC" } }),
+      prisma.contest.count({ where: { status: { in: ["SCHEDULED", "LIVE"] }, visibility: "PUBLIC", slug: { not: openingContestSlug } } }),
       prisma.importBatch.findMany({ select: { summary: true }, take: 100 }),
     ]);
 

@@ -54,11 +54,18 @@ function parseResultPayload(value: unknown, questionIds?: string[]): SubmissionR
       }
       explanation = answer.explanation;
     }
+    const review = answer.readingReview;
+    if (review !== undefined && (!review || typeof review !== "object" ||
+      typeof review.correct !== "string" || !/^[A-D]$/.test(review.correct) ||
+      (review.selected !== null && (typeof review.selected !== "string" || !/^[A-D]$/.test(review.selected))))) {
+      throw new Error("Invalid Reading review");
+    }
     normalizedAnswers.push({
       questionId: answer.questionId,
       isCorrect: answer.isCorrect,
       feedback: answer.feedback,
       ...(explanation ? { explanation } : {}),
+      ...(review ? { readingReview: { selected: review.selected, correct: review.correct } } : {}),
     });
   }
 

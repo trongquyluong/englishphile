@@ -1,3 +1,4 @@
+import { openingContestSlug } from "@/lib/timed-mock/feature";
 import "server-only";
 
 import { Prisma, QuestionType } from "@prisma/client";
@@ -17,6 +18,7 @@ function upcomingPublicContestWhere(now: Date): Prisma.ContestWhereInput {
   const windowEnd = new Date(now.getTime() + UPCOMING_CONTEST_WINDOW_MS);
   const baseWhere: Prisma.ContestWhereInput = {
     visibility: "PUBLIC",
+    slug: { not: openingContestSlug },
     status: "SCHEDULED",
     startsAt: {
       gt: now,

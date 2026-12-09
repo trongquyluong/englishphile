@@ -368,7 +368,7 @@ export async function bulkUpdateProblemStatus(
   problemIds: string[],
   contentStatus: ContentStatus,
   userId: string,
-  options: { qaRequirement?: "safe" | "errors"; contentPackId?: string } = {},
+  options: { qaRequirement?: "safe" | "errors"; contentPackId?: string; skipContestProblems?: boolean } = {},
 ): Promise<AdminResult> {
   const parsed = parseBoundedUniqueIds(problemIds);
   if (!parsed.ok) return parsed;
@@ -387,6 +387,9 @@ export async function bulkUpdateProblemStatus(
     if (targets.length !== parsed.ids.length) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
     if (options.contentPackId && targets.some((target) => target.contentPackId !== options.contentPackId)) {
       return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
+    }
+    if (options.skipContestProblems && await tx.contestProblem.count({ where: { problemId: { in: parsed.ids } } })) {
+      return { ok: false, message: "Có bài đã được gắn với contest. Cần kiểm tra lại danh sách lưu trữ." };
     }
     const questionCount = targets.reduce((total, target) => total + target.questions.length, 0);
     if (questionCount > MAX_ADMIN_BULK_QUESTIONS) {

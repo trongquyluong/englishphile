@@ -28,6 +28,7 @@ export default async function WrongQuestionsPage() {
     select: {
       id: true,
       studentAnswer: true,
+      submission: { select: { id: true, mode: true } },
       createdAt: true,
       question: {
         select: {
@@ -51,9 +52,8 @@ export default async function WrongQuestionsPage() {
   return (
     <div className="grid gap-5">
       <div>
-        <p className="text-sm font-semibold text-danger">Wrong-answer review</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">Câu đã làm sai</h1>
-        <p className="mt-2 text-sm text-ink-soft">Danh sách lấy từ SubmissionAnswer có isCorrect = false.</p>
+        <p className="mt-2 text-sm text-ink-soft">Xem lại các câu trả lời sai trong bài luyện của bạn.</p>
       </div>
 
       {wrongAnswers.length ? (
@@ -95,8 +95,15 @@ export default async function WrongQuestionsPage() {
                     href={`/problems/${answer.question.problem.slug}`}
                     className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-foreground px-4 text-sm font-semibold text-background"
                   >
-                    Retry
+                    Làm lại bài
                     <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                ) : answer.question.problem.contentStatus === "ARCHIVED" && (answer.submission.mode === "SINGLE_PROBLEM" || answer.submission.mode === "RANDOM_PRACTICE") ? (
+                  <Link
+                    href={"/problems/" + encodeURIComponent(answer.question.problem.slug) + "?submission=" + encodeURIComponent(answer.submission.id)}
+                    className="btn btn-secondary"
+                  >
+                    Xem lượt đã nộp
                   </Link>
                 ) : (
                   <span className="inline-flex min-h-10 items-center justify-center rounded-md bg-panel-muted px-4 text-sm font-semibold text-ink-soft">
@@ -110,7 +117,7 @@ export default async function WrongQuestionsPage() {
       ) : (
         <div className="surface rounded-lg p-8 text-center">
           <h2 className="text-lg font-semibold">Chưa có câu sai</h2>
-          <p className="mt-2 text-sm text-ink-soft">Làm vài bài objective để trang này bắt đầu có dữ liệu review.</p>
+          <p className="mt-2 text-sm text-ink-soft">Các câu trả lời sai sẽ xuất hiện sau khi bạn nộp bài luyện.</p>
         </div>
       )}
     </div>

@@ -87,6 +87,7 @@ export function validateLegacyContestSchedule(data: {
 export function getPublicContestWhere(now = new Date()): Prisma.ContestWhereInput {
   return {
     visibility: "PUBLIC",
+    slug: { not: openingContestSlug },
     OR: [
       { status: { in: ["LIVE", "ENDED"] } },
       { status: "SCHEDULED", startsAt: { lte: now } },
@@ -181,7 +182,7 @@ export function getContestPlayableCounts(contest: ContestCountSource) {
 
 export async function findContestByIdOrSlug(idOrSlug: string) {
   const contest = await prisma.contest.findFirst({
-    where: { OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
+    where: { slug: { not: openingContestSlug }, OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
     include: {
       problems: {
         orderBy: { orderIndex: "asc" },

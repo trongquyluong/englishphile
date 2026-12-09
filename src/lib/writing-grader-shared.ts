@@ -94,8 +94,9 @@ export type WritingGradeResult = {
 };
 
 export type WritingReviewData = {
+  rubric?: string;
   essayText: string;
   targetWordCount: TargetWordCount;
-  result: WritingGradeResult;
+  result: WritingGradeResult | null;
   reviewTimestamp: number;
 };

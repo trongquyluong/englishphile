@@ -13,6 +13,7 @@ import {
   type WritingGradeResult,
   type WritingReviewData,
 } from "@/lib/writing-grader-shared";
+import { authUrl } from "@/lib/auth/return-destination";
 import type { WritingPrompt } from "@/lib/writing-prompts";
 import {
   clearWritingDraft,
@@ -32,6 +33,7 @@ type PromptData = WritingPrompt;
 
 type Props = {
   enabled: boolean;
+  canSaveWithoutGrading?: boolean;
   taskBasedGrading?: boolean;
   isAuthenticated: boolean;
   prompt: PromptData;
@@ -243,6 +245,7 @@ function GradeResultView({ result }: { result: WritingGradeResult }) {
 
 export function WritingGraderForm({
   enabled,
+  canSaveWithoutGrading = false,
   taskBasedGrading = false,
   isAuthenticated,
   prompt,
@@ -257,6 +260,7 @@ export function WritingGraderForm({
     targetWordCount,
     essayText,
     result,
+    rubric,
     reviewingStoredResult,
     draftActive,
     draftRestored,
@@ -294,7 +298,7 @@ export function WritingGraderForm({
   }, [draftKey, initialReview]);
 
   const wordCount = useMemo(() => countWords(essayText), [essayText]);
-  const formDisabled = !enabled || !isAuthenticated || loading;
+  const formDisabled = (!enabled && !canSaveWithoutGrading) || !isAuthenticated || loading;
 
   function preserveCurrentDraft(): void {
     const draftSaved = saveWritingDraft(getSafeSessionStorage(window), draftKey, {
@@ -360,6 +364,8 @@ export function WritingGraderForm({
       });
       const data = (await response.json().catch(() => null)) as {
         result?: WritingGradeResult;
+        saved?: boolean;
+        rubric?: string;
         reviewTimestamp?: unknown;
         remaining?: unknown;
         error?: string;
@@ -373,7 +379,7 @@ export function WritingGraderForm({
         ),
       );
 
-      if (!response.ok || !data?.result) {
+      if (!response.ok || !data || (!data.result && !data.saved)) {
         preserveCurrentDraft();
         const remainingAfterFailure = resolveRemainingAttempts(
           data?.remaining,
@@ -393,13 +399,14 @@ export function WritingGraderForm({
       setContentState((current) =>
         applySuccessfulWritingGrade(
           current,
-          data.result as WritingGradeResult,
+          data.result ?? null,
           reviewTimestamp,
+          data.rubric,
         ),
       );
       clearWritingDraft(getSafeSessionStorage(window), draftKey);
       requestAnimationFrame(() => {
-        resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        resultRef.current?.focus();
       });
     } catch {
       preserveCurrentDraft();
@@ -423,16 +430,16 @@ export function WritingGraderForm({
         </section>
       ) : null}
 
-      {!enabled ? (
+      {!enabled && (isAuthenticated || !canSaveWithoutGrading) ? (
         <div className="surface rounded-2xl p-5 text-sm leading-6 text-ink-soft" role="status">
-          Tính năng chấm bài Writing chưa sẵn sàng. Vui lòng thử lại sau.
+          {canSaveWithoutGrading ? "Bạn có thể lưu bài và xem tiêu chí sau khi nộp." : "Tính năng chấm bài Writing chưa sẵn sàng. Vui lòng thử lại sau."}
         </div>
       ) : null}
 
-      {enabled && !isAuthenticated ? (
+      {(enabled || canSaveWithoutGrading) && !isAuthenticated ? (
         <div className="surface flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm leading-6 text-ink-soft">Bạn cần đăng nhập để nộp bài và nhận nhận xét.</p>
-          <Link href="/auth/sign-in" className="btn btn-primary shrink-0 self-start sm:self-auto">
+          <p className="text-sm leading-6 text-ink-soft">{enabled ? "Đăng nhập để nộp bài và nhận nhận xét." : "Đăng nhập để lưu bài và xem tiêu chí."}</p>
+          <Link href={authUrl("/auth/sign-in", "/gym/writing/grader?prompt=" + encodeURIComponent(prompt.slug))} className="btn btn-primary shrink-0 self-start sm:self-auto">
             <LogIn className="size-4" aria-hidden="true" />
             Đăng nhập
           </Link>
@@ -466,20 +473,41 @@ export function WritingGraderForm({
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="surface rounded-3xl p-6 md:p-8">
-        <fieldset disabled={formDisabled} className="grid gap-5">
+      <form onSubmit={handleSubmit} className="surface rounded-2xl p-4 sm:p-6 md:p-8">
+        <fieldset disabled={formDisabled} className="grid min-w-0 gap-5">
           {/* Read-only prompt display */}
           <div className="rounded-2xl bg-panel-muted p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Đề bài</p>
-            <p className="mt-2 text-sm leading-6">{prompt.statement}</p>
+            <p lang="en" className="mt-2 text-base leading-7">{prompt.statement}</p>
           </div>
 
-          {/* Read-only essay type and target length */}
-          <div className="grid gap-4 sm:grid-cols-2">
+          {prompt.audience ? <p className="text-sm text-ink-soft">{prompt.audience}</p> : null}
+          {prompt.source?.kind === "text" ? (
+            <article lang="en" className="rounded-xl border border-line bg-paper p-4 sm:p-5">
+              <h2 className="font-serif text-xl font-semibold">{prompt.source.title}</h2>
+              <p className="mt-3 whitespace-pre-line font-serif text-[17px] leading-[1.7]">{prompt.source.text}</p>
+            </article>
+          ) : prompt.source?.kind === "data" ? (
+            <div className="overflow-x-auto rounded-xl border border-line bg-paper p-3">
+              <table lang="en" className="w-full text-left text-sm">
+                <caption className="mb-3 text-left font-semibold">{prompt.source.title}<span className="block font-normal">{prompt.source.unit}</span></caption>
+                <thead><tr>{prompt.source.columns.map(column => <th key={column} scope="col" className="border-b border-line px-2 py-2">{column}</th>)}</tr></thead>
+                <tbody>{prompt.source.rows.map(([label, ...values]) => (
+                  <tr key={label}>
+                    <th scope="row" className="border-b border-line px-2 py-2">{label}</th>
+                    {values.map((value, index) => <td key={index} className="border-b border-line px-2 py-2 tabular-nums">{value}</td>)}
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          ) : null}
+          {canSaveWithoutGrading ? (
+            <p className="text-sm text-ink-soft">Độ dài theo đề · {prompt.targetWordCount}</p>
+          ) : <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2 text-sm font-medium">
-              <label>Dạng bài</label>
+              <span>Dạng bài</span>
               <div className="field flex min-h-11 items-center rounded-lg border border-panel bg-panel-muted px-3 text-sm text-ink-soft">
-                {prompt.essayType}
+                {prompt.formatLabel ?? prompt.essayType}
               </div>
             </div>
             <div className="grid gap-2 text-sm font-medium">
@@ -509,7 +537,7 @@ export function WritingGraderForm({
               </select>
               </>}
             </div>
-          </div>
+          </div>}
 
           <div className="grid gap-2 text-sm font-medium">
             <label htmlFor="essay-text">Bài viết của bạn</label>
@@ -524,7 +552,7 @@ export function WritingGraderForm({
               }
               rows={14}
               className="field min-h-72 resize-y p-3"
-              placeholder="Viết bài luận tiếng Anh của bạn ở đây..."
+              placeholder="Viết bài bằng tiếng Anh…"
             />
             <span className={`tabular-nums text-xs font-medium ${wordCountTone}`}>
               {wordCount} từ · tối thiểu {WRITING_GRADER_MIN_WORDS}, tối đa {WRITING_GRADER_MAX_WORDS} từ
@@ -541,25 +569,32 @@ export function WritingGraderForm({
             {loading ? (
               <>
                 <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                Đang đọc bài viết...
+                {enabled ? "Đang chấm bài…" : "Đang lưu bài…"}
               </>
             ) : (
               <>
                 <Sparkles className="size-4" aria-hidden="true" />
-                Nộp bài
+                {enabled ? "Nộp bài" : "Lưu bài"}
               </>
             )}
           </button>
         </fieldset>
       </form>
 
-      <div id="writing-grade-result" ref={resultRef} aria-live="polite">
+      <div id="writing-grade-result" ref={resultRef} tabIndex={-1} aria-live="polite" className="scroll-mt-24">
         {reviewingStoredResult && result ? (
           <p className="mb-4 rounded-2xl bg-accent-soft/60 p-4 text-sm leading-6 text-accent-strong">
             Đây là bài viết và kết quả chấm gần nhất của đề này. Bạn có thể sửa bài ở trên rồi nộp lại để nhận nhận xét mới.
           </p>
         ) : null}
         {result ? <GradeResultView result={result} /> : null}
+        {rubric ? (
+          <section className="surface mt-4 rounded-xl p-4 sm:p-6">
+            <h2 className="font-semibold">{result ? "Barem theo đề" : "Đã lưu · Chưa chấm"}</h2>
+            {!result ? <p className="mt-2 text-sm font-semibold">Tiêu chí tự xem lại</p> : null}
+            <p className="mt-2 whitespace-pre-line text-sm leading-7 text-ink-soft">{rubric}</p>
+          </section>
+        ) : null}
       </div>
     </div>
   );

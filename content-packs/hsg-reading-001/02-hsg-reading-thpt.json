@@ -1,0 +1,1655 @@
+{
+  "sourceCollection": {
+    "name": "Englishphile biên soạn · Reading HSG THPT",
+    "description": "Đọc hiểu THPT theo ngữ liệu gốc · phiên bản 1.0.0",
+    "originalFileName": "02-hsg-reading-thpt.json",
+    "sourceType": "MANUAL",
+    "copyrightNote": "Englishphile tự biên soạn."
+  },
+  "problems": [
+    {
+      "slug": "hsg-reading-thpt-urban-heat-v1",
+      "title": "Cooling a street is more than planting trees",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Chọn một đáp án cho mỗi câu hỏi.",
+      "estimatedMinutes": 15,
+      "topics": [
+        "THPT",
+        "Đô thị"
+      ],
+      "isDiagnosticEligible": false,
+      "contentStatus": "NEEDS_REVIEW",
+      "questions": [
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why did the photos and the measurements suggest different conclusions?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The photographs used different camera heights."
+            },
+            {
+              "id": "B",
+              "text": "Visible greenery and usable shade were distributed differently."
+            },
+            {
+              "id": "C",
+              "text": "Temperatures were recorded only beneath awnings."
+            },
+            {
+              "id": "D",
+              "text": "The photographs were taken before the older trees matured."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 1–2. Ảnh cho biết độ xanh nhìn thấy, còn khảo sát cho biết bóng nằm ở đâu và người đi bộ có thể dùng không.",
+          "metadata": {
+            "paragraphEvidence": "1–2",
+            "readingFocus": "contrast"
+          },
+          "passage": "¶1. During a summer heat audit, students in a port town carried thermometers along two streets laid out on similar slopes. Cedar Street had young trees at regular intervals. Station Road had only three trees, all old and close to a corner where pedestrians waited to cross. Photographs taken from the same height made Cedar Street look substantially greener. The readings suggested a more uneven picture.\n\n¶2. The students measured at the kerb and beneath any shade they could find. Near the crossing on Station Road, waiting pedestrians spent less time in direct sun than at the equivalent junction on Cedar Street. Over the full length of the streets, however, Cedar offered more separate patches of shade. As the sun moved, some of those patches crept onto parked cars or closed shopfronts. A total count of shadows would say little about who could actually use them.\n\n¶3. The council considered moving planned trees nearer crossings and bus stops. An engineer pointed out that planting above a set of utility pipes could complicate emergency repairs. A resident added that people sometimes had to leave the pavement to get around delivery trolleys; widening an existing shaded space might do more for those walkers than planting another tree in a narrow part of the street.\n\n¶4. For the next phase, the council asked volunteers to record where pedestrians stopped, when a route offered continuous shade and whether the pavement was easy to use. It left the sensors in place so that changes in behaviour could be compared with physical conditions. The aim was to choose a few adjustable improvements first, before a larger planting contract made them expensive to change."
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which advantage did Station Road have near its crossing?",
+          "options": [
+            {
+              "id": "A",
+              "text": "More shade spread across the full street."
+            },
+            {
+              "id": "B",
+              "text": "More shelters for unloading deliveries."
+            },
+            {
+              "id": "C",
+              "text": "Less time in full sunlight for people waiting."
+            },
+            {
+              "id": "D",
+              "text": "A pavement wide enough for two lines of traffic."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 2. Bóng của cây lớn gần điểm sang đường giúp người chờ ít phải đứng dưới nắng.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why do shadows on parked cars matter to the argument?",
+          "options": [
+            {
+              "id": "A",
+              "text": "They count as shade without necessarily helping pedestrians."
+            },
+            {
+              "id": "B",
+              "text": "They make all temperature readings invalid."
+            },
+            {
+              "id": "C",
+              "text": "They prevent the council from locating trees in photos."
+            },
+            {
+              "id": "D",
+              "text": "They reveal what causes the difference in street temperature."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 2. Tổng bóng đổ bao gồm những chỗ người đi bộ không thể đứng hoặc sử dụng.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "inference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What constraint did the engineer identify?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Damage to sensors from street cleaning."
+            },
+            {
+              "id": "B",
+              "text": "Visibility for drivers at the bus stop."
+            },
+            {
+              "id": "C",
+              "text": "The cost of a separate reading for each tree."
+            },
+            {
+              "id": "D",
+              "text": "Access to underground infrastructure in an emergency."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 3. Cây trồng phía trên đường ống có thể cản trở việc sửa khẩn cấp.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What does the resident contribute to the debate?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Delivery trolleys should be installed beside crossings."
+            },
+            {
+              "id": "B",
+              "text": "A tree’s age predicts how often nearby pipes fail."
+            },
+            {
+              "id": "C",
+              "text": "A route can be difficult to use even where shade already exists."
+            },
+            {
+              "id": "D",
+              "text": "The engineer needs to weigh shopfront temperatures more carefully."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 3. Xe đẩy chắn lối cho thấy khả năng đi bộ và diện tích có bóng đều quan trọng.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "perspective"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What is meant by “continuous shade” in this context?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Shade measured at fixed intervals."
+            },
+            {
+              "id": "B",
+              "text": "A stretch of route shaded without frequent sunny gaps."
+            },
+            {
+              "id": "C",
+              "text": "Trees planted close to an existing sensor."
+            },
+            {
+              "id": "D",
+              "text": "A spot with space for a waiting group."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 4. Continuous chỉ phần lối đi có bóng liền mạch thay vì những mảng rời.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "vocabulary"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What did leaving the sensors in place allow the council to do?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Relate pedestrian behaviour to independently measured conditions."
+            },
+            {
+              "id": "B",
+              "text": "Calculate how many volunteers joined the audit."
+            },
+            {
+              "id": "C",
+              "text": "Replace observations when planting began."
+            },
+            {
+              "id": "D",
+              "text": "Align new photographs with old street plans."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 4. Cảm biến đo điều kiện vật lý, còn tình nguyện viên ghi hành vi; giữ cả hai để đối chiếu.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "purpose"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which principle does the passage support most clearly?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Base audits on how green a street looks."
+            },
+            {
+              "id": "B",
+              "text": "Distribute trees as evenly as possible along each street."
+            },
+            {
+              "id": "C",
+              "text": "Set aside physical readings once pedestrian accounts are available."
+            },
+            {
+              "id": "D",
+              "text": "Plan street cooling around shade that people can reach and use."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 1–4. Bài tập trung vào khả năng sử dụng bóng và lối đi trên thực tế.",
+          "metadata": {
+            "paragraphEvidence": "1–4",
+            "readingFocus": "main idea"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hsg-reading-thpt-harbour-voices-v1",
+      "title": "Who gets heard in the harbour archive?",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Chọn một đáp án cho mỗi câu hỏi.",
+      "estimatedMinutes": 15,
+      "topics": [
+        "THPT",
+        "Di sản"
+      ],
+      "isDiagnosticEligible": false,
+      "contentStatus": "NEEDS_REVIEW",
+      "questions": [
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What pattern became apparent as Ahmed indexed the recordings?",
+          "options": [
+            {
+              "id": "A",
+              "text": "School groups mainly requested interviews about net repair."
+            },
+            {
+              "id": "B",
+              "text": "Storm recordings had been made later than the factory interviews."
+            },
+            {
+              "id": "C",
+              "text": "People with ownership or official positions supplied most familiar accounts."
+            },
+            {
+              "id": "D",
+              "text": "Official interviews had always been kept out of exhibitions."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 1. Người kể chủ yếu là chủ tàu hoặc người có chức vụ, còn lao động ít được hỏi.",
+          "metadata": {
+            "paragraphEvidence": "1",
+            "readingFocus": "detail"
+          },
+          "passage": "¶1. The Harbour Archive began collecting accounts of the town’s fishing industry in the 1980s. Schools often borrowed a recording about a storm, and a description of the old ice factory featured in a popular exhibition. While indexing the recordings, archivist Mira Ahmed saw that the familiar voices had mostly belonged to boat owners, officials and retired foremen. People who mended nets or sorted the catch were sometimes mentioned but had rarely been invited to speak.\n\n¶2. Ahmed invited people in the current harbour to record their own memories. The request for written registrations was inconvenient for people who wanted to speak in another language or take part without sharing their full details at the counter. The archive offered open listening sessions. Volunteers could agree to record something on the day or arrange a later visit. Anyone who spoke reviewed a transcript and could decide whether to allow public use.\n\n¶3. The new accounts did not always fit the archive’s catalogue. A worker remembered the auction floor by the sounds heard at different points, not by its officially named sections. A record of the interview could be found under neither the boat register nor the names of owners. Ahmed added entries for types of work and everyday locations, while leaving the original entries searchable.\n\n¶4. At the next exhibition, the archive played several accounts of the same morning alongside each other, with dates and circumstances attached. Some visitors said the differences made it harder to know what had actually happened. Ahmed thought those differences had value if presented with the context people needed to assess them. The display broadened what could be consulted and also showed where descriptions disagreed."
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What proved inconvenient about the original invitation?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Taking part began with written registration and personal details."
+            },
+            {
+              "id": "B",
+              "text": "Volunteers reviewed a transcript before they could speak."
+            },
+            {
+              "id": "C",
+              "text": "Participants had to choose from too many available slots."
+            },
+            {
+              "id": "D",
+              "text": "Sessions were only held on working boats."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 2. Biểu mẫu viết và chi tiết cá nhân tại quầy tạo trở ngại.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "cause"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Who could decide whether an account would be made public?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The school that first requested it."
+            },
+            {
+              "id": "B",
+              "text": "The committee after comparing accounts."
+            },
+            {
+              "id": "C",
+              "text": "The workers at the same listening session."
+            },
+            {
+              "id": "D",
+              "text": "The interviewee, after reviewing the transcript."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 2. Người kể được duyệt bản chép và tự chọn có cho sử dụng công khai.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why does the passage mention the sounds on the auction floor?",
+          "options": [
+            {
+              "id": "A",
+              "text": "To show how staff checked whether the recollection was accurate."
+            },
+            {
+              "id": "B",
+              "text": "To illustrate memories that the established categories did not describe well."
+            },
+            {
+              "id": "C",
+              "text": "To prove the site had never been divided into official sections."
+            },
+            {
+              "id": "D",
+              "text": "To explain why the new recording had poor audio quality."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 3. Người kể định vị bằng âm thanh, không theo địa danh chính thức hoặc tên chủ tàu.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "purpose"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What did keeping the original entries alongside new ones allow?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Only recent interviews could be sorted by workplace."
+            },
+            {
+              "id": "B",
+              "text": "People could still find established records with familiar search terms."
+            },
+            {
+              "id": "C",
+              "text": "The archive could avoid recording names and dates."
+            },
+            {
+              "id": "D",
+              "text": "People could access interviews without permission."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 3. Các mục cũ giữ đường tra cứu quen thuộc, còn mục mới bổ sung đường tìm.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "inference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What opportunity does playing accounts “alongside” each other create?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Hearing them in different exhibitions around town."
+            },
+            {
+              "id": "B",
+              "text": "Identifying an account that everyone approved."
+            },
+            {
+              "id": "C",
+              "text": "Sorting accounts by the recording equipment used."
+            },
+            {
+              "id": "D",
+              "text": "Comparing perspectives on the same morning."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 4. Trình bày cạnh nhau cho phép khách so các góc nhìn về cùng buổi sáng.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "vocabulary"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "How does Ahmed regard disagreement among the accounts?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It means the archive must choose one approved account."
+            },
+            {
+              "id": "B",
+              "text": "It is best resolved by consulting boat owners only."
+            },
+            {
+              "id": "C",
+              "text": "It can be informative if listeners have enough context."
+            },
+            {
+              "id": "D",
+              "text": "It should be presented without the surrounding circumstances."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 4. Ahmed cho rằng điểm không thống nhất có giá trị khi có hoàn cảnh để đánh giá.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "attitude"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which change best characterises Ahmed’s work?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Expanding whose testimony can be contributed, located and compared."
+            },
+            {
+              "id": "B",
+              "text": "Digitising old material while leaving the catalogue untouched."
+            },
+            {
+              "id": "C",
+              "text": "Replacing oral accounts with more reliable official registers."
+            },
+            {
+              "id": "D",
+              "text": "Collecting reports that establish one timeline of the harbour."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 1–4. Bài mở rộng đối tượng được mời, cách tìm và cách đối chiếu lời kể.",
+          "metadata": {
+            "paragraphEvidence": "1–4",
+            "readingFocus": "main idea"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hsg-reading-thpt-dune-walkway-v1",
+      "title": "Measuring a path through the dunes",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Chọn một đáp án cho mỗi câu hỏi.",
+      "estimatedMinutes": 14,
+      "topics": [
+        "THPT",
+        "Sinh thái"
+      ],
+      "isDiagnosticEligible": false,
+      "contentStatus": "NEEDS_REVIEW",
+      "questions": [
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why did the botanist recommend looking beyond the footprint count?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The route could not be observed before installing stones."
+            },
+            {
+              "id": "B",
+              "text": "The rangers had already abandoned the plan."
+            },
+            {
+              "id": "C",
+              "text": "A count would reveal which species grew beside the path."
+            },
+            {
+              "id": "D",
+              "text": "Comparable counts could accompany different amounts of damage."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 1. Số dấu chân tương đương không bảo đảm cùng độ lún hoặc ảnh hưởng lên thực vật.",
+          "metadata": {
+            "paragraphEvidence": "1",
+            "readingFocus": "cause"
+          },
+          "passage": "¶1. A coastal park wanted to know whether stepping stones would reduce damage around a popular dune path. Rangers planned to count footprints at several places before and after the stones went in. A botanist suggested also examining how deeply prints sank and which plants grew beside them. She had seen stretches with similar numbers of footprints and very different amounts of damage.\n\n¶2. The team divided the route into sections according to slope and ground cover. Some dipped behind dunes and stayed moist after rain, while others were exposed and could lose their surface overnight. The rangers put temporary stones in half of each section and left the other half unchanged for comparison. They photographed the halves on the same mornings rather than using photographs from different weather.\n\n¶3. Footprints fell near several stones, but the surrounding ground deteriorated at two locations. Photographs showed groups forming at the ends of the improved stretches. People stood beside the first or last stone while others went through. The paths had not simply carried fewer footsteps. They had shifted where pressure occurred, concentrating it in smaller areas.\n\n¶4. The park tried extending stones beyond each pinch point and made a wider resting area at one site. It continued recording both footprints and ground condition. The botanist warned that photographs revealed where plants were changing, but separate checks would be needed to tell whether moisture, surface movement or foot traffic accounted for any particular patch."
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why were parts of the route left unchanged?",
+          "options": [
+            {
+              "id": "A",
+              "text": "To give walkers an alternative route over exposed slopes."
+            },
+            {
+              "id": "B",
+              "text": "To compare treated and untreated ground under similar conditions."
+            },
+            {
+              "id": "C",
+              "text": "To compare camera settings in a strong wind."
+            },
+            {
+              "id": "D",
+              "text": "To let plants grow before taking the first photograph."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 2. Nửa đối chiếu trong từng khu vực giúp so cùng điều kiện nền và dốc.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "method"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What did photographing the two halves on the same mornings control for?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Differences in conditions at the time of observation."
+            },
+            {
+              "id": "B",
+              "text": "The total visitors using the route over the year."
+            },
+            {
+              "id": "C",
+              "text": "Differences in the sizes of walking groups."
+            },
+            {
+              "id": "D",
+              "text": "The material used to install each stone."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 2. Chụp cùng buổi giảm khác biệt về thời tiết và điều kiện ngay lúc quan sát.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "method"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which result challenged the initial expectation?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The new stones disappeared after heavy rain."
+            },
+            {
+              "id": "B",
+              "text": "The route became popular only after stones were added."
+            },
+            {
+              "id": "C",
+              "text": "Some nearby ground worsened where footprint counts fell."
+            },
+            {
+              "id": "D",
+              "text": "More groups walked on every unchanged section."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 3. Có hai vị trí đất xung quanh xuống cấp dù đếm được ít dấu chân hơn gần đá.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "evidence"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "How did the layout change visitor behaviour at some sites?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Waiting walkers stepped beside the ends of the improved stretches."
+            },
+            {
+              "id": "B",
+              "text": "Walkers moved slowly through every untreated stretch."
+            },
+            {
+              "id": "C",
+              "text": "Groups no longer took photos by the dunes."
+            },
+            {
+              "id": "D",
+              "text": "Visitors turned back when they arrived at the first stone."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 3. Người chờ đứng né ở đầu hoặc cuối hàng đá, làm áp lực tập trung.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "inference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What are the “pinch points” in this case?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Sites where rangers fix stones to stop them shifting."
+            },
+            {
+              "id": "B",
+              "text": "Areas too wet for photographs to show footprints."
+            },
+            {
+              "id": "C",
+              "text": "Places where rain dries fastest behind the dunes."
+            },
+            {
+              "id": "D",
+              "text": "Places where movement is constrained and people bunch up."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 4. Pinch point là chỗ thắt khiến dòng người phải chờ hoặc né nhau.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "vocabulary"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What conclusion requires evidence beyond the photographs?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Where plants grew beside the path."
+            },
+            {
+              "id": "B",
+              "text": "Whether foot traffic rather than moisture or wind caused a specific change."
+            },
+            {
+              "id": "C",
+              "text": "Whether a patch looked more exposed than before."
+            },
+            {
+              "id": "D",
+              "text": "Which sections had temporary stones."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 4. Ảnh cho thấy vị trí thay đổi, nhưng cần đo thêm mới phân biệt được nguyên nhân.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "interpretation"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which idea best captures the park’s findings?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A greater number of footprints always means more severe damage."
+            },
+            {
+              "id": "B",
+              "text": "New stones work equally well on different slopes."
+            },
+            {
+              "id": "C",
+              "text": "Changing a route can redistribute wear, so several measures matter."
+            },
+            {
+              "id": "D",
+              "text": "A camera can identify all the causes of ground damage."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 1–4. Việc chuyển vị trí áp lực dẫn đến nhu cầu dùng nhiều chỉ dấu song song.",
+          "metadata": {
+            "paragraphEvidence": "1–4",
+            "readingFocus": "main idea"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hsg-reading-thpt-community-freezer-v1",
+      "title": "Sharing the freezer at the wharf",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Chọn một đáp án cho mỗi câu hỏi.",
+      "estimatedMinutes": 14,
+      "topics": [
+        "THPT",
+        "Kinh tế cộng đồng"
+      ],
+      "isDiagnosticEligible": false,
+      "contentStatus": "NEEDS_REVIEW",
+      "questions": [
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What problem did the cooperative initially want to solve?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Crews had to sell early because they could not store their catch until the evening."
+            },
+            {
+              "id": "B",
+              "text": "Buyers were unable to tell how much fish each boat had landed."
+            },
+            {
+              "id": "C",
+              "text": "Small boats could not carry the required number of storage boxes."
+            },
+            {
+              "id": "D",
+              "text": "Freezer operators could not agree on a fixed rental price."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 1. Kho lạnh cho phép chờ phiên bán khác thay vì nhận giá sớm.",
+          "metadata": {
+            "paragraphEvidence": "1",
+            "readingFocus": "purpose"
+          },
+          "passage": "¶1. Small fishing crews at Birch Wharf used to sell their catch before midday even when buyers offered poor prices. A cooperative turned an empty storehouse into a communal freezer so members could keep fish for an evening sale. Each crew could reserve space and pay according to the number of boxes it stored. The committee expected the facility to help crews landing a modest catch as much as those filling a boat.\n\n¶2. The booking sheet often filled before the small crews came ashore. Crews with larger boats used radios to ask someone on land to secure a place. In the first month the freezer rarely stood empty, and the treasurer pointed to that figure as a success. Smaller crews replied that high use was compatible with unequal access. Their invoices showed they were still selling early, often on the same terms as before.\n\n¶3. Some members worried that an empty reserved shelf would waste electricity and space. The cooperative tried holding a modest number of places for smaller deliveries until eleven, then releasing any that remained. It also introduced one shared number that could accept a booking by text before a boat docked.\n\n¶4. After three months more crews were using the freezer without a significant drop in the average number of stored boxes. Whether the change improved earnings was harder to judge. A new buyer had opened a stall at the same time, and the evening market was busier in good weather. The committee agreed to publish several figures together, including the timing of sales."
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which advantage did some larger crews have in the original system?",
+          "options": [
+            {
+              "id": "A",
+              "text": "They could pay less to store each individual box."
+            },
+            {
+              "id": "B",
+              "text": "They had a permanent shelf assigned to their boats."
+            },
+            {
+              "id": "C",
+              "text": "They could ask a contact on land to book space before they arrived."
+            },
+            {
+              "id": "D",
+              "text": "They could sell the catch later without chilling it."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 2. Họ dùng radio nhờ người trên bờ giữ chỗ trước.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What did the crews dispute about the treasurer’s evidence?",
+          "options": [
+            {
+              "id": "A",
+              "text": "An inaccurate invoice had overstated the number of empty boxes."
+            },
+            {
+              "id": "B",
+              "text": "Full shelves did not show whether space was available to a range of crews."
+            },
+            {
+              "id": "C",
+              "text": "Sales at noon had been confused with sales made after dark."
+            },
+            {
+              "id": "D",
+              "text": "Electricity bills made it impossible to measure occupancy."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 2. Mức lấp đầy không thể hiện các nhóm nhỏ có được tiếp cận hay không.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "interpretation"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "In paragraph 3, what did “releasing” places mean?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Removing fish that had not sold the day before."
+            },
+            {
+              "id": "B",
+              "text": "Giving small crews a later deadline for the evening market."
+            },
+            {
+              "id": "C",
+              "text": "Taking shelves out of the freezer to save power."
+            },
+            {
+              "id": "D",
+              "text": "Allowing other crews to take the unused reserved places."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 3. Sau mười một giờ, vị trí giữ trước mà chưa dùng được mở cho nhóm khác.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "vocabulary"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "How did the shared text number complement the reserved places?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It let crews publish prices before coming ashore."
+            },
+            {
+              "id": "B",
+              "text": "It kept groups from booking more than one shelf."
+            },
+            {
+              "id": "C",
+              "text": "It reduced the advantage of having someone available ashore."
+            },
+            {
+              "id": "D",
+              "text": "It moved the reservation deadline for all larger boats."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 3. Có thể nhắn trực tiếp thay vì phải có người quen trên bờ.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "inference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which result is reported directly after three months?",
+          "options": [
+            {
+              "id": "A",
+              "text": "All small crews could keep their full catch until evening."
+            },
+            {
+              "id": "B",
+              "text": "More crews stored fish while total capacity use stayed broadly similar."
+            },
+            {
+              "id": "C",
+              "text": "The setting of a deadline raised carers’ pay."
+            },
+            {
+              "id": "D",
+              "text": "Most large crews returned to selling in the morning."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 4. Số nhóm sử dụng tăng, số thùng bình quân không sụt đáng kể.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "evidence"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why does the writer mention a buyer opening a new stall?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It explains where empty boxes were sent at the end of the day."
+            },
+            {
+              "id": "B",
+              "text": "It proves that earlier market figures were inaccurate."
+            },
+            {
+              "id": "C",
+              "text": "It shows who paid for the phone used to take bookings."
+            },
+            {
+              "id": "D",
+              "text": "It offers another explanation for possible changes in earnings."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 4. Người mua mới xuất hiện cùng thời điểm nên ảnh hưởng riêng của kho lên thu nhập khó tách.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "purpose"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which principle does the case illustrate most clearly?",
+          "options": [
+            {
+              "id": "A",
+              "text": "How widely a service is shared can matter as much as how heavily it is used."
+            },
+            {
+              "id": "B",
+              "text": "Reservations work best when no space is held back from larger users."
+            },
+            {
+              "id": "C",
+              "text": "The number of fish boxes is the strongest measure of household income."
+            },
+            {
+              "id": "D",
+              "text": "A cooperative should set the same deadline for every market sale."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 1–4. Bài phân biệt mức sử dụng cao, khả năng tiếp cận và kết quả cuối.",
+          "metadata": {
+            "paragraphEvidence": "1–4",
+            "readingFocus": "main idea"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hsg-reading-thpt-translating-jokes-v1",
+      "title": "Finding room for a joke in subtitles",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Chọn một đáp án cho mỗi câu hỏi.",
+      "estimatedMinutes": 14,
+      "topics": [
+        "THPT",
+        "Ngôn ngữ"
+      ],
+      "isDiagnosticEligible": false,
+      "contentStatus": "NEEDS_REVIEW",
+      "questions": [
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What is central to the comic effect of the greeting?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Knowledge of the clerk’s family connection to the villagers."
+            },
+            {
+              "id": "B",
+              "text": "The contrast between formal language and an everyday occasion."
+            },
+            {
+              "id": "C",
+              "text": "A sudden change in setting during the greeting."
+            },
+            {
+              "id": "D",
+              "text": "The clerk’s decision to remain silent about his own rank."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 1. Dùng chức danh quá trang trọng cho việc thường ngày tạo tương phản gây cười.",
+          "metadata": {
+            "paragraphEvidence": "1",
+            "readingFocus": "inference"
+          },
+          "passage": "¶1. A community cinema commissioned subtitles for a short film in which a village clerk greets everyone with increasingly formal titles. The joke depends on hearing the greeting and noticing that the clerk uses it for an ordinary errand. Translator Elsa Tran worked with a second-language audience that could understand the situation on screen but was unlikely to recognise a rank in the original dialogue.\n\n¶2. Tran’s first version named the exact rank and explained it on the next line. At a test screening, viewers read both lines before looking back at the frame. Several missed the clerk’s expression, which the director considered part of the joke. Tran wrote a shorter greeting in the next draft, using a title familiar to the target audience. It took up less room, but the title sounded quite plausible for the character and drew a weaker reaction.\n\n¶3. The third version used a familiar job paired with a grand adjective that made the greeting clearly excessive. It stayed on screen for roughly the time the clerk spoke. Some viewers still asked about the source term afterwards. The cinema added a literal translation and an explanation to the programme, where the information could be read before or after the film.\n\n¶4. Tran did not declare the third version a model for every production. In a documentary, she said, the exact office might be a fact on which a later argument depends. For this film the title mattered most for how it interacted with the timing, voice and face of the clerk. The decision about what to deliver in the subtitle followed from that local purpose."
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What went wrong with the first subtitle at the screening?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Viewers watched the expression before the subtitle was shown."
+            },
+            {
+              "id": "B",
+              "text": "The second line suggested that a different person was speaking."
+            },
+            {
+              "id": "C",
+              "text": "Several viewers missed a visual cue while reading the explanation."
+            },
+            {
+              "id": "D",
+              "text": "The explanation revealed how the whole film would end."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 2. Một số người đọc cả hai dòng và bỏ lỡ nét mặt của nhân vật.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "cause"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why did the second version still fall short?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The title sounded plausible in context and so the joke lost force."
+            },
+            {
+              "id": "B",
+              "text": "It made the unfamiliar rank harder to recognise in the credits."
+            },
+            {
+              "id": "C",
+              "text": "It added a longer historical explanation than the first draft."
+            },
+            {
+              "id": "D",
+              "text": "The greeting appeared long after the clerk stopped speaking."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 2. Chức danh quen nhưng hợp tình huống quá, làm mất mức khoa trương.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "contrast"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Where did the cinema give an exact explanation of the source title?",
+          "options": [
+            {
+              "id": "A",
+              "text": "In a third line beneath the subtitle."
+            },
+            {
+              "id": "B",
+              "text": "In a speech from the audience after the film."
+            },
+            {
+              "id": "C",
+              "text": "In a sign held up beside the clerk."
+            },
+            {
+              "id": "D",
+              "text": "In the programme for the film."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 3. Bản dịch sát được chuyển sang chương trình để đọc trước hoặc sau.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What does “excessive” suggest about the final greeting?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Its length exceeded the available reading time."
+            },
+            {
+              "id": "B",
+              "text": "Its vocabulary belonged to neither language."
+            },
+            {
+              "id": "C",
+              "text": "Its grandeur went beyond what the errand called for."
+            },
+            {
+              "id": "D",
+              "text": "Its timing extended well beyond the clerk’s speech."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 3. Excessive mô tả độ trang trọng quá mức cần cho việc thường ngày.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "vocabulary"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why does Tran bring up documentary translation?",
+          "options": [
+            {
+              "id": "A",
+              "text": "To suggest making a film about the clerk’s rank."
+            },
+            {
+              "id": "B",
+              "text": "To show that exact terminology could serve a different purpose."
+            },
+            {
+              "id": "C",
+              "text": "To establish that factual films need no subtitles."
+            },
+            {
+              "id": "D",
+              "text": "To show that a programme is a poor place to explain a title."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 4. Chức danh trong tài liệu có thể làm dữ kiện của lập luận, cần quyết định khác.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "purpose"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What does “that local purpose” refer to?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Making the greeting work with other cues in this particular scene."
+            },
+            {
+              "id": "B",
+              "text": "Explaining the full hierarchy of titles to a particular town."
+            },
+            {
+              "id": "C",
+              "text": "Writing a shorter programme for a community audience."
+            },
+            {
+              "id": "D",
+              "text": "Identifying the speaker of every line on screen."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 4. Cụm từ chỉ chức năng của câu chào khi phối hợp thời điểm, giọng và nét mặt.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "reference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What is the passage’s central argument about subtitles?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Every literal subtitle should be supported by a programme note."
+            },
+            {
+              "id": "B",
+              "text": "The main reason to test a subtitle is to check the font size."
+            },
+            {
+              "id": "C",
+              "text": "Replacing an unknown word with a familiar one retains the effect."
+            },
+            {
+              "id": "D",
+              "text": "The role of a line in its scene helps determine which details belong on screen."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 1–4. Các bản thử có giá trị khác nhau theo yêu cầu của cảnh và thể loại.",
+          "metadata": {
+            "paragraphEvidence": "1–4",
+            "readingFocus": "main idea"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hsg-reading-thpt-rain-ledger-v1",
+      "title": "Why a rain ledger needs margins",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Chọn một đáp án cho mỗi câu hỏi.",
+      "estimatedMinutes": 15,
+      "topics": [
+        "THPT",
+        "Nghiên cứu"
+      ],
+      "isDiagnosticEligible": false,
+      "contentStatus": "NEEDS_REVIEW",
+      "questions": [
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why did the group need a second site?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The display required use of the roof."
+            },
+            {
+              "id": "B",
+              "text": "The archive moved measurement work into schools."
+            },
+            {
+              "id": "C",
+              "text": "Building work prevented access to the roof."
+            },
+            {
+              "id": "D",
+              "text": "The old gauge had failed in strong wind."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 1. Việc sửa bảo tàng làm mái nhà không thể tiếp cận.",
+          "metadata": {
+            "paragraphEvidence": "1",
+            "readingFocus": "detail"
+          },
+          "passage": "¶1. A volunteer group sent local rainfall figures to a regional archive. Its oldest gauge stood on a municipal museum roof. When renovation made the roof inaccessible, volunteers borrowed a school courtyard on the same block. They began a notebook for the new gauge and copied in the museum totals to continue the record across the move.\n\n¶2. The first winter in the courtyard appeared markedly drier than the previous one. A historian preparing a display wanted to mark the shift on a graph. Another volunteer pointed to a narrow margin in the old notebook. There were occasional notes about wind and some empty cells marked ‘roof closed’. The old totals also included measurements from another garden during two weeks when the roof could not be reached.\n\n¶3. The group arranged to operate both gauges once the roof was safe. It asked two neighbouring groups for their totals as well. Several months really had been drier across the area, but the courtyard gauge routinely caught less rain than the roof gauge when wind blew from the north. The height of the walls might have influenced that effect, so the group recorded wind direction and kept its explanation provisional.\n\n¶4. The historian kept the graph. It marked the move, showed periods with incomplete observations, and placed a shorter line from a nearby site beneath it. The new graph took longer to read, but visitors could distinguish a shared change in weather from one that appeared mainly in one record. The archive adopted the same practice of keeping context with the numbers."
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What specific discovery complicated a comparison of the two winters?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Part of the older total came from another site."
+            },
+            {
+              "id": "B",
+              "text": "The earliest notebook did not show which year it covered."
+            },
+            {
+              "id": "C",
+              "text": "The historian had rounded every reading before copying it."
+            },
+            {
+              "id": "D",
+              "text": "Two gauges used different units."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 2. Hai tuần không lên được mái, nhóm đã dùng số đo của khu vườn khác.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "evidence"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why did the group operate both gauges once the roof reopened?",
+          "options": [
+            {
+              "id": "A",
+              "text": "To give the historian enough information to extend the graph to earlier years."
+            },
+            {
+              "id": "B",
+              "text": "To start sending totals to two archives."
+            },
+            {
+              "id": "C",
+              "text": "To check which volunteer had copied the figures into the new notebook."
+            },
+            {
+              "id": "D",
+              "text": "To compare sites in the same weather and identify a site effect."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 3. Đo song song giúp tách khác biệt vị trí khỏi thời tiết theo kỳ.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "purpose"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What did the neighbouring totals help establish?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The courtyard always recorded the least rainfall."
+            },
+            {
+              "id": "B",
+              "text": "Several dry months were recorded across the wider area."
+            },
+            {
+              "id": "C",
+              "text": "North winds had no effect on the older readings."
+            },
+            {
+              "id": "D",
+              "text": "The museum gauge always measured rainfall correctly."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 3. Số đo xung quanh xác nhận một phần thời kỳ khô xuất hiện ở nhiều nơi.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "interpretation"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What does “provisional” say about the group’s explanation?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It came from a former member of the group."
+            },
+            {
+              "id": "B",
+              "text": "It may change if more observations point elsewhere."
+            },
+            {
+              "id": "C",
+              "text": "It applies to gauges in all locations."
+            },
+            {
+              "id": "D",
+              "text": "It was hidden from the archive."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 3. Ảnh hưởng của tường là giả thuyết còn có thể đổi.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "vocabulary"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "How does the new graph address the concern raised by the notebook?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It excludes the courtyard period while leaving the older observations intact."
+            },
+            {
+              "id": "B",
+              "text": "It replaces all empty cells with nearby estimates."
+            },
+            {
+              "id": "C",
+              "text": "It highlights how often each volunteer contributed an observation."
+            },
+            {
+              "id": "D",
+              "text": "It identifies gaps and changes that a single continuous line could hide."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 2–4. Ghi chú việc di chuyển, khoảng thiếu và đường đối chiếu làm điều kiện đo hiện rõ.",
+          "metadata": {
+            "paragraphEvidence": "2–4",
+            "readingFocus": "structure"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which trade-off did the historian accept?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A shorter rainfall record to hide site differences."
+            },
+            {
+              "id": "B",
+              "text": "A loss of regional information for a cleaner display."
+            },
+            {
+              "id": "C",
+              "text": "A slower reading experience in exchange for a more interpretable record."
+            },
+            {
+              "id": "D",
+              "text": "Less consistent measurement for faster data collection."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 4. Đồ thị đọc lâu hơn nhưng giúp phân biệt thay đổi chung và riêng.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "inference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why are the “margins” in the title significant?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Observations around the figures can be needed to interpret them."
+            },
+            {
+              "id": "B",
+              "text": "Rainfall values are useful only when printed in wide columns."
+            },
+            {
+              "id": "C",
+              "text": "Gauges work best towards the edge of a building."
+            },
+            {
+              "id": "D",
+              "text": "A blank beside a value reveals the missing measurement."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 1–4. Ghi chú lề tượng trưng cho vị trí, gió và gián đoạn cần khi giải nghĩa số liệu.",
+          "metadata": {
+            "paragraphEvidence": "1–4",
+            "readingFocus": "main idea"
+          }
+        }
+      ]
+    }
+  ]
+}

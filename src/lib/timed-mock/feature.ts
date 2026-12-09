@@ -10,6 +10,7 @@ export const mockEditions = {
 } as const;
 
 export function mockEditionForSlug(slug: string) {
+  if (slug === openingContestSlug) return null;
   if (slug === hsgMockSlug) return "nghe-an";
   if (slug === hanoiMockSlug) return "ha-noi";
   if (slug === haiPhongMockSlug) return "hai-phong";

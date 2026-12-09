@@ -22,6 +22,7 @@ export type SubmissionResultPayload = {
     isCorrect: boolean | null;
     feedback: string;
     explanation?: string;
+    readingReview?: { selected: string | null; correct: string };
   }>;
   listeningTranscripts: ListeningTranscriptReviewDTO[];
 };

@@ -21,14 +21,14 @@ describe("contest discovery Listening boundary", () => {
   });
   afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
   it("does not disclose any Listening contest when disabled", async () => {
-    const html = renderToStaticMarkup(await ContestsPage({ searchParams: Promise.resolve({}) }));
+    const html = renderToStaticMarkup(await ContestsPage({ searchParams: Promise.resolve({ level: "thcs" }) }));
     expect(html).toContain("Safe contest");
     expect(html).not.toContain("Hidden Listening contest");
   });
   it("preserves Listening contests when explicitly enabled", async () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     mocks.findMany.mockResolvedValue([safe, hidden]);
-    const html = renderToStaticMarkup(await ContestsPage({ searchParams: Promise.resolve({}) }));
+    const html = renderToStaticMarkup(await ContestsPage({ searchParams: Promise.resolve({ level: "thcs" }) }));
     expect(html).toContain("Hidden Listening contest");
   });
 });

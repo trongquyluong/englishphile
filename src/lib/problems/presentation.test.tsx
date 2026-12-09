@@ -110,11 +110,11 @@ describe("problem presentation helpers", () => {
 });
 
 describe("ProblemHeader", () => {
-  it("renders at most two primary labels, strips repeated prefix, hides topic chips and batch names", () => {
+  it("renders the title and practice metadata without catalog labels", () => {
     const html = renderToStaticMarkup(<ProblemHeader problem={makeProblem()} />);
 
-    expect(html.match(/Guided Cloze/g)).toHaveLength(1);
-    expect(html.match(/HSG/g)).toHaveLength(1);
+    expect(html).not.toContain("Guided Cloze");
+    expect(html).not.toContain("HSG");
     expect(html).toContain("The public archive’s private shortlist");
     expect(html).not.toContain("Collocations");
     expect(html).not.toContain("Discourse");
@@ -123,7 +123,7 @@ describe("ProblemHeader", () => {
     expect(html).toContain("12 phút");
   });
 
-  it("keeps one useful type label when skillType differs from questionType and shows real public source", () => {
+  it("keeps source and skill labels outside the practice header", () => {
     const html = renderToStaticMarkup(
       <ProblemHeader
         problem={makeProblem({
@@ -136,11 +136,11 @@ describe("ProblemHeader", () => {
       />,
     );
 
-    expect(html.match(/Collocations/g)).toHaveLength(1);
-    expect(html.match(/Chuyên/g)).toHaveLength(1);
+    expect(html).not.toContain("Collocations");
+    expect(html).not.toContain("Chuyên");
     expect(html).not.toContain("Trắc nghiệm");
     expect(html).toContain("Academic register choices");
-    expect(html).toContain("Nguồn:");
-    expect(html).toContain("Đề thi chuyên Anh PTNK 2024");
+    expect(html).not.toContain("Nguồn:");
+    expect(html).not.toContain("Đề thi chuyên Anh PTNK 2024");
   });
 });

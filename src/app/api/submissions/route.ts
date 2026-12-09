@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
 import { prisma } from "@/lib/prisma";
 import { markRecommendationsCompletedForProblem } from "@/lib/recommendations";
+import { readingChoiceForReview } from "@/lib/problems/reading-review";
 import { learnerFeedbackForCorrectness, toSubmissionResultDTO } from "@/lib/dto/submission";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import { questionSetVersion } from "@/lib/question-set-version";
@@ -98,7 +99,7 @@ export async function POST(request: Request) {
         problem: { select: { contentStatus: true } },
         submissionAnswers: {
           orderBy: { question: { orderIndex: "asc" } },
-          include: { question: { select: { contentStatus: true, explanation: true } } },
+          include: { question: { select: { contentStatus: true, explanation: true, type: true, answer: true } } },
         },
       },
     });
@@ -122,6 +123,9 @@ export async function POST(request: Request) {
           problemPublished && answer.question?.contentStatus === "PUBLISHED"
             ? answer.question.explanation
             : null,
+        readingReview: problemPublished && answer.question?.contentStatus === "PUBLISHED"
+          ? readingChoiceForReview(answer.question, answer.studentAnswer)
+          : undefined,
       })),
       listeningTranscripts,
     }));
@@ -307,7 +311,7 @@ export async function POST(request: Request) {
     console.error("LISTENING_TRANSCRIPT_REVIEW_FAILED");
   }
 
-  // Build learner-safe response — correct answers are NOT sent to the client
+  // Only the completed attempt can disclose its Reading review choices.
   const response = toSubmissionResultDTO({
     submissionId: submission.id,
     status,
@@ -317,6 +321,7 @@ export async function POST(request: Request) {
       questionId: result.question.id,
       isCorrect: result.isCorrect,
       explanation: result.question.explanation,
+      readingReview: readingChoiceForReview(result.question, result.studentAnswer),
     })),
     listeningTranscripts,
   });

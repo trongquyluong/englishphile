@@ -126,7 +126,7 @@ describe("Writing grader availability", () => {
       );
 
       expect(html).not.toContain("Tính năng chấm bài Writing chưa sẵn sàng.");
-      if (!isAuthenticated) expect(html).toContain('href="/auth/sign-in"');
+      if (!isAuthenticated) expect(html).toContain('href="/auth/sign-in?next=%2Fgym%2Fwriting%2Fgrader%3Fprompt%3Dpractice-prompt"');
     },
   );
 });

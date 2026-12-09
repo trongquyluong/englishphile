@@ -15,3 +15,9 @@ export function contestLevelHref(level: keyof typeof contestEducation | undefine
   if (tab !== "all") params.set("tab", tab);
   return params.size ? `/contests?${params}` : "/contests";
 }
+
+export function contestSlugsForOtherLevels(level: keyof typeof contestEducation) {
+  return Object.entries(contestEducation).flatMap(([id, option]) =>
+    id === level ? [] : [...option.slugs],
+  );
+}
