@@ -30,8 +30,9 @@ async function main() {
   }
   const write = command !== "--dry-run";
   const database = new URL(process.env.DIRECT_URL ?? "");
+  const runtimeDatabase = new URL(process.env.DATABASE_URL ?? "");
   if (write && (!process.env.HSG_CONTENT_EXPECTED_HOST || database.hostname !== process.env.HSG_CONTENT_EXPECTED_HOST ||
-      new URL(process.env.DATABASE_URL ?? "").hostname.replace("-pooler.", ".") !== database.hostname)) {
+      runtimeDatabase.hostname.replace("-pooler.", ".") !== database.hostname || runtimeDatabase.pathname !== database.pathname)) {
     fail("HSG_CONTENT_EXPECTED_HOST phải khớp máy chủ cơ sở dữ liệu đã sao lưu.");
   }
   if (command === "--preview-publish" && !database.pathname.endsWith("_preview")) {
@@ -76,9 +77,14 @@ async function main() {
       FROM "Problem" p JOIN "SourceCollection" s ON s.id = p."sourceCollectionId"
       WHERE p."contentStatus" = 'PUBLISHED' AND (
         (p.slug ~ '^xl001-reading-hsg-[0-9]+$' AND p."questionType" = 'READING_MCQ' AND
-          s.name IN ('XL001 Reading HSG', 'Englishphile Opening Launch Batch v1 (44 Approved)')) OR
+          s.name IN ('XL001 Reading HSG', 'Englishphile XL 001 — Reading HSG', 'Englishphile Opening Launch Batch v1 (44 Approved)')) OR
         (p.slug ~ '^xl001-writing-(b2|c1|c2|chuyen|hsg)-[0-9]+$' AND p."questionType" = 'WRITING_PROMPT' AND
-          (s.name = 'XL001 Writing ' || upper(split_part(p.slug, '-', 3)) OR s.name = 'Englishphile Opening Launch Batch v1 (44 Approved)'))
+          s.name IN (
+            'XL001 Writing ' || upper(split_part(p.slug, '-', 3)),
+            'Englishphile XL 001 — Writing ' || CASE WHEN split_part(p.slug, '-', 3) = 'chuyen' THEN 'Chuyên'
+              ELSE upper(split_part(p.slug, '-', 3)) END,
+            'Englishphile Opening Launch Batch v1 (44 Approved)'
+          ))
       ) ORDER BY p.slug`);
   console.log(JSON.stringify({
     legacyCandidates: legacy.length, keptForContest: legacy.filter(row => row.linked > 0).map(row => row.slug),

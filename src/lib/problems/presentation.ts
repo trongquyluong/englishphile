@@ -3,7 +3,7 @@ import { difficultyLabels, questionTypeLabels, skillLabels } from "@/lib/labels"
 
 const INTERNAL_SOURCE_PATTERNS = [
   /^manual$/i,
-  /^xl\d{3}\b/i,
+  /^(?:englishphile\s+)?xl\s*\d{3}\b/i,
   /\bopening\s+launch\b/i,
   /\blaunch\s+batch\b/i,
   /\bbatch\b/i,
