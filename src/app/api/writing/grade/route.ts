@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -20,6 +21,7 @@ import {
   persistCompletedWritingSubmission,
 } from "@/lib/security/writing-quota";
 import { getUtcQuotaKey } from "@/lib/security/writing-quota-core";
+import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import {
   countWords,
@@ -30,7 +32,7 @@ import {
   WRITING_GRADER_MAX_WORDS,
   WRITING_GRADER_MIN_WORDS,
 } from "@/lib/writing-grader-shared";
-import { getWritingPromptBySlug, mapEssayTypeToGraderValue } from "@/lib/writing-prompts";
+import { getWritingPromptBySlug, isReviewOnlyWritingPrompt, mapEssayTypeToGraderValue } from "@/lib/writing-prompts";
 
 // Grading calls the AI provider and can take longer than the default limit.
 export const maxDuration = 60;
@@ -136,13 +138,25 @@ export async function POST(request: Request) {
     return errorResponse("Bạn cần đăng nhập để nộp bài Writing.", 401);
   }
 
-  if (!isWritingGraderEnabled()) {
-    return learnerErrorResponse(
-      user.id,
-      "Tính năng chấm bài Writing chưa sẵn sàng.",
-      503,
-    );
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse("Dữ liệu gửi lên không hợp lệ.", 400);
   }
+
+  const parsed = requestSchema.safeParse(body);
+  if (!parsed.success) {
+    return errorResponse(validationMessage(parsed.error), 400);
+  }
+
+  if (isReviewOnlyWritingPrompt(parsed.data.promptSlug)) {
+    return errorResponse("Đề này chỉ còn mở cho lượt đã lưu.", 410);
+  }
+
+  const enabled = isWritingGraderEnabled();
+  const v2 = writingGraderV2Enabled();
+  const gradingAvailable = enabled && v2;
 
   // Check per-user rate limit (short-term burst protection)
   const userLimit = await checkConfiguredRateLimit(RATE_LIMITS.WRITING_GRADE(user.id));
@@ -162,36 +176,7 @@ export async function POST(request: Request) {
     );
   }
 
-  // Check global rate limit
-  const globalLimit = await checkConfiguredRateLimit(RATE_LIMITS.WRITING_GRADE_GLOBAL);
-  if (globalLimit.status !== "allowed") {
-    if (globalLimit.status === "infrastructure-error") {
-      return learnerErrorResponse(
-        user.id,
-        "Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.",
-        503,
-      );
-    }
-    return learnerErrorResponse(
-      user.id,
-      "Hệ thống chấm bài đang bận. Vui lòng thử lại sau ít phút.",
-      429,
-    );
-  }
-
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return learnerErrorResponse(user.id, "Dữ liệu gửi lên không hợp lệ.", 400);
-  }
-
-  const parsed = requestSchema.safeParse(body);
-  if (!parsed.success) {
-    return learnerErrorResponse(user.id, validationMessage(parsed.error), 400);
-  }
-
-  // Look up prompt from static bank — do not trust client-supplied promptText or essayType
+  // Resolve the authored prompt and rubric by slug on the server.
   const prompt = getWritingPromptBySlug(parsed.data.promptSlug);
   if (!prompt) {
     return learnerErrorResponse(
@@ -199,6 +184,11 @@ export async function POST(request: Request) {
       "Đề bài không hợp lệ. Vui lòng chọn đề từ Gym Writing.",
       400,
     );
+  }
+
+  const rubric = "rubric" in prompt && typeof prompt.rubric === "string" ? prompt.rubric : undefined;
+  if (!enabled && !rubric) {
+    return learnerErrorResponse(user.id, "Tính năng chấm bài Writing chưa sẵn sàng.", 503);
   }
 
   const wordCount = countWords(parsed.data.essayText);
@@ -214,6 +204,50 @@ export async function POST(request: Request) {
       user.id,
       `Bài viết hiện có ${wordCount} từ — vượt giới hạn ${WRITING_GRADER_MAX_WORDS} từ cho mỗi lần chấm. Hãy rút gọn bớt.`,
       400,
+    );
+  }
+
+  if (rubric && !gradingAvailable) {
+    try {
+      const id = "writing_ungraded_" + createHash("sha256")
+        .update(JSON.stringify([user.id, prompt.slug, parsed.data.essayText]))
+        .digest("hex");
+      const submission = await prisma.writingSubmission.upsert({
+        where: { id },
+        update: {},
+        create: {
+          id,
+          userId: user.id,
+          promptSlug: prompt.slug,
+          promptText: prompt.statement,
+          essayType: prompt.essayType,
+          targetWordCount: parsed.data.targetWordCount,
+          essayText: parsed.data.essayText,
+        },
+        select: { createdAt: true },
+      });
+      return NextResponse.json({
+        saved: true, rubric, reviewTimestamp: submission.createdAt.getTime(),
+      }, { headers: { "Cache-Control": "no-store" } });
+    } catch {
+      return errorResponse("Chưa thể lưu bài viết. Vui lòng thử lại.", 503);
+    }
+  }
+
+  // Check global rate limit
+  const globalLimit = await checkConfiguredRateLimit(RATE_LIMITS.WRITING_GRADE_GLOBAL);
+  if (globalLimit.status !== "allowed") {
+    if (globalLimit.status === "infrastructure-error") {
+      return learnerErrorResponse(
+        user.id,
+        "Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.",
+        503,
+      );
+    }
+    return learnerErrorResponse(
+      user.id,
+      "Hệ thống chấm bài đang bận. Vui lòng thử lại sau ít phút.",
+      429,
     );
   }
 
@@ -284,7 +318,6 @@ export async function POST(request: Request) {
   }
 
   const essayType = mapEssayTypeToGraderValue(prompt.essayType);
-  const v2 = writingGraderV2Enabled();
   const target = v2 ? targetWordCountOptions.find(option => option.label === prompt.targetWordCount)?.value
     ?? parsed.data.targetWordCount : parsed.data.targetWordCount;
   let result: Awaited<ReturnType<typeof gradeEssay>>;
@@ -294,7 +327,11 @@ export async function POST(request: Request) {
       prompt: prompt.statement,
       essayType: essayType as "opinion" | "discussion" | "advantage-disadvantage" | "outweigh" | "cause-effect-solution" | "double-question" | "other",
       targetWordCount: target,
-      ...(v2 ? { bankWordTarget: prompt.targetWordCount ?? null, writingFormat: prompt.writingFormat } : {}),
+      ...(v2 ? {
+        bankWordTarget: prompt.targetWordCount ?? null,
+        writingFormat: prompt.writingFormat,
+        ...(rubric ? { taskRubric: rubric, taskSource: prompt.source, taskAudience: prompt.audience } : {}),
+      } : {}),
       essayText: parsed.data.essayText,
     });
   } catch (error) {
@@ -344,6 +381,7 @@ export async function POST(request: Request) {
     const remaining = await readAuthoritativeRemaining(user.id);
     return NextResponse.json({
       result,
+      ...(rubric ? { rubric } : {}),
       ...(timestampValid ? { reviewTimestamp } : {}),
       ...(remaining === undefined ? {} : { remaining }),
     }, { headers: { "Cache-Control": "no-store" } });

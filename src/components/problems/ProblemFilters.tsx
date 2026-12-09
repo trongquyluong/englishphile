@@ -15,6 +15,7 @@ type ProblemFiltersProps = {
 export function ProblemFilters({ topics, sources, values, listeningEnabled, showContentToggle = false, hasActiveFilters = false }: ProblemFiltersProps) {
   return (
     <form className="rounded-2xl border border-line bg-paper grid gap-3 p-4 lg:sticky lg:top-24" action="/problems">
+      {values.readingPool ? <input type="hidden" name="readingPool" value={values.readingPool} /> : null}
       <label className="grid gap-1.5 text-sm font-medium">
         Tìm kiếm
         <div className="relative">

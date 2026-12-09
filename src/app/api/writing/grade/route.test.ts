@@ -66,6 +66,17 @@ vi.mock("@/lib/security/writing-quota", () => ({
   persistCompletedWritingSubmission: mocks.persistCompletedWritingSubmission,
 }));
 
+vi.mock("@/lib/writing-prompts", async original => {
+  const actual = await original<typeof import("@/lib/writing-prompts")>();
+  const baseFixture = actual.getWritingPromptBySlug("machines-at-home");
+  return {
+    ...actual,
+    getWritingPromptBySlug: (slug: string) => slug === "active-writing-fixture" && baseFixture
+      ? { ...baseFixture, slug }
+      : actual.getWritingPromptBySlug(slug),
+  };
+});
+
 import { POST } from "@/app/api/writing/grade/route";
 import {
   WritingGraderError,
@@ -90,12 +101,12 @@ const gradeResult = {
 };
 const persistedReviewTimestamp = Date.parse("2026-07-28T12:00:00.000Z");
 
-function request(targetWordCount = "250-300") {
+function request(targetWordCount = "250-300", promptSlug = "active-writing-fixture") {
   return new Request("http://localhost/api/writing/grade", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      promptSlug: "machines-at-home",
+      promptSlug,
       targetWordCount,
       essayText: "Machines can save time for families and reduce repetitive household work. ".repeat(
         14,
@@ -133,6 +144,14 @@ describe("Writing grade route daily quota boundaries", () => {
       id: "submission-1",
       createdAt: new Date(persistedReviewTimestamp),
     });
+  });
+
+  it("rejects retired beta prompts before rate buckets, provider, or persistence", async () => {
+    expect((await POST(request("250-300", "machines-at-home"))).status).toBe(410);
+    expect(mocks.checkConfiguredRateLimit).not.toHaveBeenCalled();
+    expect(mocks.reserveWritingQuota).not.toHaveBeenCalled();
+    expect(mocks.gradeEssay).not.toHaveBeenCalled();
+    expect(mocks.persistCompletedWritingSubmission).not.toHaveBeenCalled();
   });
 
   it("checks the global UTC-day allowance after reserving and before starting the provider", async () => {

@@ -14,36 +14,24 @@ body:has([data-mock-room="active"]) #main-content {
   padding: 1rem;
 }
 
-/*
- * Lush forest design tokens.
- * Raw palette hex values live here only — components use the semantic
- * tokens below (background, foreground, panel, accent, leaf, ...).
- */
 :root {
-  /* Raw palette */
-  --lush-deep-forest: #253d2c;
-  --lush-forest-green: #2e6f40;
-  --lush-leaf-green: #68ba7f;
-  --lush-mint-light: #cfffdc;
-
-  /* Semantic tokens */
   color-scheme: light;
-  --background: light-dark(#f4faf5, #0f1c15);
-  --foreground: light-dark(var(--lush-deep-forest), #edf6ef);
-  --panel: light-dark(#ffffff, #17271e);
-  --paper: light-dark(#f8f6ee, #222c22);
-  --panel-muted: light-dark(#e9f6ec, #24382c);
-  --ink-soft: light-dark(#4d6857, #b3c8b8);
-  --line: light-dark(rgb(37 61 44 / 12%), rgb(188 225 199 / 16%));
-  --line-strong: light-dark(rgb(37 61 44 / 22%), rgb(188 225 199 / 36%));
-  --control-line: light-dark(#778e7d, #789581);
-  --accent: light-dark(var(--lush-forest-green), #84d89a);
-  --accent-strong: light-dark(var(--lush-deep-forest), #c5efd1);
-  --accent-soft: light-dark(var(--lush-mint-light), #284d36);
-  --leaf: light-dark(var(--lush-leaf-green), #8dde9f);
-  --on-accent: light-dark(#f2fff6, #0b2113);
-  --forest-panel: light-dark(var(--lush-deep-forest), #264735);
-  --on-forest: #f2fff6;
+  --background: light-dark(#f6f5f1, #11151d);
+  --foreground: light-dark(#242a34, #e8edf4);
+  --panel: light-dark(#ffffff, #1b222e);
+  --paper: light-dark(#fffdfa, #171d27);
+  --panel-muted: light-dark(#ecebe7, #252e3d);
+  --ink-soft: light-dark(#536072, #b0bccf);
+  --line: light-dark(#d8dade, #343f50);
+  --line-strong: light-dark(#b0b7c2, #54617a);
+  --control-line: light-dark(#798496, #74829a);
+  --accent: light-dark(#2d4f82, #a6bcf2);
+  --accent-strong: light-dark(#203e69, #c3d3ff);
+  --accent-soft: light-dark(#e7eef9, #293951);
+  --leaf: light-dark(#4f6b92, #9bb0d6);
+  --on-accent: light-dark(#ffffff, #101b30);
+  --forest-panel: light-dark(#263d60, #273951);
+  --on-forest: #f3f6ff;
   --success: light-dark(#296239, #a3e2ac);
   --success-soft: light-dark(#f0fdf4, #203e2b);
   --warning: light-dark(#874c0e, #f8ca82);
@@ -53,20 +41,20 @@ body:has([data-mock-room="active"]) #main-content {
   --info: light-dark(#1e40af, #c3d4ff);
   --info-soft: light-dark(#eff6ff, #25354b);
   --focus: var(--accent);
-  --chart-track: light-dark(#e4efe6, #32493a);
+  --chart-track: light-dark(#e3e8ef, #34445d);
   --chart-fill: var(--accent);
-  --scrim: light-dark(rgb(22 41 29 / 52%), rgb(0 0 0 / 68%));
-  --shadow-ink: light-dark(rgb(37 61 44 / 18%), rgb(0 0 0 / 36%));
+  --scrim: light-dark(rgb(22 35 56 / 52%), rgb(0 0 0 / 68%));
+  --shadow-ink: light-dark(rgb(32 45 66 / 18%), rgb(0 0 0 / 36%));
 
   --shadow-border:
-    0 0 0 1px rgba(46, 111, 64, 0.1),
-    0 1px 2px -1px rgba(37, 61, 44, 0.06),
+    0 0 0 1px rgba(45, 79, 130, 0.1),
+    0 1px 2px -1px rgba(32, 45, 66, 0.06),
     0 6px 16px -12px var(--shadow-ink);
   --shadow-border-hover:
-    0 0 0 1px rgba(46, 111, 64, 0.2),
-    0 2px 4px -2px rgba(37, 61, 44, 0.08),
-    0 14px 30px -18px rgba(37, 61, 44, 0.28);
-  --shadow-float: 0 18px 50px -28px rgba(37, 61, 44, 0.4);
+    0 0 0 1px rgba(45, 79, 130, 0.2),
+    0 2px 4px -2px rgba(32, 45, 66, 0.08),
+    0 14px 30px -18px rgba(32, 45, 66, 0.28);
+  --shadow-float: 0 18px 50px -28px rgba(32, 45, 66, 0.4);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -203,7 +191,7 @@ li {
   .btn-primary {
     background: var(--accent);
     color: var(--on-accent);
-    box-shadow: 0 10px 24px -14px rgba(46, 111, 64, 0.55);
+    box-shadow: 0 10px 24px -14px rgba(45, 79, 130, 0.55);
   }
 
   .btn-primary:hover {

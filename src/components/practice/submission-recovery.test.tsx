@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const hooks = vi.hoisted(() => ({ values: [] as unknown[], cursor: 0 }));
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
+  useEffect: () => {},
+  useRef: (value: unknown) => ({ current: value }),
   useMemo: (value: () => unknown) => value(),
   useSyncExternalStore: () => null,
   useState: (initial: unknown) => {
@@ -186,7 +188,7 @@ it("shows conflict guidance on 409 ATTEMPT_CONFLICT without clearing answers", a
   expect(JSON.stringify(alert.props.children)).toContain("Lượt nộp không khớp");
 });
 
-it("reopens an owned saved submission from the history tab and displays its authored explanation", async () => {
+it("reopens an owned saved submission from history below the result and displays its authored explanation", async () => {
   hooks.values = [];
   hooks.cursor = 0;
   vi.restoreAllMocks();
@@ -206,16 +208,12 @@ it("reopens an owned saved submission from the history tab and displays its auth
     hooks.cursor = 0;
     return ProblemClient({
       problem,
+      initialResult: success,
       history: [{ id: "saved-history-1", status: "Đã đúng", mode: "SINGLE_PROBLEM", score: 1, total: 1, createdAt: "2026-12-04T00:00:00.000Z" }],
       isAuthenticated: true,
       questionSetVersion: "a".repeat(64),
     });
   };
-  const initialTree = renderWithHistory();
-  const historyTabButton = findElements(initialTree, (el) => el.type === "button" && el.props.children === "Lịch sử nộp bài")[0];
-  expect(historyTabButton).toBeDefined();
-  (historyTabButton.props.onClick as () => void)();
-
   const historyTree = renderWithHistory();
   const reopenButton = findElements(historyTree, (el) => el.type === "button" && el.props.children === "Xem kết quả")[0];
   expect(reopenButton).toBeDefined();

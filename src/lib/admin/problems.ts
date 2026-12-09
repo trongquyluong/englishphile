@@ -1,3 +1,4 @@
+import { practiceRetirementKind } from "@/lib/problems/practice-retirement";
 import { CefrLevel, Prisma, type ContentStatus, type Difficulty, type QuestionType, type SkillType } from "@prisma/client";
 import { createContentAuditLog } from "@/lib/admin/audit";
 import { problemAuditSnapshots } from "@/lib/admin/audit-snapshots";
@@ -285,6 +286,7 @@ async function updateProblemStatusesInTransaction(
   targets: ProblemStatusTarget[],
   contentStatus: ContentStatus,
   userId: string,
+  preserveQuestionStatusesFor: readonly string[] = [],
 ) {
   if (contentStatus === "PUBLISHED") {
     for (const target of targets) {
@@ -308,7 +310,7 @@ async function updateProblemStatusesInTransaction(
   const problemsUpdated = await tx.problem.updateMany({ where: { id: { in: ids } }, data: problemData });
   if (problemsUpdated.count !== ids.length) throw new Error("Scoped problem status update invariant failed.");
   await tx.question.updateMany({
-    where: { problemId: { in: ids } },
+    where: { problemId: { in: ids, ...(preserveQuestionStatusesFor.length ? { notIn: [...preserveQuestionStatusesFor] } : {}) } },
     data: { contentStatus, reviewedAt, reviewedById: reviewedAt ? userId : null },
   });
 
@@ -368,7 +370,7 @@ export async function bulkUpdateProblemStatus(
   problemIds: string[],
   contentStatus: ContentStatus,
   userId: string,
-  options: { qaRequirement?: "safe" | "errors"; contentPackId?: string } = {},
+  options: { qaRequirement?: "safe" | "errors"; contentPackId?: string; practiceArchive?: boolean } = {},
 ): Promise<AdminResult> {
   const parsed = parseBoundedUniqueIds(problemIds);
   if (!parsed.ok) return parsed;
@@ -388,6 +390,14 @@ export async function bulkUpdateProblemStatus(
     if (options.contentPackId && targets.some((target) => target.contentPackId !== options.contentPackId)) {
       return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
     }
+    if (options.practiceArchive && (contentStatus !== "ARCHIVED" || targets.some(target => !practiceRetirementKind(target)))) {
+      return { ok: false, message: "Có bài đã thay đổi từ lúc kiểm kê. Hãy chạy dry run lại." };
+    }
+    const contestQuestionParents = options.practiceArchive ? await tx.contestProblem.findMany({
+      where: { problemId: { in: parsed.ids } },
+      distinct: ["problemId"],
+      select: { problemId: true },
+    }) : [];
     const questionCount = targets.reduce((total, target) => total + target.questions.length, 0);
     if (questionCount > MAX_ADMIN_BULK_QUESTIONS) {
       return { ok: false, message: `Thao tác có quá ${MAX_ADMIN_BULK_QUESTIONS} câu hỏi liên quan.` };
@@ -403,7 +413,7 @@ export async function bulkUpdateProblemStatus(
         return { ok: false, message: "Một hoặc nhiều bài không còn khớp kết quả QA hiện tại." };
       }
     }
-    const result = await updateProblemStatusesInTransaction(tx, targets, contentStatus, userId);
+    const result = await updateProblemStatusesInTransaction(tx, targets, contentStatus, userId, contestQuestionParents.map(link => link.problemId));
     return result.ok ? { ok: true, message: `Đã cập nhật ${parsed.ids.length} bài.` } : result;
   });
 }

@@ -5,10 +5,10 @@ import { ContestCard } from "@/components/contests/ContestCard";
 import { isTimedMockSlug, openingContestSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
 import { getCurrentUser } from "@/lib/auth/session";
 import { authUrl } from "@/lib/auth/return-destination";
-import { getContestAvailabilityDecision } from "@/lib/security/contest-start-decision";
+import { contestListingState, contestTabs } from "@/lib/contest-listing";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
-import { contestEducation, contestLevelHref, parseContestLevel } from "@/lib/contest-education";
+import { contestEducation, contestLevelHref, contestSlugsForOtherLevels, parseContestLevel } from "@/lib/contest-education";
 import { getContestCardAttempts, getMockCardAttempts } from "@/lib/contest-card-attempts";
 
 export const metadata: Metadata = {
@@ -21,14 +21,6 @@ export const dynamic = "force-dynamic";
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
-
-const tabs = [
-  { id: "all", label: "Tất cả" },
-  { id: "past", label: "Đề cũ" },
-  { id: "open", label: "Đang mở" },
-  { id: "upcoming", label: "Sắp diễn ra" },
-  { id: "ended", label: "Đã kết thúc" },
-] as const;
 
 const listingSelect = {
   id: true, slug: true, title: true, contestType: true, status: true, visibility: true,
@@ -79,38 +71,29 @@ function listContests(where: Prisma.ContestWhereInput, listeningEnabled: boolean
 
 export default async function ContestsPage({ searchParams }: PageProps) {
   const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
-  const activeTab = tabs.find(tab => tab.id === query.tab)?.id ?? "all";
+  const activeTab = contestTabs.find(tab => tab.id === query.tab)?.id ?? "all";
   const level = parseContestLevel(query.level);
   const now = new Date();
   const listeningEnabled = isListeningLearnerEnabled();
-  const [contests, archivedHistory] = await Promise.all([
-    listContests({
-      visibility: { in: ["PUBLIC", "PRIVATE"] },
-      status: { notIn: ["DRAFT", "ARCHIVED"] },
-      slug: level ? { in: [...contestEducation[level].slugs] } : {
-        notIn: [...contestEducation.thcs.slugs, ...contestEducation.thpt.slugs],
-      },
-    }, listeningEnabled),
-    user && listeningEnabled ? prisma.contestAttempt.findFirst({
-      where: { userId: user.id, contest: { slug: openingContestSlug, status: "ARCHIVED" } },
-      select: { id: true },
-    }) : null,
-  ]);
-
-  const filtered = contests.filter(contest => {
-    if (isTimedMockSlug(contest.slug)) return timedMockEnabled() && ["all", "past", "open"].includes(activeTab);
-    if (activeTab === "past") return contest.contestType === "PAST_EXAM";
-    if (activeTab === "open") return getContestAvailabilityDecision(contest, now).canStart && contest.status !== "ENDED";
-    if (activeTab === "upcoming") return contest.startsAt && contest.startsAt > now;
-    if (activeTab === "ended") return contest.status === "ENDED" || Boolean(contest.endsAt && contest.endsAt < now);
-    return true;
-  });
-  const mockSlugs = filtered.filter(contest => isTimedMockSlug(contest.slug)).map(contest => contest.slug);
+  const contests = level ? await listContests({
+    visibility: { in: ["PUBLIC", "PRIVATE"] },
+    status: { notIn: ["DRAFT", "ARCHIVED"] },
+    // The three classified mock editions are level-specific. Other contests
+    // are open to both levels until they have an explicit classification.
+    slug: { notIn: [openingContestSlug, ...contestSlugsForOtherLevels(level)] },
+  }, listeningEnabled) : [];
+  const mockSlugs = timedMockEnabled() ? contests.filter(contest => isTimedMockSlug(contest.slug)).map(contest => contest.slug) : [];
   const playableMocks = mockSlugs.length
     ? await (await import("@/lib/timed-mock/service")).getPlayableMockSlugs(mockSlugs)
     : new Set<string>();
-  const visible = filtered.filter(contest => !isTimedMockSlug(contest.slug) || playableMocks.has(contest.slug));
-  const [mockAttempts, ordinaryAttempts] = user ? await Promise.all([
+  const visible = contests.flatMap(contest => {
+    const playableMock = playableMocks.has(contest.slug);
+    if (isTimedMockSlug(contest.slug) && !playableMock) return [];
+    const hasContent = contest._count.problems > 0 || contest._count.sections > 0;
+    const state = contestListingState(contest, now, hasContent, playableMock);
+    return activeTab === "all" || activeTab === state ? [{ ...contest, state }] : [];
+  });
+  const [mockAttempts, ordinaryAttempts] = user && visible.length ? await Promise.all([
     getMockCardAttempts(visible.filter(contest => playableMocks.has(contest.slug)).map(contest => contest.id), user.id, listeningEnabled),
     listeningEnabled
       ? getContestCardAttempts(visible.filter(contest => !playableMocks.has(contest.slug)).map(contest => contest.id), user.id)
@@ -121,6 +104,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
     <div className="grid gap-5">
       <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Contests</h1>
       <nav aria-label="Chọn cấp học" className="flex flex-wrap gap-2">
+        {!level ? <p className="w-full text-sm font-medium text-ink-soft">Vui lòng lựa chọn cấp học</p> : null}
         {Object.entries(contestEducation).map(([id, option]) => (
           <Link key={id} href={contestLevelHref(parseContestLevel(id), activeTab)}
             aria-current={level === id ? "page" : undefined}
@@ -131,16 +115,16 @@ export default async function ContestsPage({ searchParams }: PageProps) {
       </nav>
 
       <section aria-labelledby="hosted-contests" className="grid gap-4">
-        <h2 id="hosted-contests" className="sr-only">{level ? `Contest ${contestEducation[level].label}` : "Contest chưa phân loại"}</h2>
-        {!listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ; một số kết quả đang tạm ẩn.</p> : null}
+        <h2 id="hosted-contests" className="sr-only">{level ? `Contest ${contestEducation[level].label}` : "Danh sách contest"}</h2>
+        {level && !listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ; một số kết quả đang tạm ẩn.</p> : null}
         <nav className="flex flex-wrap gap-2" aria-label="Lọc contest theo trạng thái">
-          {tabs.map(tab => (
+          {contestTabs.map(tab => level ? (
             <Link key={tab.id} href={contestLevelHref(level, tab.id)}
               aria-current={activeTab === tab.id ? "page" : undefined}
               className={`btn btn-sm ${activeTab === tab.id ? "btn-primary" : "btn-ghost bg-panel-muted text-ink-soft"}`}>
               {tab.label}
             </Link>
-          ))}
+          ) : <button key={tab.id} type="button" disabled className="btn btn-sm btn-ghost bg-panel-muted text-ink-soft">{tab.label}</button>)}
         </nav>
         <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {visible.map(contest => {
@@ -170,10 +154,8 @@ export default async function ContestsPage({ searchParams }: PageProps) {
             const attempt = ordinaryAttempts?.get(contest.id);
             const score = attempt?.score;
             const privateContest = contest.visibility === "PRIVATE";
-            const upcoming = Boolean(contest.startsAt && contest.startsAt > now);
-            const available = getContestAvailabilityDecision(contest, now).canStart;
-            const hasContent = contest._count.problems > 0 || contest._count.sections > 0;
-            const canStart = available && hasContent;
+            const upcoming = contest.state === "upcoming";
+            const canStart = contest.state === "open" || contest.state === "ongoing";
             const timedOut = attempt?.startedAt && contest.durationMinutes &&
               now.getTime() >= attempt.startedAt.getTime() + contest.durationMinutes * 60_000;
             const result = attempt?.submittedId ? {
@@ -193,10 +175,10 @@ export default async function ContestsPage({ searchParams }: PageProps) {
               label: upcoming ? "Xem lịch" : "Xem đề", href,
             };
             return <ContestCard key={contest.id} title={contest.title} privateContest={privateContest}
-              status={upcoming ? "Sắp diễn ra" : !available ? "Đã kết thúc" : undefined}
+              status={upcoming ? "Sắp diễn ra" : contest.state === "ended" ? "Đã kết thúc" : contest.state === "ongoing" ? "Đang diễn ra" : undefined}
               score={score} primary={primary} secondary={primary === result ? start : result} />;
           })}
-          {!visible.length ? (
+          {level && !visible.length ? (
             <div className="surface rounded-2xl p-5 md:col-span-2 xl:col-span-3">
               <h3 className="font-semibold">Chưa có contest trong mục này</h3>
               <Link href={activeTab === "all" ? "/gym" : contestLevelHref(level, "all")} className="btn btn-sm btn-secondary mt-3">
@@ -206,9 +188,6 @@ export default async function ContestsPage({ searchParams }: PageProps) {
           ) : null}
         </div>
       </section>
-      {archivedHistory ? <Link href={`/contests/${openingContestSlug}`} className="justify-self-start text-sm font-medium text-accent underline">
-        Xem lượt làm Contest Chuyên đã lưu
-      </Link> : null}
     </div>
   );
 }

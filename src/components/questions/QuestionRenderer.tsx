@@ -1,5 +1,6 @@
 "use client";
 
+import { practiceDirections, readingPromptForPractice } from "@/lib/problems/practice-copy";
 import type { AnswerMap, ClientProblem } from "@/lib/problem-types";
 import { ErrorIdentificationQuestion } from "@/components/questions/ErrorIdentificationQuestion";
 import { GuidedClozeQuestion } from "@/components/questions/GuidedClozeQuestion";
@@ -18,25 +19,36 @@ type Props = {
   answers: AnswerMap;
   onChange: (questionId: string, value: unknown) => void;
   disabled?: boolean;
+  practice?: boolean;
 };
 
-export function QuestionRenderer({ problem, answers, onChange, disabled }: Props) {
+export function QuestionRenderer({ problem, answers, onChange, disabled, practice = false }: Props) {
   const questions = [...problem.questions].sort((a, b) => a.orderIndex - b.orderIndex);
 
+  const directions = practice ? practiceDirections(problem) : [];
+  const instruction = directions.length ? (
+    <div className="grid gap-1 text-sm leading-6 text-ink-soft">
+      {directions.map((line) => <p key={line}>{line}</p>)}
+    </div>
+  ) : null;
+
   if (problem.questionType === "GUIDED_CLOZE") {
-    return <GuidedClozeQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} />;
+    return <div className="grid gap-4">{instruction} <GuidedClozeQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} /></div>;
   }
 
   if (problem.questionType === "OPEN_CLOZE") {
-    return <OpenClozeQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} />;
+    return <div className="grid gap-4">{instruction} <OpenClozeQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} /></div>;
   }
 
   if (problem.questionType === "READING_MCQ") {
-    return <ReadingQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} />;
+    return <ReadingQuestion questions={practice ? questions.map(question => ({
+      ...question, prompt: readingPromptForPractice(problem.slug, problem.title, question.prompt),
+    })) : questions} answers={answers} onChange={onChange} disabled={disabled} instruction={instruction} />;
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
+      {instruction}
       {questions.map((question) => {
         if (question.type === "PRONUNCIATION_ODD_ONE_OUT") {
           return (

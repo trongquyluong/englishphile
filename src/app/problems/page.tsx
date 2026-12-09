@@ -1,10 +1,12 @@
 import { Prisma, type Difficulty, type ProblemStatus, type QuestionType, type SkillType } from "@prisma/client";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ProblemFilters } from "@/components/problems/ProblemFilters";
 import { ProblemTable } from "@/components/problems/ProblemTable";
 import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
 import { difficultyOrder, questionTypeLabels, skillOrder } from "@/lib/labels";
+import { getPublicSourceAttribution } from "@/lib/problems/presentation";
 import type { ProblemListItem } from "@/lib/problem-types";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
@@ -27,18 +29,22 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   const type = getParam(params, "type");
   const mode = getParam(params, "mode");
   const difficulty = getParam(params, "difficulty");
+  const readingPool = (mode === "reading" || skill === "READING") && getParam(params, "readingPool") === "hsg" ? "hsg" : undefined;
   const topic = getParam(params, "topic");
   const statusFilter = getParam(params, "status") as ProblemStatus | undefined;
   const source = getParam(params, "source");
   const personalized = getParam(params, "personalized");
   const includeDrafts = getParam(params, "includeDrafts") === "1";
   const canManageContent = isContentAdminUser(user);
+  if ((mode === "writing" || skill === "WRITING" || type === "WRITING_PROMPT") && !(canManageContent && includeDrafts)) {
+    redirect(q ? "/gym/writing?" + new URLSearchParams({ q }) : "/gym/writing");
+  }
   const listeningEnabled = isListeningLearnerEnabled();
   const afterParam = getParam(params, "after");
   const after = afterParam && afterParam.length <= 128 ? afterParam : undefined;
   const validQuestionTypes = Object.keys(questionTypeLabels) as QuestionType[];
   const hasActiveFilters = Boolean(
-    q || skill || type || mode || difficulty || topic || statusFilter || source || personalized || (canManageContent && includeDrafts),
+    q || skill || type || mode || difficulty || readingPool || topic || statusFilter || source || personalized || (canManageContent && includeDrafts),
   );
 
   const where: Prisma.ProblemWhereInput = canManageContent && includeDrafts ? {} : { contentStatus: "PUBLISHED" };
@@ -79,6 +85,8 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   if (difficulty && difficultyOrder.includes(difficulty as Difficulty)) {
     where.difficulty = difficulty as Difficulty;
   }
+
+  if (readingPool === "hsg") where.slug = { startsWith: "hsg-reading-" };
 
   if (topic) {
     where.problemTopics = { some: { topic: { slug: topic } } };
@@ -248,7 +256,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
       status: "NOT_ATTEMPTED",
     }));
   const nextParams = new URLSearchParams();
-  for (const key of ["q", "skill", "type", "mode", "difficulty", "topic", "source", "status", "personalized", "includeDrafts"]) {
+  for (const key of ["q", "skill", "type", "mode", "difficulty", "readingPool", "topic", "source", "status", "personalized", "includeDrafts"]) {
     const value = getParam(params, key);
     if (value) nextParams.set(key, value);
   }
@@ -260,7 +268,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
     <div className="grid gap-6 lg:grid-cols-[272px_minmax(0,1fr)] lg:items-start">
       <ProblemFilters
         topics={safeTopics}
-        sources={safeSources}
+        sources={canManageContent ? safeSources : safeSources.filter((item) => getPublicSourceAttribution(item))}
         listeningEnabled={listeningEnabled}
         hasActiveFilters={hasActiveFilters}
         values={{
@@ -272,6 +280,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
           status: effectiveStatusFilter,
           source,
           mode,
+          readingPool,
           personalized,
           includeDrafts: includeDrafts ? "1" : undefined,
         }}
@@ -293,6 +302,18 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">
             Lọc Reading, Writing{listeningEnabled ? ", Listening" : ""} hoặc Use of English theo dạng bài, trình độ B2–HSG và trạng thái luyện tập.
           </p>
+          {mode === "reading" || skill === "READING" ? (
+            <nav className="mt-4 flex flex-wrap gap-2" aria-label="Kho bài Reading">
+              {[
+                ["", "Tất cả bài đọc"],
+                ["hsg", "Luyện đề HSG"],
+              ].map(([pool, label]) => (
+                <Link key={label} href={"/problems?mode=reading" + (pool ? "&readingPool=" + pool : "")}
+                  aria-current={(readingPool ?? "") === pool ? "page" : undefined}
+                  className="btn btn-secondary btn-sm">{label}</Link>
+              ))}
+            </nav>
+          ) : null}
           {!listeningEnabled ? <p className="mt-4 text-sm text-ink-soft">Gợi ý và trạng thái cá nhân tạm thời chưa khả dụng. Một số bài và bộ lọc có thể chưa hiển thị; mỗi bài hiện tối đa hai topic.</p> : null}
           {!listeningEnabled && !selectedTopicAvailable ? <p className="mt-4 text-sm text-ink-soft">Topic đã chọn không khả dụng trong phạm vi hiển thị. Hãy chọn topic khác.</p> : null}
           {!listeningEnabled && (disabledProblems?.length ?? 0) > 50 ? <p className="mt-4 text-sm text-ink-soft">Kết quả có thể chưa đầy đủ; hãy xem trang tiếp theo hoặc thu hẹp bộ lọc.</p> : null}
