@@ -30,6 +30,7 @@ export interface QuestionResultDTO {
   /** Authored explanation shown only after submission when available */
   explanation?: string;
   readingReview?: { selected: string | null; correct: string };
+  listeningKey?: string;
 }
 
 export const MAX_LEARNER_EXPLANATION_LENGTH = 4_000;
@@ -76,7 +77,7 @@ type SubmissionResultSource = {
   status: SubmissionStatus;
   score: number;
   total: number;
-  answers: Array<{ questionId: string; isCorrect: boolean | null; explanation?: string | null; readingReview?: QuestionResultDTO["readingReview"] }>;
+  answers: Array<{ questionId: string; isCorrect: boolean | null; explanation?: string | null; readingReview?: QuestionResultDTO["readingReview"]; listeningKey?: string }>;
   listeningTranscripts?: ListeningTranscriptReviewDTO[];
 };
 
@@ -106,9 +107,10 @@ export function toSubmissionResultDTO(source: SubmissionResultSource): Submissio
     status: source.status,
     score: source.score,
     total: source.total,
-    answers: source.answers.map(({ questionId, isCorrect, explanation, readingReview }) => ({
+    answers: source.answers.map(({ questionId, isCorrect, explanation, readingReview, listeningKey }) => ({
       ...toQuestionResult(questionId, isCorrect, explanation),
       ...(readingReview ? { readingReview } : {}),
+      ...(listeningKey ? { listeningKey } : {}),
     })),
     listeningTranscripts: source.listeningTranscripts?.map((transcript) => ({
       partLabel: transcript.partLabel,

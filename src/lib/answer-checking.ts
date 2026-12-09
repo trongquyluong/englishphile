@@ -12,6 +12,7 @@ import {
   validatePronunciationContract,
 } from "@/lib/questions/pronunciation-contract";
 import {
+  isListeningTrueFalse,
   validateListeningMCQAnswerContract,
   validateListeningShortAnswerAnswerContract,
 } from "@/lib/questions/listening-contract";
@@ -169,11 +170,14 @@ export function checkQuestionAnswer(
       contract.options.some((option) => option.id === learnerOptionId) &&
       learnerOptionId === contract.correctOptionId;
     const listeningCorrectAnswer = contract.correctOptionId ?? "—";
+    const displayAnswer = isListeningTrueFalse(contract.options)
+      ? contract.options.find(({ id }) => id === contract.correctOptionId)?.text ?? listeningCorrectAnswer
+      : listeningCorrectAnswer;
     return {
       isCorrect,
       feedback: isCorrect
         ? `Chính xác. ${explanation}`
-        : `Chưa đúng. Đáp án đúng là ${listeningCorrectAnswer}. ${explanation}`,
+        : `Chưa đúng. Đáp án đúng là ${displayAnswer}. ${explanation}`,
       correctAnswer: listeningCorrectAnswer,
     };
   }

@@ -4,6 +4,7 @@ import { practiceDirections, readingPromptForPractice } from "@/lib/problems/pra
 import type { AnswerMap, ClientProblem } from "@/lib/problem-types";
 import { ErrorIdentificationQuestion } from "@/components/questions/ErrorIdentificationQuestion";
 import { GuidedClozeQuestion } from "@/components/questions/GuidedClozeQuestion";
+import { ListeningPractice } from "./ListeningPractice";
 import { ListeningQuestion } from "@/components/questions/ListeningQuestion";
 import { MultipleChoiceQuestion } from "@/components/questions/MultipleChoiceQuestion";
 import { OpenClozeQuestion } from "@/components/questions/OpenClozeQuestion";
@@ -20,9 +21,10 @@ type Props = {
   onChange: (questionId: string, value: unknown) => void;
   disabled?: boolean;
   practice?: boolean;
+  gymWorkspace?: boolean;
 };
 
-export function QuestionRenderer({ problem, answers, onChange, disabled, practice = false }: Props) {
+export function QuestionRenderer({ problem, answers, onChange, disabled, practice = false, gymWorkspace = false }: Props) {
   const questions = [...problem.questions].sort((a, b) => a.orderIndex - b.orderIndex);
 
   const directions = practice ? practiceDirections(problem) : [];
@@ -31,6 +33,10 @@ export function QuestionRenderer({ problem, answers, onChange, disabled, practic
       {directions.map((line) => <p key={line}>{line}</p>)}
     </div>
   ) : null;
+
+  if (gymWorkspace && problem.skillType === "LISTENING" && questions.every((question) => question.type === "LISTENING_MCQ" || question.type === "LISTENING_SHORT_ANSWER")) {
+    return <ListeningPractice questions={questions} answers={answers} onChange={onChange} disabled={disabled} instruction={instruction} />;
+  }
 
   if (problem.questionType === "GUIDED_CLOZE") {
     return <div className="grid gap-4">{instruction} <GuidedClozeQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} /></div>;
@@ -43,7 +49,7 @@ export function QuestionRenderer({ problem, answers, onChange, disabled, practic
   if (problem.questionType === "READING_MCQ") {
     return <ReadingQuestion questions={practice ? questions.map(question => ({
       ...question, prompt: readingPromptForPractice(problem.slug, problem.title, question.prompt),
-    })) : questions} answers={answers} onChange={onChange} disabled={disabled} instruction={instruction} />;
+    })) : questions} answers={answers} onChange={onChange} disabled={disabled} instruction={instruction} gymWorkspace={gymWorkspace} />;
   }
 
   return (

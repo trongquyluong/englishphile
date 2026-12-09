@@ -230,9 +230,10 @@ function readContestReferences(value: unknown): {
     : null;
 }
 
-function orderedPublishedProblemQuestions(
+function orderedVisibleProblemQuestions(
   rowsValue: unknown,
   references: readonly RecordedReference[],
+  problemStatus: "PUBLISHED" | "ARCHIVED" = "PUBLISHED",
 ): OrderedMetadata[] {
   if (!Array.isArray(rowsValue)) return [];
   const rows = new Map<string, OrderedMetadata>();
@@ -241,12 +242,13 @@ function orderedPublishedProblemQuestions(
     const problemId = identifier(ownDataValue(row, "problemId"));
     const type = ownDataValue(row, "type");
     const problem = ownDataValue(row, "problem");
+    const questionStatus = ownDataValue(row, "contentStatus");
     if (
       !id ||
       !problemId ||
       !LISTENING_TYPES.includes(type as (typeof LISTENING_TYPES)[number]) ||
-      ownDataValue(row, "contentStatus") !== "PUBLISHED" ||
-      ownDataValue(problem, "contentStatus") !== "PUBLISHED"
+      (questionStatus !== "PUBLISHED" && !(problemStatus === "ARCHIVED" && questionStatus === "ARCHIVED")) ||
+      ownDataValue(problem, "contentStatus") !== problemStatus
     ) continue;
     rows.set(`${problemId}\0${id}`, { id, metadata: ownDataValue(row, "metadata") });
   }
@@ -357,14 +359,20 @@ function database(db?: ListeningTranscriptReviewDb): ListeningTranscriptReviewDb
 }
 
 export async function getPracticeListeningTranscriptReviews(
-  input: { submissionId: string; userId: string },
+  input: { submissionId: string; userId: string; archivedPractice?: boolean },
   db?: ListeningTranscriptReviewDb,
 ): Promise<ListeningTranscriptReviewDTO[]> {
   if (!isListeningLearnerEnabled()) return [];
   const client = database(db);
   if (!identifier(input.submissionId) || !identifier(input.userId)) return [];
   const submission = await client.submission.findFirst({
-    where: { id: input.submissionId, userId: input.userId },
+    where: {
+      id: input.submissionId, userId: input.userId,
+      ...(input.archivedPractice ? {
+        mode: { in: ["SINGLE_PROBLEM", "RANDOM_PRACTICE"] },
+        problem: { contentStatus: "ARCHIVED" },
+      } : {}),
+    },
     select: {
       status: true,
       problemId: true,
@@ -385,19 +393,21 @@ export async function getPracticeListeningTranscriptReviews(
   });
   if (!questionIds?.length) return [];
 
+  const problemStatus = input.archivedPractice ? "ARCHIVED" : "PUBLISHED";
   const rows = await client.question.findMany({
     where: {
       id: { in: questionIds },
       problemId,
       type: { in: [...LISTENING_TYPES] },
-      contentStatus: "PUBLISHED",
-      problem: { contentStatus: "PUBLISHED" },
+      contentStatus: input.archivedPractice ? { in: ["PUBLISHED", "ARCHIVED"] } : "PUBLISHED",
+      problem: { contentStatus: problemStatus },
     },
     select: problemQuestionSelect,
   });
-  return projectGroupedReviews(orderedPublishedProblemQuestions(
+  return projectGroupedReviews(orderedVisibleProblemQuestions(
     rows,
     questionIds.map((id) => ({ id, parentId: problemId })),
+    problemStatus,
   ));
 }
 
@@ -445,7 +455,7 @@ export async function getDiagnosticListeningTranscriptReviews(
     const parentId = parentById.get(id);
     return parentId ? [{ id, parentId }] : [];
   });
-  return projectGroupedReviews(orderedPublishedProblemQuestions(rows, references));
+  return projectGroupedReviews(orderedVisibleProblemQuestions(rows, references));
 }
 
 export async function getContestListeningTranscriptReviews(
@@ -495,7 +505,7 @@ export async function getContestListeningTranscriptReviews(
     : [];
 
   return projectGroupedReviews([
-    ...orderedPublishedProblemQuestions(problemRows, references.problems),
+    ...orderedVisibleProblemQuestions(problemRows, references.problems),
     ...orderedContestSections(sectionRows, references.sections, input.contestId),
   ]);
 }

@@ -317,3 +317,43 @@ li {
     scroll-behavior: auto !important;
   }
 }
+
+.christmas-surface {
+  --christmas-bg: #fff7ef;
+  --christmas-ink: #1d2838;
+  --christmas-line: #8b3048;
+  --christmas-star: #8a5a19;
+}
+:root[data-theme="dark"] .christmas-surface {
+  --christmas-bg: #211f2a;
+  --christmas-ink: #f2edf7;
+  --christmas-line: #f2a9b5;
+  --christmas-star: #e7c083;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .christmas-surface {
+    --christmas-bg: #211f2a;
+    --christmas-ink: #f2edf7;
+    --christmas-line: #f2a9b5;
+    --christmas-star: #e7c083;
+  }
+}
+.christmas-mark { display: none; }
+.christmas-surface[data-christmas="true"] {
+  background-color: var(--christmas-bg);
+  border-color: color-mix(in srgb, var(--christmas-line) 36%, var(--line));
+}
+.christmas-surface[data-christmas="true"] h1 { color: var(--christmas-ink); }
+.christmas-surface[data-christmas="true"] .christmas-mark {
+  display: block;
+  color: var(--christmas-star);
+}
+.home-winter[data-christmas="true"] {
+  background-image:
+    radial-gradient(circle at 80% 12%, var(--christmas-star) 1px, transparent 2px),
+    radial-gradient(circle at 92% 30%, var(--christmas-star) 1px, transparent 2px),
+    radial-gradient(circle at 71% 7%, var(--christmas-line) 1px, transparent 2px),
+    radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--christmas-line) 15%, transparent), transparent 48%);
+}
+
+html:has([data-gym-toolbar]) { scroll-padding-top: 8.5rem; }

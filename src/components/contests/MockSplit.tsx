@@ -3,12 +3,13 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import styles from "./mock-desk.module.css";
 
-const storageKey = "englishphile:mock-split:v1";
+const contestStorageKey = "englishphile:mock-split:v1";
 const defaultRatio = 0.52;
 const minColumn = 310;
-const handleWidth = 16;
 
-export function MockSplit({ material, children }: { material: ReactNode; children: ReactNode }) {
+export function MockSplit({ material, children, gym = false }: { material: ReactNode; children: ReactNode; gym?: boolean }) {
+  const handleWidth = gym ? 20 : 16;
+  const storageKey = gym ? "englishphile:gym-reading-split:v1" : contestStorageKey;
   const area = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointer: number; offset: number } | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -32,7 +33,7 @@ export function MockSplit({ material, children }: { material: ReactNode; childre
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [storageKey]);
 
   function saveRatio(value: number) {
     setRatio(value);
@@ -53,7 +54,7 @@ export function MockSplit({ material, children }: { material: ReactNode; childre
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   }
 
-  return <div className={styles.workContainer}>
+  return <div className={styles.workContainer} data-gym={gym || undefined}>
     <div ref={area} className={styles.workArea} data-split={material !== null} data-dragging={dragging}
       style={{
         "--mock-material-share": `${clamped * 100}%`,
@@ -61,15 +62,16 @@ export function MockSplit({ material, children }: { material: ReactNode; childre
         "--mock-min-column": `${minColumn}px`,
         "--mock-divider-width": `${handleWidth}px`,
       } as CSSProperties}>
-      {material !== null ? <section key="material" id={materialId} className={styles.material} aria-label="Ngữ liệu">{material}</section> : null}
+      {material !== null ? <section key="material" id={materialId} className={styles.material} aria-label={gym ? "Đoạn văn đọc hiểu" : "Ngữ liệu"} tabIndex={gym ? 0 : undefined}>{material}</section> : null}
       {material !== null ? <div key="separator" className={styles.separator} tabIndex={0} role="separator"
-        aria-label="Độ rộng cột ngữ liệu. Dùng phím mũi tên để chỉnh, Home để đặt lại"
+        aria-label={gym ? "Độ rộng đoạn văn đọc hiểu" : "Độ rộng cột ngữ liệu. Dùng phím mũi tên để chỉnh, Home để đặt lại"}
         aria-orientation="vertical" aria-controls={materialId}
         aria-valuenow={Math.round(clamped * 100)} aria-valuemin={Math.round(min * 100)} aria-valuemax={Math.round((1 - min) * 100)}
         aria-valuetext={Math.round(clamped * 100) + "%"}
         onPointerDown={event => {
           if (event.button !== 0 || drag.current) return;
           event.preventDefault();
+          if (gym) event.currentTarget.focus({ preventScroll: true });
           drag.current = { pointer: event.pointerId, offset: event.clientX - event.currentTarget.getBoundingClientRect().left };
           event.currentTarget.setPointerCapture(event.pointerId);
           setDragging(true);

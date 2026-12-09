@@ -149,6 +149,39 @@ describe("authorized Listening transcript review loaders", () => {
     });
   });
 
+  it("keeps the archived transcript for the owner’s finished independent practice only", async () => {
+    const db = createDb();
+    db.submission.findFirst.mockResolvedValue({
+      status: "ACCEPTED",
+      problemId: "problem-1",
+      submissionAnswers: [{ questionId: "q-1" }, { questionId: "q-unpublished" }],
+    });
+    db.question.findMany.mockResolvedValue([
+      { ...publishedQuestion("q-1", "problem-1"), contentStatus: "ARCHIVED", problem: { contentStatus: "ARCHIVED" } },
+      { ...publishedQuestion("q-unpublished", "problem-1"), contentStatus: "NEEDS_REVIEW", problem: { contentStatus: "ARCHIVED" } },
+    ]);
+
+    const request = { submissionId: "s-1", userId: "owner", archivedPractice: true };
+    await expect(getPracticeListeningTranscriptReviews(request, db)).resolves.toEqual([{
+      partLabel: "Part 1", languageTag: "en", transcript: "Speaker A: Hello.\nSpeaker B: Hi.",
+    }]);
+    expect(db.submission.findFirst).toHaveBeenCalledWith(expect.objectContaining({
+      where: {
+        id: "s-1", userId: "owner", mode: { in: ["SINGLE_PROBLEM", "RANDOM_PRACTICE"] },
+        problem: { contentStatus: "ARCHIVED" },
+      },
+    }));
+    expect(db.question.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        contentStatus: { in: ["PUBLISHED", "ARCHIVED"] }, problem: { contentStatus: "ARCHIVED" },
+      }),
+    }));
+
+    db.submission.findFirst.mockResolvedValueOnce(null);
+    await expect(getPracticeListeningTranscriptReviews({ ...request, userId: "another-learner" }, db)).resolves.toEqual([]);
+    expect(db.question.findMany).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["missing", null],
     ["foreign", null],

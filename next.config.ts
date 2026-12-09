@@ -32,6 +32,7 @@ const nextConfig: NextConfig = {
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
     ];
     return [
+      ...(process.env.VERCEL_ENV !== "production" ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : []),
       { source: "/auth/:path*", headers: sensitiveAuthHeaders },
       { source: "/api/auth/:path*", headers: sensitiveAuthHeaders },
       { source: "/contests/:slug/mock/review/:attempt", headers: sensitiveAuthHeaders },

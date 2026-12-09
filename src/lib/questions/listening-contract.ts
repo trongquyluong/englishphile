@@ -1,3 +1,41 @@
+export const listeningExerciseDirections = {
+  MULTIPLE_CHOICE: "Choose the best answer.",
+  NOTES_ONE_WORD: "Complete the notes with ONE WORD for each answer.",
+  NOTES_THREE_WORDS_OR_NUMBER: "Complete the notes with NO MORE THAN THREE WORDS AND/OR A NUMBER for each answer.",
+  NOTES_THREE_WORDS: "Complete the notes with NO MORE THAN THREE WORDS for each answer.",
+  NOTES_FORMULA: "Complete the notes with NO MORE THAN TWO WORDS AND/OR A CHEMICAL FORMULA for each answer.",
+  TRUE_FALSE: "Choose TRUE or FALSE according to the recording.",
+} as const;
+
+export const listeningPracticeLevels = {
+  LOWER_SECONDARY_STARTER: "THCS khởi động",
+  LOWER_SECONDARY_ADVANCED: "THCS nâng cao",
+  UPPER_SECONDARY_ADVANCED: "THPT nâng cao",
+} as const;
+
+type ListeningPracticeLevel = keyof typeof listeningPracticeLevels;
+
+export function readListeningPracticeLevel(metadataValue: unknown): ListeningPracticeLevel | undefined {
+  const level = ownString(ownDataValue(metadataValue, "listening"), "practiceLevel");
+  return level && Object.hasOwn(listeningPracticeLevels, level) ? level as ListeningPracticeLevel : undefined;
+}
+
+type ListeningExerciseGroup = keyof typeof listeningExerciseDirections;
+
+function readExerciseGroup(metadataValue: unknown, questionType: string): ListeningExerciseGroup | undefined {
+  const group = ownString(ownDataValue(metadataValue, "listening"), "exerciseGroup");
+  if (!group || !Object.hasOwn(listeningExerciseDirections, group)) return undefined;
+  const exerciseGroup = group as ListeningExerciseGroup;
+  const isNotes = exerciseGroup.startsWith("NOTES_");
+  return isNotes === (questionType === "LISTENING_SHORT_ANSWER") ? exerciseGroup : undefined;
+}
+
+export function isListeningTrueFalse(options: ListeningOption[]) {
+  return options.length === 2 &&
+    options.some(({ id, text }) => id === "A" && text === "TRUE") &&
+    options.some(({ id, text }) => id === "B" && text === "FALSE");
+}
+
 export const LISTENING_MCQ_OPTION_IDS = ["A", "B", "C", "D"] as const;
 
 export const LISTENING_RIGHTS_CLASSIFICATIONS = [
@@ -507,17 +545,6 @@ export function validateListeningMCQAnswerContract(
       ),
     );
   } else {
-    if (optionsValue.length !== 3 && optionsValue.length !== 4) {
-      issues.push(
-        issue(
-          "LISTENING_MCQ_OPTION_COUNT_INVALID",
-          "options",
-          "LISTENING_MCQ cần đúng 3 hoặc 4 options.",
-          "error",
-        ),
-      );
-    }
-
     const seenIds = new Set<string>();
     for (let index = 0; index < optionsValue.length; index += 1) {
       const rawOption = ownDataValue(optionsValue, String(index));
@@ -574,6 +601,15 @@ export function validateListeningMCQAnswerContract(
       ) {
         options.push({ id: canonicalId as ListeningOption["id"], text });
       }
+    }
+
+    if (optionsValue.length !== 3 && optionsValue.length !== 4 && !(optionsValue.length === 2 && isListeningTrueFalse(options))) {
+      issues.unshift(issue(
+        "LISTENING_MCQ_OPTION_COUNT_INVALID",
+        "options",
+        "LISTENING_MCQ cần đúng 3 hoặc 4 options.",
+        "error",
+      ));
     }
   }
 
@@ -814,6 +850,8 @@ export type ListeningPresentationDTO =
       durationMs: number;
       partLabel: string | null;
       attributionText: string;
+      exerciseGroup?: ListeningExerciseGroup;
+      practiceLevel?: ListeningPracticeLevel;
       transcriptPolicy: "AFTER_SUBMISSION";
       transcript: null;
     }
@@ -892,16 +930,20 @@ export function projectListeningPresentation(
       optionsValue,
       { correctOptionId: ownString(ownDataValue(optionsValue, "0"), "id") },
     );
-    const optionIds = presentationOptions.options.map((option) => option.id);
     if (
       presentationOptions.issues.some((candidate) =>
         candidate.path.startsWith("options"),
-      ) ||
-      optionIds.length < 3
+      )
     ) {
       return unavailablePresentation();
     }
   }
 
-  return presentation;
+  const exerciseGroup = readExerciseGroup(metadataValue, questionType);
+  const practiceLevel = readListeningPracticeLevel(metadataValue);
+  return {
+    ...presentation,
+    ...(exerciseGroup ? { exerciseGroup } : {}),
+    ...(practiceLevel ? { practiceLevel } : {}),
+  };
 }
