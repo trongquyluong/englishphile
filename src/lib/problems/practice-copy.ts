@@ -8,6 +8,13 @@ const genericReadingDirections = compareCopy(
   "Đọc đoạn văn và chọn đáp án được bằng chứng trong bài hỗ trợ tốt nhất.",
 );
 
+const genericListeningDirections = new Set([
+  "Listen to the recording and answer the questions below.",
+  "Nghe bản ghi và trả lời các câu hỏi bên dưới.",
+  "Nghe bản ghi âm và trả lời các câu hỏi dưới đây.",
+  "Nghe và trả lời các câu hỏi bên dưới.",
+].map(compareCopy));
+
 export function practiceDirections(input: {
   statement: string;
   instructions?: string | null;
@@ -15,18 +22,21 @@ export function practiceDirections(input: {
   questions: { prompt: string }[];
 }) {
   const seen = new Set(input.questions.map(question => compareCopy(question.prompt)));
+  const listening = input.questionType?.startsWith("LISTENING_");
+  const redundant = (key: string) => listening ? genericListeningDirections.has(key) :
+    input.questionType === "READING_MCQ" && key === genericReadingDirections;
   if (input.questionType === "READING_MCQ") seen.add(genericReadingDirections);
   return [input.statement, input.instructions].flatMap(text => {
     if (!text?.trim()) return [];
     const lines = text.trim().split(/\n+/).map(line => {
       const [first, ...rest] = line.split(/(?<=[.!?])\s+/u);
-      return input.questionType === "READING_MCQ" && compareCopy(first) === genericReadingDirections
+      return redundant(compareCopy(first))
         ? rest.join(" ")
         : line;
     });
     return lines.filter(line => {
       const key = compareCopy(line);
-      if (!key || seen.has(key)) return false;
+      if (!key || redundant(key) || seen.has(key)) return false;
       seen.add(key);
       return true;
     });

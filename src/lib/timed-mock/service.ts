@@ -5,7 +5,7 @@ import { Prisma, type TimedMockAttempt } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { mockEditionForSlug, timedMockEnabled } from "./feature";
-import { learnerPaper, mockPaperSchema, mockPaperSettings, mockPracticeCoverage, type MockAnswer, type MockAnswers, type MockPaper } from "./paper";
+import { learnerPaper, mockOriginalPoints, mockPaperSchema, mockPaperSettings, mockPracticeCoverage, type MockAnswer, type MockAnswers, type MockPaper } from "./paper";
 import { scoreMock, validAnswer, writingTasks, type MockResult } from "./scoring";
 import { projectWritingCriteria, projectWritingFeedback } from "./writing-feedback";
 
@@ -59,7 +59,7 @@ export async function getMockLanding(slug: string) {
   const paper = playablePaper(slug, contest.timedMockPaper?.paper, contest.durationMinutes);
   if (!paper) return null;
   return { title: contest.title, description: contest.description, excludedListening: paper.excludedListening,
-    ...mockPaperSettings(paper), practice: mockPracticeCoverage(paper, true), max: scoreMock(paper, {}).max, sourceName: contest.sourceName, sections: paper.sections.map(({ id, title }) => ({ id, title })) };
+    ...mockPaperSettings(paper), originalPoints: mockOriginalPoints(paper), practice: mockPracticeCoverage(paper, true), max: scoreMock(paper, {}).max, sourceName: contest.sourceName, sections: paper.sections.map(({ id, title }) => ({ id, title })) };
 }
 
 export function projectAttempt(row: TimedMockAttempt, title: string, now: Date) {

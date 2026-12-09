@@ -1,3 +1,4 @@
+import { catalogTopicIssue } from "@/lib/gym/catalog";
 import type { Prisma, Problem, Question } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { validateErrorIdentificationContract } from "@/lib/questions/error-identification-contract";
@@ -341,6 +342,13 @@ function checkProblem(problem: ProblemForQa): QaIssue[] {
       entityId: problem.id,
       path: "questions",
       message: "Problem chưa có câu hỏi.",
+    });
+  }
+
+  const topicIssue = catalogTopicIssue(problem.problemTopics.map(({ topic }) => topic.name));
+  if (topicIssue) {
+    pushIssue(issues, problem, {
+      severity: "ERROR", entityType: "Problem", entityId: problem.id, path: "topics", message: topicIssue,
     });
   }
 

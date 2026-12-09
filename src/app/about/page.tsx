@@ -1,8 +1,4 @@
 import type { Metadata } from "next";
-import { ArrowUpRight, ExternalLink, Snowflake } from "lucide-react";
-import Link from "next/link";
-import { connection } from "next/server";
-import { christmasActive } from "@/lib/christmas";
 import { FounderPortrait } from "@/components/about/FounderPortrait";
 
 export const metadata: Metadata = {
@@ -12,9 +8,6 @@ export const metadata: Metadata = {
 };
 
 const CONTACT_EMAIL = "trongquy.forwork@gmail.com";
-const FACEBOOK_URL = "https://www.facebook.com/makoto.is.me";
-const INSTAGRAM_URL = "https://www.instagram.com/h.makoto_/";
-const LINKEDIN_URL = "https://www.linkedin.com/in/quy-luong-trong/";
 
 const milestones = [
   {
@@ -77,43 +70,32 @@ const otherExperience = {
   ],
 };
 
-export default async function AboutPage() {
-  await connection();
+export default function AboutPage() {
   return (
-    <div className="mx-auto w-full max-w-5xl pb-10">
-      <section className="christmas-surface about-hero relative grid items-center gap-8 rounded-2xl border border-line bg-paper px-5 py-8 sm:px-9 sm:py-10 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:px-12 lg:py-12" data-christmas={christmasActive() || undefined} aria-labelledby="about-title">
-        <Snowflake className="christmas-mark absolute right-5 top-5 size-6" aria-hidden="true" />
-        <div>
-          <h1 id="about-title" className="max-w-[16ch] text-balance font-serif text-[clamp(2.4rem,5.5vw,4.1rem)] leading-[1.08] tracking-tight">
-            Từ blog ôn chuyên Anh đến Englishphile
-          </h1>
-          <p className="mt-5 max-w-[45ch] text-pretty leading-8 text-ink-soft">
-            Tớ bắt đầu Englishphile năm 2022 để chia sẻ cách ôn chuyên Anh. Hôm nay, các bạn có thể làm bài, xem mình sai ở đâu và chọn phần cần luyện tiếp.
+    <article data-seasonal-page className="mx-auto w-full max-w-5xl pb-10">
+      <header className="grid items-start gap-8 border-b border-line pb-10 pt-4 sm:pb-14 sm:pt-8 md:grid-cols-[minmax(0,1fr)_minmax(13rem,0.43fr)] md:gap-14">
+        <div className="max-w-[62ch]">
+          <p className="text-sm font-medium text-accent-strong">Người sáng lập Englishphile</p>
+          <h1 className="mt-2 text-balance font-serif text-[clamp(2.5rem,6vw,4.4rem)] leading-[1.08] tracking-tight">Lương Trọng Quý</h1>
+          <p className="mt-6 text-pretty leading-8 text-ink-soft">
+            Tớ bắt đầu Englishphile năm 2022, khi viết blog để chia sẻ kiến thức và kinh nghiệm ôn chuyên Anh. Qua những mùa thi thử và các buổi ôn thi, tớ muốn dành một nơi để các bạn có thể làm bài, nhìn lại lỗi sai và biết mình cần luyện gì tiếp theo.
           </p>
-          <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Link href="/gym" className="btn btn-primary">Bắt đầu luyện <ArrowUpRight className="size-4" aria-hidden="true" /></Link>
-            <Link href="/wiki" className="inline-flex min-h-11 items-center font-semibold text-accent-strong underline underline-offset-4">Đọc Wiki</Link>
-          </div>
+          <p className="mt-4 text-pretty leading-8 text-ink-soft">
+            Englishphile chuyển lên website vào năm 2026. Kho bài luyện, đề có bấm giờ và Wiki tiếp nối công việc tớ đã làm cùng cộng đồng từ những ngày đầu.
+          </p>
         </div>
-        <figure className="w-full max-w-[17rem] md:justify-self-center">
+        <figure className="w-full max-w-[16rem] md:justify-self-end">
           <FounderPortrait />
-          <figcaption className="mt-3 text-sm leading-6 text-ink-soft">Lương Trọng Quý · Người sáng lập Englishphile</figcaption>
         </figure>
-      </section>
-
-      <nav className="mt-4 flex flex-wrap gap-x-5 gap-y-1 border-b border-line pb-4 text-sm font-semibold text-accent-strong" aria-label="Nội dung giới thiệu">
-        <a className="py-2 hover:underline" href="#cau-chuyen">Câu chuyện</a>
-        <a className="py-2 hover:underline" href="#nguoi-sang-lap">Người sáng lập</a>
-        <a className="py-2 hover:underline" href="#lien-he">Liên hệ</a>
-      </nav>
+      </header>
 
       <section id="cau-chuyen" className="scroll-mt-24 border-b border-line py-8 sm:py-12">
         <h2 className="font-serif text-3xl tracking-tight">Câu chuyện Englishphile</h2>
-        <ol className="mt-5 grid gap-5 sm:grid-cols-3 sm:gap-6">
+        <ol className="mt-5 max-w-[65ch] divide-y divide-line border-y border-line">
           {milestones.map(({ period, detail }) => (
-            <li key={period} className="border-l-2 border-accent-soft pl-4">
+            <li key={period} className="grid gap-x-5 gap-y-1 py-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
               <p className="font-semibold tabular-nums text-accent-strong">{period}</p>
-              <p className="mt-2 text-pretty text-sm leading-7 text-ink-soft">{detail}</p>
+              <p className="text-pretty text-sm leading-7 text-ink-soft">{detail}</p>
             </li>
           ))}
         </ol>
@@ -142,33 +124,27 @@ export default async function AboutPage() {
             </div>
           ))}
         </div>
-        <details className="mt-6 rounded-lg border border-line px-4 py-3">
-          <summary className="cursor-pointer text-sm font-semibold">Hoạt động khác</summary>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {[["Giải thưởng", otherExperience.awards], ["Hoạt động", otherExperience.activities]].map(([label, items]) => (
-              <div key={String(label)}>
-                <h3 className="text-sm font-semibold text-accent-strong">{label}</h3>
-                <ul className="mt-2 grid list-disc gap-2 pl-5 text-sm leading-6 text-ink-soft">
-                  {(items as string[]).map((item) => <li key={item}>{item}</li>)}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </details>
+      </section>
+
+      <section className="border-b border-line py-8 sm:py-12">
+        <h2 className="font-serif text-3xl tracking-tight">Hoạt động khác</h2>
+        <div className="mt-5 grid gap-6 sm:grid-cols-2">
+          {(["awards", "activities"] as const).map((group) => (
+            <div key={group}>
+              <h3 className="text-sm font-semibold text-accent-strong">{group === "awards" ? "Giải thưởng" : "Hoạt động"}</h3>
+              <ul className="mt-3 grid list-disc gap-2 pl-5 text-sm leading-6 text-ink-soft">
+                {otherExperience[group].map((item) => <li key={item}>{item}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section id="lien-he" className="scroll-mt-24 pt-8 sm:pt-12">
         <h2 className="font-serif text-3xl tracking-tight">Liên hệ</h2>
         <p className="mt-3 max-w-[58ch] leading-7 text-ink-soft">Gửi email nếu bạn gặp lỗi, muốn góp ý nội dung hoặc cần hỏi về dữ liệu tài khoản.</p>
-        <a href={"mailto:" + CONTACT_EMAIL} className="mt-4 inline-block break-all font-medium text-accent-strong underline underline-offset-4">{CONTACT_EMAIL}</a>
-        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
-          {[["Facebook", FACEBOOK_URL], ["Instagram", INSTAGRAM_URL], ["LinkedIn", LINKEDIN_URL], ["Hướng dẫn liên hệ", "/contact"]].map(([name, href]) => (
-            <li key={href}><a href={href} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink-soft hover:underline">
-              {name}{href.startsWith("https:") ? <ExternalLink className="size-3" aria-hidden="true" /> : null}
-            </a></li>
-          ))}
-        </ul>
+        <p className="mt-3 break-all font-medium text-accent-strong">{CONTACT_EMAIL}</p>
       </section>
-    </div>
+    </article>
   );
 }

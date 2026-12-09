@@ -1,3 +1,4 @@
+import { catalogTopicIssue } from "@/lib/gym/catalog";
 import { practiceRetirementKind } from "@/lib/problems/practice-retirement";
 import { CefrLevel, Prisma, type ContentStatus, type Difficulty, type QuestionType, type SkillType } from "@prisma/client";
 import { createContentAuditLog } from "@/lib/admin/audit";
@@ -116,6 +117,11 @@ async function updateProblem(
 
   const existingSlug = await db.problem.findFirst({ where: { slug, NOT: { id: payload.id } } });
   if (existingSlug) return { ok: false, message: "Slug đã tồn tại." };
+
+  if (payload.contentStatus === "PUBLISHED") {
+    const topicsIssue = catalogTopicIssue(payload.topicTags);
+    if (topicsIssue) return { ok: false, message: topicsIssue };
+  }
 
   if (payload.contentStatus === "PUBLISHED" && !options.skipPublishValidation) {
     const publishErrors = await validateProblemCanPublish(payload.id, undefined, db);
@@ -259,7 +265,7 @@ export async function updateProblemWithQuestions(
   });
 }
 
-type ProblemStatusTarget = Prisma.ProblemGetPayload<{ include: { questions: true } }>;
+type ProblemStatusTarget = Prisma.ProblemGetPayload<{ include: { questions: true } }> & { problemTopics?: { topic: { name: string } }[] };
 
 function statusAuditSnapshot(problem: Pick<ProblemStatusTarget, "id" | "contentStatus" | "publishedAt" | "reviewedAt" | "reviewedById">) {
   return {
@@ -290,6 +296,8 @@ async function updateProblemStatusesInTransaction(
 ) {
   if (contentStatus === "PUBLISHED") {
     for (const target of targets) {
+      const topicsIssue = catalogTopicIssue(target.problemTopics?.map(({ topic }) => topic.name) ?? []);
+      if (topicsIssue) return { ok: false as const, message: topicsIssue };
       if (!target.questions.length) return { ok: false as const, message: "Không thể publish bài chưa có câu hỏi." };
       for (const question of target.questions) {
         const errors = questionPublishErrors(question);
@@ -343,7 +351,7 @@ export async function setProblemContentStatus(
     await requireContentAdminInTransaction(tx, userId);
     const locked = await lockProblemsForAdminMutation(tx, [problemId]);
     if (locked.length !== 1) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
-    const targets = await tx.problem.findMany({ where: { id: problemId }, include: { questions: true } });
+    const targets = await tx.problem.findMany({ where: { id: problemId }, include: { questions: true, problemTopics: { select: { topic: { select: { name: true } } } } } });
     if (targets.length !== 1) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
     const result = await updateProblemStatusesInTransaction(tx, targets, contentStatus, userId);
     return result.ok ? { ok: true, message: "Đã cập nhật trạng thái nội dung." } : result;
@@ -385,7 +393,7 @@ export async function bulkUpdateProblemStatus(
 
     // Validate every target before the first write so a public validation
     // failure cannot commit an earlier item in the batch.
-    const targets = await tx.problem.findMany({ where: { id: { in: parsed.ids } }, include: { questions: true } });
+    const targets = await tx.problem.findMany({ where: { id: { in: parsed.ids } }, include: { questions: true, problemTopics: { select: { topic: { select: { name: true } } } } } });
     if (targets.length !== parsed.ids.length) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
     if (options.contentPackId && targets.some((target) => target.contentPackId !== options.contentPackId)) {
       return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };

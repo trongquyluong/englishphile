@@ -98,5 +98,6 @@ export type WritingReviewData = {
   essayText: string;
   targetWordCount: TargetWordCount;
   result: WritingGradeResult | null;
+  feedback?: string;
   reviewTimestamp: number;
 };

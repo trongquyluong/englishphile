@@ -16,6 +16,10 @@ export function mockPaperSettings(paper: { edition?: keyof typeof mockEditions }
   return mockEditions[paper.edition ?? "nghe-an"];
 }
 
+export function mockOriginalPoints(paper: { edition?: keyof typeof mockEditions }) {
+  return paper.edition === "hung-yen" ? 20 : paper.edition === "da-nang" ? 100 : undefined;
+}
+
 export const sections = ["LISTENING", "LEXICO_GRAMMAR", "READING", "WRITING"] as const;
 export type MockCategory = typeof sections[number];
 export const categoryLabels: Record<MockCategory, string> = {
@@ -26,7 +30,7 @@ const source = z.object({
   url: z.url({ protocol: /^https$/ }), rightsBasis: z.string().trim().min(1).max(500),
 });
 const base = {
-  id: identifier, prompt: z.string().min(1).max(6000), points: z.number().int().positive().max(30),
+  id: identifier, prompt: z.string().min(1).max(6000), points: z.number().int().positive().max(100),
   explanation: z.string().min(1).max(6000).optional(),
   originalNumber: z.number().int().positive().optional(),
 };
@@ -49,7 +53,7 @@ const question = z.discriminatedUnion("type", [
 
 export const mockPaperSchema = z.object({
   version: identifier,
-  edition: z.enum(["ha-noi", "hai-phong"]).optional(),
+  edition: z.enum(["ha-noi", "hai-phong", "hung-yen", "da-nang"]).optional(),
   omittedListeningParts: z.array(z.union([z.literal(1), z.literal(2), z.literal(3)])).max(3).optional(),
   source,
   excludedListening: z.boolean(),
@@ -64,7 +68,9 @@ export const mockPaperSchema = z.object({
     subjectGroups: z.array(z.object({
       first: z.number().int().positive(), last: z.number().int().positive(),
       title: z.string().min(1).max(180), instructions: z.string().min(1).max(3000),
+      passage: z.string().min(1).max(18000).optional(),
     })).min(1).max(10).optional(),
+    transcript: z.string().trim().min(1).max(18000).optional(),
     audio: source.extend({ playbackUrl: z.union([z.url({ protocol: /^https$/ }), z.string().regex(/^\/media\/listening\/[a-z0-9-]+\/[a-z0-9-]+\.mp3$/)]) }).optional(),
     correctionsInAnyOrder: z.literal(true).optional(),
     questions: z.array(question).min(1).max(40),
@@ -77,6 +83,7 @@ export const mockPaperSchema = z.object({
   const totals = { LISTENING: 0, LEXICO_GRAMMAR: 0, READING: 0, WRITING: 0 };
   for (const section of paper.sections) {
     if (Boolean(section.audio) !== (section.category === "LISTENING")) fail("Each Listening part requires its own recording and rights reference");
+    if (section.transcript && !section.audio) fail("A transcript requires a recording");
     if (section.correctionsInAnyOrder) {
       const corrections = section.questions.filter(item => item.type === "correction");
       if (corrections.length !== section.questions.length || corrections.some(item => !item.requireLine || item.points !== corrections[0].points)) {
@@ -99,12 +106,15 @@ export const mockPaperSchema = z.object({
       if (next !== section.questions.length + 1) fail("Question groups must cover the section");
     }
     for (const item of section.questions) {
+      if (item.points > 30 && !(paper.edition === "da-nang" && item.type === "writing")) fail("Question exceeds supported points");
       totals[section.category] += mockScoredPoints(item);
       if (item.type === "choice") {
         const ids = item.choices.map(choice => choice.id);
         if (duplicate(ids)) fail("Duplicate choice ID");
         if (item.unscored) {
-          if (paper.edition !== "hai-phong" || item.key || item.acceptedKeys || !item.explanation) fail("Invalid unscored choice");
+          const allowed = paper.edition === "hai-phong" ||
+            (paper.edition === "hung-yen" && ["a2-02", "d1-02"].includes(item.id));
+          if (!allowed || item.key || item.acceptedKeys || !item.explanation) fail("Invalid unscored choice");
         } else if (!item.key) {
           fail("Missing selection key");
         } else {
@@ -143,6 +153,47 @@ export const mockPaperSchema = z.object({
           (item.unscored && item.originalNumber !== 65) ||
           item.choices.map(option => option.id).join("") !== expectedOptions) fail("Invalid Hai Phong question");
     }
+    return;
+  }
+  if (paper.edition === "hung-yen") {
+    const omitted = paper.omittedListeningParts;
+    if (!omitted || new Set(omitted).size !== omitted.length || paper.excludedListening !== (omitted.length === 3)) {
+      fail("Invalid coverage of Hung Yen Listening parts");
+      return;
+    }
+    const targets = [
+      ...([1, 2, 3] as const).filter(part => !omitted.includes(part)).map(part =>
+        ({ id: "a" + part, category: "LISTENING", count: part === 1 ? 10 : 5 })),
+      { id: "b1", category: "LEXICO_GRAMMAR", count: 10 }, { id: "b2", category: "LEXICO_GRAMMAR", count: 3 },
+      { id: "b3", category: "LEXICO_GRAMMAR", count: 2 }, { id: "b4", category: "LEXICO_GRAMMAR", count: 10 },
+      { id: "c1", category: "READING", count: 10 }, { id: "c2", category: "READING", count: 10 },
+      { id: "c3", category: "READING", count: 5 }, { id: "c4", category: "READING", count: 5 },
+      { id: "d1", category: "WRITING", count: 5 }, { id: "d2", category: "WRITING", count: 5 },
+      { id: "d3", category: "WRITING", count: 5 }, { id: "d4", category: "WRITING", count: 1 },
+    ];
+    if (paper.sections.length !== targets.length || targets.some(({ id, category, count }, index) => {
+      const section = paper.sections[index];
+      return !section || section.id !== id || section.category !== category || section.questions.length !== count ||
+        section.questions.some((item, position) => {
+          const number = position + 1;
+          const itemId = id + "-" + String(number).padStart(2, "0");
+          if (item.id !== itemId || item.originalNumber !== number) return true;
+          if (id === "d4") return item.type !== "writing" || item.points !== 20 || Boolean(item.choices.length);
+          if (item.type === "writing" || item.points !== 2) return true;
+          return ["a2-02", "d1-02"].includes(itemId) && (item.type !== "choice" || item.unscored !== true);
+        });
+    })) fail("Invalid Hung Yen paper structure or points");
+    return;
+  }
+  if (paper.edition === "da-nang") {
+    const writing = questions.filter(item => item.type === "writing");
+    const listening = paper.sections.filter(section => section.category === "LISTENING");
+    if (paper.excludedListening || paper.omittedListeningParts || questions.length !== 111 ||
+        listening.length !== 1 || listening[0].questions.length !== 20 || listening[0].subjectGroups?.length !== 3 ||
+        listening[0].subjectGroups?.map(group => group.last).join(",") !== "5,15,20" ||
+        totals.LISTENING !== 200 || totals.LEXICO_GRAMMAR !== 300 || totals.READING !== 300 || totals.WRITING !== 200 ||
+        writing.length !== 1 || writing[0].points !== 100 || writing[0].choices.length !== 0 ||
+        writing[0].rubric.map(item => item.max).join(",") !== "30,30,30,10") fail("Invalid Da Nang paper structure or points");
     return;
   }
   if (paper.omittedListeningParts || questions.some(item => item.originalNumber !== undefined)) fail("Unexpected original question numbering or Listening coverage");

@@ -318,42 +318,47 @@ li {
   }
 }
 
-.christmas-surface {
-  --christmas-bg: #fff7ef;
-  --christmas-ink: #1d2838;
-  --christmas-line: #8b3048;
-  --christmas-star: #8a5a19;
-}
-:root[data-theme="dark"] .christmas-surface {
-  --christmas-bg: #211f2a;
-  --christmas-ink: #f2edf7;
-  --christmas-line: #f2a9b5;
-  --christmas-star: #e7c083;
-}
+.theme-switch-moon { display: none; }
+:root[data-theme="dark"] .theme-switch-sun { display: none; }
+:root[data-theme="dark"] .theme-switch-moon { display: block; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .christmas-surface {
-    --christmas-bg: #211f2a;
-    --christmas-ink: #f2edf7;
-    --christmas-line: #f2a9b5;
-    --christmas-star: #e7c083;
-  }
+  :root:not([data-theme]) .theme-switch-sun { display: none; }
+  :root:not([data-theme]) .theme-switch-moon { display: block; }
 }
-.christmas-mark { display: none; }
-.christmas-surface[data-christmas="true"] {
-  background-color: var(--christmas-bg);
-  border-color: color-mix(in srgb, var(--christmas-line) 36%, var(--line));
+
+[data-christmas-shell]:has([data-seasonal-page]) {
+  --season-paper: light-dark(#f6f5f1, #141720);
+  --season-surface: light-dark(#fff9f2, #1c202a);
+  --season-berry: light-dark(#7f3047, #efb3c2);
+  --season-pine: light-dark(#315849, #9bd1b8);
+  --season-gold: light-dark(#8b5619, #f0c98c);
+  --season-line: color-mix(in srgb, var(--season-berry) 26%, var(--line));
+  background:
+    radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--season-berry) 9%, transparent), transparent 52%),
+    radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--season-pine) 9%, transparent), transparent 55%),
+    var(--season-paper);
 }
-.christmas-surface[data-christmas="true"] h1 { color: var(--christmas-ink); }
-.christmas-surface[data-christmas="true"] .christmas-mark {
-  display: block;
-  color: var(--christmas-star);
+
+[data-christmas-shell]:has([data-seasonal-page]) [data-shell-header] {
+  border-color: var(--season-line);
+  box-shadow: inset 0 2px var(--season-berry);
 }
-.home-winter[data-christmas="true"] {
-  background-image:
-    radial-gradient(circle at 80% 12%, var(--christmas-star) 1px, transparent 2px),
-    radial-gradient(circle at 92% 30%, var(--christmas-star) 1px, transparent 2px),
-    radial-gradient(circle at 71% 7%, var(--christmas-line) 1px, transparent 2px),
-    radial-gradient(ellipse at 95% 0%, color-mix(in srgb, var(--christmas-line) 15%, transparent), transparent 48%);
+
+[data-christmas-shell]:has([data-seasonal-page]) :is([data-shell-footer], [data-seasonal-page] > section, [data-seasonal-page] > header) {
+  border-color: var(--season-line);
+}
+
+[data-christmas-shell]:has([data-seasonal-page]) [data-shell-footer] > p {
+  color: var(--season-pine);
+}
+
+[data-christmas-shell] .seasonal-paper {
+  background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--season-gold) 10%, transparent), transparent 48%), var(--season-surface);
 }
 
 html:has([data-gym-toolbar]) { scroll-padding-top: 8.5rem; }
+
+.gym-catalog-filters details[open] .gym-filter-caret { transform: rotate(180deg); }
+@media (width < 48rem) {
+  .gym-catalog-filters details:not([open]) + form { display: none; }
+}

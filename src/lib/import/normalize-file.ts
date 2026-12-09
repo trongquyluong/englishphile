@@ -1,3 +1,4 @@
+import { catalogTopicIssue } from "@/lib/gym/catalog";
 import type { Difficulty, QuestionType, SkillType, SourceType } from "@prisma/client";
 import type {
   ImportIssue,
@@ -207,10 +208,16 @@ export function normalizeCsvText(text: string) {
     }
   }
 
+  const problems = [...grouped.values()].filter(problem => {
+    const topicIssue = catalogTopicIssue(problem.topics);
+    if (!topicIssue) return true;
+    issues.push({ level: "error", path: "problems." + problem.slug + ".topics", message: topicIssue });
+    return false;
+  });
   return {
     payload: {
       importType: "CSV" as const,
-      problems: [...grouped.values()],
+      problems,
     } satisfies NormalizedImportPayload,
     issues,
   };

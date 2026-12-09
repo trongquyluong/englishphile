@@ -1,11 +1,9 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, ArrowUpRight, Snowflake } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
-
-import { christmasActive } from "@/lib/christmas";
 
 export const metadata: Metadata = {
   title: "Trang chủ",
@@ -56,14 +54,12 @@ export default async function Home() {
   const studyOptions: Array<{ href: string; title: string; detail?: string }> = user ? [...studyLinks, ...reviewLinks] : studyLinks;
 
   return (
-    <div className="pb-6">
+    <div data-seasonal-page className="pb-6">
       <section
         aria-labelledby="home-title"
-        data-christmas={christmasActive() || undefined}
-        className="home-winter christmas-surface relative grid gap-8 rounded-2xl border border-line bg-paper px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-12 lg:px-12 lg:py-14"
+        className="seasonal-paper relative grid gap-8 rounded-2xl border border-line bg-paper px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-12 lg:px-12 lg:py-14"
       >
         <div>
-          <Snowflake className="christmas-mark absolute right-4 top-4 size-5 sm:right-6 sm:top-6" aria-hidden="true" />
           <p className="mb-4 text-sm font-semibold text-accent">
             Ôn thi Chuyên Anh và Học sinh giỏi
           </p>

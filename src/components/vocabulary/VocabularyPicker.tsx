@@ -20,12 +20,13 @@ function searchText(value: string) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d").trim();
 }
 
-export function VocabularyPicker({ curated, initialLevel, initialKind, selected, onSelect, onBegin }: {
+export function VocabularyPicker({ curated, initialLevel, initialKind, selected, onSelect, onClear, onBegin }: {
   curated: readonly StudyItem[];
   initialLevel: Level;
   initialKind: KindFilter;
   selected: readonly StudyItem[];
   onSelect: (item: StudyItem) => void;
+  onClear: () => void;
   onBegin: (mode: Mode) => void;
 }) {
   const [level, setLevel] = useState<LevelFilter>(initialLevel);
@@ -116,8 +117,11 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
         </div>
       </div>
 
-      <div className="rounded-xl border border-line bg-paper p-4">
-        <p className="text-sm font-semibold" role="status">Đã chọn {selected.length}/{sessionSize} mục</p>
+      <div className="rounded-lg border border-line bg-paper px-3 py-2">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-semibold" role="status">Đã chọn {selected.length}/{sessionSize} mục</p>
+          {selected.length ? <button type="button" className="btn btn-ghost min-h-11" onClick={onClear}>Bỏ chọn tất cả</button> : null}
+        </div>
         {selected.length ? (
           <ul className="mt-3 flex flex-wrap gap-2">
             {selected.map((item) => (

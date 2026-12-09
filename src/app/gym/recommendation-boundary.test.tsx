@@ -1,11 +1,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const mocks = vi.hoisted(() => ({
   user: vi.fn(), requireUser: vi.fn(), latest: vi.fn(), completed: vi.fn(),
   active: vi.fn(), fallback: vi.fn(), personalized: vi.fn(), skills: vi.fn(), wrong: vi.fn(),
   findMany: vi.fn(), groupBy: vi.fn(), profileOne: vi.fn(), profileMany: vi.fn(),
-  submission: vi.fn(), statusCount: vi.fn(), transaction: vi.fn(),
+  submission: vi.fn(), statusCount: vi.fn(), transaction: vi.fn(), queryRaw: vi.fn(),
   result: vi.fn(), latestResult: vi.fn(), transcript: vi.fn(), redirect: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.user, requireUser: mocks.requireUser }));
@@ -23,7 +25,7 @@ vi.mock("@/lib/prisma", () => ({
     problem: { findMany: mocks.findMany, groupBy: mocks.groupBy },
     userSkillProfile: { findUnique: mocks.profileOne, findMany: mocks.profileMany },
     submission: { findMany: mocks.submission }, userProblemStatus: { count: mocks.statusCount },
-    $transaction: mocks.transaction,
+    $transaction: mocks.transaction, $queryRaw: mocks.queryRaw,
   },
 }));
 
@@ -46,7 +48,7 @@ describe("disabled learner Listening recommendation boundaries", () => {
     mocks.active.mockResolvedValue([]); mocks.fallback.mockResolvedValue([]); mocks.personalized.mockResolvedValue([]);
     mocks.skills.mockResolvedValue([]); mocks.wrong.mockResolvedValue([]); mocks.findMany.mockResolvedValue([]);
     mocks.groupBy.mockResolvedValue([]); mocks.profileOne.mockResolvedValue(null); mocks.profileMany.mockResolvedValue([]);
-    mocks.submission.mockResolvedValue([]); mocks.statusCount.mockResolvedValue(0);
+    mocks.submission.mockResolvedValue([]); mocks.queryRaw.mockResolvedValue([]); mocks.statusCount.mockResolvedValue(0);
     mocks.result.mockResolvedValue(result); mocks.latestResult.mockResolvedValue(result); mocks.transcript.mockResolvedValue([]);
     mocks.transaction.mockImplementation(async (fn) => fn({ problem: { findMany: mocks.findMany } }));
   });
@@ -129,8 +131,8 @@ describe("disabled learner Listening recommendation boundaries", () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     await RecommendationsPage(); await GymUseOfEnglishPage(); await GymPage(); await GymReadingPage();
     expect(mocks.active).toHaveBeenCalled(); expect(mocks.wrong).toHaveBeenCalled();
-    expect(mocks.groupBy).toHaveBeenCalled(); expect(mocks.profileMany).toHaveBeenCalled();
-    expect(mocks.personalized).toHaveBeenCalled(); expect(mocks.profileOne).toHaveBeenCalled();
+    expect(mocks.findMany).toHaveBeenCalled();
+    expect(mocks.personalized).toHaveBeenCalled();
     expect(mocks.latest).toHaveBeenCalled(); expect(mocks.submission).toHaveBeenCalled();
   });
 });

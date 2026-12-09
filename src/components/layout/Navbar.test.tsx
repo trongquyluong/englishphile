@@ -77,7 +77,8 @@ describe("Navbar", () => {
 
     const guestHtml = renderToStaticMarkup(<Navbar user={null} canAdmin={false} />);
     expect(guestHtml).toContain('aria-label="Menu chính"');
-    expect(guestHtml).toContain(">Giao diện<");
+    expect(guestHtml.match(/role="switch"/g)).toHaveLength(1);
+    expect(guestHtml).toContain('aria-label="Giao diện tối"');
     expect(guestHtml).toMatch(/class="hidden items-center gap-2 whitespace-nowrap sm:flex"/);
     expect(guestHtml).not.toContain(">Cá nhân<");
     expect(guestHtml).not.toContain(">Quản trị<");

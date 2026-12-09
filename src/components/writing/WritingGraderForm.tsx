@@ -587,10 +587,15 @@ export function WritingGraderForm({
             Đây là bài viết và kết quả chấm gần nhất của đề này. Bạn có thể sửa bài ở trên rồi nộp lại để nhận nhận xét mới.
           </p>
         ) : null}
-        {result ? <GradeResultView result={result} /> : null}
+        {result ? <GradeResultView result={result} /> : initialReview?.feedback ? (
+          <section className="surface rounded-xl p-4 sm:p-6">
+            <h2 className="font-semibold">Phản hồi đã lưu</h2>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-ink-soft">{initialReview.feedback}</p>
+          </section>
+        ) : null}
         {rubric ? (
           <section className="surface mt-4 rounded-xl p-4 sm:p-6">
-            <h2 className="font-semibold">{result ? "Barem theo đề" : "Đã lưu · Chưa chấm"}</h2>
+            <h2 className="font-semibold">{result || initialReview?.feedback ? "Barem theo đề" : "Đã lưu · Chưa chấm"}</h2>
             {!result ? <p className="mt-2 text-sm font-semibold">Tiêu chí tự xem lại</p> : null}
             <p className="mt-2 whitespace-pre-line text-sm leading-7 text-ink-soft">{rubric}</p>
           </section>

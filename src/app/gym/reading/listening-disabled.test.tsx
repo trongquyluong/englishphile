@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const mocks = vi.hoisted(() => ({ query: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.query }));
 vi.mock("@/lib/diagnostic", () => ({ hasCompletedDiagnostic: mocks.query }));

@@ -44,7 +44,7 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
           <h2 className="font-semibold">Bài viết của bạn</h2>
           <p lang="en" className="whitespace-pre-wrap break-words">{saved.essayText}</p>
         </section>
-        {saved.result ? <GradeResultView result={saved.result} /> : <p>Chưa có nhận xét cho lượt này.</p>}
+        {saved.result ? <GradeResultView result={saved.result} /> : <p className="whitespace-pre-wrap">{saved.feedback ?? "Chưa có nhận xét cho lượt này."}</p>}
       </div>
     );
   }

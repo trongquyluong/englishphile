@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   findMany: vi.fn(),
@@ -49,7 +51,7 @@ describe("learner Listening entry boundary", () => {
   it("preserves the Listening card and page when explicitly enabled", async () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     expect(renderToStaticMarkup(await GymPage())).toContain('href="/gym/listening"');
-    expect(renderToStaticMarkup(await GymListeningPage())).toContain("Listening Gym");
+    expect(renderToStaticMarkup(await GymListeningPage())).toContain("Luyện nghe");
     expect(mocks.findMany).toHaveBeenCalledOnce();
   });
 });

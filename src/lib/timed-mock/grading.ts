@@ -66,7 +66,7 @@ export function contestWritingPayload(tasks: WritingTask[], integerPoints: boole
 }
 
 export async function gradeContestWriting(tasks: WritingTask[], paper: Pick<MockPaper, "version" | "edition">) {
-  const integer = paper.edition === "ha-noi";
+  const integer = paper.edition === "ha-noi" || paper.edition === "hung-yen" || paper.edition === "da-nang";
   if (!writingGraderV2Enabled()) return gradeLegacy(tasks, integer);
   const schema = z.toJSONSchema(contestWritingSchema(tasks, integer), { target: "draft-7" });
   delete schema.$schema;

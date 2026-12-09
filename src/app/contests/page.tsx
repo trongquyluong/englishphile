@@ -101,7 +101,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
   ]) : [null, null];
 
   return (
-    <div className="grid gap-5">
+    <div data-seasonal-page className="grid gap-5">
       <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Contests</h1>
       <nav aria-label="Chọn cấp học" className="flex flex-wrap gap-2">
         {!level ? <p className="w-full text-sm font-medium text-ink-soft">Vui lòng lựa chọn cấp học</p> : null}

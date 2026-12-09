@@ -88,7 +88,7 @@ export function MockPrompt({ text }: { text: string }) {
 }
 
 export function MockDesk({ section, questionId, board, children }: {
-  section: LearnerPaper[number];
+  section: LearnerPaper[number] & { transcript?: string };
   questionId: string;
   board: ReactNode;
   children: ReactNode;
@@ -97,11 +97,16 @@ export function MockDesk({ section, questionId, board, children }: {
   const question = section.questions[position - 1];
   const questionMaterial = question?.type === "choice" ? question.material : undefined;
   const group = section.subjectGroups?.find(group => position >= group.first && position <= group.last);
-  const split = Boolean(section.audio || section.passage || section.numberedLines || section.wordBank || section.supplementalPassage || section.sharedOptions || questionMaterial);
+  const split = Boolean(section.audio || section.passage || section.numberedLines || section.wordBank || section.supplementalPassage || section.sharedOptions || questionMaterial || group?.passage);
   const content = <>
     <h2 className="text-base font-semibold">{section.title}</h2>
     {section.instructions ? <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">{section.instructions}</p> : null}
     {section.audio ? <audio aria-label={section.title} controls preload="metadata" src={section.audio} className="w-full min-w-0" /> : null}
+    {section.transcript ? <details className="text-sm text-ink-soft">
+      <summary className="min-h-11 cursor-pointer content-center font-semibold">Bản chép lời</summary>
+      <div lang="en" className="whitespace-pre-wrap text-sm leading-6">{section.transcript}</div>
+    </details> : null}
+    {group?.passage ? <div className={styles.passage} lang="en"><MockPrompt text={group.passage} /></div> : null}
     {section.passage ? <div className={styles.passage} lang="en"><MockPrompt text={section.passage} /></div> : null}
     {questionMaterial ? <div className={styles.passage} lang="en"><MockPrompt text={questionMaterial} /></div> : null}
     {section.wordBank ? <table className="w-full border-collapse text-sm" aria-label="Ngân hàng từ">
@@ -129,7 +134,7 @@ export function MockDesk({ section, questionId, board, children }: {
       <div className={styles.questionColumn}>
         {split ? null : <section className={styles.instructions}>{content}</section>}
         {group ? <section className={styles.instructions} lang="en">
-          <h3 className="font-semibold">{group.title} · {group.first}–{group.last}</h3>
+          <h3 className="font-semibold">{group.title} · {section.questions[group.first - 1]?.number ?? group.first}–{section.questions[group.last - 1]?.number ?? group.last}</h3>
           <p className="text-sm text-ink-soft">{group.instructions}</p>
         </section> : null}
         {children}

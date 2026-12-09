@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Role } from "@prisma/client";
 import { Navbar } from "@/components/layout/Navbar";
 import { ThemePreferenceSync } from "@/components/layout/ThemePreference";
+import { christmasActive } from "@/lib/christmas";
 import { isAuthEmailFlowsEnabled } from "@/lib/auth/policy";
 import { isContentAdminUser } from "@/lib/auth/session";
 
@@ -26,7 +27,7 @@ export function AppShell({ children, user, showDiagnosticLink = true }: AppShell
     user && user.emailVerifiedAt === null && !canAdmin && isAuthEmailFlowsEnabled(),
   );
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div data-christmas-shell={christmasActive() || undefined} className="flex min-h-dvh flex-col bg-background text-foreground">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:bg-panel focus:px-4 focus:py-3">
         Chuyển đến nội dung chính
       </a>
@@ -51,10 +52,10 @@ export function AppShell({ children, user, showDiagnosticLink = true }: AppShell
           </div>
         </div>
       ) : null}
-      <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-7xl scroll-mt-24 flex-col px-4 py-6 sm:px-6 lg:px-8">
+      <main id="main-content" tabIndex={-1} className="mx-auto flex w-full flex-1 max-w-7xl scroll-mt-24 flex-col px-4 py-6 sm:px-6 lg:px-8">
         {children}
       </main>
-      <footer className="mx-auto mt-10 flex w-full max-w-7xl flex-col gap-2 border-t border-line px-4 py-6 text-sm text-ink-soft sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+      <footer data-shell-footer className="mx-auto mt-10 flex w-full max-w-7xl flex-col gap-2 border-t border-line px-4 py-6 text-sm text-ink-soft sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
         <p className="font-medium text-foreground">Englishphile - Engcrease your English</p>
         <nav className="flex flex-wrap gap-x-6" aria-label="Liên kết chân trang">
           <Link href="/privacy" className="inline-flex min-h-11 items-center font-medium transition-colors duration-150 hover:text-foreground">
