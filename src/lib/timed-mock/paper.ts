@@ -156,10 +156,10 @@ export const mockPaperSchema = z.object({
   if (admission) {
     if (!paper.excludedListening || paper.omittedListeningParts ||
         paper.sections.length !== admission.sections.length ||
-        admission.sections.some(([id, category, type, count, points], index) => {
+        admission.sections.some(([id, category, type, count, points, first = 1], index) => {
           const section = paper.sections[index];
           if (!section || section.id !== id || section.category !== category || section.questions.length !== count) return true;
-          const first = id === "p4-2" ? 11 : 1;
+
           return section.questions.some((item, position) => {
             const number = first + position;
             return item.type !== type || item.points !== points || item.originalNumber !== number ||

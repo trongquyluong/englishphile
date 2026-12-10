@@ -1,6 +1,6 @@
 type Category = "LEXICO_GRAMMAR" | "READING" | "WRITING";
 type QuestionType = "choice" | "text" | "correction";
-type Section = [id: string, category: Category, type: QuestionType, count: number, pointsPerQuestion: number];
+type Section = [id: string, category: Category, type: QuestionType, count: number, pointsPerQuestion: number, firstNumber?: number];
 
 const lexico = "LEXICO_GRAMMAR";
 const reading = "READING";
@@ -20,7 +20,7 @@ const sections2017 = [
   ["ii-a", reading, "choice", 10, 10],
   ["ii-b", reading, "choice", 5, 10],
   ["ii-c1", reading, "text", 10, 10],
-  ["ii-c2", reading, "text", 10, 10],
+  ["ii-c2", reading, "text", 10, 10, 11],
   ["iii", lexico, "correction", 5, 10],
   ["iv", lexico, "text", 10, 10],
   ["v", writing, "text", 10, 20],
@@ -45,7 +45,7 @@ const ptnkSections = [
   ["p2", lexico, "choice", 24, 1],
   ["p3", lexico, "text", 10, 2],
   ["p4-1", reading, "text", 10, 2],
-  ["p4-2", reading, "text", 10, 2],
+  ["p4-2", reading, "text", 10, 2, 11],
   ["p5", writing, "text", 10, 4],
   ["p6", lexico, "correction", 5, 2],
 ] satisfies Section[];
