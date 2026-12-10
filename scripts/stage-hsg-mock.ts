@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { isDeepStrictEqual } from "node:util";
 import { PrismaClient, type Prisma } from "@prisma/client";
-import { mockPaperSchema, mockPaperSettings, mockPracticeCoverage } from "../src/lib/timed-mock/paper";
+import { mockPaperSchema, mockPaperSettings, mockPracticeCoverage, mockScoredPoints } from "../src/lib/timed-mock/paper";
 import { daNangMockSlug, haiPhongMockSlug, hsgMockSlug, hungYenMockSlug } from "../src/lib/timed-mock/feature";
 import { scoreMock } from "../src/lib/timed-mock/scoring";
 import { admissionExam } from "../src/lib/timed-mock/admission-editions";
@@ -56,13 +56,18 @@ async function main() {
   const { durationMinutes, scoreScale } = mockPaperSettings(paper);
   const result = scoreMock(paper, {});
   const practice = mockPracticeCoverage(paper, true);
+  const unscored = paper.sections.flatMap(section => section.questions
+    .filter(question => mockScoredPoints(question) === 0).map(question => question.id));
+  if (publish && admission?.excludedQuestions?.some(id => !unscored.includes(id))) {
+    throw new StageError("Đề chưa loại hết các câu đã được duyệt bỏ điểm.");
+  }
   if (admission) {
     const answers: MockAnswers = {};
     for (const { questions } of paper.sections) {
       for (const question of questions) {
         if (question.type === "choice" && question.key) answers[question.id] = question.key;
         if (question.type === "text" && question.variants?.length) answers[question.id] = question.variants[0];
-        if (question.type === "correction") {
+        if (question.type === "correction" && !question.unscored) {
           const { line, mistake, correction } = question.pairs[0];
           answers[question.id] = { line: line ? String(line) : "", mistake, correction };
         }
@@ -84,8 +89,7 @@ async function main() {
       id: section.id, category: section.category, count: section.questions.length, audio: Boolean(section.audio),
       firstNumber: section.questions[0].originalNumber, lastNumber: section.questions.at(-1)?.originalNumber,
     })),
-    unscored: paper.sections.flatMap(section => section.questions
-      .filter(question => (question.type === "choice" || question.type === "text") && question.unscored).map(question => question.id)),
+    unscored,
     mode: argument ?? "dry-run",
   }, null, 2));
   if (!argument) return;

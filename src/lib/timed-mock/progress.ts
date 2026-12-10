@@ -24,7 +24,7 @@ export function answerProgress(question: LearnerQuestion, answer: MockAnswer | u
   return "empty";
 }
 
-export function indexMockQuestions(paper: LearnerPaper) {
+export function indexMockQuestions<Section extends LearnerPaper[number]>(paper: Section[]) {
   const counts = new Map<MockCategory, number>();
   return paper.flatMap(section => section.questions.map(question => {
     const number = (counts.get(section.category) ?? 0) + 1;

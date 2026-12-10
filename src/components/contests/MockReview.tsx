@@ -140,6 +140,14 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review }:
               <Link href={href} prefetch={false} className="font-semibold underline">Về bảng điểm sơ bộ</Link>
             </p> : null}
             <ReviewAnswer question={current.question} item={item} scoreScale={review.scoreScale} />
+            {current.section.unscoredCorrections?.length ? <aside className="mt-4 border-t border-line pt-4 text-sm">
+              <h4 className="font-semibold">Các lỗi không tính điểm</h4>
+              <ul className="mt-2 space-y-2 text-ink-soft">
+                {current.section.unscoredCorrections.map(({ line, explanation }) => <li key={explanation}>
+                  <strong>Dòng {line}.</strong> {explanation}
+                </li>)}
+              </ul>
+            </aside> : null}
             <QuestionPager previous={visible[index - 1]} next={visible[index + 1]} onJump={jump} />
           </section>
         </MockDesk>
