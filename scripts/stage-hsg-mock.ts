@@ -5,27 +5,28 @@ import { mockPaperSchema, mockPaperSettings, mockPracticeCoverage, mockScoredPoi
 import { daNangMockSlug, haiPhongMockSlug, hsgMockSlug, hungYenMockSlug } from "../src/lib/timed-mock/feature";
 import { scoreMock } from "../src/lib/timed-mock/scoring";
 import { admissionExam } from "../src/lib/timed-mock/admission-editions";
+import { hsgContestTitles } from "../src/lib/timed-mock/contest-titles";
 import type { MockAnswers } from "../src/lib/timed-mock/paper";
 
 const contests = {
   "nghe-an": {
     slug: hsgMockSlug, level: "THCS",
-    title: "Thi thử HSG Tiếng Anh 9 Nghệ An 2026–2027, Bảng A",
+    title: hsgContestTitles["nghe-an"],
     sourceName: "Sở Giáo dục và Đào tạo Nghệ An",
   },
   "hai-phong": {
     slug: haiPhongMockSlug, level: "THPT",
-    title: "Thi thử HSG Tiếng Anh THPT Hải Phòng 2026–2027, Bảng B",
+    title: hsgContestTitles["hai-phong"],
     sourceName: "Sở Giáo dục và Đào tạo Hải Phòng",
   },
   "hung-yen": {
     slug: hungYenMockSlug, level: "THCS",
-    title: "Thi thử HSG Tiếng Anh THCS Hưng Yên 2026–2027",
+    title: hsgContestTitles["hung-yen"],
     sourceName: "Sở Giáo dục và Đào tạo Hưng Yên",
   },
   "da-nang": {
     slug: daNangMockSlug, level: "THCS",
-    title: "Thi thử HSG Tiếng Anh 9 Đà Nẵng 2025–2026",
+    title: hsgContestTitles["da-nang"],
     sourceName: "Sở Giáo dục và Đào tạo thành phố Đà Nẵng",
   },
 };
