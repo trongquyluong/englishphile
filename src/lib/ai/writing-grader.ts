@@ -118,7 +118,10 @@ export type WritingGradeInput = {
   targetWordCount: TargetWordCount;
   essayText: string;
   bankWordTarget?: string | null;
-  writingFormat?: "paragraph" | "essay" | "letter" | "story";
+  writingFormat?: "paragraph" | "essay" | "letter" | "story" | "summary";
+  taskRubric?: string;
+  taskSource?: import("@/lib/writing-prompts").WritingSource;
+  taskAudience?: string;
 };
 
 const SYSTEM_PROMPT = `You are a strict but supportive English writing examiner for Vietnamese upper-secondary students preparing for "Chuyên Anh" specialized-school entrance exams and HSG (excellent student) English competitions.
@@ -804,6 +807,7 @@ const PRACTICE_PROMPT_V2 = `You grade English practice writing for Vietnamese st
 ${TASK_ASSESSMENT}
 Use the practice rubric: content /9 (coverage, relevance and support), organization /9 (coherence for this task's genre),
 language /9 (meaning, word choice and grammar), and mechanics /3 (spelling, punctuation, capitals and formatting).
+For a summary, assess faithful selection and paraphrasing against the supplied source. Text summaries need key ideas, and data summaries need an overview and accurate comparisons. Do not require a personal view, invented causes or extra examples.
 Return exact scores in half-point steps. Use each criterion comment to explain the score.
 Write concise feedback in Vietnamese. Quote exact excerpts from the response only. If no excerpt is useful, leave detailedFeedback empty.
 Identify what to revise first. Offer specific practice steps and, if useful, a short revised example preserving the writer's meaning.
@@ -816,6 +820,7 @@ export async function gradeEssay(input: WritingGradeInput): Promise<WritingGrade
     v2 ? JSON.stringify({
       prompt: input.prompt, taskType: input.essayType === "other" ? null : input.essayType,
       genre: input.writingFormat ?? (input.essayType === "other" ? null : "essay"),
+      ...(input.taskRubric ? { rubricAnchors: input.taskRubric, source: input.taskSource, audience: input.taskAudience } : {}),
       recommendedLength: input.bankWordTarget, wordCount: countWords(input.essayText),
       response: input.essayText,
     }) : buildUserPrompt(input), responseSchema);

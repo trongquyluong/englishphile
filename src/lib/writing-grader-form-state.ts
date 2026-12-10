@@ -14,6 +14,7 @@ export type WritingFormContentState = {
   targetWordCount: TargetWordCount;
   result: WritingGradeResult | null;
   reviewingStoredResult: boolean;
+  rubric?: string;
   latestSuccessfulReview: WritingReviewData | null;
   draftActive: boolean;
   draftRestored: boolean;
@@ -27,6 +28,7 @@ export function createWritingFormContentState(
     targetWordCount:
       initialReview?.targetWordCount ?? DEFAULT_TARGET_WORD_COUNT,
     result: initialReview?.result ?? null,
+    rubric: initialReview?.rubric,
     reviewingStoredResult: Boolean(initialReview),
     latestSuccessfulReview: initialReview,
     draftActive: false,
@@ -43,6 +45,7 @@ export function restoreFailedWritingDraft(
     essayText: draft.essayText,
     targetWordCount: draft.targetWordCount,
     result: null,
+    rubric: undefined,
     reviewingStoredResult: false,
     draftActive: true,
     draftRestored: true,
@@ -76,6 +79,7 @@ export function preserveFailedWritingDraft(
   return {
     ...current,
     result: null,
+    rubric: undefined,
     reviewingStoredResult: false,
     draftActive: draftSaved || current.draftActive,
     draftRestored: false,
@@ -112,18 +116,21 @@ export function discardWritingDraft(
 
 export function applySuccessfulWritingGrade(
   current: WritingFormContentState,
-  result: WritingGradeResult,
+  result: WritingGradeResult | null,
   reviewTimestamp: number,
+  rubric?: string,
 ): WritingFormContentState {
   const latestSuccessfulReview: WritingReviewData = {
     essayText: current.essayText,
     targetWordCount: current.targetWordCount,
     result,
     reviewTimestamp,
+    ...(rubric ? { rubric } : {}),
   };
   return {
     ...current,
     result,
+    rubric,
     reviewingStoredResult: false,
     latestSuccessfulReview,
     draftActive: false,

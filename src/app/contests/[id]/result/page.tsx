@@ -17,6 +17,8 @@ import {
 import { getContestListeningTranscriptReviews } from "@/lib/listening-transcript-review";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { prisma } from "@/lib/prisma";
+import { hasLegacyContestTotal } from "@/lib/contest-card-score";
+import { formatMockPoints } from "@/lib/timed-mock/paper";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -59,12 +61,12 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
   });
   if (!attempt) redirect(`/contests/${contest.slug}`);
   const result = toLearnerContestResult(attempt.answersJson);
-  if (!isFinalizedContestAttemptForResult(attempt) || !result) redirect(`/contests/${contest.slug}`);
-  const listeningTranscripts = await getContestListeningTranscriptReviews({
+  if (!isFinalizedContestAttemptForResult(attempt) || (!result && !hasLegacyContestTotal(attempt))) redirect(`/contests/${contest.slug}`);
+  const listeningTranscripts = result ? await getContestListeningTranscriptReviews({
     attemptId: attempt.id,
     contestId: contest.id,
     userId: user.id,
-  });
+  }) : [];
 
   return (
     <div className="grid gap-6">
@@ -74,7 +76,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
         <div className="mt-5 grid gap-3 sm:grid-cols-4">
           <div className="rounded-xl bg-panel-muted p-4">
             <p className="text-sm text-ink-soft">Điểm</p>
-            <p className="tabular-nums mt-1 text-2xl font-semibold">{attempt.score ?? 0}/{attempt.total ?? 0}</p>
+            <p className="tabular-nums mt-1 text-2xl font-semibold">{attempt.score === null || attempt.total === null ? "—" : `${formatMockPoints(attempt.score, 1)} / ${formatMockPoints(attempt.total, 1)}`}</p>
           </div>
           <div className="rounded-xl bg-panel-muted p-4">
             <p className="text-sm text-ink-soft">Trạng thái</p>
@@ -103,16 +105,16 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
       ) : null}
 
       <section className="surface rounded-2xl p-5">
-        <h2 className="text-lg font-semibold">Breakdown theo section</h2>
+        <h2 className="text-lg font-semibold">Điểm theo phần</h2>
         <div className="mt-4 grid gap-2">
           {result?.sectionBreakdown.map((section) => (
-            <div key={section.section} className="grid gap-2 rounded-xl bg-white p-3 text-sm shadow-[var(--shadow-border)] sm:grid-cols-[1fr_auto_auto] sm:items-center">
+            <div key={section.section} className="grid gap-2 rounded-xl bg-panel p-3 text-sm shadow-[var(--shadow-border)] sm:grid-cols-[1fr_auto_auto] sm:items-center">
               <span className="font-semibold">{section.section}</span>
               <span className="tabular-nums text-ink-soft">{section.score}/{section.total}</span>
               <span className="text-ink-soft">{section.needsReview ? `${section.needsReview} câu chưa tính điểm` : "Đã chấm tự động"}</span>
             </div>
           ))}
-          {!result?.sectionBreakdown.length ? <p className="rounded-xl bg-panel-muted p-4 text-sm text-ink-soft">Chưa có breakdown.</p> : null}
+          {!result?.sectionBreakdown.length ? <p className="rounded-xl bg-panel-muted p-4 text-sm text-ink-soft">Chưa có điểm theo phần.</p> : null}
         </div>
       </section>
 
@@ -124,7 +126,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
             const wrong = problem.results.filter((item) => item.isCorrect === false).length;
             const needsReview = problem.results.filter((item) => item.isCorrect === null).length;
             return (
-              <div key={problem.problemId} className="rounded-xl bg-white p-4 text-sm shadow-[var(--shadow-border)]">
+              <div key={problem.problemId} className="rounded-xl bg-panel p-4 text-sm shadow-[var(--shadow-border)]">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                   <p className="font-semibold">{problem.title}</p>
                   <p className="text-ink-soft">{problem.section} · đúng {correct} · sai {wrong} · chưa tính điểm {needsReview}</p>
@@ -134,13 +136,13 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
                     <div key={item.questionId} className="rounded-lg bg-panel-muted p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-semibold">Câu {index + 1}</p>
-                        <span className="rounded-md bg-white px-2 py-1 text-xs font-semibold shadow-[var(--shadow-border)]">
+                        <span className="rounded-md bg-panel px-2 py-1 text-xs font-semibold shadow-[var(--shadow-border)]">
                           {item.isCorrect === true ? "Đúng" : item.isCorrect === false ? "Sai" : "Chưa tính điểm"}
                         </span>
                       </div>
                       {item.prompt ? <p className="mt-2 leading-6 text-ink-soft">{item.prompt}</p> : null}
                       {item.type && item.prompt ? (
-                        <QuestionRootWord question={{ type: item.type, prompt: item.prompt, rootWord: item.rootWord ?? null }} className="mt-2 bg-white" />
+                        <QuestionRootWord question={{ type: item.type, prompt: item.prompt, rootWord: item.rootWord ?? null }} className="mt-2 bg-panel" />
                       ) : null}
                       <p className="mt-2 text-ink-soft">Bài làm: <span className="font-semibold text-foreground">{answerText(item.studentAnswer)}</span></p>
                       <p className="mt-1 text-ink-soft">{learnerFeedbackForCorrectness(item.isCorrect)}</p>
@@ -158,7 +160,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
             const wrong = section.results.filter((item) => item.isCorrect === false).length;
             const needsReview = section.results.filter((item) => item.isCorrect === null).length;
             return (
-              <div key={section.sectionId} className="rounded-xl bg-white p-4 text-sm shadow-[var(--shadow-border)]">
+              <div key={section.sectionId} className="rounded-xl bg-panel p-4 text-sm shadow-[var(--shadow-border)]">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                   <p className="font-semibold">{section.sectionTitle}</p>
                   <p className="text-ink-soft">đúng {correct} · sai {wrong} · chưa tính điểm {needsReview}</p>
@@ -168,13 +170,13 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
                     <div key={item.questionId} className="rounded-lg bg-panel-muted p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-semibold">Câu {index + 1}</p>
-                        <span className="rounded-md bg-white px-2 py-1 text-xs font-semibold shadow-[var(--shadow-border)]">
+                        <span className="rounded-md bg-panel px-2 py-1 text-xs font-semibold shadow-[var(--shadow-border)]">
                           {item.isCorrect === true ? "Đúng" : item.isCorrect === false ? "Sai" : "Chưa tính điểm"}
                         </span>
                       </div>
                       {item.prompt ? <p className="mt-2 leading-6 text-ink-soft">{item.prompt}</p> : null}
                       {item.type && item.prompt ? (
-                        <QuestionRootWord question={{ type: item.type, prompt: item.prompt, rootWord: item.rootWord ?? null }} className="mt-2 bg-white" />
+                        <QuestionRootWord question={{ type: item.type, prompt: item.prompt, rootWord: item.rootWord ?? null }} className="mt-2 bg-panel" />
                       ) : null}
                       <p className="mt-2 text-ink-soft">Bài làm: <span className="font-semibold text-foreground">{answerText(item.studentAnswer)}</span></p>
                       <p className="mt-1 text-ink-soft">{learnerFeedbackForCorrectness(item.isCorrect)}</p>

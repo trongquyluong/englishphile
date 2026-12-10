@@ -14,46 +14,54 @@ body:has([data-mock-room="active"]) #main-content {
   padding: 1rem;
 }
 
-/*
- * Lush forest design tokens.
- * Raw palette hex values live here only — components use the semantic
- * tokens below (background, foreground, panel, accent, leaf, ...).
- */
 :root {
-  /* Raw palette */
-  --lush-deep-forest: #253d2c;
-  --lush-forest-green: #2e6f40;
-  --lush-leaf-green: #68ba7f;
-  --lush-mint-light: #cfffdc;
+  color-scheme: light;
+  --background: light-dark(#f6f5f1, #11151d);
+  --foreground: light-dark(#242a34, #e8edf4);
+  --panel: light-dark(#ffffff, #1b222e);
+  --paper: light-dark(#fffdfa, #171d27);
+  --panel-muted: light-dark(#ecebe7, #252e3d);
+  --ink-soft: light-dark(#536072, #b0bccf);
+  --line: light-dark(#d8dade, #343f50);
+  --line-strong: light-dark(#b0b7c2, #54617a);
+  --control-line: light-dark(#798496, #74829a);
+  --accent: light-dark(#2d4f82, #a6bcf2);
+  --accent-strong: light-dark(#203e69, #c3d3ff);
+  --accent-soft: light-dark(#e7eef9, #293951);
+  --leaf: light-dark(#4f6b92, #9bb0d6);
+  --on-accent: light-dark(#ffffff, #101b30);
+  --forest-panel: light-dark(#263d60, #273951);
+  --on-forest: #f3f6ff;
+  --success: light-dark(#296239, #a3e2ac);
+  --success-soft: light-dark(#f0fdf4, #203e2b);
+  --warning: light-dark(#874c0e, #f8ca82);
+  --warning-soft: light-dark(#fdf3e2, #3a2d20);
+  --danger: light-dark(#b42318, #ffb4a9);
+  --danger-soft: light-dark(#fdecea, #412922);
+  --info: light-dark(#1e40af, #c3d4ff);
+  --info-soft: light-dark(#eff6ff, #25354b);
+  --focus: var(--accent);
+  --chart-track: light-dark(#e3e8ef, #34445d);
+  --chart-fill: var(--accent);
+  --scrim: light-dark(rgb(22 35 56 / 52%), rgb(0 0 0 / 68%));
+  --shadow-ink: light-dark(rgb(32 45 66 / 18%), rgb(0 0 0 / 36%));
 
-  /* Semantic tokens */
-  --background: #f4faf5;
-  --foreground: var(--lush-deep-forest);
-  --panel: #ffffff;
-  --paper: #f8f6ee;
-  --panel-muted: #e9f6ec;
-  --ink-soft: #4d6857;
-  --line: rgba(37, 61, 44, 0.12);
-  --line-strong: rgba(37, 61, 44, 0.22);
-  --accent: var(--lush-forest-green);
-  --accent-strong: var(--lush-deep-forest);
-  --accent-soft: var(--lush-mint-light);
-  --leaf: var(--lush-leaf-green);
-  --on-accent: #f2fff6;
-  --warning: #9c5c0f;
-  --warning-soft: #fdf3e2;
-  --danger: #b42318;
-  --danger-soft: #fdecea;
   --shadow-border:
-    0 0 0 1px rgba(46, 111, 64, 0.1),
-    0 1px 2px -1px rgba(37, 61, 44, 0.06),
-    0 6px 16px -12px rgba(37, 61, 44, 0.18);
+    0 0 0 1px rgba(45, 79, 130, 0.1),
+    0 1px 2px -1px rgba(32, 45, 66, 0.06),
+    0 6px 16px -12px var(--shadow-ink);
   --shadow-border-hover:
-    0 0 0 1px rgba(46, 111, 64, 0.2),
-    0 2px 4px -2px rgba(37, 61, 44, 0.08),
-    0 14px 30px -18px rgba(37, 61, 44, 0.28);
-  --shadow-float: 0 18px 50px -28px rgba(37, 61, 44, 0.4);
+    0 0 0 1px rgba(45, 79, 130, 0.2),
+    0 2px 4px -2px rgba(32, 45, 66, 0.08),
+    0 14px 30px -18px rgba(32, 45, 66, 0.28);
+  --shadow-float: 0 18px 50px -28px rgba(32, 45, 66, 0.4);
 }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { color-scheme: dark; }
+}
+
+:root[data-theme="dark"] { color-scheme: dark; }
 
 @theme inline {
   --color-background: var(--background);
@@ -69,6 +77,15 @@ body:has([data-mock-room="active"]) #main-content {
   --color-accent-soft: var(--accent-soft);
   --color-leaf: var(--leaf);
   --color-on-accent: var(--on-accent);
+  --color-forest-panel: var(--forest-panel);
+  --color-on-forest: var(--on-forest);
+  --color-control-line: var(--control-line);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-chart-track: var(--chart-track);
+  --color-chart-fill: var(--chart-fill);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
@@ -80,6 +97,8 @@ body:has([data-mock-room="active"]) #main-content {
 
 html {
   scroll-padding-top: 5.5rem;
+  background: var(--background);
+  accent-color: var(--accent);
 }
 
 body {
@@ -89,10 +108,22 @@ body {
   min-height: 100vh;
 }
 
-:where(a, button, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--accent);
+:where(a, button, input, select, textarea, summary, [role="separator"]):focus-visible {
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
+
+::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+
+select option {
+  color: var(--foreground);
+  background: var(--panel);
+}
+
+[data-mock-room]:fullscreen::backdrop { background: var(--background); }
 
 h1,
 h2,
@@ -160,7 +191,7 @@ li {
   .btn-primary {
     background: var(--accent);
     color: var(--on-accent);
-    box-shadow: 0 10px 24px -14px rgba(46, 111, 64, 0.55);
+    box-shadow: 0 10px 24px -14px rgba(45, 79, 130, 0.55);
   }
 
   .btn-primary:hover {
@@ -170,7 +201,7 @@ li {
   .btn-secondary {
     background: var(--panel);
     color: var(--accent-strong);
-    box-shadow: inset 0 0 0 1px rgba(104, 186, 127, 0.55);
+    box-shadow: inset 0 0 0 1px var(--control-line);
   }
 
   .btn-secondary:hover {
@@ -198,16 +229,16 @@ li {
     padding-inline: 0.875rem;
     font-size: 0.875rem;
     line-height: 1.5rem;
-    box-shadow: inset 0 0 0 1px var(--line-strong);
+    box-shadow: inset 0 0 0 1px var(--control-line);
     transition: box-shadow 160ms ease-out;
   }
 
   .field:hover {
-    box-shadow: inset 0 0 0 1px rgba(104, 186, 127, 0.7);
+    box-shadow: inset 0 0 0 1px var(--accent);
   }
 
   .field::placeholder {
-    color: color-mix(in srgb, var(--ink-soft) 72%, transparent);
+    color: var(--ink-soft);
   }
 }
 
@@ -285,4 +316,44 @@ li {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.theme-switch-moon { display: none; }
+:root[data-theme="dark"] .theme-switch-sun { display: none; }
+:root[data-theme="dark"] .theme-switch-moon { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .theme-switch-sun { display: none; }
+  :root:not([data-theme]) .theme-switch-moon { display: block; }
+}
+
+[data-christmas-shell]:has([data-seasonal-page]) {
+  --season-paper: light-dark(#f6f5f1, #141720);
+  --season-surface: light-dark(#fff9f2, #1c202a);
+  --season-berry: light-dark(#7f3047, #efb3c2);
+  --season-pine: light-dark(#315849, #9bd1b8);
+  --season-gold: light-dark(#8b5619, #f0c98c);
+  --season-line: color-mix(in srgb, var(--season-berry) 26%, var(--line));
+  background:
+    radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--season-berry) 9%, transparent), transparent 52%),
+    radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--season-pine) 9%, transparent), transparent 55%),
+    var(--season-paper);
+}
+
+[data-christmas-shell]:has([data-seasonal-page]) :is([data-shell-footer], [data-seasonal-page] > section, [data-seasonal-page] > header) {
+  border-color: var(--season-line);
+}
+
+[data-christmas-shell]:has([data-seasonal-page]) [data-shell-footer] > p {
+  color: var(--season-pine);
+}
+
+[data-christmas-shell] .seasonal-paper {
+  background: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--season-gold) 10%, transparent), transparent 48%), var(--season-surface);
+}
+
+html:has([data-gym-toolbar]) { scroll-padding-top: 8.5rem; }
+
+.gym-catalog-filters details[open] .gym-filter-caret { transform: rotate(180deg); }
+@media (width < 48rem) {
+  .gym-catalog-filters details:not([open]) + form { display: none; }
 }

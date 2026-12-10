@@ -1083,3 +1083,9 @@ Không truy cập hoặc thay đổi Englishphile Production hiện hữu; mã n
 nguồn đề Nghe, quy trình chấm đôi, cấu hình local/Preview và các điều kiện mở mức.
 Migration bổ sung mô hình pilot riêng và nhãn CEFR cho Gym. Bản pilot mặc định tắt.
 Xem [báo cáo kiểm thử V2](docs/DIAGNOSTIC_V2_TEST_REPORT.md) để biết phạm vi đã xác minh.
+
+
+### Thi thử HSG Tiếng Anh THPT Hải Phòng 2026–2027
+
+Đề Bảng B, mã 906, hỗ trợ chọn THCS/THPT trên `/contests` và chỉnh độ rộng
+ngữ liệu trong phòng thi. Xem [hồ sơ nguồn và quy trình nạp](docs/HSG_HAI_PHONG_2026_2027_MOCK.md).

@@ -1,3 +1,4 @@
+import { openingContestSlug } from "@/lib/timed-mock/feature";
 import Link from "next/link";
 import type { ContentStatus } from "@prisma/client";
 import {
@@ -32,10 +33,10 @@ import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 type LifecycleCard = [string, number, ContentStatus];
 
 const modeCards = [
-  { title: "Gym", href: "/gym", icon: Dumbbell, description: "Hub luyện Reading, Writing, Listening và Use of English." },
-  { title: "Contests", href: "/contests", icon: Trophy, description: "Thử đề cũ hoặc contest theo thời gian." },
-  { title: "Wiki", href: "/wiki", icon: BookOpenText, description: "Ghi chú chiến thuật và kiến thức nền." },
-  { title: "Profile", href: "/profile", icon: UserRound, description: "Cập nhật hồ sơ học viên và mục tiêu thi." },
+  { title: "Gym", href: "/gym", icon: Dumbbell },
+  { title: "Contests", href: "/contests", icon: Trophy },
+  { title: "Wiki", href: "/wiki", icon: BookOpenText },
+  { title: "Hồ sơ", href: "/profile", icon: UserRound },
 ];
 
 function accuracyText(correct: number, total: number) {
@@ -128,7 +129,7 @@ export default async function DashboardPage() {
         prisma.diagnosticAttempt.count({ where: { status: { in: ["COMPLETED", "NEEDS_REVIEW"] } } }),
         prisma.importBatch.count(),
       ]),
-      prisma.contest.count({ where: { status: { in: ["SCHEDULED", "LIVE"] }, visibility: "PUBLIC" } }),
+      prisma.contest.count({ where: { status: { in: ["SCHEDULED", "LIVE"] }, visibility: "PUBLIC", slug: { not: openingContestSlug } } }),
       prisma.importBatch.findMany({ select: { summary: true }, take: 100 }),
     ]);
 
@@ -204,7 +205,7 @@ export default async function DashboardPage() {
           <h2 className="text-lg font-semibold">Import gần đây</h2>
           <div className="mt-4 grid gap-2">
             {recentImports.map((batch) => (
-              <Link key={batch.id} href={batch.contentPack ? `/admin/content-packs/${batch.contentPack.id}` : "/admin/import"} className="rounded-xl bg-white px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
+              <Link key={batch.id} href={batch.contentPack ? `/admin/content-packs/${batch.contentPack.id}` : "/admin/import"} className="rounded-xl bg-panel px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                 <span className="font-semibold">{batch.contentPack?.name ?? batch.sourceCollection?.name ?? batch.importType}</span>
                 <span className="text-ink-soft"> · {batch.createdAt.toLocaleString("vi-VN")}</span>
               </Link>
@@ -220,10 +221,10 @@ export default async function DashboardPage() {
     <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
       <Sidebar showDiagnosticLink={showV2 || !diagnosticCompleted} />
       <div className="grid gap-6">
-        <section className="relative overflow-hidden rounded-2xl bg-foreground p-6 text-background shadow-[0_24px_70px_-40px_rgba(23,33,27,0.55)]">
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-background/60">Luyện tập cá nhân hóa</p>
+        <section className="relative overflow-hidden rounded-2xl bg-forest-panel p-4 text-on-forest shadow-[var(--shadow-float)] sm:p-6">
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-on-forest/80">Luyện tập cá nhân hóa</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance md:text-4xl">Chào {user.displayName}</h1>
-          <p className="mt-3 max-w-3xl text-sm leading-7 text-background/72">
+          <p className="mt-3 max-w-3xl text-sm leading-7 text-on-forest/90">
             {diagnosticCompleted
               ? "Vào Gym để luyện kỹ năng theo gợi ý, ôn lại câu sai và thử Contests khi muốn kiểm tra sức bền."
               : "Bắt đầu bằng bài kiểm tra đầu vào, nhận gợi ý theo điểm yếu, vào Gym để luyện kỹ năng và thử Contests khi muốn kiểm tra sức bền."}
@@ -308,7 +309,7 @@ export default async function DashboardPage() {
           </div>
           <div className="mt-4 grid gap-3 md:grid-cols-2">
             {todayRecommendations.map((problem) => (
-              <Link key={problem.id} href={`/problems/${problem.slug}`} className="grid gap-3 rounded-xl bg-white p-4 shadow-[inset_0_0_0_1px_var(--line)] transition-[box-shadow,transform] duration-150 ease-out hover:shadow-[var(--shadow-border-hover)]">
+              <Link key={problem.id} href={`/problems/${problem.slug}`} className="grid gap-3 rounded-xl bg-panel p-4 shadow-[inset_0_0_0_1px_var(--line)] transition-[box-shadow,transform] duration-150 ease-out hover:shadow-[var(--shadow-border-hover)]">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-semibold text-balance">{problem.title}</h3>
                   <ArrowRight className="size-4 text-ink-soft" aria-hidden="true" />
@@ -336,10 +337,9 @@ export default async function DashboardPage() {
             {modeCards.map((card) => {
               const Icon = card.icon;
               return (
-                <Link key={card.href} href={card.href} className="surface surface-hover rounded-2xl p-5">
+                <Link key={card.href} href={card.href} className="surface surface-hover rounded-2xl p-3.5 sm:p-5">
                   <Icon className="size-5 text-accent" aria-hidden="true" />
                   <h3 className="mt-4 font-semibold">{card.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-ink-soft">{card.description}</p>
                 </Link>
               );
             })}
@@ -378,7 +378,7 @@ export default async function DashboardPage() {
               <Link
                 key={submission.id}
                 href={`/problems/${submission.problem.slug}?submission=${encodeURIComponent(submission.id)}`}
-                className="rounded-xl bg-white px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]"
+                className="rounded-xl bg-panel px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]"
               >
                 <span className="font-semibold">{submission.problem.title}</span>
                 <span className="text-ink-soft">

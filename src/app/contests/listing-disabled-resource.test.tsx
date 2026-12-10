@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ user: vi.fn(), findMany: vi.fn(), transaction: vi.fn() }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.user }));
 vi.mock("@/lib/prisma", () => ({ prisma: { contest: { findMany: mocks.findMany }, $transaction: mocks.transaction } }));
 import ContestsPage from "./page";
@@ -16,7 +17,7 @@ describe("disabled Listening contest discovery resource boundary", () => {
     mocks.findMany.mockResolvedValue([]);
     mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn({ contest: { findMany: mocks.findMany } }));
 
-    const html = renderToStaticMarkup(await ContestsPage({ searchParams: Promise.resolve({}) }));
+    const html = renderToStaticMarkup(await ContestsPage({ searchParams: Promise.resolve({ level: "thcs" }) }));
 
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "RepeatableRead" });
     const query = mocks.findMany.mock.calls[0][0];
@@ -58,7 +59,7 @@ describe("disabled Listening contest discovery resource boundary", () => {
       startsAt: null, endsAt: null, durationMinutes: null, description: null, _count: { problems: 0 },
     })));
 
-    const html = renderToStaticMarkup(await ContestsPage({ searchParams: Promise.resolve({}) }));
+    const html = renderToStaticMarkup(await ContestsPage({ searchParams: Promise.resolve({ level: "thcs" }) }));
     expect(html).not.toContain("Đề 50");
     expect(html).toContain("Danh sách có thể chưa đầy đủ");
     expect(html).not.toContain("Chưa làm");

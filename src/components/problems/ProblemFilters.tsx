@@ -15,6 +15,7 @@ type ProblemFiltersProps = {
 export function ProblemFilters({ topics, sources, values, listeningEnabled, showContentToggle = false, hasActiveFilters = false }: ProblemFiltersProps) {
   return (
     <form className="rounded-2xl border border-line bg-paper grid gap-3 p-4 lg:sticky lg:top-24" action="/problems">
+      {values.readingPool ? <input type="hidden" name="readingPool" value={values.readingPool} /> : null}
       <label className="grid gap-1.5 text-sm font-medium">
         Tìm kiếm
         <div className="relative">
@@ -23,7 +24,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
             name="q"
             defaultValue={values.q}
             placeholder="Tên bài, dạng bài..."
-            className="min-h-10 w-full rounded-md bg-white pl-9 pr-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2"
+            className="min-h-10 w-full rounded-md bg-panel pl-9 pr-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2"
           />
         </div>
       </label>
@@ -33,7 +34,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         <select
           name="mode"
           defaultValue={values.mode ?? ""}
-          className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]"
+          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         >
           <option value="">Tất cả</option>
           <option value="reading">Reading</option>
@@ -48,7 +49,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         <select
           name="personalized"
           defaultValue={values.personalized ?? ""}
-          className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]"
+          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         >
           <option value="">Không áp dụng</option>
           <option value="level">Phù hợp với trình độ của tôi</option>
@@ -99,7 +100,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         <select
           name="difficulty"
           defaultValue={values.difficulty ?? ""}
-          className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]"
+          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         >
           <option value="">Tất cả</option>
           {difficultyOrder.map((difficulty) => (
@@ -115,7 +116,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         <select
           name="topic"
           defaultValue={values.topic ?? ""}
-          className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]"
+          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         >
           <option value="">Tất cả</option>
           {topics.map((topic) => (
@@ -131,7 +132,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         <select
           name="status"
           defaultValue={values.status ?? ""}
-          className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]"
+          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         >
           <option value="">Tất cả</option>
           {Object.entries(problemStatusLabels).map(([status, label]) => (
@@ -163,7 +164,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         <select
           name="source"
           defaultValue={values.source ?? ""}
-          className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]"
+          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         >
           <option value="">Tất cả</option>
           {sources.map((source) => (

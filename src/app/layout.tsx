@@ -6,6 +6,8 @@ import { isAuthEmailFlowsEnabled } from "@/lib/auth/policy";
 import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
+import { initializeThemeScript } from "@/lib/theme-preference";
+import { isIndexableDeployment } from "@/lib/site-indexing";
 import "./globals.css";
 
 const lexend = Lexend({
@@ -30,6 +32,7 @@ function getMetadataBase() {
 }
 
 export const metadata: Metadata = {
+  ...(!isIndexableDeployment() ? { robots: { index: false, follow: false } } : {}),
   metadataBase: getMetadataBase(),
   title: {
     default: "Englishphile",
@@ -58,8 +61,10 @@ export default async function RootLayout({
   return (
     <html
       lang="vi"
+      suppressHydrationWarning
       className={`${lexend.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head><script dangerouslySetInnerHTML={{ __html: initializeThemeScript }} /></head>
       <body className="min-h-full">
         <AppShell
           user={user ? { displayName: user.displayName, role: user.role } : null}

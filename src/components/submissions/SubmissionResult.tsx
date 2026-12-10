@@ -11,7 +11,7 @@ export function SubmissionResult({ result }: { result: SubmissionResultPayload }
         {result.answers.map((answer, index) => {
           const Icon = answer.isCorrect === true ? CheckCircle2 : answer.isCorrect === false ? XCircle : CircleHelp;
           const color =
-            answer.isCorrect === true ? "text-accent" : answer.isCorrect === false ? "text-danger" : "text-warning";
+            answer.isCorrect === true ? "text-success" : answer.isCorrect === false ? "text-danger" : "text-warning";
 
           return (
             <article key={answer.questionId} className="rounded-2xl bg-panel p-4 shadow-[inset_0_0_0_1px_var(--line)]">
@@ -20,6 +20,19 @@ export function SubmissionResult({ result }: { result: SubmissionResultPayload }
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">Câu {index + 1}</p>
                   <p className="mt-1 text-sm leading-6 text-ink-soft">{answer.feedback}</p>
+                  {answer.readingReview ? (
+                    <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                      <div className="flex gap-2"><dt>Lựa chọn của bạn</dt><dd className="font-semibold">{answer.readingReview.selected ?? "Bỏ trống"}</dd></div>
+                      <div className="flex gap-2 text-success"><dt>Đáp án đúng</dt><dd className="font-semibold">{answer.readingReview.correct}</dd></div>
+                    </dl>
+                  ) : null}
+                  {answer.listeningKey ? (
+                    <dl className="mt-2 text-sm text-success">
+                      <div className="flex flex-wrap gap-x-2">
+                        <dt>Đáp án đúng</dt><dd className="font-semibold" lang="en">{answer.listeningKey}</dd>
+                      </div>
+                    </dl>
+                  ) : null}
                   {answer.explanation ? (
                     <div className="mt-2 rounded-xl bg-panel-muted px-3 py-2 text-sm leading-6 text-foreground">
                       <p className="text-xs font-semibold text-ink-soft">Lời giải</p>

@@ -1,0 +1,1495 @@
+{
+  "sourceCollection": {
+    "name": "Englishphile biên soạn · Reading HSG THCS",
+    "description": "Đọc hiểu THCS theo ngữ liệu gốc · phiên bản 1.0.0",
+    "originalFileName": "01-hsg-reading-thcs.json",
+    "sourceType": "MANUAL",
+    "copyrightNote": "Englishphile tự biên soạn."
+  },
+  "problems": [
+    {
+      "slug": "hsg-reading-thcs-lunch-hour-library-v1",
+      "title": "The lunch-hour library trial",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Chọn một đáp án cho mỗi câu hỏi.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THCS",
+        "Trường học"
+      ],
+      "isDiagnosticEligible": false,
+      "contentStatus": "NEEDS_REVIEW",
+      "questions": [
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What issue first prompted students to ask for a new rule?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The library lent too few books during lunch."
+            },
+            {
+              "id": "B",
+              "text": "Activities with different noise needs shared one space."
+            },
+            {
+              "id": "C",
+              "text": "Group projects had been banned."
+            },
+            {
+              "id": "D",
+              "text": "Staff were often absent from the library."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 1. Thảo luận nhóm và đọc yên tĩnh diễn ra trong cùng phòng nên hai nhu cầu cản trở nhau.",
+          "metadata": {
+            "paragraphEvidence": "1",
+            "readingFocus": "detail"
+          },
+          "passage": "¶1. At the start of the school year, the library at Alder Secondary was busiest at lunchtime. Students came in to borrow books, revise for afternoon tests or finish group projects. All three activities were allowed, but they did not fit easily into one room. A group discussing a presentation might be sitting a metre away from someone trying to read. When several students asked for a new rule, the librarian, Ms Patel, first had to work out what they meant by a quieter library.\n\n¶2. Her first plan was to set aside the first twenty minutes of lunch for silent reading. A student survey made her reconsider. Some pupils who depended on the library for quiet study could only arrive late, after collecting their lunch or attending short meetings. Meanwhile, two groups needed somewhere to rehearse presentations before the end of the month. Dividing the hour by activity would make the timetable tidy, but it would leave some students without a useful place to work.\n\n¶3. The school tried a different arrangement. It kept the main library quiet throughout lunch and opened a room across the hall for small groups. Students could book a table there in person or online. For the first week, that room could only open once a member of staff arrived to supervise. This produced a bottleneck at the start of lunch: nearly everyone wanted a table at once, and anyone who had to wait could lose a good part of the time they had planned to use. The school moved the supervision slot ten minutes earlier the following week, without adding tables.\n\n¶4. The librarians kept a record of visits and asked students to complete a short survey at the end of the four-week trial. Visits to the main library stayed about the same. Fewer respondents said they had left because they could not concentrate, but the survey did not track individual students or measure how much work they completed. A few students also reported that they were uncomfortable speaking in the group room because they could be overheard by the next table.\n\n¶5. Ms Patel decided to keep both rooms available for another half term. She wanted to compare the waiting times before and after the earlier opening, and to invite feedback from students who rarely used either room. Clearer signs and movable screens might help, but she would test those changes separately. The trial had given the school a reason to continue and several things left to find out."
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why did the survey make the first plan less suitable?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Few students wanted to work on presentations at lunchtime."
+            },
+            {
+              "id": "B",
+              "text": "The library received fewer visits at the end of lunch."
+            },
+            {
+              "id": "C",
+              "text": "Some pupils who needed silence would miss the designated time."
+            },
+            {
+              "id": "D",
+              "text": "Pupils preferred to book the library in advance."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 2. Các em cần chỗ yên tĩnh đôi khi chỉ đến được sau khoảng hai mươi phút đầu.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "cause"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "How did the school adjust supervision in the second week?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It arranged for staff to arrive earlier."
+            },
+            {
+              "id": "B",
+              "text": "It provided extra tables in the group room."
+            },
+            {
+              "id": "C",
+              "text": "It stopped taking bookings online."
+            },
+            {
+              "id": "D",
+              "text": "It moved the group tables back into the library."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 3. Giờ giám sát được đưa lên sớm mười phút, số bàn giữ nguyên.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What does “bottleneck” refer to in paragraph 3?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A delay between making an online booking and receiving a reply."
+            },
+            {
+              "id": "B",
+              "text": "A rule limiting how long each group could stay."
+            },
+            {
+              "id": "C",
+              "text": "A shortage of pupils willing to supervise."
+            },
+            {
+              "id": "D",
+              "text": "A delay when many people wanted tables at the same time."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 3. Nút thắt là việc nhu cầu dồn vào lúc mở cửa khiến nhiều em phải chờ.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "vocabulary"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which change did respondents to the final survey report?",
+          "options": [
+            {
+              "id": "A",
+              "text": "More said they had visited the library to collect a book."
+            },
+            {
+              "id": "B",
+              "text": "More said that they had finished projects before lunch ended."
+            },
+            {
+              "id": "C",
+              "text": "Fewer said that they had left because they could not concentrate."
+            },
+            {
+              "id": "D",
+              "text": "Fewer said they could hear others at the next table."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 4. Khảo sát ghi nhận lý do rời phòng, số lượt đến gần như không đổi và lượng bài làm không được đo.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "evidence"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why does the writer mention that individual students were not tracked?",
+          "options": [
+            {
+              "id": "A",
+              "text": "To explain why the group room could not open sooner."
+            },
+            {
+              "id": "B",
+              "text": "To limit conclusions about changes in students’ behaviour."
+            },
+            {
+              "id": "C",
+              "text": "To suggest that visits were impossible to count."
+            },
+            {
+              "id": "D",
+              "text": "To show that only staff answered the survey."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 4. Dữ liệu gộp không cho biết hành vi từng em thay đổi ra sao.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "purpose"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What does Ms Patel gain by trying signs and screens in separate trials?",
+          "options": [
+            {
+              "id": "A",
+              "text": "She can judge more clearly which change helps with which problem."
+            },
+            {
+              "id": "B",
+              "text": "She can let students build the furniture before reviewing it."
+            },
+            {
+              "id": "C",
+              "text": "She can treat better signs as proof that screens are unnecessary."
+            },
+            {
+              "id": "D",
+              "text": "She can compare survey answers from two different schools."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 4–5. Đổi từng yếu tố giúp phân biệt tác động của biển chỉ dẫn và vách ngăn.",
+          "metadata": {
+            "paragraphEvidence": "4–5",
+            "readingFocus": "inference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which statement best summarises the trial?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Quiet study improved because students were required to arrive earlier."
+            },
+            {
+              "id": "B",
+              "text": "A survey proved that two rooms helped pupils get higher marks."
+            },
+            {
+              "id": "C",
+              "text": "The library abandoned its rules after students stopped visiting."
+            },
+            {
+              "id": "D",
+              "text": "The school separated two uses of a shared space and used limited evidence to plan further tests."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 1–5. Bài kết nối nhu cầu xung đột, phương án tách phòng và giới hạn của bằng chứng.",
+          "metadata": {
+            "paragraphEvidence": "1–5",
+            "readingFocus": "main idea"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hsg-reading-thcs-clock-tower-v1",
+      "title": "The clock that chimed late",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Chọn một đáp án cho mỗi câu hỏi.",
+      "estimatedMinutes": 11,
+      "topics": [
+        "THCS",
+        "Di sản"
+      ],
+      "isDiagnosticEligible": false,
+      "contentStatus": "NEEDS_REVIEW",
+      "questions": [
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "How could the clock face tell the correct time while the chime was late?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The council set the hands daily with a separate watch."
+            },
+            {
+              "id": "B",
+              "text": "The hands stopped briefly whenever the bell rang."
+            },
+            {
+              "id": "C",
+              "text": "Separate mechanisms handled the hands and the bell."
+            },
+            {
+              "id": "D",
+              "text": "Visitors heard an echo that arrived minutes after the strike."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 1–2. Hai cơ cấu làm các việc khác nhau; lỗi ở bộ phận nhả búa, không phải bộ kim.",
+          "metadata": {
+            "paragraphEvidence": "1–2",
+            "readingFocus": "detail"
+          },
+          "passage": "¶1. Every Saturday, visitors to Mill Lane stopped under a clock tower to hear it strike noon. One summer the clock began striking several minutes late, even though most residents could still read the correct time on its face. The town council printed a sign asking people to be patient while the mechanism was repaired. For volunteer guide Lena Morris, the problem was also a chance to find out how much people knew about the clock.\n\n¶2. Lena first invited a retired engineer named Owen to open the tower to a small group. Owen pointed out that one mechanism moved the hands and another released the hammer that struck the bell. The part that released the hammer had worn down. The engineer warned that few repair shops could make an exact copy. Ordering a new one would take weeks, and hiring a digital bell would hide the job the team had set out to show.\n\n¶3. While waiting for the replacement, Lena ran a five-minute demonstration before noon. She used a wooden model to show how a pin frees the hammer. Instead of announcing the strike time, she gave visitors a card and asked them to write down when the bell actually sounded. Children often returned a second week to compare their notes with those of other visitors.\n\n¶4. Once the part arrived, the bell rang on time again. The council considered ending the demonstration, since the attraction no longer needed an explanation for the delay. Lena proposed a shorter version about how the clock is cared for. Some visitors still asked for the cards, so the tour kept a few for anyone who wanted to compare the tower clock with a watch."
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why did Owen object to using a digital bell during the wait?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It would conceal the workings the group wanted to demonstrate."
+            },
+            {
+              "id": "B",
+              "text": "Its recording could not be heard from Mill Lane."
+            },
+            {
+              "id": "C",
+              "text": "It would delay the arrival of the replacement component."
+            },
+            {
+              "id": "D",
+              "text": "Visitors would be unable to compare it with their notes."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 2. Dùng chuông ghi âm sẽ che mất việc cơ cấu thật hoạt động và được sửa thế nào.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "purpose"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What did the cards ask visitors to record?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The number of strikes they heard at noon."
+            },
+            {
+              "id": "B",
+              "text": "How many seconds the wooden model ran."
+            },
+            {
+              "id": "C",
+              "text": "The time printed beside the clock face."
+            },
+            {
+              "id": "D",
+              "text": "The actual time they heard the bell."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 3. Lena bỏ thông báo trước và nhờ khách ghi giờ nghe chuông thực tế.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "In the final sentence of paragraph 3, what does “those” stand for?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The other visitors’ cards left blank."
+            },
+            {
+              "id": "B",
+              "text": "The other visitors’ notes."
+            },
+            {
+              "id": "C",
+              "text": "The measurements printed on the wooden model."
+            },
+            {
+              "id": "D",
+              "text": "The bells in nearby towers."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 3. Those thay cho notes, tức ghi chép của những người khác.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "reference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What suggests that the delay became part of the attraction?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The council expected to sell the damaged part."
+            },
+            {
+              "id": "B",
+              "text": "Some visitors returned to compare their observations."
+            },
+            {
+              "id": "C",
+              "text": "The engineer showed visitors photographs from other towers."
+            },
+            {
+              "id": "D",
+              "text": "Most visitors complained that the sign was too small."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 3–4. Việc quay lại để so kết quả cho thấy khách hứng thú với hoạt động quan sát.",
+          "metadata": {
+            "paragraphEvidence": "3–4",
+            "readingFocus": "inference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "How does Lena respond once the clock works again?",
+          "options": [
+            {
+              "id": "A",
+              "text": "She wants the council to end the demonstration as planned."
+            },
+            {
+              "id": "B",
+              "text": "She proposes keeping the wooden model out of public view."
+            },
+            {
+              "id": "C",
+              "text": "She suggests delaying the bell again for the guided visits."
+            },
+            {
+              "id": "D",
+              "text": "She wants to keep explaining its maintenance in a shorter form."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 4. Lena muốn rút gọn nội dung và chuyển trọng tâm sang việc chăm sóc đồng hồ.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "attitude"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which heading would best fit the story as a whole?",
+          "options": [
+            {
+              "id": "A",
+              "text": "How a town replaced its clock tower with a digital display"
+            },
+            {
+              "id": "B",
+              "text": "Why strong echoes made a clock impossible to set"
+            },
+            {
+              "id": "C",
+              "text": "A small clock fault becomes a lesson in how the tower works"
+            },
+            {
+              "id": "D",
+              "text": "A guide’s attempt to move a bell closer to visitors"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 1–4. Sự cố tiếng chuông dẫn đến hoạt động tìm hiểu cơ chế và bảo dưỡng.",
+          "metadata": {
+            "paragraphEvidence": "1–4",
+            "readingFocus": "main idea"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hsg-reading-thcs-gecko-count-v1",
+      "title": "A second count after sunset",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Chọn một đáp án cho mỗi câu hỏi.",
+      "estimatedMinutes": 11,
+      "topics": [
+        "THCS",
+        "Khoa học"
+      ],
+      "isDiagnosticEligible": false,
+      "contentStatus": "NEEDS_REVIEW",
+      "questions": [
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What first made An doubt the highest count of fourteen?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Only one pupil could identify the type of gecko."
+            },
+            {
+              "id": "B",
+              "text": "A gecko was seen far from the sports hall after the count ended."
+            },
+            {
+              "id": "C",
+              "text": "Pupils used the number of insects as an estimate of geckos."
+            },
+            {
+              "id": "D",
+              "text": "An animal with a distinctive tail appeared in several records at nearly the same time."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 1. Ba ghi chép gần đồng thời mô tả cùng đặc điểm có thể là một cá thể bị đếm nhiều lần.",
+          "metadata": {
+            "paragraphEvidence": "1",
+            "readingFocus": "cause"
+          },
+          "passage": "¶1. When the community centre asked its wildlife club to count geckos, the members chose a wall beside the sports hall. Geckos often hunted there because the lamps drew small insects. In the first week, six pupils stood in a line and called out when they spotted one. Their highest number was fourteen, but club leader An noticed that a grey gecko with a pale tail had appeared in three pupils’ notes within a minute.\n\n¶2. The group tried a new method. The pupils divided the wall into sections using existing marks on the bricks. At agreed times, each pair recorded how many geckos it could see in its own section. If a gecko crossed a mark between counts, they left the observation as it was and began the next count at the planned time. They also noted whether each lamp was on or off.\n\n¶3. In the following week the hall closed early on two nights, and staff switched off half the lamps. The pupils saw fewer geckos on the darker sections, but they could also see the bricks less clearly. An suggested making one extra count from the path with a dim torch pointed at the ground. That gave pupils enough light to move safely and kept the person operating the torch from shining it straight at the geckos.\n\n¶4. The club reported a range of numbers rather than one total. It listed the times, the lighting and the places where it had stood. A group at another school asked for those details before trying the method, because it wanted to compare observations at schools with different closing times."
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What did a pair do when a gecko crossed a boundary between counts?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It changed the earlier record to show the new location."
+            },
+            {
+              "id": "B",
+              "text": "It kept the earlier record and waited for the scheduled count."
+            },
+            {
+              "id": "C",
+              "text": "It asked the next pair to count immediately."
+            },
+            {
+              "id": "D",
+              "text": "It wrote down a separate count for lamp-lit bricks."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 2. Bài nêu rõ họ giữ quan sát lúc trước và đợi đúng giờ đếm tiếp theo.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What does “agreed times” mean in this method?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Counting moments fixed by the group in advance."
+            },
+            {
+              "id": "B",
+              "text": "Times chosen by a pair when it saw a gecko."
+            },
+            {
+              "id": "C",
+              "text": "Moments announced by someone inside the hall."
+            },
+            {
+              "id": "D",
+              "text": "The length of time each gecko stayed on one brick."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 2. Đây là các mốc nhóm thống nhất trước để cả tường được quan sát đồng thời.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "vocabulary"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why did the darker sections make the finding harder to interpret?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Half the hall had moved closer to the pupils’ path."
+            },
+            {
+              "id": "B",
+              "text": "Turning off the lamps made all insects leave the area immediately."
+            },
+            {
+              "id": "C",
+              "text": "Fewer sightings could reflect poorer visibility as well as fewer geckos."
+            },
+            {
+              "id": "D",
+              "text": "The pupils stopped using brick marks in poorly lit sections."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 3. Tắt đèn vừa có thể ảnh hưởng sự hiện diện của gecko vừa làm người đếm khó nhìn.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "inference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why was the torch aimed at the ground?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It helped pupils walk without directing the light at the animals."
+            },
+            {
+              "id": "B",
+              "text": "It encouraged the geckos to move into the light."
+            },
+            {
+              "id": "C",
+              "text": "It allowed the group to measure the height of the wall."
+            },
+            {
+              "id": "D",
+              "text": "It showed exactly which lamps still worked."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 3. Luồng sáng hỗ trợ di chuyển an toàn mà tránh chiếu trực tiếp lên đối tượng.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "purpose"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What did the other school ask for before repeating the count?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A photograph of the first grey gecko."
+            },
+            {
+              "id": "B",
+              "text": "The names and ages of all the pupils."
+            },
+            {
+              "id": "C",
+              "text": "The exact distance between the lamps."
+            },
+            {
+              "id": "D",
+              "text": "The times, lighting and observation positions."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 4. Các điều kiện đi kèm giúp trường kia đối chiếu kết quả trong giờ đóng cửa khác.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What is the passage mainly showing?",
+          "options": [
+            {
+              "id": "A",
+              "text": "How a brighter lamp increased the total gecko population."
+            },
+            {
+              "id": "B",
+              "text": "How recording methods and conditions made a wildlife count easier to interpret."
+            },
+            {
+              "id": "C",
+              "text": "How pupils learned to identify geckos by colour alone."
+            },
+            {
+              "id": "D",
+              "text": "How a community centre decided when to light a sports hall."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 1–4. Bài theo diễn biến từ đếm trùng đến đếm theo vùng và ghi điều kiện làm bằng chứng.",
+          "metadata": {
+            "paragraphEvidence": "1–4",
+            "readingFocus": "main idea"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hsg-reading-thcs-river-ferry-v1",
+      "title": "The last ferry home",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Chọn một đáp án cho mỗi câu hỏi.",
+      "estimatedMinutes": 11,
+      "topics": [
+        "THCS",
+        "Giao thông"
+      ],
+      "isDiagnosticEligible": false,
+      "contentStatus": "NEEDS_REVIEW",
+      "questions": [
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What weakness did Imani see in relying on the six o’clock ferry’s empty seats?",
+          "options": [
+            {
+              "id": "A",
+              "text": "People unable to reach that ferry could not appear in its passenger count."
+            },
+            {
+              "id": "B",
+              "text": "The operator counted passengers only when a ferry was full."
+            },
+            {
+              "id": "C",
+              "text": "The number of seats was different on every crossing."
+            },
+            {
+              "id": "D",
+              "text": "Weekend passengers had been mistakenly added to Friday counts."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 1. Giờ chạy loại một số người khỏi mẫu ngay từ đầu; ghế trống không đo nhu cầu sau sáu giờ.",
+          "metadata": {
+            "paragraphEvidence": "1",
+            "readingFocus": "inference"
+          },
+          "passage": "¶1. A riverside village had a passenger ferry that ran every half-hour until six in the evening. Commuters had asked for a later service, but for several years the operator had pointed to empty seats on the final crossing. Resident Imani Cole suspected that the timing itself affected who would try to use it. She persuaded the village to test one extra ferry at seven on Fridays.\n\n¶2. During the trial, the operator recorded ticket sales for each crossing. The number of passengers on the six o’clock ferry fell slightly, and the new crossing sometimes carried only a handful of people. At first that seemed to support ending the experiment. Then Imani asked several passengers where they were coming from. Two worked in shops that closed at six and had previously paid for shared taxis. Several others used the early ferry before the trial but could now finish a meal or a visit before leaving.\n\n¶3. A separate problem came from a bus that arrived at the river shortly after the later ferry left. The operator could move the ferry five minutes without changing the crew’s shift, whereas changing the bus timetable would have affected a second village. The later ferry was moved by agreement for the final two weeks. The afternoon shift still ended at the scheduled time for its staff.\n\n¶4. At the village meeting, Imani asked the operator to keep the Friday service until the end of winter. She wanted another look at how many people used it after the bus connection improved and what each trip cost. The operator agreed to continue on Fridays, with extra runs on other days still open to discussion."
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "How had two of the later ferry’s passengers previously travelled home?",
+          "options": [
+            {
+              "id": "A",
+              "text": "They had taken the bus from a second village."
+            },
+            {
+              "id": "B",
+              "text": "They had taken the ferry at six."
+            },
+            {
+              "id": "C",
+              "text": "They had used shared taxis."
+            },
+            {
+              "id": "D",
+              "text": "They had walked along the river."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 2. Hai người đóng cửa hàng lúc sáu giờ và trước đó trả tiền đi taxi chung.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "The phrase “a handful of people” indicates that the crossing sometimes carried:",
+          "options": [
+            {
+              "id": "A",
+              "text": "a group from the same household."
+            },
+            {
+              "id": "B",
+              "text": "a small number of passengers."
+            },
+            {
+              "id": "C",
+              "text": "a fixed group of passengers with passes."
+            },
+            {
+              "id": "D",
+              "text": "people carrying shopping by hand."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 2. Handful dùng nghĩa bóng là một số ít.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "vocabulary"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why was changing the ferry simpler than changing the bus?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The bus had already stopped serving the first village."
+            },
+            {
+              "id": "B",
+              "text": "The ferry could travel faster without needing more fuel."
+            },
+            {
+              "id": "C",
+              "text": "The villages had agreed not to share bus services."
+            },
+            {
+              "id": "D",
+              "text": "A small ferry shift kept the crew’s hours and avoided changing service to another village."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 3. Phương án dịch giờ ferry năm phút ít ảnh hưởng dây chuyền hơn đổi giờ xe buýt.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "cause"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "How does paragraph 3 develop the evidence in paragraph 2?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It replaces interviews with a report of taxi costs."
+            },
+            {
+              "id": "B",
+              "text": "It gives a final answer about who used the ferry most."
+            },
+            {
+              "id": "C",
+              "text": "It adds a timetable obstacle that could help explain low uptake."
+            },
+            {
+              "id": "D",
+              "text": "It shows that ticket sales rose before the trial began."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 2–3. Xe buýt đến trễ hơn giờ tàu khởi hành là trở ngại có thể làm ít khách hơn.",
+          "metadata": {
+            "paragraphEvidence": "2–3",
+            "readingFocus": "structure"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which decision did the operator make at the meeting?",
+          "options": [
+            {
+              "id": "A",
+              "text": "To stop the late trip but improve the bus connection."
+            },
+            {
+              "id": "B",
+              "text": "To continue the service on Fridays for a longer period."
+            },
+            {
+              "id": "C",
+              "text": "To add a later ferry every evening in winter."
+            },
+            {
+              "id": "D",
+              "text": "To charge a separate fare for the night service."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 4. Operator chỉ đồng ý giữ chuyến thứ Sáu, các ngày khác còn bàn tiếp.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What lesson about the trial is most strongly supported?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Later journeys are useful only when they replace taxi travel."
+            },
+            {
+              "id": "B",
+              "text": "Ticket sales become irrelevant when passengers are interviewed."
+            },
+            {
+              "id": "C",
+              "text": "Rural ferries should stop before other services connect to them."
+            },
+            {
+              "id": "D",
+              "text": "Demand can look different once a timetable makes a trip possible."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 1–4. Bài nêu cách giờ chạy và kết nối làm thay đổi nhóm có thể sử dụng dịch vụ.",
+          "metadata": {
+            "paragraphEvidence": "1–4",
+            "readingFocus": "main idea"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hsg-reading-thcs-street-mural-v1",
+      "title": "The wall with room to change",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Chọn một đáp án cho mỗi câu hỏi.",
+      "estimatedMinutes": 11,
+      "topics": [
+        "THCS",
+        "Nghệ thuật"
+      ],
+      "isDiagnosticEligible": false,
+      "contentStatus": "NEEDS_REVIEW",
+      "questions": [
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why did Roberto leave the patch accessible after the owners offered to turn off the pipe?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Workers could see the paint only once the pipe was closed."
+            },
+            {
+              "id": "B",
+              "text": "Someone might urgently need to reach the pipe in the future."
+            },
+            {
+              "id": "C",
+              "text": "The pipe had to be replaced before any painting started."
+            },
+            {
+              "id": "D",
+              "text": "Water kept passing through the completed parts of the mural."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 1. Quyền tiếp cận là nhu cầu lâu dài, sau khi quá trình vẽ đã kết thúc.",
+          "metadata": {
+            "paragraphEvidence": "1",
+            "readingFocus": "detail"
+          },
+          "passage": "¶1. Students visiting a new mural on Hill Street noticed a large empty patch near the bottom right. Their guide, artist Roberto Silva, explained that the building hid a pipe behind that part of the wall. The owners had offered to turn the pipe off during painting. Roberto still left the patch accessible because workers might need to reach it in a hurry later.\n\n¶2. Some residents disliked the gap, especially when the wall was seen from the far end of the street. A person on the design committee proposed a removable board that would match the mural. The wall already showed leaves opening across the seasons. Roberto instead painted a border around the empty area, leaving it available for small objects to be hung on hooks that did not block the pipe cover.\n\n¶3. The first display held paper leaves written by children. At the end of the month, the local museum lent replicas of several metal signs once used in the street market. The museum asked for the replicas back early when rain was forecast. The group began to make weatherproof labels from recycled plastic, so that stories about the signs could remain on the wall after the objects had gone.\n\n¶4. Visitors sometimes came back to find the latest changes. The building owners agreed to put a calendar of the displays inside a shop window rather than on the mural itself. Roberto wanted visitors who walked past without planning a visit to have the same chance of discovering something unexpected."
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "How did Roberto use the gap in the end?",
+          "options": [
+            {
+              "id": "A",
+              "text": "He painted matching leaves on a permanent new cover."
+            },
+            {
+              "id": "B",
+              "text": "He asked the design committee to move the pipe."
+            },
+            {
+              "id": "C",
+              "text": "He framed it and provided hooks for changing displays."
+            },
+            {
+              "id": "D",
+              "text": "He used a board to show the months of the year."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 2. Ô trống được viền lại và dùng treo vật nhỏ mà vẫn mở được nắp.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What objects does “the replicas” refer to in paragraph 3?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Copies of old signs from the street market."
+            },
+            {
+              "id": "B",
+              "text": "The leaves made out of recycled plastic."
+            },
+            {
+              "id": "C",
+              "text": "The museum’s early copies of the mural."
+            },
+            {
+              "id": "D",
+              "text": "Objects used to cover the street’s pipes."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 3. Bảo tàng cho mượn bản sao của các biển kim loại từng dùng ở chợ.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "reference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why did the group make weatherproof labels?",
+          "options": [
+            {
+              "id": "A",
+              "text": "So the museum could lend its original signs instead of replicas."
+            },
+            {
+              "id": "B",
+              "text": "So children could take the story home whenever rain was forecast."
+            },
+            {
+              "id": "C",
+              "text": "So the recycled plastic hooks could be removed from the pipe cover."
+            },
+            {
+              "id": "D",
+              "text": "So the information could stay outdoors after the museum objects were returned."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 3. Nhãn chống thời tiết tiếp tục kể chuyện khi vật trưng bày đã trả.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "cause"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why was the calendar kept in a shop window?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The shops required visitors to collect tickets in advance."
+            },
+            {
+              "id": "B",
+              "text": "The building owners wanted the calendar hidden from casual visitors."
+            },
+            {
+              "id": "C",
+              "text": "People could check dates without turning the mural into a schedule."
+            },
+            {
+              "id": "D",
+              "text": "Roberto needed a sign to cover the empty patch during bad weather."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 4. Lịch có chỗ tra riêng; người tình cờ đi ngang vẫn có thể bắt gặp điều bất ngờ.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "inference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What role does the opening problem with the pipe play in the story?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It proves why a mural always needs a removable cover."
+            },
+            {
+              "id": "B",
+              "text": "It sets a practical limit that leads to a feature people return to see."
+            },
+            {
+              "id": "C",
+              "text": "It explains why residents stopped visiting Hill Street."
+            },
+            {
+              "id": "D",
+              "text": "It gives the reason the museum was unable to join the project."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 1–4. Yêu cầu tiếp cận đường ống tạo ra khoảng trống, sau đó trở thành chỗ trưng bày thay đổi.",
+          "metadata": {
+            "paragraphEvidence": "1–4",
+            "readingFocus": "structure"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which description captures the mural’s development?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A difficulty with the building inspired a design that could change over time."
+            },
+            {
+              "id": "B",
+              "text": "Residents restored an old design when its materials became available again."
+            },
+            {
+              "id": "C",
+              "text": "A museum asked an artist to move market signs onto a permanent wall."
+            },
+            {
+              "id": "D",
+              "text": "A street agreed to replace changing displays with a printed calendar."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 1–4. Thiết kế tận dụng một hạn chế của tòa nhà và mở chỗ cho nội dung luân phiên.",
+          "metadata": {
+            "paragraphEvidence": "1–4",
+            "readingFocus": "main idea"
+          }
+        }
+      ]
+    },
+    {
+      "slug": "hsg-reading-thcs-bog-boards-v1",
+      "title": "Above the wet ground",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Chọn một đáp án cho mỗi câu hỏi.",
+      "estimatedMinutes": 11,
+      "topics": [
+        "THCS",
+        "Môi trường"
+      ],
+      "isDiagnosticEligible": false,
+      "contentStatus": "NEEDS_REVIEW",
+      "questions": [
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Where was the boardwalk most often left by visitors?",
+          "options": [
+            {
+              "id": "A",
+              "text": "At the entrance where the map had been removed."
+            },
+            {
+              "id": "B",
+              "text": "Near the boardwalk’s wettest straight section."
+            },
+            {
+              "id": "C",
+              "text": "Where the path ended at a meadow gate."
+            },
+            {
+              "id": "D",
+              "text": "At a bend with a particularly clear view."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 1. Dấu chân mở rộng lối tại khúc quanh có tầm nhìn rõ.",
+          "metadata": {
+            "paragraphEvidence": "1",
+            "readingFocus": "detail"
+          },
+          "passage": "¶1. When a walking route reopened near a wet meadow, most people followed a line of old wooden boards. Visitors had long used them to avoid the mud. The reserve manager, June Okafor, noticed that walkers still stepped off the boards at a bend where the view was clearest. Footprints had widened the path, exposing bare soil in a place where plants usually held the surface together.\n\n¶2. The first idea was to put a sign at the bend telling walkers to remain on the boards. One volunteer suggested checking what people were actually doing. She found that families often met there and stopped to point things out. The walkway was too narrow for two groups to pass comfortably, so one group would step aside and wait while the other went through.\n\n¶3. The reserve built a short passing platform just before the bend. Staff invited visitors to try a temporary wooden version before installing the final platform. They also placed a simple trail map near the entrance, marking several places where small groups could stop and look over the meadow. The map took up space that had previously been used to list every bird that had been observed there.\n\n¶4. After two months, staff measured the bare patch and found it had stopped growing. New shoots were still rare in its centre. June asked volunteers to take repeated photographs from the same spot through the next growing season. The reserve wanted to learn whether better footing alone would allow plants to recover or whether some patching would be needed."
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What reason for stepping off the boards did the volunteer observe?",
+          "options": [
+            {
+              "id": "A",
+              "text": "One group made room for another to pass."
+            },
+            {
+              "id": "B",
+              "text": "People wanted to follow a shorter path to the entrance."
+            },
+            {
+              "id": "C",
+              "text": "Children were asked to check the soil condition."
+            },
+            {
+              "id": "D",
+              "text": "Birdwatchers had to leave the boards to read the list."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 2. Tránh nhau trên lối quá hẹp là hành vi được quan sát, không chỉ là sở thích ngắm cảnh.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "cause"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What did the reserve let visitors test before making the permanent change?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A larger map at the bend itself."
+            },
+            {
+              "id": "B",
+              "text": "A route leading directly across the meadow."
+            },
+            {
+              "id": "C",
+              "text": "A list of the times when birds gather at the bend."
+            },
+            {
+              "id": "D",
+              "text": "A temporary version of the passing platform."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 3. Phiên bản gỗ tạm cho phép thử chỗ tránh nhau trước khi lắp chính thức.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "What does “footing” refer to in the last sentence?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The roots growing at the centre of the bare patch."
+            },
+            {
+              "id": "B",
+              "text": "The surfaces provided for people to stand and walk on."
+            },
+            {
+              "id": "C",
+              "text": "A way of calculating how long the walk could take."
+            },
+            {
+              "id": "D",
+              "text": "The view of the meadow from the new platform."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 4. Better footing là điều kiện đứng và đi vững trên lối và bục.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "vocabulary"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which early outcome can the reserve report with confidence?",
+          "options": [
+            {
+              "id": "A",
+              "text": "New shoots covered the exposed soil evenly."
+            },
+            {
+              "id": "B",
+              "text": "The measured area of bare ground was no longer increasing."
+            },
+            {
+              "id": "C",
+              "text": "The reserve no longer needed to observe the bend."
+            },
+            {
+              "id": "D",
+              "text": "The map led every visitor to try at least one other viewpoint."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 4. Kích thước vệt đất ổn định, nhưng chưa có đủ cây non để kết luận phục hồi.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "inference"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Why take photographs from the same spot?",
+          "options": [
+            {
+              "id": "A",
+              "text": "To find the best place to put a new entrance to the trail."
+            },
+            {
+              "id": "B",
+              "text": "To count the number of groups on the platform each day."
+            },
+            {
+              "id": "C",
+              "text": "To make visible changes easier to compare over time."
+            },
+            {
+              "id": "D",
+              "text": "To produce a better picture of the birds mentioned on the map."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 4. Góc chụp cố định giúp đối chiếu mức che phủ và diễn biến của cùng khu vực.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "purpose"
+          }
+        },
+        {
+          "type": "READING_MCQ",
+          "skillType": "READING",
+          "difficulty": "HSG",
+          "prompt": "Which statement best describes the reserve’s approach?",
+          "options": [
+            {
+              "id": "A",
+              "text": "It restored the meadow by closing all paths to visitors."
+            },
+            {
+              "id": "B",
+              "text": "It found photographs more useful than measuring the ground."
+            },
+            {
+              "id": "C",
+              "text": "It observed a cause of wear, adjusted the route and continued tracking recovery."
+            },
+            {
+              "id": "D",
+              "text": "It improved the bird list before deciding where to repair the boards."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 1–4. Bài trình bày quan sát người dùng, thử giải pháp và theo dõi dài hạn.",
+          "metadata": {
+            "paragraphEvidence": "1–4",
+            "readingFocus": "main idea"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { categoryLabels, formatMockPoints, formatMockWritingPoints } from "@/lib/timed-mock/paper";
+import { categoryLabels, formatMockPoints, formatMockWritingPoints, mockListeningCoverageLabel, mockQuestionCoverageLabel, type MockPracticeCoverage } from "@/lib/timed-mock/paper";
 import type { MockResult as Result } from "@/lib/timed-mock/scoring";
 import type { MockState } from "@/lib/timed-mock/service";
 import { pendingNotes } from "./mock-writing-status";
@@ -8,7 +8,7 @@ import styles from "./mock-desk.module.css";
 
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 
-export function MockResult({ result, writing, grading, href, busy, onGrade, onRefresh, onStart, scoreScale, excludedListening, durationMinutes }: {
+export function MockResult({ result, writing, grading, href, busy, onGrade, onRefresh, onStart, scoreScale, excludedListening, durationMinutes, practice, originalPoints }: {
   result: Result;
   writing: MockState["writing"];
   grading: boolean;
@@ -17,6 +17,8 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
   scoreScale: number;
   excludedListening: boolean;
   durationMinutes: number;
+  practice?: MockPracticeCoverage;
+  originalPoints?: number;
   onGrade: () => void;
   onRefresh: () => void;
   onStart: () => void;
@@ -30,12 +32,14 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
   return <section aria-labelledby="mock-result-title" className="grid gap-4">
     <div className={styles.resultHero}>
       <h2 id="mock-result-title" className="mb-3 text-lg font-semibold">Kết quả thi thử</h2>
-      {excludedListening ? <p className="mb-3 text-sm text-ink-soft">
+      {practice ? <p className="mb-3 text-sm text-ink-soft">
+        {durationMinutes} phút · {mockQuestionCoverageLabel(practice)} · {mockListeningCoverageLabel(practice)}
+      </p> : excludedListening ? <p className="mb-3 text-sm text-ink-soft">
         Lược phần Nghe · {durationMinutes} phút · tối đa {pointsText(result.max)} điểm
       </p> : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-ink-soft">{final ? "Tổng điểm" : "Điểm sơ bộ"}</p>
+          <p className="text-sm text-ink-soft">{practice && !practice.hasNoListening && final ? "Điểm luyện · Số câu đúng / số câu được chấm" : final ? "Tổng điểm" : "Điểm sơ bộ"}</p>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-3 tabular-nums">
             <span className="text-4xl font-semibold tracking-tight text-accent-strong sm:text-6xl">{pointsText(result.total ?? earned)}</span>
             {final ? <>
@@ -43,6 +47,8 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
               <span className="border-l border-line-strong pl-3 text-xl font-semibold text-accent">{number.format(result.total! / result.max * 100)}%</span>
             </> : <span className="text-ink-soft">điểm</span>}
           </p>
+          {practice?.hasNoListening && originalPoints && originalPoints !== result.max / scoreScale
+            ? <p className="mt-2 text-sm text-ink-soft">Thang điểm đề gốc /{number.format(originalPoints)}</p> : null}
           {!final && !result.pending ? <p className="mt-2 text-sm text-ink-soft">Phần Nghe đang tạm ẩn.</p> : null}
         </div>
         <Link href={href} prefetch={false} className={styles.primary}>Xem lại bài <ArrowUpRight size={16} /></Link>
@@ -79,7 +85,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
           </li>)}
         </ul>
       </section>
-      <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">
+      {writing.length ? <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">
         <h3 className="font-semibold">Chi tiết phần Viết</h3>
         <p className="mt-1 text-sm text-ink-soft">{scoreScale === 10 ? "Bài tự luận được AI chấm theo Rubric Englishphile." : "Hai bài viết được AI chấm theo barem thi thử."}</p>
         {writing.map(task => {
@@ -103,7 +109,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
               prefetch={false} className={`${styles.secondary} mt-3`}>Xem nhận xét bài viết <ArrowUpRight size={16} /></Link>
           </article>;
         })}
-      </section>
+      </section> : null}
     </div>
     <button type="button" className={`${styles.secondary} justify-self-start`} disabled={busy} onClick={onStart}>Bắt đầu lượt mới</button>
   </section>;

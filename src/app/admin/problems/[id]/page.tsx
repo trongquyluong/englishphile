@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Archive, Eye, Pencil, RotateCcw, Rocket, ShieldCheck } from "lucide-react";
@@ -90,7 +90,7 @@ export default async function AdminProblemDetailPage({ params, searchParams }: P
       </div>
 
       {message ? <p className="rounded-md bg-accent-soft px-3 py-2 text-sm font-medium text-accent-strong">{message}</p> : null}
-      {error ? <p className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+      {error ? <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
       <section className="grid gap-4 lg:grid-cols-3">
         <div className="surface rounded-lg p-5 lg:col-span-2">
@@ -146,7 +146,7 @@ export default async function AdminProblemDetailPage({ params, searchParams }: P
         <aside className="surface rounded-lg p-5">
           <h2 className="text-lg font-semibold">Submission stats</h2>
           <div className="mt-4 grid gap-3">
-            <div className="rounded-md bg-white px-3 py-3 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+            <div className="rounded-md bg-panel px-3 py-3 shadow-[inset_0_0_0_1px_var(--line)]">
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft">Submissions</p>
               <p className="tabular-nums mt-2 text-2xl font-semibold">{problem._count.submissions}</p>
             </div>
@@ -166,15 +166,15 @@ export default async function AdminProblemDetailPage({ params, searchParams }: P
                 <span className="tabular-nums text-xs text-ink-soft">#{question.orderIndex}</span>
               </div>
               <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{question.prompt}</p>
-              {question.passage ? <p className="mt-3 whitespace-pre-wrap rounded-md bg-white p-3 text-sm leading-6 text-ink-soft">{question.passage}</p> : null}
+              {question.passage ? <p className="mt-3 whitespace-pre-wrap rounded-md bg-panel p-3 text-sm leading-6 text-ink-soft">{question.passage}</p> : null}
               <div className="mt-4 grid gap-3 lg:grid-cols-2">
                 <div>
                   <p className="text-sm font-semibold">Options JSON</p>
-                  <pre className="mt-1 overflow-auto rounded-md bg-white p-3 text-xs leading-5 text-ink-soft">{jsonText(question.options)}</pre>
+                  <pre className="mt-1 overflow-auto rounded-md bg-panel p-3 text-xs leading-5 text-ink-soft">{jsonText(question.options)}</pre>
                 </div>
                 <div>
                   <p className="text-sm font-semibold">Answer JSON</p>
-                  <pre className="mt-1 overflow-auto rounded-md bg-white p-3 text-xs leading-5 text-ink-soft">{jsonText(question.answer)}</pre>
+                  <pre className="mt-1 overflow-auto rounded-md bg-panel p-3 text-xs leading-5 text-ink-soft">{jsonText(question.answer)}</pre>
                 </div>
               </div>
               {question.explanation ? <p className="mt-3 text-sm leading-6 text-ink-soft">{question.explanation}</p> : null}

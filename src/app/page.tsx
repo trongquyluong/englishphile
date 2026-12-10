@@ -27,12 +27,10 @@ const studyLinks = [
   {
     href: "/contests",
     title: "Làm đề có bấm giờ",
-    detail: "Làm đề Chuyên trong thời gian quy định, rồi xem điểm và đáp án.",
   },
   {
     href: "/wiki",
     title: "Đọc chiến thuật làm bài",
-    detail: "Tra cách làm từng dạng trước khi quay lại bài luyện.",
   },
 ];
 
@@ -40,12 +38,10 @@ const reviewLinks = [
   {
     href: "/wrong-questions",
     title: "Ôn lại câu sai",
-    detail: "Làm lại các câu bạn từng trả lời sai.",
   },
   {
     href: "/analytics",
     title: "Xem thống kê",
-    detail: "Đối chiếu độ chính xác theo kỹ năng và theo dõi tiến độ.",
   },
 ];
 
@@ -55,13 +51,13 @@ export default async function Home() {
   const availableSkills = isListeningLearnerEnabled()
     ? skills
     : skills.filter(({ href }) => href !== "/gym/listening");
-  const studyOptions = user ? [...studyLinks, ...reviewLinks] : studyLinks;
+  const studyOptions: Array<{ href: string; title: string; detail?: string }> = user ? [...studyLinks, ...reviewLinks] : studyLinks;
 
   return (
-    <div className="pb-6">
+    <div data-seasonal-page className="pb-6">
       <section
         aria-labelledby="home-title"
-        className="grid gap-8 rounded-2xl border border-line bg-paper px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-12 lg:px-12 lg:py-14"
+        className="seasonal-paper relative grid gap-8 rounded-2xl border border-line bg-paper px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-12 lg:px-12 lg:py-14"
       >
         <div>
           <p className="mb-4 text-sm font-semibold text-accent">
@@ -92,21 +88,21 @@ export default async function Home() {
 
         <section
           aria-labelledby="home-skills"
-          className="min-w-0 rounded-xl bg-accent-strong px-4 pb-2 pt-5 text-on-accent sm:px-5 sm:pt-6"
+          className="min-w-0 rounded-xl bg-forest-panel px-4 pb-2 pt-5 text-on-forest sm:px-5 sm:pt-6"
         >
           <h2 id="home-skills" className="px-2 text-lg font-semibold">Chọn kỹ năng để luyện</h2>
-          <ul className="mt-3 divide-y divide-on-accent/20">
+          <ul className="mt-3 divide-y divide-on-forest/20">
             {availableSkills.map(({ href, title, detail }) => (
               <li key={href}>
                 <Link
                   href={href}
-                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-3.5 transition-colors hover:bg-on-accent/10 focus-visible:outline-on-accent"
+                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-on-forest/10 focus-visible:outline-on-forest sm:py-3.5"
                 >
                   <span>
                     <span className="block text-sm font-semibold sm:text-base">{title}</span>
-                    <span className="mt-1 block text-sm leading-6 text-on-accent/80">{detail}</span>
+                    <span className="mt-1 block text-sm leading-6 text-on-forest/80">{detail}</span>
                   </span>
-                  <ArrowUpRight className="size-4 shrink-0 text-on-accent/80 group-hover:text-on-accent" aria-hidden="true" />
+                  <ArrowUpRight className="size-4 shrink-0 text-on-forest/80 group-hover:text-on-forest" aria-hidden="true" />
                 </Link>
               </li>
             ))}
@@ -121,10 +117,10 @@ export default async function Home() {
         <ul className="divide-y divide-line border-y border-line">
           {studyOptions.map(({ href, title, detail }) => (
             <li key={href}>
-              <Link href={href} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-md px-2.5 py-4 transition-colors hover:bg-panel-muted sm:px-4">
+              <Link href={href} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-md px-2.5 py-2.5 transition-colors hover:bg-panel-muted sm:px-4 sm:py-4">
                 <span>
                   <span className="block font-semibold underline-offset-4 group-hover:underline">{title}</span>
-                  <span className="mt-1 block text-sm leading-6 text-ink-soft">{detail}</span>
+                  {detail ? <span className="mt-1 block text-sm leading-6 text-ink-soft">{detail}</span> : null}
                 </span>
                 <ArrowRight className="size-4 shrink-0 text-accent" aria-hidden="true" />
               </Link>

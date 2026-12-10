@@ -51,11 +51,11 @@ export function AccuracyBar({
 				</div>
 			) : null}
 			<div
-				className="h-2 overflow-hidden rounded-full bg-panel-muted"
+				className="h-2 overflow-hidden rounded-full bg-chart-track"
 				role="img"
 				aria-label={`${pct}% độ chính xác`}
 			>
-				<div className={cn("h-full rounded-full transition-all", tone)} style={{ width: `${pct}%` }} />
+				<div className={cn("h-full rounded-full transition-[width]", tone)} style={{ width: `${pct}%` }} />
 			</div>
 		</div>
 	);

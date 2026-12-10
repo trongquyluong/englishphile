@@ -8,19 +8,20 @@ type Props = {
   value: unknown;
   onChange: (questionId: string, value: string) => void;
   disabled?: boolean;
+  number?: number;
 };
 
-export function MultipleChoiceQuestion({ question, value, onChange, disabled }: Props) {
+export function MultipleChoiceQuestion({ question, value, onChange, disabled, number }: Props) {
   const options = getOptions(question.options);
 
   return (
     <fieldset className="grid gap-3">
-      <legend className="text-sm font-semibold leading-6">{question.prompt}</legend>
+      <legend className="text-sm font-semibold leading-6">{number ? <span className="mr-2 text-ink-soft">Câu {number}.</span> : null}{question.prompt}</legend>
       <div className="grid gap-2">
         {options.map((option) => (
           <label
             key={option.id}
-            className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl bg-panel px-4 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line-strong)] transition-[background-color,box-shadow] duration-150 hover:bg-accent-soft/40"
+            className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl bg-panel px-4 py-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] transition-colors duration-150 hover:bg-accent-soft/40 has-checked:bg-accent-soft"
           >
             <input
               type="radio"

@@ -149,7 +149,7 @@ export default async function AdminPage() {
               <Link
                 key={card.href + card.label}
                 href={card.href}
-                className="surface-hover rounded-lg bg-white p-4 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]"
+                className="surface-hover rounded-lg bg-panel p-4 shadow-[inset_0_0_0_1px_var(--line)]"
               >
                 <Icon className="size-5 text-accent" aria-hidden="true" />
                 <h3 className="mt-3 text-sm font-semibold">{card.label}</h3>
@@ -187,7 +187,7 @@ export default async function AdminPage() {
         <div className="mt-4 grid gap-2">
           {recentImports.length ? (
             recentImports.map((batch) => (
-              <Link key={batch.id} href="/admin/import" className="rounded-md bg-white px-3 py-2 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+              <Link key={batch.id} href="/admin/import" className="rounded-md bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                 <span className="font-semibold">{batch.importType}</span>
                 <span className="text-ink-soft"> Â· {batch.sourceCollection?.name ?? "Nhiá»u nguá»“n"} Â· {batch.createdAt.toLocaleString("vi-VN")}</span>
               </Link>

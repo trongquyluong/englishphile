@@ -109,7 +109,7 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
       "const writingRubrics = await getLearnerWritingRubrics(",
     );
     expect(content).toContain(
-      "const clientProblem = toLearnerProblemDTO({ ...problem, questions: visibleQuestions }, writingRubrics);",
+      "const clientProblem = toLearnerProblemDTO({ ...problem, sourceCollection: null, problemTopics: [], questions: visibleQuestions }, writingRubrics);",
     );
   });
 
@@ -128,7 +128,7 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
       expect(content).toContain("await getLearnerWritingRubrics(");
     }
     expect(problemPage).toContain(
-      "toLearnerProblemDTO({ ...problem, questions: visibleQuestions }, writingRubrics)",
+      "toLearnerProblemDTO({ ...problem, sourceCollection: null, problemTopics: [], questions: visibleQuestions }, writingRubrics)",
     );
     expect(randomPage).toContain("writingRubrics.get(question.id) ?? null");
     expect(diagnostic).toContain("writingRubrics.get(question.id) ?? null");

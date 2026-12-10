@@ -1,0 +1,25 @@
+import { haiPhongMockSlug, hanoiMockSlug, hsgMockSlug, daNangMockSlug, hungYenMockSlug } from "@/lib/timed-mock/feature";
+
+import { admissionExamSlugs } from "@/lib/timed-mock/admission-editions";
+
+export const contestEducation = {
+  thcs: { label: "THCS", slugs: [hanoiMockSlug, hsgMockSlug, daNangMockSlug, hungYenMockSlug, ...admissionExamSlugs] },
+  thpt: { label: "THPT", slugs: [haiPhongMockSlug] },
+} as const;
+
+export function parseContestLevel(value: unknown) {
+  return value === "thcs" || value === "thpt" ? value : undefined;
+}
+
+export function contestLevelHref(level: keyof typeof contestEducation | undefined, tab: string) {
+  const params = new URLSearchParams();
+  if (level) params.set("level", level);
+  if (tab !== "all") params.set("tab", tab);
+  return params.size ? `/contests?${params}` : "/contests";
+}
+
+export function contestSlugsForOtherLevels(level: keyof typeof contestEducation) {
+  return Object.entries(contestEducation).flatMap(([id, option]) =>
+    id === level ? [] : [...option.slugs],
+  );
+}

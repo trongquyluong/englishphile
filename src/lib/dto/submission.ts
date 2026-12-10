@@ -12,14 +12,13 @@ import type { ListeningTranscriptReviewDTO } from "@/lib/listening-transcript-re
 
 /**
  * DTO returned to learners in submission responses.
- * Does NOT include correct answers — those are stored server-side only.
+ * Reading review choices are projected only for a finalized, owned result.
  */
 export interface SubmissionResultDTO {
   submissionId: string;
   status: SubmissionStatus;
   score: number;
   total: number;
-  /** Per-question result WITHOUT correct answers */
   answers: QuestionResultDTO[];
   listeningTranscripts: ListeningTranscriptReviewDTO[];
 }
@@ -30,6 +29,8 @@ export interface QuestionResultDTO {
   feedback: string;
   /** Authored explanation shown only after submission when available */
   explanation?: string;
+  readingReview?: { selected: string | null; correct: string };
+  listeningKey?: string;
 }
 
 export const MAX_LEARNER_EXPLANATION_LENGTH = 4_000;
@@ -76,7 +77,7 @@ type SubmissionResultSource = {
   status: SubmissionStatus;
   score: number;
   total: number;
-  answers: Array<{ questionId: string; isCorrect: boolean | null; explanation?: string | null }>;
+  answers: Array<{ questionId: string; isCorrect: boolean | null; explanation?: string | null; readingReview?: QuestionResultDTO["readingReview"]; listeningKey?: string }>;
   listeningTranscripts?: ListeningTranscriptReviewDTO[];
 };
 
@@ -106,9 +107,11 @@ export function toSubmissionResultDTO(source: SubmissionResultSource): Submissio
     status: source.status,
     score: source.score,
     total: source.total,
-    answers: source.answers.map(({ questionId, isCorrect, explanation }) =>
-      toQuestionResult(questionId, isCorrect, explanation),
-    ),
+    answers: source.answers.map(({ questionId, isCorrect, explanation, readingReview, listeningKey }) => ({
+      ...toQuestionResult(questionId, isCorrect, explanation),
+      ...(readingReview ? { readingReview } : {}),
+      ...(listeningKey ? { listeningKey } : {}),
+    })),
     listeningTranscripts: source.listeningTranscripts?.map((transcript) => ({
       partLabel: transcript.partLabel,
       languageTag: transcript.languageTag,

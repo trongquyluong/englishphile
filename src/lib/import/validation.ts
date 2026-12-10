@@ -1,3 +1,4 @@
+import { catalogTopicIssue } from "@/lib/gym/catalog";
 import { z } from "zod";
 import type { Difficulty, QuestionType, SkillType, SourceType } from "@prisma/client";
 import {
@@ -435,7 +436,9 @@ export function normalizeProblem(
     orderIndex,
   };
 
-  return { problem: issues.some((issue) => issue.level === "error" && issue.path.endsWith(".questions")) ? null : problem, issues };
+  const topicIssue = catalogTopicIssue(problem.topics);
+  if (topicIssue) issues.push({ level: "error", path: path + ".topics", message: topicIssue });
+  return { problem: topicIssue || issues.some((issue) => issue.level === "error" && issue.path.endsWith(".questions")) ? null : problem, issues };
 }
 
 export function normalizeJsonPayload(raw: unknown) {

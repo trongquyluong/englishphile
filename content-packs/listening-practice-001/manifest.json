@@ -1,0 +1,47 @@
+{
+  "packName": "Englishphile Listening Practice 001",
+  "version": "1.0.0",
+  "copyrightPolicy": "Âm thanh VOA Learning English và trích đoạn phỏng vấn NASA APPEL theo hồ sơ nguồn. Câu hỏi do Englishphile biên soạn.",
+  "importNote": "Nhập qua Content Packs ở trạng thái NEEDS_REVIEW. Duyệt hồ sơ nguồn và nghe đối chiếu trước khi xuất bản.",
+  "totalIndividualFiles": 4,
+  "totalProblems": 4,
+  "totalQuestions": 40,
+  "files": [
+    {
+      "file": "01-keeping-a-conversation-going-v2.json",
+      "sourceCollection": "Englishphile Listening Practice 001 · Keeping a Conversation Going",
+      "problems": 1,
+      "questions": 10,
+      "skills": [
+        "LISTENING"
+      ]
+    },
+    {
+      "file": "02-an-outdoor-laboratory-at-a-museum-v2.json",
+      "sourceCollection": "Englishphile Listening Practice 001 · An Outdoor Laboratory at a Museum",
+      "problems": 1,
+      "questions": 10,
+      "skills": [
+        "LISTENING"
+      ]
+    },
+    {
+      "file": "03-drones-on-the-night-shift-v1.json",
+      "sourceCollection": "Englishphile Listening Practice 001 · Drones on the Night Shift",
+      "problems": 1,
+      "questions": 10,
+      "skills": [
+        "LISTENING"
+      ]
+    },
+    {
+      "file": "04-observing-earth-from-orbit-v1.json",
+      "sourceCollection": "Englishphile Listening Practice 001 · Observing Earth from Orbit",
+      "problems": 1,
+      "questions": 10,
+      "skills": [
+        "LISTENING"
+      ]
+    }
+  ]
+}

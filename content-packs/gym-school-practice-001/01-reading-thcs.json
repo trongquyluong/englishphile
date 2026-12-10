@@ -1,0 +1,203 @@
+{
+  "sourceCollection": {
+    "name": "Englishphile biên soạn · Đọc hiểu THCS",
+    "description": "Ngữ liệu và câu hỏi nguyên bản. Bản chờ duyệt theo ma trận Gym.",
+    "originalFileName": "01-reading-thcs.json",
+    "sourceType": "MANUAL",
+    "copyrightNote": "Englishphile tự biên soạn."
+  },
+  "problems": [
+    {
+      "slug": "gym-reading-thcs-cedar-pond-v1",
+      "title": "The school pond project",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "B2",
+      "statement": "Đọc bài và chọn đúng, sai hoặc không có thông tin cho từng nhận định.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THCS",
+        "Dễ",
+        "Môi trường"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "READING",
+          "difficulty": "B2",
+          "type": "READING_MCQ",
+          "prompt": "Ms Sun agreed to help only if the pupils could make the pond site safe.",
+          "options": [
+            {
+              "id": "A",
+              "text": "True"
+            },
+            {
+              "id": "B",
+              "text": "False"
+            },
+            {
+              "id": "C",
+              "text": "Not Given"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 1. Cô đồng ý với điều kiện nhóm bảo đảm khu vực an toàn.",
+          "passage": "¶1. Before the summer holidays, pupils at Cedar School asked whether they could turn an old water tank behind the sports hall into a pond. Their science teacher, Ms Sun, agreed to help as long as the group could make the area safe. She also told them to check which creatures already lived nearby before adding anything to the water.\n\n¶2. The pupils wanted to bring frogspawn from a park, but a park ranger explained that moving it could spread disease. Instead, the group planted native plants around the edges and placed stones at several depths so small animals could climb out. They left the water to settle and wrote down what they saw every Friday.\n\n¶3. By mid-July the pupils could see insects skimming the surface and noticed several snails. There were fewer birds than they had expected. A parent offered to fill the tank in August while the school was closed, but the pupils decided that water from the rain barrel would be enough. They put a line on one stone to help them keep track of the water level.\n\n¶4. When classes began again, the group created a short guide for other schools. It has photographs of the stones and plants, along with a chart of the first six weeks of observations. Ms Sun asked the group to include their unsuccessful ideas too, so readers could see why some plans had changed.",
+          "metadata": {
+            "paragraphEvidence": "1",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "skillType": "READING",
+          "difficulty": "B2",
+          "type": "READING_MCQ",
+          "prompt": "The group moved frogspawn to the school from a park.",
+          "options": [
+            {
+              "id": "A",
+              "text": "True"
+            },
+            {
+              "id": "B",
+              "text": "False"
+            },
+            {
+              "id": "C",
+              "text": "Not Given"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 2. Nhóm bỏ ý định vì kiểm lâm cảnh báo nguy cơ lây bệnh.",
+          "passage": "¶1. Before the summer holidays, pupils at Cedar School asked whether they could turn an old water tank behind the sports hall into a pond. Their science teacher, Ms Sun, agreed to help as long as the group could make the area safe. She also told them to check which creatures already lived nearby before adding anything to the water.\n\n¶2. The pupils wanted to bring frogspawn from a park, but a park ranger explained that moving it could spread disease. Instead, the group planted native plants around the edges and placed stones at several depths so small animals could climb out. They left the water to settle and wrote down what they saw every Friday.\n\n¶3. By mid-July the pupils could see insects skimming the surface and noticed several snails. There were fewer birds than they had expected. A parent offered to fill the tank in August while the school was closed, but the pupils decided that water from the rain barrel would be enough. They put a line on one stone to help them keep track of the water level.\n\n¶4. When classes began again, the group created a short guide for other schools. It has photographs of the stones and plants, along with a chart of the first six weeks of observations. Ms Sun asked the group to include their unsuccessful ideas too, so readers could see why some plans had changed.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "skillType": "READING",
+          "difficulty": "B2",
+          "type": "READING_MCQ",
+          "prompt": "The pupils made their Friday observations before lunch.",
+          "options": [
+            {
+              "id": "A",
+              "text": "True"
+            },
+            {
+              "id": "B",
+              "text": "False"
+            },
+            {
+              "id": "C",
+              "text": "Not Given"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 2 cho biết họ quan sát vào thứ Sáu. Bài đọc không nêu thời điểm trong ngày.",
+          "passage": "¶1. Before the summer holidays, pupils at Cedar School asked whether they could turn an old water tank behind the sports hall into a pond. Their science teacher, Ms Sun, agreed to help as long as the group could make the area safe. She also told them to check which creatures already lived nearby before adding anything to the water.\n\n¶2. The pupils wanted to bring frogspawn from a park, but a park ranger explained that moving it could spread disease. Instead, the group planted native plants around the edges and placed stones at several depths so small animals could climb out. They left the water to settle and wrote down what they saw every Friday.\n\n¶3. By mid-July the pupils could see insects skimming the surface and noticed several snails. There were fewer birds than they had expected. A parent offered to fill the tank in August while the school was closed, but the pupils decided that water from the rain barrel would be enough. They put a line on one stone to help them keep track of the water level.\n\n¶4. When classes began again, the group created a short guide for other schools. It has photographs of the stones and plants, along with a chart of the first six weeks of observations. Ms Sun asked the group to include their unsuccessful ideas too, so readers could see why some plans had changed.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "skillType": "READING",
+          "difficulty": "B2",
+          "type": "READING_MCQ",
+          "prompt": "The group saw fewer birds than it had expected by mid-July.",
+          "options": [
+            {
+              "id": "A",
+              "text": "True"
+            },
+            {
+              "id": "B",
+              "text": "False"
+            },
+            {
+              "id": "C",
+              "text": "Not Given"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Đoạn 3. Số chim thấp hơn dự kiến của nhóm.",
+          "passage": "¶1. Before the summer holidays, pupils at Cedar School asked whether they could turn an old water tank behind the sports hall into a pond. Their science teacher, Ms Sun, agreed to help as long as the group could make the area safe. She also told them to check which creatures already lived nearby before adding anything to the water.\n\n¶2. The pupils wanted to bring frogspawn from a park, but a park ranger explained that moving it could spread disease. Instead, the group planted native plants around the edges and placed stones at several depths so small animals could climb out. They left the water to settle and wrote down what they saw every Friday.\n\n¶3. By mid-July the pupils could see insects skimming the surface and noticed several snails. There were fewer birds than they had expected. A parent offered to fill the tank in August while the school was closed, but the pupils decided that water from the rain barrel would be enough. They put a line on one stone to help them keep track of the water level.\n\n¶4. When classes began again, the group created a short guide for other schools. It has photographs of the stones and plants, along with a chart of the first six weeks of observations. Ms Sun asked the group to include their unsuccessful ideas too, so readers could see why some plans had changed.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "skillType": "READING",
+          "difficulty": "B2",
+          "type": "READING_MCQ",
+          "prompt": "The pupils decided to pay for water to be delivered during the holiday.",
+          "options": [
+            {
+              "id": "A",
+              "text": "True"
+            },
+            {
+              "id": "B",
+              "text": "False"
+            },
+            {
+              "id": "C",
+              "text": "Not Given"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 3. Các em quyết định dùng lượng nước có sẵn trong thùng hứng mưa.",
+          "passage": "¶1. Before the summer holidays, pupils at Cedar School asked whether they could turn an old water tank behind the sports hall into a pond. Their science teacher, Ms Sun, agreed to help as long as the group could make the area safe. She also told them to check which creatures already lived nearby before adding anything to the water.\n\n¶2. The pupils wanted to bring frogspawn from a park, but a park ranger explained that moving it could spread disease. Instead, the group planted native plants around the edges and placed stones at several depths so small animals could climb out. They left the water to settle and wrote down what they saw every Friday.\n\n¶3. By mid-July the pupils could see insects skimming the surface and noticed several snails. There were fewer birds than they had expected. A parent offered to fill the tank in August while the school was closed, but the pupils decided that water from the rain barrel would be enough. They put a line on one stone to help them keep track of the water level.\n\n¶4. When classes began again, the group created a short guide for other schools. It has photographs of the stones and plants, along with a chart of the first six weeks of observations. Ms Sun asked the group to include their unsuccessful ideas too, so readers could see why some plans had changed.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "detail"
+          }
+        },
+        {
+          "skillType": "READING",
+          "difficulty": "B2",
+          "type": "READING_MCQ",
+          "prompt": "The photos in the guide were taken using Ms Sun’s own camera.",
+          "options": [
+            {
+              "id": "A",
+              "text": "True"
+            },
+            {
+              "id": "B",
+              "text": "False"
+            },
+            {
+              "id": "C",
+              "text": "Not Given"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 4 nêu các ảnh có trong tài liệu nhưng không nói thiết bị chụp của ai.",
+          "passage": "¶1. Before the summer holidays, pupils at Cedar School asked whether they could turn an old water tank behind the sports hall into a pond. Their science teacher, Ms Sun, agreed to help as long as the group could make the area safe. She also told them to check which creatures already lived nearby before adding anything to the water.\n\n¶2. The pupils wanted to bring frogspawn from a park, but a park ranger explained that moving it could spread disease. Instead, the group planted native plants around the edges and placed stones at several depths so small animals could climb out. They left the water to settle and wrote down what they saw every Friday.\n\n¶3. By mid-July the pupils could see insects skimming the surface and noticed several snails. There were fewer birds than they had expected. A parent offered to fill the tank in August while the school was closed, but the pupils decided that water from the rain barrel would be enough. They put a line on one stone to help them keep track of the water level.\n\n¶4. When classes began again, the group created a short guide for other schools. It has photographs of the stones and plants, along with a chart of the first six weeks of observations. Ms Sun asked the group to include their unsuccessful ideas too, so readers could see why some plans had changed.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "detail"
+          }
+        }
+      ]
+    }
+  ]
+}

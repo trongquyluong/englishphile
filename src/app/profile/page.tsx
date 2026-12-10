@@ -11,7 +11,7 @@ type PageProps = {
 };
 
 function fieldClass() {
-  return "min-h-11 rounded-lg bg-white px-3 text-sm shadow-[inset_0_0_0_1px_var(--line-strong)] focus-visible:outline-2";
+  return "min-h-11 rounded-lg bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--line-strong)] focus-visible:outline-2";
 }
 
 export default async function ProfilePage({ searchParams }: PageProps) {
@@ -82,7 +82,7 @@ export default async function ProfilePage({ searchParams }: PageProps) {
 
         <label className="grid gap-1.5 text-sm font-semibold">
           Bio
-          <textarea name="bio" defaultValue={profile?.bio ?? ""} className="min-h-28 rounded-lg bg-white p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_var(--line-strong)] focus-visible:outline-2" />
+          <textarea name="bio" defaultValue={profile?.bio ?? ""} className="min-h-28 rounded-lg bg-panel p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_var(--line-strong)] focus-visible:outline-2" />
         </label>
 
         <FormSubmitButton pendingLabel="Đang lưu hồ sơ...">Lưu hồ sơ</FormSubmitButton>

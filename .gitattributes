@@ -1,2 +1,3 @@
 content-packs/phase2-listening-pilot-001/evidence/transcripts/*.transcript.txt text eol=lf
 public/media/listening/phase2-listening-pilot-001/*.mp3 binary
+content-packs/hsg-reading-001/*.json text eol=lf

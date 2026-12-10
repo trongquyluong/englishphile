@@ -1019,14 +1019,14 @@ describe("content-pack repository audit", () => {
     const repeated = auditContentPacks(await loadRepositoryContentPacks());
 
     expect(report.inventory).toEqual({
-      packs: 3,
-      splitFiles: 19,
-      problems: 103,
-      questions: 503,
-      optionQuestions: 234,
+      packs: 6,
+      splitFiles: 29,
+      problems: 135,
+      questions: 757,
+      optionQuestions: 404,
     });
-    expect(report.answerPositions).toEqual({ A: 154, B: 48, C: 19, D: 13 });
-    expect(report.findings.shortExplanations).toHaveLength(409);
+    expect(report.answerPositions).toEqual({ A: 201, B: 93, C: 58, D: 50, F: 1, G: 1 });
+    expect(report.findings.shortExplanations).toHaveLength(461);
     expect(report.findings.rendererIncompatibleOptions).toEqual([]);
     expect(report.findings.rendererIncompatibleOptions.every(
       (finding) => !Object.hasOwn(finding, "selectedAnswer"),
@@ -1088,8 +1088,8 @@ describe("content-pack repository audit", () => {
       ],
     ]);
     expect(report.byQuestionType.TRIOS_GAPPED_SENTENCES).toBe(15);
-    expect(report.byQuestionType.LISTENING_MCQ).toBe(4);
-    expect(report.byQuestionType.LISTENING_SHORT_ANSWER).toBe(4);
+    expect(report.byQuestionType.LISTENING_MCQ).toBe(32);
+    expect(report.byQuestionType.LISTENING_SHORT_ANSWER).toBe(16);
     expect(report.findings.triosWithoutThreeSentences).toEqual([]);
     expect(report.findings.pronunciationWithoutValidTargetSpans).toEqual([]);
     expect(report.findings.listeningContractIssues).toEqual([]);

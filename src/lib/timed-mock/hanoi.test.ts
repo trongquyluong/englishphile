@@ -63,7 +63,7 @@ describe("Hanoi mock scoring and delivery", () => {
   it("validates the exact sections, awards integer points, and keeps an empty essay ungraded", () => {
     const paper = convertHanoiPaper(fixture());
     const all: MockAnswers = Object.fromEntries(paper.sections.flatMap(section => section.questions)
-      .flatMap(q => q.type === "text" ? [[q.id, q.variants[0]]] : q.type === "choice" ? [[q.id, q.key]] : []));
+      .flatMap(q => q.type === "text" ? [[q.id, q.variants[0]]] : q.type === "choice" && q.key ? [[q.id, q.key]] : []));
     expect(scoreMock(paper, {})).toMatchObject({ max: 170, total: 0, pending: null });
     expect(scoreMock(paper, all)).toMatchObject({ total: 140, pending: null, sections: [
       { category: "LEXICO_GRAMMAR", max: 40, points: 40 },

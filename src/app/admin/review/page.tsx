@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import type { ContentStatus, Difficulty, Prisma, SkillType } from "@prisma/client";
 import type { ReactNode } from "react";
 import { Archive, Eye, Pencil, Rocket } from "lucide-react";
@@ -103,9 +103,9 @@ export default async function AdminReviewPage({ searchParams }: PageProps) {
           name="q"
           defaultValue={q}
           placeholder="Tìm title / prompt"
-          className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] lg:col-span-2"
+          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] lg:col-span-2"
         />
-        <select name="status" defaultValue={status ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+        <select name="status" defaultValue={status ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]">
           <option value="">Draft + cần duyệt</option>
           {contentStatusOrder.map((item) => (
             <option key={item} value={item}>
@@ -113,7 +113,7 @@ export default async function AdminReviewPage({ searchParams }: PageProps) {
             </option>
           ))}
         </select>
-        <select name="skill" defaultValue={skill ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+        <select name="skill" defaultValue={skill ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]">
           <option value="">Tất cả skill</option>
           {skillOrder.map((item) => (
             <option key={item} value={item}>
@@ -121,7 +121,7 @@ export default async function AdminReviewPage({ searchParams }: PageProps) {
             </option>
           ))}
         </select>
-        <select name="difficulty" defaultValue={difficulty ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+        <select name="difficulty" defaultValue={difficulty ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]">
           <option value="">Tất cả độ khó</option>
           {difficultyOrder.map((item) => (
             <option key={item} value={item}>
@@ -129,7 +129,7 @@ export default async function AdminReviewPage({ searchParams }: PageProps) {
             </option>
           ))}
         </select>
-        <select name="source" defaultValue={source ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+        <select name="source" defaultValue={source ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]">
           <option value="">Tất cả nguồn</option>
           {sources.map((item) => (
             <option key={item.id} value={item.id}>
@@ -137,7 +137,7 @@ export default async function AdminReviewPage({ searchParams }: PageProps) {
             </option>
           ))}
         </select>
-        <select name="batch" defaultValue={batch ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] lg:col-span-2">
+        <select name="batch" defaultValue={batch ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] lg:col-span-2">
           <option value="">Tất cả import batch</option>
           {batches.map((item) => (
             <option key={item.id} value={item.id}>
@@ -145,7 +145,7 @@ export default async function AdminReviewPage({ searchParams }: PageProps) {
             </option>
           ))}
         </select>
-        <select name="contentPackId" defaultValue={contentPack ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] lg:col-span-2">
+        <select name="contentPackId" defaultValue={contentPack ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] lg:col-span-2">
           <option value="">Tất cả gói dữ liệu</option>
           {contentPacks.map((item) => (
             <option key={item.id} value={item.id}>

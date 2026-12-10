@@ -1,109 +1,24 @@
 export type WikiCategoryId = "use-of-english" | "reading" | "writing" | "listening" | "exam-strategy";
 
-/**
- * Wiki article template — copy this as a starting point for new articles.
- *
- * ```ts
- * {
- *   slug: "your-article-slug-here",
- *   title: "Bài viết mới",
- *   description: "Một hoặc hai câu mô tả ngắn gọn nội dung bài viết.",
- *   category: "use-of-english", // use-of-english | reading | writing | listening | exam-strategy
- *   readingTime: "5 phút",
- *   level: "C1 – Chuyên", // optional, omit if applicable to all levels
- *   updatedAt: "2026-07-08",
- *   sections: [
- *     {
- *       // Optional intro paragraph (no heading)
- *       paragraphs: ["Dẫn nhập ngắn gọn 1–2 câu."],
- *     },
- *     {
- *       heading: "Tiêu đề phần 1",
- *       paragraphs: ["Đoạn văn 1.", "Đoạn văn 2."],
- *       items: [
- *         "Mục 1 trong danh sách.",
- *         "Mục 2 trong danh sách.",
- *       ],
- *       tip: "Mẹo hoặc lưu ý quan trọng cho phần này.",
- *     },
- *   ],
- * },
- * ```
- *
- * Rules:
- * - slug must be URL-safe (hyphens, no spaces, lowercase)
- * - readingTime is a string like "5 phút" — estimate based on ~200 words/minute
- * - level is optional; omit if article applies to all levels
- * - updatedAt uses ISO date format: YYYY-MM-DD
- * - Do not invent facts or data. Use source materials provided by the user.
- * - tip is optional per section; use sparingly for genuinely useful shortcuts
- */
+export type WikiBlock =
+  | { type: "paragraph"; text: string; lang?: string }
+  | { type: "subheading"; text: string }
+  | { type: "quote"; text: string; lang: string }
+  | { type: "list"; ordered: boolean; items: string[]; lang?: string }
+  | { type: "table"; headers: string[]; rows: string[][] }
+  | { type: "disclosure"; text: string; blocks: WikiBlock[]; aliases?: string[] };
 
-export type WikiSection = {
-  heading?: string;
-  paragraphs?: string[];
-  items?: string[];
-  tip?: string;
-  // Extended block types for longer articles
-  quote?: QuoteBlock;
-  table?: TableBlock;
-  practice?: PracticeBlock;
-  answerKey?: AnswerKeyBlock;
-  studyPlan?: StudyPlanBlock;
-  // Additional content blocks for articles with multiple content sections per heading
-  items2?: string[];
-  paragraphs2?: string[];
-};
-
-export type QuoteBlock = {
-  type: "tip" | "note" | "example";
-  content: string;
-};
-
-export type TableBlock = {
-  headers: string[];
-  rows: string[][];
-};
-
-export type PracticeQuestion = {
-  question: string;
-  options?: string[]; // For multiple choice, e.g. ["A. drawn", "B. made", ...]
-  instruction?: string; // Optional instruction like "Fill each blank with ONE suitable word"
-};
-
-export type PracticeBlock = {
-  title: string;
-  instruction?: string;
-  questions: PracticeQuestion[];
-};
-
-export type AnswerItem = {
-  number: string;
-  answer: string;
-  explanation?: string;
-};
-
-export type AnswerKeyBlock = {
-  title: string;
-  items: AnswerItem[];
-};
-
-export type StudyPlanBlock = {
-  days: { day: string; task: string }[];
-  trackingTable?: {
-    headers: string[];
-    rows: string[][];
-  };
-};
+export type WikiSection = { id: string; heading?: string; aliases?: string[]; blocks: WikiBlock[] };
 
 export type WikiArticle = {
   slug: string;
   title: string;
+  seoTitle: string;
   description: string;
   category: WikiCategoryId;
   readingTime: string;
   level?: string;
-  updatedAt: string;
+  updatedAt?: string;
   sections: WikiSection[];
 };
 
@@ -126,393 +41,561 @@ export const wikiCategoryOrder: WikiCategoryId[] = [
 export const wikiArticles: WikiArticle[] = [
   {
     slug: "cach-lam-cloze-test-open-cloze-guided-cloze",
-    title: "Cách làm Cloze Test trong đề HSG/Chuyên: Open Cloze và Guided Cloze",
-    description:
-      "Hướng dẫn cách làm dạng bài Cloze Test trong đề HSG và chuyên Anh: phân biệt Open Cloze, Guided Cloze, nhận diện dạng câu hỏi và chiến thuật tránh mất điểm.",
     category: "use-of-english",
-    readingTime: "10-12 phút",
     level: "Chuyên / HSG",
-    updatedAt: "2026-07-08",
+    title: "Cách làm Cloze Test thi HSG và chuyên Anh: Open Cloze, Guided Cloze",
+    seoTitle: "Cách làm Open Cloze và Guided Cloze thi HSG, chuyên Anh",
+    description: "Phân biệt Open Cloze và Guided Cloze, học cách tìm manh mối quanh chỗ trống, loại đáp án nhiễu và luyện hai đoạn có lời giải.",
+    readingTime: "6 phút",
     sections: [
       {
-        paragraphs: [
-          "Cloze Test là một trong những dạng bài dễ gây \"sâu\" nhất trong đề chuyên Anh và đề HSG. Đề chỉ cho một đoạn văn bị đục lỗ, nhưng để điền đúng, bạn phải đọc được ngữ cảnh, nhận diện cấu trúc câu, hiểu collocation và phân biệt những từ có nghĩa gần giống nhau.",
-          "Với nhiều bạn, Cloze khó vì đáp án thường không phải từ quá lạ. Ngược lại, đáp án có thể là một từ rất ngắn như **of**, **to**, **it**, **which**, **but** hoặc một động từ quen thuộc như **make**, **take**, **draw**, **play**. Cái khó nằm ở việc từ đó có đúng vị trí, đúng cụm và đúng mạch văn hay không.",
-          "Bài viết này hướng dẫn cách làm hai dạng chính: **Guided Cloze** và **Open Cloze**. Đây là hai dạng thường gặp trong phần Use of English của đề chuyên, đề HSG và các bài luyện nâng cao.",
+        id: "intro",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "**Guided Cloze** cho sẵn lựa chọn. Hãy so từng đáp án với cụm từ, cấu trúc và nghĩa của đoạn. **Open Cloze** để trống đáp án. Hãy đoán chức năng của từ còn thiếu trước khi điền. Cả hai dạng đều cần đọc qua cả đoạn để nắm chủ đề và mối quan hệ giữa các ý."
+          }
         ],
+        aliases: [
+          "section-2"
+        ]
       },
       {
-        quote: {
-          type: "tip",
-          content: "Guided Cloze kiểm tra khả năng chọn đáp án phù hợp nhất trong nhiều lựa chọn. Open Cloze kiểm tra khả năng tự phục hồi một từ còn thiếu dựa trên ngữ pháp và ngữ cảnh.",
-        },
+        heading: "Open Cloze và Guided Cloze khác nhau thế nào?",
+        id: "open-cloze-va-guided-cloze-khac-nhau-the-nao",
+        blocks: [
+          {
+            type: "table",
+            headers: [
+              "",
+              "Guided Cloze",
+              "Open Cloze"
+            ],
+            rows: [
+              [
+                "Đề cho gì?",
+                "Một số lựa chọn cho mỗi ô, thường là A–D.",
+                "Một ô trống, không có lựa chọn."
+              ],
+              [
+                "Thường kiểm tra gì?",
+                "Cụm từ cố định, cụm động từ, sắc thái nghĩa, từ nối.",
+                "Mạo từ, giới từ, đại từ, trợ động từ, từ nối hoặc một phần của cụm cố định."
+              ],
+              [
+                "Quyết định đầu tiên",
+                "Từ này phải đi với cụm nào và mang nghĩa gì trong câu?",
+                "Ô trống đang thiếu thành phần ngữ pháp nào?"
+              ],
+              [
+                "Trước khi chốt",
+                "Thử cả cụm và giải thích vì sao phương án gần nhất sai.",
+                "Đọc lại giới hạn từ và xem có phương án tự nhiên khác không."
+              ]
+            ]
+          },
+          {
+            type: "paragraph",
+            text: "Tên dạng và giới hạn từ có thể khác theo đề. Hai bài luyện dưới đây dùng A–D cho Guided Cloze và một từ cho mỗi ô Open Cloze."
+          }
+        ],
+        aliases: [
+          "section-3"
+        ]
       },
       {
-        heading: "Cloze Test là gì?",
-        paragraphs: [
-          "Cloze Test là dạng bài điền từ vào chỗ trống trong một đoạn văn. Mỗi chỗ trống được đặt trong một câu hoặc một đoạn có đủ manh mối để người làm bài suy luận. Muốn làm tốt, bạn không thể chỉ nhìn hai ba từ quanh chỗ trống rồi đoán.",
-          "Trong đề chuyên/HSG, Cloze thường không kiểm tra một mảng kiến thức riêng lẻ. Nó trộn nhiều thứ cùng lúc: từ vựng, ngữ pháp, collocation, giới từ, liên từ, đại từ quan hệ, mạo từ và logic đoạn văn.",
+        heading: "Quy trình bốn bước khi gặp một chỗ trống",
+        id: "quy-trinh-bon-buoc-khi-gap-mot-cho-trong",
+        blocks: [
+          {
+            type: "list",
+            ordered: true,
+            items: [
+              "**Đọc lướt cả đoạn.** Tìm đối tượng chính và hướng triển khai. Ví dụ, câu đầu đưa ra một nhận định rồi câu sau giới thiệu ngoại lệ.",
+              "**Xác định vai trò của chỗ trống.** Nhìn từ trước và sau. Sau *interested* và trước một danh từ, thường cần giới từ. Đầu một mệnh đề chỉ thời điểm có thể cần liên từ.",
+              "**Thử đáp án trong cả cụm.** Với Guided Cloze, loại lựa chọn sai kết hợp từ trước khi so sắc thái. Với Open Cloze, tự điền rồi đọc trọn câu. Nếu ô nằm ở điểm chuyển ý, đọc thêm câu liền trước và liền sau.",
+              "**Đọc lại cả đoạn.** Kiểm tra chủ ngữ và động từ, sở chỉ của đại từ, nghĩa của từ nối và giới hạn từ. Nếu chưa quyết được ở lượt đầu, đánh dấu để quay lại sau khi hiểu rõ hơn phần còn lại."
+            ]
+          }
         ],
-        items: [
-          "**Guided Cloze**: đề cho sẵn các lựa chọn A/B/C/D.",
-          "**Open Cloze**: đề không cho lựa chọn, thường yêu cầu điền một từ duy nhất.",
-        ],
-      },
-      {
-        paragraphs: [
-          "Guided Cloze có vẻ dễ hơn vì có đáp án để chọn. Nhưng ở đề khó, bốn lựa chọn đều có thể đúng ngữ pháp. Bạn phải chọn từ tự nhiên nhất với ngữ cảnh.",
-          "Open Cloze lại khó theo cách khác. Bạn phải tự nghĩ ra từ cần điền. Đáp án thường là function word hoặc một phần của cụm cố định, nên nếu không quen pattern, bạn rất dễ bỏ sót.",
-        ],
-      },
-      {
-        heading: "Guided Cloze và Open Cloze khác nhau thế nào?",
-        table: {
-          headers: ["Tiêu chí", "Guided Cloze", "Open Cloze"],
-          rows: [
-            ["Gợi ý", "Có A/B/C/D", "Không có lựa chọn"],
-            ["Trọng tâm", "từ vựng, collocation, sắc thái nghĩa", "ngữ pháp, function words, collocation, logic"],
-            ["Cách làm", "loại trừ và kiểm tra ngữ cảnh", "xác định loại từ rồi tự phục hồi từ"],
-            ["Bẫy thường gặp", "nhiều đáp án \"có vẻ đúng\"", "đáp án là từ ngắn nhưng bắt buộc đúng"],
-            ["Cách chữa lỗi", "giải thích vì sao 3 đáp án còn lại sai", "phân loại gap: giới từ, đại từ, liên từ, mạo từ..."],
-          ],
-        },
-      },
-      {
-        paragraphs: [
-          "Điểm chung của hai dạng là đều cần đọc mạch văn. Một câu có thể đúng riêng lẻ nhưng sai khi đặt trong đoạn. Vì vậy, trước khi làm từng gap, hãy đọc lướt đoạn để biết chủ đề, thái độ và hướng triển khai.",
-        ],
-      },
-      {
-        heading: "Quy trình 4 bước khi gặp một gap",
-      },
-      {
-        heading: "Bước 1: Xác định chức năng của gap",
-        paragraphs: [
-          "Đừng hỏi ngay \"đáp án là gì?\". Hãy hỏi: chỗ trống này đang làm nhiệm vụ gì trong câu?",
-          "Nó cần một danh từ, động từ, tính từ, trạng từ, giới từ, liên từ, đại từ hay mạo từ? Nếu chưa biết loại từ, bạn đang đoán mò.",
-        ],
-        quote: {
-          type: "note",
-          content: "The report has _____ attention from the media.\n\nSau **has**, ta cần một past participle nếu đây là thì hiện tại hoàn thành. Nhưng sau đó còn có cụm **attention from the media**, nên ta phải nghĩ đến collocation. Đáp án tự nhiên là **drawn** trong cụm **draw attention**.",
-        },
-      },
-      {
-        heading: "Bước 2: Kiểm tra cụm quanh gap",
-        paragraphs: [
-          "Cloze Test rất thích kiểm tra cụm cố định. Một số cụm thường gặp:",
-        ],
-        items: [
-          "**play a role**",
-          "**make a difference**",
-          "**draw criticism**",
-          "**take control**",
-          "**refer to**",
-          "**be interested in**",
-          "**be exposed to**",
-          "**on foot**",
-        ],
-        paragraphs2: [
-          "Nếu bạn chỉ dịch từng từ, bạn sẽ dễ chọn sai. Hãy học cả cụm, không học từ đơn.",
-        ],
-      },
-      {
-        heading: "Bước 3: Đọc câu trước và câu sau",
-        paragraphs: [
-          "Nếu gap nằm ở đầu câu hoặc giữa hai mệnh đề, nó có thể là linking word như **but**, **however**, **therefore**, **although**, **while**.",
-          "Muốn chọn đúng linking word, hãy xác định quan hệ giữa hai ý: bổ sung, đối lập, nguyên nhân, kết quả hay nhượng bộ.",
-        ],
-      },
-      {
-        heading: "Bước 4: Kiểm tra lại toàn đoạn",
-        paragraphs: [
-          "Sau khi chọn hoặc điền, đọc lại câu hoàn chỉnh. Câu có tự nhiên không? Có sai thì, sai số ít/số nhiều, sai giới từ hoặc lệch mạch văn không?",
-        ],
-        quote: {
-          type: "tip",
-          content: "Một gap khó thường không cần từ \"cao siêu\". Nó cần một từ đúng vai trò. Trong Open Cloze, đáp án hay nhất đôi khi là **the**, **of**, **to**, **it**, **which** hoặc **but**.",
-        },
+        aliases: [
+          "section-4",
+          "section-5",
+          "section-6",
+          "section-7",
+          "section-8",
+          "section-20"
+        ]
       },
       {
         heading: "Cách làm Guided Cloze",
-        paragraphs: [
-          "Guided Cloze cho đáp án sẵn, nhưng đừng chọn vì \"nghe quen\". Hãy xem mỗi lựa chọn có hợp loại từ, hợp cụm và hợp ngữ cảnh không.",
+        id: "cach-lam-guided-cloze",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Trong câu *The organisers _____ the deadline by two days*, cụm *by two days* cho biết người tổ chức kéo dài thời hạn. *Extended* hợp cả cụm và nghĩa. *Expanded* có thể nói về việc mở rộng quy mô, còn *enlarged* thường nói về việc làm vật gì lớn hơn."
+          },
+          {
+            type: "paragraph",
+            text: "Với cụm động từ, đọc cả phần sau động từ. Trong *The outdoor event was called _____ when strong winds were forecast*, *off* tạo thành *call off*, nghĩa là hủy. *Called for* có thể mang nghĩa kêu gọi hoặc cần đến, không diễn tả việc sự kiện bị hủy."
+          },
+          {
+            type: "paragraph",
+            text: "Với các lựa chọn cùng nghĩa gần nhau, gạch dưới từ quyết định sự khác biệt. Đáp án có thể phụ thuộc vào mức độ chắc chắn, đối tượng của động từ hoặc văn phong của cả đoạn."
+          }
         ],
-      },
-      {
-        heading: "1. Câu hỏi theo ngữ cảnh",
-        paragraphs: [
-          "Đây là dạng phổ biến. Bốn đáp án có thể cùng loại từ, nhưng chỉ một từ hợp với ý của đoạn.",
-        ],
-        quote: {
-          type: "note",
-          content: "The new policy has _____ criticism from both teachers and parents.\nA. drawn\nB. made\nC. taken\nD. put\n\nĐáp án là **A. drawn** vì cụm đúng là **draw criticism**. Các động từ còn lại rất quen, nhưng không đi tự nhiên với **criticism** trong câu này.",
-        },
-        paragraphs2: [
-          "Khi gặp dạng này, hãy gạch chân danh từ hoặc cụm sau gap. Đôi khi đáp án nằm trong mối quan hệ giữa động từ và danh từ, không nằm ở nghĩa từng từ.",
-        ],
-      },
-      {
-        heading: "2. Collocation và fixed expression",
-        paragraphs: [
-          "Đề chuyên thường kiểm tra các cụm như **play a role**, **make progress**, **take responsibility**, **at the turn of the century**.",
-        ],
-        quote: {
-          type: "note",
-          content: "Collocations _____ an important role in advanced English exams.\nA. play\nB. make\nC. take\nD. do\n\nĐáp án là **A. play**, vì cụm đúng là **play a role**.",
-        },
-        paragraphs2: [
-          "Nếu bạn sai dạng này, hãy ghi lại cả cụm vào notebook. Đừng ghi riêng \"role = vai trò\". Hãy ghi \"play a role in something\".",
-        ],
-      },
-      {
-        heading: "3. Phrasal verb và preposition",
-        paragraphs: [
-          "Một giới từ nhỏ có thể đổi nghĩa cả câu. Ví dụ **turn on**, **turn off**, **turn out**, **turn over** khác nhau hoàn toàn.",
-        ],
-        quote: {
-          type: "note",
-          content: "Students should not rely _____ translation when learning collocations.\nA. in\nB. on\nC. at\nD. with\n\nĐáp án là **B. on** vì cấu trúc đúng là **rely on**.",
-        },
-        paragraphs2: [
-          "Với dạng này, cách học tốt nhất là học theo cụm và ví dụ. Mỗi khi chữa bài, hãy ghi lại câu chứa cụm đó.",
-        ],
+        aliases: [
+          "section-9",
+          "section-10",
+          "section-11",
+          "section-12"
+        ]
       },
       {
         heading: "Cách làm Open Cloze",
-        paragraphs: [
-          "Open Cloze không có đáp án gợi ý nên bạn phải tự xác định từ cần điền. Đừng bắt đầu bằng việc nghĩ một từ bất kỳ. Hãy xác định loại gap trước.",
-        ],
-      },
-      {
-        heading: "1. Đại từ và đại từ quan hệ",
-        paragraphs: [
-          "Các từ như **who**, **which**, **that**, **where**, **when**, **why**, **it**, **they**, **them**, **itself** xuất hiện rất nhiều trong Open Cloze.",
-        ],
-        quote: {
-          type: "note",
-          content: "The old city is small, which makes it easy to explore _____ foot.\n\nĐáp án là **on**, vì cụm đúng là **on foot**. Dù câu có đại từ quan hệ **which**, gap này thực chất là một giới từ trong cụm cố định.",
-        },
-        paragraphs2: [
-          "Ví dụ khác:",
-        ],
-        items2: [
-          "The writer interviewed several students, some of _____ had taken the exam twice. → **whom** (sau giới từ **of**, ta cần đại từ quan hệ chỉ người ở dạng phù hợp)",
-        ],
-      },
-      {
-        heading: "2. Articles, determiners và quantifiers",
-        paragraphs: [
-          "Những từ như **a**, **an**, **the**, **some**, **any**, **much**, **many**, **few**, **little**, **either**, **neither** rất dễ bị xem nhẹ.",
-        ],
-        quote: {
-          type: "note",
-          content: "This is _____ first time I have tried an Open Cloze passage.\n\nĐáp án là **the**, vì cấu trúc là **the first time**.",
-        },
-        paragraphs2: [
-          "Ở đề khó, gap có thể nằm trong câu dài khiến bạn quên mất danh từ phía sau là xác định hay chưa xác định.",
-        ],
-      },
-      {
-        heading: "3. Linking words",
-        paragraphs: [
-          "Open Cloze hay kiểm tra logic giữa hai ý.",
-        ],
-        quote: {
-          type: "note",
-          content: "Many students know the rule, _____ they still forget to apply it under time pressure.\n\nĐáp án có thể là **but** hoặc **yet**, vì vế sau đối lập với kỳ vọng ở vế trước.",
-        },
-        paragraphs2: [
-          "Nếu bạn thấy hai vế có quan hệ tương phản, nghĩ đến nhóm **but / yet / however / although / while**. Nếu vế sau là kết quả, nghĩ đến **so / therefore / thus**.",
-        ],
-      },
-      {
-        heading: "4. Preposition và collocation",
-        paragraphs: [
-          "Đây là nhóm ăn điểm bằng thói quen đọc. Một số cụm nên thuộc:",
-        ],
-        items: [
-          "**interested in**",
-          "**famous for**",
-          "**depend on**",
-          "**refer to**",
-          "**exposure to**",
-          "**divide into**",
-          "**at risk**",
-          "**in detail**",
-        ],
-        quote: {
-          type: "example",
-          content: "The article refers _____ several recent studies.\n\nĐáp án là **to** vì cấu trúc là **refer to**.\n\nKhi chữa Open Cloze, hãy ghi lại dạng:\n- depend on something\n- be interested in something\n- refer to someone/something\n\nCách ghi này giúp bạn nhớ pattern, không chỉ nhớ nghĩa tiếng Việt.",
-        },
-      },
-      {
-        heading: "Những lỗi hay gặp khi làm Cloze Test",
-        table: {
-          headers: ["Lỗi", "Biểu hiện", "Cách sửa"],
-          rows: [
-            ["Dịch từng từ", "chọn đáp án nghe hợp nghĩa tiếng Việt", "học cả cụm/collocation"],
-            ["Không đọc câu sau", "chọn sai linking word", "đọc hai vế trước khi điền"],
-            ["Nhầm loại từ", "cần verb nhưng chọn noun", "phân tích cấu trúc câu"],
-            ["Bỏ qua giới từ", "sai **in/on/at/to/of**", "ghi cụm đầy đủ"],
-            ["Làm xong không chữa", "làm nhiều nhưng không tiến bộ", "phân loại lỗi sau mỗi passage"],
-          ],
-        },
-        paragraphs: [
-          "Lỗi nghiêm trọng nhất là làm xong chỉ xem mình được bao nhiêu điểm. Cloze cần được chữa theo nhóm lỗi. Nếu bạn sai vì collocation, hãy học cụm. Nếu sai vì linking word, hãy đọc lại logic. Nếu sai vì mạo từ, hãy xem danh từ phía sau đã xác định chưa.",
-        ],
-      },
-      {
-        heading: "Chiến thuật thời gian khi làm bài",
-        paragraphs: [
-          "Với đề chuyên/HSG, đừng để một gap giữ bạn quá lâu. Hãy chia bài thành ba lượt.",
-        ],
-        items: [
-          "**Lượt 1:** đọc lướt đoạn trong 30–45 giây. Nắm chủ đề, thì chính và hướng triển khai.",
-          "**Lượt 2:** làm các gap rõ ràng trước. Những câu về mạo từ, giới từ quen thuộc hoặc collocation chắc chắn nên xử lý nhanh.",
-          "**Lượt 3:** quay lại các gap khó. Lúc này bạn đã hiểu đoạn hơn nên có thể chọn chính xác hơn.",
-        ],
-      },
-      {
-        heading: "Checklist trước khi chốt đáp án",
-        items: [
-          "Từ này có đúng loại từ không?",
-          "Có hợp thì, số ít/số nhiều và cấu trúc câu không?",
-          "Có đi tự nhiên với từ trước/sau không?",
-          "Có hợp logic câu trước và câu sau không?",
-          "Với Guided Cloze: vì sao ba đáp án còn lại sai?",
-          "Với Open Cloze: có đáp án nào khác cũng hợp lý không?",
-        ],
-      },
-      {
-        heading: "Bài tập tự luyện",
-        practice: {
-          title: "Practice A — Guided Cloze",
-          instruction: "Read the passage and choose the best answer.",
-          questions: [
-            {
-              question: "Many students believe that vocabulary learning is simply a matter of memorising long word lists. In reality, successful learners pay close attention to how words are used in context. A word may have several meanings, but only one of them will (1) _____ the sentence naturally.",
-              options: ["1. A. match", "B. suit", "C. fit", "D. agree"],
-            },
-            {
-              question: "This is why collocations (2) _____ such an important role in advanced English exams. When students revise, they should record not only the new word but also the words that commonly (3) _____ with it.",
-              options: ["2. A. play", "B. make", "C. take", "D. do", "3. A. go", "B. keep", "C. stay", "D. hold"],
-            },
-            {
-              question: "Over time, this habit helps them make better choices under exam pressure. It also prevents them from choosing an answer just because it sounds familiar (4) _____ Vietnamese.",
-              options: ["4. A. for", "B. in", "C. from", "D. to"],
-            },
-            {
-              question: "Good preparation, therefore, is less about learning isolated words and more about noticing patterns. Students who do this regularly are more (5) _____ to recognise the right answer, even when the options look confusing. In a Cloze Test, the smallest word can sometimes (6) _____ the biggest difference.",
-              options: ["5. A. likely", "B. possible", "C. able", "D. probable", "6. A. do", "B. make", "C. cause", "D. bring"],
-            },
-          ],
-        },
-      },
-      {
-        practice: {
-          title: "Practice B — Open Cloze",
-          instruction: "Fill each blank with ONE suitable word.",
-          questions: [
-            {
-              question: "Open Cloze questions are often harder than they look because the missing word is not always difficult. In many cases, the answer is a short function word, such (1) _____ a preposition, article or pronoun.",
-              options: ["1. _____"],
-            },
-            {
-              question: "The challenge is to understand (2) _____ the word is needed in that exact position. For example, if a noun has already been mentioned, the blank before it may require \"the\". If two ideas contrast with each other, the missing word may be \"but\" or \"however\".",
-              options: ["2. _____"],
-            },
-            {
-              question: "Students should therefore read the sentence before and after the gap, (3) _____ only the words next to it. Another useful habit is to decide the role of the blank first.",
-              options: ["3. _____"],
-            },
-            {
-              question: "Is it linking two clauses? Is it referring back (4) _____ a person or thing? Is it part of a fixed phrase? Once students begin to ask these questions, they become less dependent (5) _____ guessing.",
-              options: ["4. _____", "5. _____"],
-            },
-            {
-              question: "With enough practice, Cloze becomes a test of patterns, not luck. The goal is not to know every word, (6) _____ to know how English holds a text together.",
-              options: ["6. _____"],
-            },
-          ],
-        },
-      },
-      {
-        heading: "Answer key",
-        answerKey: {
-          title: "Practice A",
-          items: [
-            { number: "1", answer: "**C — fit**", explanation: "Cụm tự nhiên là **fit the sentence naturally**." },
-            { number: "2", answer: "**A — play**", explanation: "Cụm đúng là **play a role**." },
-            { number: "3", answer: "**A — go**", explanation: 'Ta nói **words that go with it**.' },
-            { number: "4", answer: "**B — in**", explanation: 'Câu cần nghĩa "nghe quen trong tiếng Việt": **familiar in Vietnamese**.' },
-            { number: "5", answer: "**A — likely**", explanation: "Cấu trúc đúng là **be likely to do something**." },
-            { number: "6", answer: "**B — make**", explanation: "Cụm đúng là **make a difference**." },
-          ],
-        },
-      },
-      {
-        answerKey: {
-          title: "Practice B",
-          items: [
-            { number: "1", answer: "**as**", explanation: 'Cụm đúng là **such as**.' },
-            { number: "2", answer: "**why**", explanation: "Câu nói về lý do/chức năng của từ trong vị trí đó." },
-            { number: "3", answer: "**not**", explanation: 'Ý là không chỉ đọc những từ ngay cạnh gap.' },
-            { number: "4", answer: "**to**", explanation: "Cụm đúng là **refer back to**." },
-            { number: "5", answer: "**on**", explanation: "Cấu trúc đúng là **dependent on**." },
-            { number: "6", answer: "**but**", explanation: "Cấu trúc đối lập: not A, but B." },
-          ],
-        },
-      },
-      {
-        heading: "Cách tự học Cloze trong 7 ngày",
-        paragraphs: [
-          "Nếu muốn cải thiện dạng Cloze, hãy học theo vòng ngắn thay vì làm đề liên tục.",
-        ],
-        items: [
-          "**Ngày 1:** học các bẫy thường gặp trong Guided Cloze.",
-          "**Ngày 2:** làm 2 bài Guided Cloze và ghi lại collocation.",
-          "**Ngày 3:** chữa lỗi, phân loại sai vì nghĩa, cụm hay logic.",
-          "**Ngày 4:** học các dạng Open Cloze: giới từ, đại từ, mạo từ, linking words.",
-          "**Ngày 5:** làm 2 bài Open Cloze.",
-          "**Ngày 6:** làm lại các câu sai mà không nhìn đáp án.",
-          "**Ngày 7:** làm một bài mixed có bấm giờ.",
-        ],
-        studyPlan: {
-          days: [
-            { day: "Ngày 1", task: "Học các bẫy thường gặp trong Guided Cloze" },
-            { day: "Ngày 2", task: "Làm 2 bài Guided Cloze và ghi lại collocation" },
-            { day: "Ngày 3", task: "Chữa lỗi, phân loại sai vì nghĩa, cụm hay logic" },
-            { day: "Ngày 4", task: "Học các dạng Open Cloze: giới từ, đại từ, mạo từ, linking words" },
-            { day: "Ngày 5", task: "Làm 2 bài Open Cloze" },
-            { day: "Ngày 6", task: "Làm lại các câu sai mà không nhìn đáp án" },
-            { day: "Ngày 7", task: "Làm một bài mixed có bấm giờ" },
-          ],
-          trackingTable: {
-            headers: ["Gap", "Đáp án đúng", "Mình chọn", "Lý do sai", "Cụm cần nhớ"],
-            rows: [
-              ["", "", "", "", ""],
-              ["", "", "", "", ""],
-              ["", "", "", "", ""],
+        id: "cach-lam-open-cloze",
+        blocks: [
+          {
+            type: "table",
+            headers: [
+              "Dấu hiệu",
+              "Ví dụ",
+              "Cách suy luận"
             ],
+            rows: [
+              [
+                "Có tính từ và danh từ sau ô trống",
+                "*responsible _____ equipment*",
+                "*for* đi với *responsible*."
+              ],
+              [
+                "Có dấu phẩy và danh từ chỉ vật",
+                "*The printer, _____ was repaired on Monday, works again.*",
+                "*which* mở mệnh đề quan hệ không xác định."
+              ],
+              [
+                "Cụm đã xác định",
+                "*at _____ end of the session*",
+                "*the* hoàn chỉnh *at the end of…*."
+              ],
+              [
+                "Mệnh đề phía trước cần cấu trúc song song",
+                "*They not only cleaned the room _____ also labelled the boxes.*",
+                "*but* hoàn chỉnh cặp *not only … but also*."
+              ]
+            ]
           },
-        },
-        paragraphs2: [
-          "Sau mỗi bài, hãy ghi lại lỗi theo mẫu trên. Cách này giúp bạn nhìn thấy pattern lỗi của mình. Nếu tuần nào bạn cũng sai giới từ, vấn đề không phải \"bất cẩn\"; đó là nhóm cần luyện riêng.",
+          {
+            type: "paragraph",
+            text: "Nếu ô trống cần từ nối, gọi tên quan hệ trước khi điền, chẳng hạn nguyên nhân, nhượng bộ, kết quả hay điều kiện. Sau đó nhìn cấu trúc. *Although* dẫn một mệnh đề. *Despite* thường theo sau bởi cụm danh từ hoặc V-ing. Chúng cùng diễn tả nhượng bộ nhưng yêu cầu phần theo sau khác nhau."
+          }
         ],
+        aliases: [
+          "section-13",
+          "section-14",
+          "section-15",
+          "section-16",
+          "section-17"
+        ]
       },
       {
-        heading: "Kết luận",
-        paragraphs: [
-          "Cloze Test không phải dạng bài may rủi. Guided Cloze yêu cầu bạn chọn từ tự nhiên nhất giữa nhiều lựa chọn gần giống nhau. Open Cloze yêu cầu bạn tự phục hồi một từ còn thiếu dựa trên cấu trúc câu và mạch văn.",
-          "Muốn làm tốt Cloze, hãy nhớ ba việc: đọc ngữ cảnh trước khi điền, xác định chức năng của gap, và chữa lỗi theo nhóm sau mỗi bài. Khi bạn bắt đầu nhìn thấy các pattern như **verb + preposition**, **article + noun**, **linker giữa hai ý**, hoặc **relative pronoun sau danh từ**, Cloze sẽ bớt đáng sợ hơn rất nhiều.",
+        heading: "Hai bài luyện Cloze có lời giải",
+        id: "hai-bai-luyen-cloze-co-loi-giai",
+        blocks: [
+          {
+            type: "subheading",
+            text: "Bài A — Guided Cloze"
+          },
+          {
+            type: "paragraph",
+            text: "Choose the best option for each gap.",
+            lang: "en"
+          },
+          {
+            type: "paragraph",
+            text: "When our school began lending board games at lunchtime, the library agreed to **(1) _____** responsibility for keeping a record of the pieces. The volunteers soon had to **(2) _____** a recurring problem: counters from different games were ending up in the same box. Their first idea was to charge a deposit, but a teacher **(3) _____** out that it might discourage younger pupils from borrowing. In the end, colour-coded trays made it easier to **(4) _____** track of small items without creating extra paperwork.",
+            lang: "en"
+          },
+          {
+            type: "table",
+            headers: [
+              "Câu",
+              "A",
+              "B",
+              "C",
+              "D"
+            ],
+            rows: [
+              [
+                "1",
+                "do",
+                "make",
+                "take",
+                "get"
+              ],
+              [
+                "2",
+                "stand for",
+                "deal with",
+                "wait on",
+                "turn into"
+              ],
+              [
+                "3",
+                "set",
+                "brought",
+                "carried",
+                "pointed"
+              ],
+              [
+                "4",
+                "keep",
+                "hold",
+                "carry",
+                "leave"
+              ]
+            ]
+          },
+          {
+            type: "subheading",
+            text: "Bài B — Open Cloze"
+          },
+          {
+            type: "paragraph",
+            text: "Write **one word** in each gap.",
+            lang: "en"
+          },
+          {
+            type: "paragraph",
+            text: "The school garden is open only during lessons. This means some pupils rarely see the plants that they are responsible **(1) _____** watering. The teachers decided to set up a rota, **(2) _____** would give every class a weekly slot. At **(3) _____** end of each session, one pupil records any changes. This not only helps the next group plan its work **(4) _____** also gives the teachers a record of how the garden develops.",
+            lang: "en"
+          },
+          {
+            type: "disclosure",
+            text: "Đáp án và giải thích",
+            blocks: [
+              {
+                type: "table",
+                headers: [
+                  "Câu",
+                  "Guided Cloze",
+                  "Open Cloze"
+                ],
+                rows: [
+                  [
+                    "1",
+                    "**C — take.** *Take responsibility for* nghĩa là nhận trách nhiệm.",
+                    "**for.** Cấu trúc *be responsible for + V-ing*."
+                  ],
+                  [
+                    "2",
+                    "**B — deal with.** Tình nguyện viên cần xử lý vấn đề đang tái diễn.",
+                    "**which.** Sau dấu phẩy, đại từ quan hệ bổ sung thông tin về *a rota*."
+                  ],
+                  [
+                    "3",
+                    "**D — pointed.** *Point out that* dùng để chỉ ra một điều.",
+                    "**the.** Cụm chỉ thời điểm *at the end of*."
+                  ],
+                  [
+                    "4",
+                    "**A — keep.** *Keep track of* là theo dõi để biết đồ ở đâu hoặc tình trạng ra sao.",
+                    "**but.** *Not only … but also* nối hai động từ có cùng chủ ngữ."
+                  ]
+                ]
+              }
+            ],
+            aliases: [
+              "section-22"
+            ]
+          }
         ],
+        aliases: [
+          "section-21"
+        ]
       },
-    ],
+      {
+        heading: "Cách chữa bài để lần sau ít mắc lỗi",
+        id: "cach-chua-bai-de-lan-sau-it-mac-loi",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Ghi mỗi câu sai bằng một nhãn cụ thể, ví dụ *đọc thiếu mạch văn*, *sai cụm động từ*, *chọn liên từ sai cấu trúc*. Bên cạnh đáp án đúng, ghi manh mối mà em đã bỏ qua. Với câu Guided Cloze, giải thích vì sao phương án em chọn trượt về nghĩa hoặc cụm từ. Với Open Cloze, viết lại cả câu để nhớ vị trí của đáp án."
+          },
+          {
+            type: "paragraph",
+            text: "Trong tuần, làm xen kẽ hai dạng rồi quay lại câu sai sau vài ngày. Khi kiểm tra tiến bộ, đếm số lỗi em đã sửa được theo từng nhóm. Hai bài ở trên là đoạn luyện ngắn để tập cách suy luận trước khi chuyển sang đoạn dài của đề HSG hoặc chuyên Anh."
+          },
+          {
+            type: "list",
+            ordered: false,
+            items: [
+              "[Luyện Use of English trong Gym](/gym/use-of-english)",
+              "[Xem cách viết Letter thi HSG tiếng Anh THCS](/wiki/cach-viet-letter-hsg-thcs)"
+            ]
+          },
+          {
+            type: "paragraph",
+            text: "**Nguồn tham chiếu về dạng bài:** [Cấu trúc đề B2 First của Cambridge English](https://www.cambridgeenglish.org/exams-and-tests/qualifications/first/format/). Hai bài luyện và lời giải trên trang do Englishphile biên soạn."
+          }
+        ],
+        aliases: [
+          "section-18",
+          "section-19",
+          "section-23",
+          "section-24"
+        ]
+      }
+    ]
   },
+  {
+    slug: "cach-viet-letter-hsg-thcs",
+    category: "writing",
+    level: "HSG THCS",
+    title: "Cách viết Letter thi HSG tiếng Anh THCS: dàn ý và bài mẫu",
+    seoTitle: "Cách viết Letter thi HSG tiếng Anh THCS",
+    description: "Ôn Letter tiếng Anh HSG THCS theo từng bước. Xem cách chọn giọng thư, triển khai gạch đầu dòng, bài mẫu có phân tích và hai đề tự luyện.",
+    readingTime: "7 phút",
+    sections: [
+      {
+        id: "intro",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Khi đề thi yêu cầu viết thư tiếng Anh, hãy xác định ba điều trước khi viết: **người nhận, mục đích và những ý phải trả lời**. Một lá thư gửi hiệu trưởng cần đi thẳng vào lời đề nghị và giải thích lý do. Một lá thư gửi bạn cần tạo cảm giác đang nối tiếp một cuộc trò chuyện. Với cả hai, mỗi gạch đầu dòng trong đề nên có ít nhất một thông tin cụ thể để người đọc hiểu và phản hồi được."
+          }
+        ]
+      },
+      {
+        heading: "Đọc đề Letter trong một phút",
+        id: "doc-de-letter-trong-mot-phut",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Gạch chân người nhận, khoanh động từ chỉ yêu cầu như *describe*, *explain*, *suggest* và *ask*. Đánh số từng ý phải viết. Nếu đề đã cho tên người gửi hoặc câu mở đầu, dùng đúng phần đó. Kiểm tra cả quy định về tên thật và địa chỉ. Ghi giới hạn từ bên cạnh dàn ý. Đề HSG lớp 9 Nghệ An bảng A năm 2024–2025 từng yêu cầu viết 80–100 từ cho hiệu trưởng. Khi đi thi, lấy yêu cầu trên đề đang làm làm chuẩn."
+          },
+          {
+            type: "table",
+            headers: [
+              "Đề yêu cầu",
+              "Người đọc cần thấy",
+              "Một cách triển khai"
+            ],
+            rows: [
+              [
+                "Describe a problem",
+                "Vấn đề cụ thể và lúc nó xảy ra",
+                "Thư viện đóng trước khi giờ sinh hoạt câu lạc bộ kết thúc."
+              ],
+              [
+                "Explain why it matters",
+                "Ảnh hưởng đến ai và ảnh hưởng thế nào",
+                "Học sinh chờ xe mất chỗ học yên tĩnh."
+              ],
+              [
+                "Suggest a solution",
+                "Hành động khả thi, có chi tiết",
+                "Thử mở thêm 30 phút vào hai buổi cố định."
+              ],
+              [
+                "Ask for information",
+                "Một câu hỏi mà người nhận có thể trả lời",
+                "Hỏi thành viên mới nên mang gì vào buổi đầu."
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        heading: "Chọn cách xưng hô và giọng thư",
+        id: "chon-cach-xung-ho-va-giong-thu",
+        blocks: [
+          {
+            type: "table",
+            headers: [
+              "Người nhận",
+              "Mở thư",
+              "Câu hữu ích",
+              "Kết thư"
+            ],
+            rows: [
+              [
+                "Bạn quen",
+                "*Dear Sam,* / *Hi Sam,*",
+                "*How about coming along on Friday?*",
+                "*Best wishes,* / *Write soon,*"
+              ],
+              [
+                "Giáo viên hoặc người phụ trách có tên",
+                "*Dear Ms Brown,*",
+                "*I am writing to ask whether we could…*",
+                "*Kind regards,* / *Yours sincerely,*"
+              ],
+              [
+                "Người phụ trách chưa biết tên",
+                "*Dear Sir or Madam,*",
+                "*I would be grateful if you could let me know…*",
+                "*Yours faithfully,* theo quy ước Anh-Anh khi dùng lời chào này."
+              ]
+            ]
+          },
+          {
+            type: "paragraph",
+            text: "Với thư thân mật, *I’m*, *we’ve* và một câu hỏi trực tiếp thường tự nhiên. Với thư trang trọng, *Could you let me know when the club meets?* lịch sự và dễ trả lời. Trong câu hỏi gián tiếp, viết *when the club meets* theo trật tự câu trần thuật."
+          }
+        ]
+      },
+      {
+        heading: "Lập dàn ý cho thư ngắn",
+        id: "lap-dan-y-cho-thu-ngan",
+        blocks: [
+          {
+            type: "list",
+            ordered: true,
+            items: [
+              "**Mở thư:** Nêu lý do viết trong một câu. Với thư trả lời bạn, có thể phản hồi một chi tiết bạn vừa kể trước khi chuyển sang việc chính.",
+              "**Thân thư:** Gom các ý có quan hệ gần nhau. Nêu tình huống rồi giải thích ảnh hưởng. Nếu đề yêu cầu đề xuất, cho biết ai làm gì, khi nào hoặc trong điều kiện nào.",
+              "**Cuối thư:** Gợi bước tiếp theo. Hỏi người nhận có thể phản hồi trước khi nào, hoặc cho biết em có thể giúp gì.",
+              "**Soát bài:** Đối chiếu từng gạch đầu dòng, độ dài, tên nếu đề quy định và cách kết thư. Đọc lại phần câu hỏi gián tiếp, giới từ và chia động từ."
+            ]
+          }
+        ]
+      },
+      {
+        heading: "Đề luyện và bài mẫu Letter HSG lớp 9",
+        id: "de-luyen-va-bai-mau-letter-hsg-lop-9",
+        blocks: [
+          {
+            type: "subheading",
+            text: "Đề luyện do Englishphile biên soạn"
+          },
+          {
+            type: "paragraph",
+            text: "Your school library closes at 4 p.m. Several students have to wait at school for a late bus. Write an **80–100-word letter** to your headteacher, Ms Brown. In your letter:",
+            lang: "en"
+          },
+          {
+            type: "list",
+            ordered: false,
+            items: [
+              "describe the problem students face",
+              "suggest a change to the library’s opening hours",
+              "explain how students could help make the change work"
+            ],
+            lang: "en"
+          },
+          {
+            type: "paragraph",
+            text: "Sign your letter **Minh Tran**.",
+            lang: "en"
+          },
+          {
+            type: "subheading",
+            text: "Bài mẫu"
+          },
+          {
+            type: "quote",
+            text: "Dear Ms Brown,\n\nI am writing to suggest keeping the school library open later on two afternoons a week. At present, students waiting for the late bus have nowhere quiet to study after four, and the corridor often becomes crowded.\n\nCould the library stay open until half past four on Tuesdays and Thursdays for a two-week trial? Two student volunteers could help the librarian check books in and tidy the desks. I would be happy to organise a rota and collect feedback at the end of the trial.\n\nKind regards,  \nMinh Tran",
+            lang: "en"
+          },
+          {
+            type: "table",
+            headers: [
+              "Đề đòi gì?",
+              "Bài mẫu xử lý thế nào?"
+            ],
+            rows: [
+              [
+                "Mô tả vấn đề",
+                "Chỉ rõ nhóm học sinh phải đợi xe và hành lang đông sau 4 giờ."
+              ],
+              [
+                "Đề xuất thay đổi",
+                "Nêu giờ đóng cửa mới, hai ngày cụ thể và thời gian chạy thử."
+              ],
+              [
+                "Giải thích học sinh có thể giúp gì",
+                "Đưa ra hai việc nhẹ dưới sự phụ trách của thủ thư và đề nghị tự lập lịch hỗ trợ."
+              ]
+            ]
+          },
+          {
+            type: "paragraph",
+            text: "Phần thân có **85 từ** khi coi *two-week* là một từ. Tính cả lời chào và chữ ký theo cùng cách là **92 từ**. Cách tính có thể khác giữa các kỳ thi. Hãy làm theo hướng dẫn của đề nếu có."
+          }
+        ]
+      },
+      {
+        heading: "Ba lỗi làm thư mất điểm",
+        id: "ba-loi-lam-thu-mat-diem",
+        blocks: [
+          {
+            type: "list",
+            ordered: false,
+            items: [
+              "**Thiếu một yêu cầu.** Nếu đề bảo *suggest a change and explain how students could help*, câu *Please change the opening hours* mới đề cập một phần. Bổ sung ai hỗ trợ và hỗ trợ việc gì.",
+              "**Sai giọng vì dùng một mẫu cho mọi thư.** Với bạn cùng tuổi, *It would be great to see you there* hợp ngữ cảnh. Khi đề nghị hiệu trưởng đổi giờ mở cửa, *Could the library stay open until half past four?* rõ và lịch sự.",
+              "**Viết dài ở đoạn mở.** *My name is… and today I would like to tell you about…* dễ tốn từ. Đi thẳng vào việc bằng *I am writing to suggest…* và dành dung lượng cho lý do, ví dụ hoặc phương án."
+            ]
+          }
+        ]
+      },
+      {
+        heading: "Tự luyện thư thân mật và thư hỏi thông tin",
+        id: "tu-luyen-thu-than-mat-va-thu-hoi-thong-tin",
+        blocks: [
+          {
+            type: "subheading",
+            text: "Đề 1 — Mời một người bạn"
+          },
+          {
+            type: "paragraph",
+            text: "Your English-speaking friend Jamie enjoys making videos. Write an **80–100-word letter** inviting Jamie to help your class make a short video about your school. Explain what the video is for, suggest a job for Jamie and give the time and place of your first meeting.",
+            lang: "en"
+          },
+          {
+            type: "paragraph",
+            text: "Khi tự chữa, gạch chân mục đích của video, vai trò của Jamie và **cả giờ lẫn địa điểm**. Đọc câu mời thành tiếng để kiểm tra xem nó có tự nhiên khi nói với bạn hay không."
+          },
+          {
+            type: "subheading",
+            text: "Đề 2 — Hỏi thông tin về hoạt động tình nguyện"
+          },
+          {
+            type: "paragraph",
+            text: "Your local library is looking for students to help with a Saturday reading club. Write an **80–100-word letter** to Ms Patel, the club coordinator. Explain why you would like to help, describe one relevant experience and ask about the duties of new volunteers.",
+            lang: "en"
+          },
+          {
+            type: "paragraph",
+            text: "Khi tự chữa, kiểm tra xem kinh nghiệm có chứng minh em làm được việc ở câu lạc bộ không. Ví dụ, từng hướng dẫn học sinh nhỏ tuổi chọn sách thuyết phục hơn câu chung chung *I am very hard-working*."
+          }
+        ]
+      },
+      {
+        heading: "Luyện tiếp trên Englishphile",
+        id: "luyen-tiep-tren-englishphile",
+        blocks: [
+          {
+            type: "list",
+            ordered: false,
+            items: [
+              "[Luyện Writing trong Gym](/gym/writing) để làm thêm đề Letter và xem tiêu chí chấm.",
+              "[Cách làm Open Cloze và Guided Cloze](/wiki/cach-lam-cloze-test-open-cloze-guided-cloze) để luyện thêm những cấu trúc ngắn thường sai khi viết, như giới từ và liên từ."
+            ]
+          },
+          {
+            type: "paragraph",
+            text: "**Nguồn tham chiếu:** [Đề HSG tiếng Anh lớp 9 Nghệ An bảng A 2024–2025, trang 12](https://springboard.vn/wp-content/uploads/2025/05/DE-THI-HSG-9-NGHE-AN-BANG-A-24-25.pdf#page=12) và [hướng dẫn dạy viết thư/email của Cambridge, trang 13](https://www.cambridgeenglish.org/Images/168044-b2-first-and-b2-first-for-schools-teaching-tips.pdf#page=13). Các đề và bài mẫu trên trang do Englishphile biên soạn."
+          }
+        ]
+      }
+    ]
+  }
 ];
 
 export function getWikiArticles(): WikiArticle[] {
-  return [...wikiArticles].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return [...wikiArticles].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
 }
 
 export function getWikiArticle(slug: string): WikiArticle | null {
@@ -531,4 +614,8 @@ export function getRelatedWikiArticles(slug: string, limit = 3): WikiArticle[] {
 export function formatWikiDate(isoDate: string): string {
   const [year, month, day] = isoDate.split("-");
   return `${day}/${month}/${year}`;
+}
+
+export function normalizeWikiSearch(value: string): string {
+  return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d").trim();
 }

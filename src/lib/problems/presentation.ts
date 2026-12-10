@@ -3,6 +3,7 @@ import { difficultyLabels, questionTypeLabels, skillLabels } from "@/lib/labels"
 
 const INTERNAL_SOURCE_PATTERNS = [
   /^manual$/i,
+  /^(?:englishphile\s+)?xl\s*\d{3}\b/i,
   /\bopening\s+launch\b/i,
   /\blaunch\s+batch\b/i,
   /\bbatch\b/i,
@@ -46,6 +47,10 @@ export function getProblemDisplayTypeLabel(
       return questionTypeLabels[questionType];
     }
     return skillLabels.USE_OF_ENGLISH;
+  }
+
+  if (skillType === "SENTENCE_TRANSFORMATION" && questionType === "SHORT_ANSWER") {
+    return "Dựng câu từ gợi ý";
   }
 
   if (skillType === "LISTENING") {

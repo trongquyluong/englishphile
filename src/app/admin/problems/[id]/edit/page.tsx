@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updateProblemWithQuestionsAction } from "@/app/admin/actions";
 import { QuestionEditorSwitch } from "@/components/admin/QuestionEditors";
@@ -20,11 +20,11 @@ function getParam(params: Record<string, string | string[] | undefined>, key: st
 }
 
 function inputClass() {
-  return "min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2";
+  return "min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2";
 }
 
 function textareaClass() {
-  return "min-h-28 rounded-md bg-white p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2";
+  return "min-h-28 rounded-md bg-panel p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2";
 }
 
 export default async function AdminProblemEditPage({ params, searchParams }: PageProps) {
@@ -71,7 +71,7 @@ export default async function AdminProblemEditPage({ params, searchParams }: Pag
         </div>
       </div>
 
-      {error ? <p className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+      {error ? <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
       <form action={updateProblemWithQuestionsAction} className="grid gap-5">
         <input type="hidden" name="problemId" value={problem.id} />

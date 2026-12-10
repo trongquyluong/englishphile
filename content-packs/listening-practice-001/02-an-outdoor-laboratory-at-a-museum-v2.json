@@ -1,0 +1,540 @@
+{
+  "sourceCollection": {
+    "name": "Englishphile Listening Practice 001 · An Outdoor Laboratory at a Museum",
+    "sourceType": "OTHER",
+    "description": "THCS nâng cao",
+    "originalFileName": "02-an-outdoor-laboratory-at-a-museum-v2.json",
+    "copyrightNote": "VOA Learning English · Mike O’Sullivan and Jerilyn Watson, contributors · Bob Doughty, presenter. Hồ sơ nguồn trong rights-evidence.json."
+  },
+  "problems": [
+    {
+      "title": "An Outdoor Laboratory at a Museum",
+      "slug": "an-outdoor-laboratory-at-a-museum-v2",
+      "skillType": "LISTENING",
+      "questionType": "LISTENING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Listen to the recording and answer the questions below.",
+      "estimatedMinutes": 12,
+      "questions": [
+        {
+          "type": "LISTENING_SHORT_ANSWER",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "The outdoor area covers _____ hectares.",
+          "options": null,
+          "answer": {
+            "acceptedAnswers": [
+              "1.5",
+              "one and a half",
+              "1½"
+            ]
+          },
+          "explanation": "Người dẫn nêu diện tích là một hecta rưỡi, tương đương 1,5 hecta.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 1,
+            "listening": {
+              "version": 1,
+              "partLabel": "An Outdoor Laboratory at a Museum",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 950648,
+                "durationMs": 236513
+              },
+              "transcript": {
+                "text": "This is the VOA Special English Education Report.\n\nOutdoors, in the open air, seems like a natural place to study natural science. It also makes sense in a place like Southern California where people like to be outside a lot. Now the Natural History Museum of Los Angeles County is working to bring the indoors to the outdoors for its visitors.\n\nThe museum has redesigned an outdoor space into a living exhibit. This is a big change for the one and a half hectare area. It used to include a parking lot. Now, instead of cars, it welcomes birds, butterflies and other living things.\n\nEVA ENG: \"What else do the plants need, Jaime?\"\n\nCHILDREN: \"Sunshine!\"\n\nTeacher Eva Eng and her young students recently visited the museum's outdoor campus. Ms. Eng says they enjoyed their experience. The children were learning about plant science in school.\n\nEVA ENG: \"They really like hands-on things, getting their hands in the mud, and planting seeds, watering them, watching them grow.\"\n\nScientists who work at the museum come outside to describe plants and insects in the natural setting of this outdoor laboratory.\n\nGreg Pauly specializes in studying turtles, like the western pond turtle. He tells the students how development has changed its natural habitat. He says these turtles are happiest around small bodies of water that grow and shrink with the seasons.\n\nGREG PAULY: \"You know, one hundred fifty years ago, before there were very many people here, all the streams were just seasonal streams. And the western pond turtle loved that habitat. And with people, we have changed the habitat.\"\n\nToday, he says, there is a lot more permanent water, like a pond at the Natural History Museum itself. And he says the changing habitat is one reason why western pond turtles are shrinking in number.\n\nIn addition to science lessons, the open-air exhibit can provide contact with nature in a way that some city children rarely get.\n\nLandscape architect Mia Lehrer says children can get real-life answers to questions they may be wondering about.\n\nMIA LEHRER:  \"What does it mean to see what strawberry plants look like, that they do not come from a container in the store?  And a tomato -- children have been asked, 'Where does ketchup come from?' They do not know.\"\n\nOnly parts of the new outdoor campus are open now. But Karen Wise says more changes are coming. Ms. Wise is the museum's vice president for education and exhibits.\n\nKAREN WISE: \"Now we are opening up the whole museum, making it an indoor-outdoor experience, so that our visitors can be a part of the experience.\"\n\nThe work is expected to be completed by June of twenty-thirteen. Next year is the museum's one hundredth anniversary.\n\nAnd that's the VOA Special English Education Report. You can watch a video about the new outdoor exhibit at the Natural History Museum of Los Angeles County at voaspecialenglish.com. You can also read, listen and learn English with our programs and activities. I'm Bob Doughty.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Mike O’Sullivan and Jerilyn Watson, contributors · Bob Doughty, presenter"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-02"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "NOTES_THREE_WORDS_OR_NUMBER",
+              "practiceLevel": "LOWER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_SHORT_ANSWER",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "The site previously included a _____ for cars.",
+          "options": null,
+          "answer": {
+            "acceptedAnswers": [
+              "parking lot"
+            ]
+          },
+          "explanation": "Trước khi thành khu trưng bày, một phần khu đất được dùng làm bãi đỗ xe.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 2,
+            "listening": {
+              "version": 1,
+              "partLabel": "An Outdoor Laboratory at a Museum",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 950648,
+                "durationMs": 236513
+              },
+              "transcript": {
+                "text": "This is the VOA Special English Education Report.\n\nOutdoors, in the open air, seems like a natural place to study natural science. It also makes sense in a place like Southern California where people like to be outside a lot. Now the Natural History Museum of Los Angeles County is working to bring the indoors to the outdoors for its visitors.\n\nThe museum has redesigned an outdoor space into a living exhibit. This is a big change for the one and a half hectare area. It used to include a parking lot. Now, instead of cars, it welcomes birds, butterflies and other living things.\n\nEVA ENG: \"What else do the plants need, Jaime?\"\n\nCHILDREN: \"Sunshine!\"\n\nTeacher Eva Eng and her young students recently visited the museum's outdoor campus. Ms. Eng says they enjoyed their experience. The children were learning about plant science in school.\n\nEVA ENG: \"They really like hands-on things, getting their hands in the mud, and planting seeds, watering them, watching them grow.\"\n\nScientists who work at the museum come outside to describe plants and insects in the natural setting of this outdoor laboratory.\n\nGreg Pauly specializes in studying turtles, like the western pond turtle. He tells the students how development has changed its natural habitat. He says these turtles are happiest around small bodies of water that grow and shrink with the seasons.\n\nGREG PAULY: \"You know, one hundred fifty years ago, before there were very many people here, all the streams were just seasonal streams. And the western pond turtle loved that habitat. And with people, we have changed the habitat.\"\n\nToday, he says, there is a lot more permanent water, like a pond at the Natural History Museum itself. And he says the changing habitat is one reason why western pond turtles are shrinking in number.\n\nIn addition to science lessons, the open-air exhibit can provide contact with nature in a way that some city children rarely get.\n\nLandscape architect Mia Lehrer says children can get real-life answers to questions they may be wondering about.\n\nMIA LEHRER:  \"What does it mean to see what strawberry plants look like, that they do not come from a container in the store?  And a tomato -- children have been asked, 'Where does ketchup come from?' They do not know.\"\n\nOnly parts of the new outdoor campus are open now. But Karen Wise says more changes are coming. Ms. Wise is the museum's vice president for education and exhibits.\n\nKAREN WISE: \"Now we are opening up the whole museum, making it an indoor-outdoor experience, so that our visitors can be a part of the experience.\"\n\nThe work is expected to be completed by June of twenty-thirteen. Next year is the museum's one hundredth anniversary.\n\nAnd that's the VOA Special English Education Report. You can watch a video about the new outdoor exhibit at the Natural History Museum of Los Angeles County at voaspecialenglish.com. You can also read, listen and learn English with our programs and activities. I'm Bob Doughty.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Mike O’Sullivan and Jerilyn Watson, contributors · Bob Doughty, presenter"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-02"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "NOTES_THREE_WORDS_OR_NUMBER",
+              "practiceLevel": "LOWER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_SHORT_ANSWER",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "At school, the visiting pupils had been studying _____.",
+          "options": null,
+          "answer": {
+            "acceptedAnswers": [
+              "plant science"
+            ]
+          },
+          "explanation": "Phóng sự nêu học sinh đang học về khoa học thực vật ở trường.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 3,
+            "listening": {
+              "version": 1,
+              "partLabel": "An Outdoor Laboratory at a Museum",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 950648,
+                "durationMs": 236513
+              },
+              "transcript": {
+                "text": "This is the VOA Special English Education Report.\n\nOutdoors, in the open air, seems like a natural place to study natural science. It also makes sense in a place like Southern California where people like to be outside a lot. Now the Natural History Museum of Los Angeles County is working to bring the indoors to the outdoors for its visitors.\n\nThe museum has redesigned an outdoor space into a living exhibit. This is a big change for the one and a half hectare area. It used to include a parking lot. Now, instead of cars, it welcomes birds, butterflies and other living things.\n\nEVA ENG: \"What else do the plants need, Jaime?\"\n\nCHILDREN: \"Sunshine!\"\n\nTeacher Eva Eng and her young students recently visited the museum's outdoor campus. Ms. Eng says they enjoyed their experience. The children were learning about plant science in school.\n\nEVA ENG: \"They really like hands-on things, getting their hands in the mud, and planting seeds, watering them, watching them grow.\"\n\nScientists who work at the museum come outside to describe plants and insects in the natural setting of this outdoor laboratory.\n\nGreg Pauly specializes in studying turtles, like the western pond turtle. He tells the students how development has changed its natural habitat. He says these turtles are happiest around small bodies of water that grow and shrink with the seasons.\n\nGREG PAULY: \"You know, one hundred fifty years ago, before there were very many people here, all the streams were just seasonal streams. And the western pond turtle loved that habitat. And with people, we have changed the habitat.\"\n\nToday, he says, there is a lot more permanent water, like a pond at the Natural History Museum itself. And he says the changing habitat is one reason why western pond turtles are shrinking in number.\n\nIn addition to science lessons, the open-air exhibit can provide contact with nature in a way that some city children rarely get.\n\nLandscape architect Mia Lehrer says children can get real-life answers to questions they may be wondering about.\n\nMIA LEHRER:  \"What does it mean to see what strawberry plants look like, that they do not come from a container in the store?  And a tomato -- children have been asked, 'Where does ketchup come from?' They do not know.\"\n\nOnly parts of the new outdoor campus are open now. But Karen Wise says more changes are coming. Ms. Wise is the museum's vice president for education and exhibits.\n\nKAREN WISE: \"Now we are opening up the whole museum, making it an indoor-outdoor experience, so that our visitors can be a part of the experience.\"\n\nThe work is expected to be completed by June of twenty-thirteen. Next year is the museum's one hundredth anniversary.\n\nAnd that's the VOA Special English Education Report. You can watch a video about the new outdoor exhibit at the Natural History Museum of Los Angeles County at voaspecialenglish.com. You can also read, listen and learn English with our programs and activities. I'm Bob Doughty.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Mike O’Sullivan and Jerilyn Watson, contributors · Bob Doughty, presenter"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-02"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "NOTES_THREE_WORDS_OR_NUMBER",
+              "practiceLevel": "LOWER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "What type of activity does Eva Eng say the children enjoy?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Watching a demonstration indoors."
+            },
+            {
+              "id": "B",
+              "text": "Drawing diagrams from photographs."
+            },
+            {
+              "id": "C",
+              "text": "Competing to name as many insects as possible."
+            },
+            {
+              "id": "D",
+              "text": "Handling soil and seeing seeds develop after planting."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Eva Eng kể các em thích chạm vào đất, gieo hạt và theo dõi cây lớn.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 4,
+            "listening": {
+              "version": 1,
+              "partLabel": "An Outdoor Laboratory at a Museum",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 950648,
+                "durationMs": 236513
+              },
+              "transcript": {
+                "text": "This is the VOA Special English Education Report.\n\nOutdoors, in the open air, seems like a natural place to study natural science. It also makes sense in a place like Southern California where people like to be outside a lot. Now the Natural History Museum of Los Angeles County is working to bring the indoors to the outdoors for its visitors.\n\nThe museum has redesigned an outdoor space into a living exhibit. This is a big change for the one and a half hectare area. It used to include a parking lot. Now, instead of cars, it welcomes birds, butterflies and other living things.\n\nEVA ENG: \"What else do the plants need, Jaime?\"\n\nCHILDREN: \"Sunshine!\"\n\nTeacher Eva Eng and her young students recently visited the museum's outdoor campus. Ms. Eng says they enjoyed their experience. The children were learning about plant science in school.\n\nEVA ENG: \"They really like hands-on things, getting their hands in the mud, and planting seeds, watering them, watching them grow.\"\n\nScientists who work at the museum come outside to describe plants and insects in the natural setting of this outdoor laboratory.\n\nGreg Pauly specializes in studying turtles, like the western pond turtle. He tells the students how development has changed its natural habitat. He says these turtles are happiest around small bodies of water that grow and shrink with the seasons.\n\nGREG PAULY: \"You know, one hundred fifty years ago, before there were very many people here, all the streams were just seasonal streams. And the western pond turtle loved that habitat. And with people, we have changed the habitat.\"\n\nToday, he says, there is a lot more permanent water, like a pond at the Natural History Museum itself. And he says the changing habitat is one reason why western pond turtles are shrinking in number.\n\nIn addition to science lessons, the open-air exhibit can provide contact with nature in a way that some city children rarely get.\n\nLandscape architect Mia Lehrer says children can get real-life answers to questions they may be wondering about.\n\nMIA LEHRER:  \"What does it mean to see what strawberry plants look like, that they do not come from a container in the store?  And a tomato -- children have been asked, 'Where does ketchup come from?' They do not know.\"\n\nOnly parts of the new outdoor campus are open now. But Karen Wise says more changes are coming. Ms. Wise is the museum's vice president for education and exhibits.\n\nKAREN WISE: \"Now we are opening up the whole museum, making it an indoor-outdoor experience, so that our visitors can be a part of the experience.\"\n\nThe work is expected to be completed by June of twenty-thirteen. Next year is the museum's one hundredth anniversary.\n\nAnd that's the VOA Special English Education Report. You can watch a video about the new outdoor exhibit at the Natural History Museum of Los Angeles County at voaspecialenglish.com. You can also read, listen and learn English with our programs and activities. I'm Bob Doughty.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Mike O’Sullivan and Jerilyn Watson, contributors · Bob Doughty, presenter"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-02"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "LOWER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "Which environment does Greg Pauly say western pond turtles prefer?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Large ponds with water depths that stay steady."
+            },
+            {
+              "id": "B",
+              "text": "Small stretches of water that change size with the seasons."
+            },
+            {
+              "id": "C",
+              "text": "Rivers that flow all year through urban areas."
+            },
+            {
+              "id": "D",
+              "text": "Areas entirely separated from streams or ponds."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Greg Pauly mô tả những vùng nước nhỏ thay đổi kích thước theo mùa.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 5,
+            "listening": {
+              "version": 1,
+              "partLabel": "An Outdoor Laboratory at a Museum",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 950648,
+                "durationMs": 236513
+              },
+              "transcript": {
+                "text": "This is the VOA Special English Education Report.\n\nOutdoors, in the open air, seems like a natural place to study natural science. It also makes sense in a place like Southern California where people like to be outside a lot. Now the Natural History Museum of Los Angeles County is working to bring the indoors to the outdoors for its visitors.\n\nThe museum has redesigned an outdoor space into a living exhibit. This is a big change for the one and a half hectare area. It used to include a parking lot. Now, instead of cars, it welcomes birds, butterflies and other living things.\n\nEVA ENG: \"What else do the plants need, Jaime?\"\n\nCHILDREN: \"Sunshine!\"\n\nTeacher Eva Eng and her young students recently visited the museum's outdoor campus. Ms. Eng says they enjoyed their experience. The children were learning about plant science in school.\n\nEVA ENG: \"They really like hands-on things, getting their hands in the mud, and planting seeds, watering them, watching them grow.\"\n\nScientists who work at the museum come outside to describe plants and insects in the natural setting of this outdoor laboratory.\n\nGreg Pauly specializes in studying turtles, like the western pond turtle. He tells the students how development has changed its natural habitat. He says these turtles are happiest around small bodies of water that grow and shrink with the seasons.\n\nGREG PAULY: \"You know, one hundred fifty years ago, before there were very many people here, all the streams were just seasonal streams. And the western pond turtle loved that habitat. And with people, we have changed the habitat.\"\n\nToday, he says, there is a lot more permanent water, like a pond at the Natural History Museum itself. And he says the changing habitat is one reason why western pond turtles are shrinking in number.\n\nIn addition to science lessons, the open-air exhibit can provide contact with nature in a way that some city children rarely get.\n\nLandscape architect Mia Lehrer says children can get real-life answers to questions they may be wondering about.\n\nMIA LEHRER:  \"What does it mean to see what strawberry plants look like, that they do not come from a container in the store?  And a tomato -- children have been asked, 'Where does ketchup come from?' They do not know.\"\n\nOnly parts of the new outdoor campus are open now. But Karen Wise says more changes are coming. Ms. Wise is the museum's vice president for education and exhibits.\n\nKAREN WISE: \"Now we are opening up the whole museum, making it an indoor-outdoor experience, so that our visitors can be a part of the experience.\"\n\nThe work is expected to be completed by June of twenty-thirteen. Next year is the museum's one hundredth anniversary.\n\nAnd that's the VOA Special English Education Report. You can watch a video about the new outdoor exhibit at the Natural History Museum of Los Angeles County at voaspecialenglish.com. You can also read, listen and learn English with our programs and activities. I'm Bob Doughty.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Mike O’Sullivan and Jerilyn Watson, contributors · Bob Doughty, presenter"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-02"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "LOWER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "What does Pauly identify as one reason turtle numbers have fallen?",
+          "options": [
+            {
+              "id": "A",
+              "text": "A greater amount of water remains in place throughout the year."
+            },
+            {
+              "id": "B",
+              "text": "The museum has reduced its scientific staff."
+            },
+            {
+              "id": "C",
+              "text": "Visitors are encouraged to remove turtles."
+            },
+            {
+              "id": "D",
+              "text": "The turtles have become more sensitive to noise."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Phóng sự đối chiếu nước tồn tại quanh năm với môi trường theo mùa trước đây và liên hệ thay đổi sinh cảnh với sự suy giảm số lượng rùa.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 6,
+            "listening": {
+              "version": 1,
+              "partLabel": "An Outdoor Laboratory at a Museum",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 950648,
+                "durationMs": 236513
+              },
+              "transcript": {
+                "text": "This is the VOA Special English Education Report.\n\nOutdoors, in the open air, seems like a natural place to study natural science. It also makes sense in a place like Southern California where people like to be outside a lot. Now the Natural History Museum of Los Angeles County is working to bring the indoors to the outdoors for its visitors.\n\nThe museum has redesigned an outdoor space into a living exhibit. This is a big change for the one and a half hectare area. It used to include a parking lot. Now, instead of cars, it welcomes birds, butterflies and other living things.\n\nEVA ENG: \"What else do the plants need, Jaime?\"\n\nCHILDREN: \"Sunshine!\"\n\nTeacher Eva Eng and her young students recently visited the museum's outdoor campus. Ms. Eng says they enjoyed their experience. The children were learning about plant science in school.\n\nEVA ENG: \"They really like hands-on things, getting their hands in the mud, and planting seeds, watering them, watching them grow.\"\n\nScientists who work at the museum come outside to describe plants and insects in the natural setting of this outdoor laboratory.\n\nGreg Pauly specializes in studying turtles, like the western pond turtle. He tells the students how development has changed its natural habitat. He says these turtles are happiest around small bodies of water that grow and shrink with the seasons.\n\nGREG PAULY: \"You know, one hundred fifty years ago, before there were very many people here, all the streams were just seasonal streams. And the western pond turtle loved that habitat. And with people, we have changed the habitat.\"\n\nToday, he says, there is a lot more permanent water, like a pond at the Natural History Museum itself. And he says the changing habitat is one reason why western pond turtles are shrinking in number.\n\nIn addition to science lessons, the open-air exhibit can provide contact with nature in a way that some city children rarely get.\n\nLandscape architect Mia Lehrer says children can get real-life answers to questions they may be wondering about.\n\nMIA LEHRER:  \"What does it mean to see what strawberry plants look like, that they do not come from a container in the store?  And a tomato -- children have been asked, 'Where does ketchup come from?' They do not know.\"\n\nOnly parts of the new outdoor campus are open now. But Karen Wise says more changes are coming. Ms. Wise is the museum's vice president for education and exhibits.\n\nKAREN WISE: \"Now we are opening up the whole museum, making it an indoor-outdoor experience, so that our visitors can be a part of the experience.\"\n\nThe work is expected to be completed by June of twenty-thirteen. Next year is the museum's one hundredth anniversary.\n\nAnd that's the VOA Special English Education Report. You can watch a video about the new outdoor exhibit at the Natural History Museum of Los Angeles County at voaspecialenglish.com. You can also read, listen and learn English with our programs and activities. I'm Bob Doughty.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Mike O’Sullivan and Jerilyn Watson, contributors · Bob Doughty, presenter"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-02"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "LOWER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "Why does Mia Lehrer talk about strawberries and tomatoes?",
+          "options": [
+            {
+              "id": "A",
+              "text": "To explain how the museum will fund the exhibit."
+            },
+            {
+              "id": "B",
+              "text": "To suggest that city children need a different diet."
+            },
+            {
+              "id": "C",
+              "text": "To illustrate how children can discover where familiar foods come from."
+            },
+            {
+              "id": "D",
+              "text": "To show which crops grow fastest on the coast."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Mia Lehrer dùng dâu tây và cà chua để minh họa việc trẻ tự khám phá nguồn gốc của thực phẩm quen thuộc.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 7,
+            "listening": {
+              "version": 1,
+              "partLabel": "An Outdoor Laboratory at a Museum",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 950648,
+                "durationMs": 236513
+              },
+              "transcript": {
+                "text": "This is the VOA Special English Education Report.\n\nOutdoors, in the open air, seems like a natural place to study natural science. It also makes sense in a place like Southern California where people like to be outside a lot. Now the Natural History Museum of Los Angeles County is working to bring the indoors to the outdoors for its visitors.\n\nThe museum has redesigned an outdoor space into a living exhibit. This is a big change for the one and a half hectare area. It used to include a parking lot. Now, instead of cars, it welcomes birds, butterflies and other living things.\n\nEVA ENG: \"What else do the plants need, Jaime?\"\n\nCHILDREN: \"Sunshine!\"\n\nTeacher Eva Eng and her young students recently visited the museum's outdoor campus. Ms. Eng says they enjoyed their experience. The children were learning about plant science in school.\n\nEVA ENG: \"They really like hands-on things, getting their hands in the mud, and planting seeds, watering them, watching them grow.\"\n\nScientists who work at the museum come outside to describe plants and insects in the natural setting of this outdoor laboratory.\n\nGreg Pauly specializes in studying turtles, like the western pond turtle. He tells the students how development has changed its natural habitat. He says these turtles are happiest around small bodies of water that grow and shrink with the seasons.\n\nGREG PAULY: \"You know, one hundred fifty years ago, before there were very many people here, all the streams were just seasonal streams. And the western pond turtle loved that habitat. And with people, we have changed the habitat.\"\n\nToday, he says, there is a lot more permanent water, like a pond at the Natural History Museum itself. And he says the changing habitat is one reason why western pond turtles are shrinking in number.\n\nIn addition to science lessons, the open-air exhibit can provide contact with nature in a way that some city children rarely get.\n\nLandscape architect Mia Lehrer says children can get real-life answers to questions they may be wondering about.\n\nMIA LEHRER:  \"What does it mean to see what strawberry plants look like, that they do not come from a container in the store?  And a tomato -- children have been asked, 'Where does ketchup come from?' They do not know.\"\n\nOnly parts of the new outdoor campus are open now. But Karen Wise says more changes are coming. Ms. Wise is the museum's vice president for education and exhibits.\n\nKAREN WISE: \"Now we are opening up the whole museum, making it an indoor-outdoor experience, so that our visitors can be a part of the experience.\"\n\nThe work is expected to be completed by June of twenty-thirteen. Next year is the museum's one hundredth anniversary.\n\nAnd that's the VOA Special English Education Report. You can watch a video about the new outdoor exhibit at the Natural History Museum of Los Angeles County at voaspecialenglish.com. You can also read, listen and learn English with our programs and activities. I'm Bob Doughty.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Mike O’Sullivan and Jerilyn Watson, contributors · Bob Doughty, presenter"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-02"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "LOWER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "The entire outdoor campus was accessible at the time of the report.",
+          "options": [
+            {
+              "id": "A",
+              "text": "TRUE"
+            },
+            {
+              "id": "B",
+              "text": "FALSE"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Phóng sự nói lúc đó mới mở cửa một phần khuôn viên ngoài trời.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 8,
+            "listening": {
+              "version": 1,
+              "partLabel": "An Outdoor Laboratory at a Museum",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 950648,
+                "durationMs": 236513
+              },
+              "transcript": {
+                "text": "This is the VOA Special English Education Report.\n\nOutdoors, in the open air, seems like a natural place to study natural science. It also makes sense in a place like Southern California where people like to be outside a lot. Now the Natural History Museum of Los Angeles County is working to bring the indoors to the outdoors for its visitors.\n\nThe museum has redesigned an outdoor space into a living exhibit. This is a big change for the one and a half hectare area. It used to include a parking lot. Now, instead of cars, it welcomes birds, butterflies and other living things.\n\nEVA ENG: \"What else do the plants need, Jaime?\"\n\nCHILDREN: \"Sunshine!\"\n\nTeacher Eva Eng and her young students recently visited the museum's outdoor campus. Ms. Eng says they enjoyed their experience. The children were learning about plant science in school.\n\nEVA ENG: \"They really like hands-on things, getting their hands in the mud, and planting seeds, watering them, watching them grow.\"\n\nScientists who work at the museum come outside to describe plants and insects in the natural setting of this outdoor laboratory.\n\nGreg Pauly specializes in studying turtles, like the western pond turtle. He tells the students how development has changed its natural habitat. He says these turtles are happiest around small bodies of water that grow and shrink with the seasons.\n\nGREG PAULY: \"You know, one hundred fifty years ago, before there were very many people here, all the streams were just seasonal streams. And the western pond turtle loved that habitat. And with people, we have changed the habitat.\"\n\nToday, he says, there is a lot more permanent water, like a pond at the Natural History Museum itself. And he says the changing habitat is one reason why western pond turtles are shrinking in number.\n\nIn addition to science lessons, the open-air exhibit can provide contact with nature in a way that some city children rarely get.\n\nLandscape architect Mia Lehrer says children can get real-life answers to questions they may be wondering about.\n\nMIA LEHRER:  \"What does it mean to see what strawberry plants look like, that they do not come from a container in the store?  And a tomato -- children have been asked, 'Where does ketchup come from?' They do not know.\"\n\nOnly parts of the new outdoor campus are open now. But Karen Wise says more changes are coming. Ms. Wise is the museum's vice president for education and exhibits.\n\nKAREN WISE: \"Now we are opening up the whole museum, making it an indoor-outdoor experience, so that our visitors can be a part of the experience.\"\n\nThe work is expected to be completed by June of twenty-thirteen. Next year is the museum's one hundredth anniversary.\n\nAnd that's the VOA Special English Education Report. You can watch a video about the new outdoor exhibit at the Natural History Museum of Los Angeles County at voaspecialenglish.com. You can also read, listen and learn English with our programs and activities. I'm Bob Doughty.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Mike O’Sullivan and Jerilyn Watson, contributors · Bob Doughty, presenter"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-02"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "TRUE_FALSE",
+              "practiceLevel": "LOWER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "The museum wanted visitors to take part in an experience spanning indoor and outdoor spaces.",
+          "options": [
+            {
+              "id": "A",
+              "text": "TRUE"
+            },
+            {
+              "id": "B",
+              "text": "FALSE"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Karen Wise mô tả trải nghiệm kết nối không gian bên trong bảo tàng với khu ngoài trời.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 9,
+            "listening": {
+              "version": 1,
+              "partLabel": "An Outdoor Laboratory at a Museum",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 950648,
+                "durationMs": 236513
+              },
+              "transcript": {
+                "text": "This is the VOA Special English Education Report.\n\nOutdoors, in the open air, seems like a natural place to study natural science. It also makes sense in a place like Southern California where people like to be outside a lot. Now the Natural History Museum of Los Angeles County is working to bring the indoors to the outdoors for its visitors.\n\nThe museum has redesigned an outdoor space into a living exhibit. This is a big change for the one and a half hectare area. It used to include a parking lot. Now, instead of cars, it welcomes birds, butterflies and other living things.\n\nEVA ENG: \"What else do the plants need, Jaime?\"\n\nCHILDREN: \"Sunshine!\"\n\nTeacher Eva Eng and her young students recently visited the museum's outdoor campus. Ms. Eng says they enjoyed their experience. The children were learning about plant science in school.\n\nEVA ENG: \"They really like hands-on things, getting their hands in the mud, and planting seeds, watering them, watching them grow.\"\n\nScientists who work at the museum come outside to describe plants and insects in the natural setting of this outdoor laboratory.\n\nGreg Pauly specializes in studying turtles, like the western pond turtle. He tells the students how development has changed its natural habitat. He says these turtles are happiest around small bodies of water that grow and shrink with the seasons.\n\nGREG PAULY: \"You know, one hundred fifty years ago, before there were very many people here, all the streams were just seasonal streams. And the western pond turtle loved that habitat. And with people, we have changed the habitat.\"\n\nToday, he says, there is a lot more permanent water, like a pond at the Natural History Museum itself. And he says the changing habitat is one reason why western pond turtles are shrinking in number.\n\nIn addition to science lessons, the open-air exhibit can provide contact with nature in a way that some city children rarely get.\n\nLandscape architect Mia Lehrer says children can get real-life answers to questions they may be wondering about.\n\nMIA LEHRER:  \"What does it mean to see what strawberry plants look like, that they do not come from a container in the store?  And a tomato -- children have been asked, 'Where does ketchup come from?' They do not know.\"\n\nOnly parts of the new outdoor campus are open now. But Karen Wise says more changes are coming. Ms. Wise is the museum's vice president for education and exhibits.\n\nKAREN WISE: \"Now we are opening up the whole museum, making it an indoor-outdoor experience, so that our visitors can be a part of the experience.\"\n\nThe work is expected to be completed by June of twenty-thirteen. Next year is the museum's one hundredth anniversary.\n\nAnd that's the VOA Special English Education Report. You can watch a video about the new outdoor exhibit at the Natural History Museum of Los Angeles County at voaspecialenglish.com. You can also read, listen and learn English with our programs and activities. I'm Bob Doughty.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Mike O’Sullivan and Jerilyn Watson, contributors · Bob Doughty, presenter"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-02"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "TRUE_FALSE",
+              "practiceLevel": "LOWER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "June 2013 was given as the expected completion date.",
+          "options": [
+            {
+              "id": "A",
+              "text": "TRUE"
+            },
+            {
+              "id": "B",
+              "text": "FALSE"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Cuối phóng sự dự kiến công việc hoàn tất vào tháng Sáu năm 2013.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 10,
+            "listening": {
+              "version": 1,
+              "partLabel": "An Outdoor Laboratory at a Museum",
+              "audio": {
+                "assetRef": "/media/listening/phase2-listening-pilot-001/living-science-exhibit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 950648,
+                "durationMs": 236513
+              },
+              "transcript": {
+                "text": "This is the VOA Special English Education Report.\n\nOutdoors, in the open air, seems like a natural place to study natural science. It also makes sense in a place like Southern California where people like to be outside a lot. Now the Natural History Museum of Los Angeles County is working to bring the indoors to the outdoors for its visitors.\n\nThe museum has redesigned an outdoor space into a living exhibit. This is a big change for the one and a half hectare area. It used to include a parking lot. Now, instead of cars, it welcomes birds, butterflies and other living things.\n\nEVA ENG: \"What else do the plants need, Jaime?\"\n\nCHILDREN: \"Sunshine!\"\n\nTeacher Eva Eng and her young students recently visited the museum's outdoor campus. Ms. Eng says they enjoyed their experience. The children were learning about plant science in school.\n\nEVA ENG: \"They really like hands-on things, getting their hands in the mud, and planting seeds, watering them, watching them grow.\"\n\nScientists who work at the museum come outside to describe plants and insects in the natural setting of this outdoor laboratory.\n\nGreg Pauly specializes in studying turtles, like the western pond turtle. He tells the students how development has changed its natural habitat. He says these turtles are happiest around small bodies of water that grow and shrink with the seasons.\n\nGREG PAULY: \"You know, one hundred fifty years ago, before there were very many people here, all the streams were just seasonal streams. And the western pond turtle loved that habitat. And with people, we have changed the habitat.\"\n\nToday, he says, there is a lot more permanent water, like a pond at the Natural History Museum itself. And he says the changing habitat is one reason why western pond turtles are shrinking in number.\n\nIn addition to science lessons, the open-air exhibit can provide contact with nature in a way that some city children rarely get.\n\nLandscape architect Mia Lehrer says children can get real-life answers to questions they may be wondering about.\n\nMIA LEHRER:  \"What does it mean to see what strawberry plants look like, that they do not come from a container in the store?  And a tomato -- children have been asked, 'Where does ketchup come from?' They do not know.\"\n\nOnly parts of the new outdoor campus are open now. But Karen Wise says more changes are coming. Ms. Wise is the museum's vice president for education and exhibits.\n\nKAREN WISE: \"Now we are opening up the whole museum, making it an indoor-outdoor experience, so that our visitors can be a part of the experience.\"\n\nThe work is expected to be completed by June of twenty-thirteen. Next year is the museum's one hundredth anniversary.\n\nAnd that's the VOA Special English Education Report. You can watch a video about the new outdoor exhibit at the Natural History Museum of Los Angeles County at voaspecialenglish.com. You can also read, listen and learn English with our programs and activities. I'm Bob Doughty.\n",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "attribution": {
+                "displayText": "VOA Learning English · Mike O’Sullivan and Jerilyn Watson, contributors · Bob Doughty, presenter"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "phase2-listening-pilot-001:voa-asset-02"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "exerciseGroup": "TRUE_FALSE",
+              "practiceLevel": "LOWER_SECONDARY_ADVANCED"
+            }
+          }
+        }
+      ],
+      "instructions": "You may replay the recording as needed.",
+      "topics": [
+        "Science museums",
+        "Outdoor learning"
+      ]
+    }
+  ]
+}

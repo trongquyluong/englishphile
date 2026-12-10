@@ -4,7 +4,8 @@ import { Prisma, PrismaClient } from "@prisma/client";
 import { hanoiMockSlug, hsgMockSlug, mockEditions, openingContestSlug } from "../src/lib/timed-mock/feature";
 import { mockPaperSchema, type MockAnswers, type MockPaper } from "../src/lib/timed-mock/paper";
 import { scoreMock, writingTasks } from "../src/lib/timed-mock/scoring";
-import { convertHanoiPaper, hanoiDescription, hanoiSourceName, hanoiTitle } from "./hanoi-mock-source";
+import { hsgContestTitles } from "../src/lib/timed-mock/contest-titles";
+import { convertHanoiPaper, hanoiDescription, hanoiSourceName } from "./hanoi-mock-source";
 
 function stats(paper: MockPaper) {
   const { max, sections } = scoreMock(paper, {});
@@ -18,7 +19,7 @@ function stats(paper: MockPaper) {
 function verifyKeys(paper: MockPaper) {
   const answers: MockAnswers = {};
   for (const question of paper.sections.flatMap(section => section.questions)) {
-    if (question.type === "choice") answers[question.id] = question.key;
+    if (question.type === "choice" && question.key) answers[question.id] = question.key;
     if (question.type === "text") answers[question.id] = question.variants[0];
     if (question.type === "writing") answers[question.id] = { choice: "", text: question.modelAnswer ?? "" };
   }
@@ -99,7 +100,7 @@ async function main() {
         if (hanoi) return;
         await db.contest.create({
           data: {
-            slug: hanoiMockSlug, title: hanoiTitle, sourceName: hanoiSourceName, description: hanoiDescription,
+            slug: hanoiMockSlug, title: hsgContestTitles["ha-noi"], sourceName: hanoiSourceName, description: hanoiDescription,
             contestType: "PAST_EXAM", status: "DRAFT", visibility: "UNLISTED",
             durationMinutes: mockEditions["ha-noi"].durationMinutes,
             timedMockPaper: { create: { paper: paper as Prisma.InputJsonValue } },

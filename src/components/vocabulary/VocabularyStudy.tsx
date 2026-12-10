@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { ArrowLeft, ArrowRight, BookOpen, Keyboard, Layers, Link2, ListPlus, Shuffle } from "lucide-react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { ArrowLeft, ArrowRight, Link2 } from "lucide-react";
 import { MatchRound, type MatchGroup } from "@/components/vocabulary/MatchRound";
 import { Flashcard } from "@/components/vocabulary/Flashcard";
 import { VocabularyPicker } from "@/components/vocabulary/VocabularyPicker";
-import { countLevelledItems, lexiconSize, loadLexicon } from "@/lib/vocabulary/lexicon";
+import { countLevelledItems, loadLexicon } from "@/lib/vocabulary/lexicon";
 import { PracticeCard } from "@/components/vocabulary/PracticeCard";
 import {
   buildSession, kindLabels, matchRoundSize, readProgress, sessionSize, shuffle, vocabularyKinds, vocabularyLevels,
@@ -15,23 +14,10 @@ import {
 import { getProgressSnapshot, getServerProgressSnapshot, saveReview, subscribeProgress } from "@/lib/vocabulary/progress-store";
 
 const modeLabels: Record<Mode, string> = {
-  review: "Học nhanh",
+  review: "Học & ôn",
   flashcards: "Lật thẻ",
-  match: "Ghép từ với nghĩa",
-  recall: "Tự gõ từ",
-};
-
-const extraModes = [
-  { mode: "flashcards", icon: Layers, detail: "Xem câu ví dụ, tự đoán nghĩa rồi lật thẻ." },
-  { mode: "match", icon: Shuffle, detail: "Nối từ và cụm với nghĩa tương ứng." },
-  { mode: "recall", icon: Keyboard, detail: "Tự gõ đáp án, có gợi ý chữ đầu khi cần." },
-] as const;
-
-const levelDescriptions: Record<Level, string> = {
-  B1: "Cụm quen thuộc về trường học, sinh hoạt và mục tiêu cá nhân.",
-  B2: "Ngữ cảnh đa dạng hơn, có những kết hợp từ thường nhầm khi ôn Chuyên.",
-  C1: "Cụm học thuật, lý luận và sắc thái nghĩa trong đoạn văn.",
-  C2: "Cách diễn đạt tinh tế, thành ngữ và sắc thái lập luận khó.",
+  match: "Ghép nghĩa",
+  recall: "Tự gõ",
 };
 
 type ReviewStats = { reviewed: number; recalled: number; again: number };
@@ -44,11 +30,6 @@ type Run = {
   stats: ReviewStats;
 };
 
-function choiceClass(active: boolean) {
-  return "min-h-11 rounded-lg border px-2.5 py-2 text-sm font-medium transition-colors " +
-    (active ? "border-accent bg-accent-soft text-accent-strong" : "border-line bg-panel text-foreground hover:bg-panel-muted");
-}
-
 export function VocabularyStudy({ items, initialLevel, initialKind }: {
   items: readonly StudyItem[];
   initialLevel: Level;
@@ -58,7 +39,10 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
   const [kind, setKind] = useState<KindFilter>(initialKind);
   const [now, setNow] = useState(() => Date.now());
   const [run, setRun] = useState<Run | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const [tab, setTab] = useState<"study" | "custom">("study");
+  const [mode, setMode] = useState<Mode>("review");
+  const [expansion, setExpansion] = useState<StudyItem[]>([]);
+  const tabId = useId();
   const [picked, setPicked] = useState<StudyItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<Mode | null>(null);
@@ -67,11 +51,25 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
   const summaryHeading = useRef<HTMLHeadingElement>(null);
   const rawProgress = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const progress = useMemo(() => readProgress(rawProgress), [rawProgress]);
-  const deck = items.filter((item) => item.level === level && (kind === "all" || item.kind === kind));
-  const availableCount = deck.length + countLevelledItems(level, kind);
+  const studyBank = useMemo(() => [...items, ...expansion], [items, expansion]);
+  const deck = useMemo(() => studyBank.filter((item) => item.level === level && (kind === "all" || item.kind === kind)), [studyBank, level, kind]);
+  const availableCount = items.filter((item) => item.level === level && (kind === "all" || item.kind === kind)).length + countLevelledItems(level, kind);
   const dueCount = deck.filter((item) => progress[item.id] && progress[item.id].dueAt <= now).length;
   const learnedCount = deck.filter((item) => progress[item.id]).length;
-  const recalledCount = deck.filter((item) => progress[item.id]?.stage >= 3).length;
+  const freshCount = Math.max(0, availableCount - learnedCount);
+  const hasExpansionProgress = useMemo(() => {
+    const curatedIds = new Set(items.map((item) => item.id));
+    return Object.keys(progress).some((id) => !curatedIds.has(id));
+  }, [items, progress]);
+
+  useEffect(() => {
+    if (!hasExpansionProgress) return;
+    let active = true;
+    void loadLexicon("levelled").then((data) => {
+      if (active) setExpansion(data);
+    }).catch(() => { /* Starting a session can retry the bank request. */ });
+    return () => { active = false; };
+  }, [hasExpansionProgress]);
   const sharePath = `/vocabulary?level=${level}` + (kind === "all" ? "" : `&kind=${kind}`);
   const total = run?.mode === "match" ? run.groups.length : run?.steps.length ?? 0;
   const finished = run !== null && run.index >= total;
@@ -105,21 +103,27 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
     }
   }
 
+  function startRecommended(mode: Mode, selection: readonly StudyItem[]) {
+    const time = Date.now();
+    const due = selection.filter((item) => progress[item.id]?.dueAt <= time);
+    const fresh = selection.filter((item) => !progress[item.id]);
+    startRun(mode, due.length ? due : fresh.length ? fresh : selection);
+  }
+
   async function begin(mode: Mode) {
     if (loadingGuard.current) return;
     setLoadError(null);
-    if (deck.length >= sessionSize) {
-      startRun(mode, deck);
+    if (expansion.length || (!hasExpansionProgress && (dueCount || deck.filter((item) => !progress[item.id]).length >= sessionSize))) {
+      startRecommended(mode, deck);
       return;
     }
     loadingGuard.current = true;
     setLoading(true);
     try {
-      const extras = (await loadLexicon("levelled"))
-        .filter((item) => item.level === level && (kind === "all" || item.kind === kind));
-      const supplement = buildSession(extras, progress, "flashcards", Date.now())
-        .slice(0, sessionSize - deck.length).map((step) => step.item);
-      startRun(mode, [...deck, ...supplement]);
+      const data = await loadLexicon("levelled");
+      setExpansion(data);
+      const selection = [...items, ...data].filter((item) => item.level === level && (kind === "all" || item.kind === kind));
+      startRecommended(mode, selection);
     } catch {
       setLoadError(mode);
     } finally {
@@ -165,7 +169,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
   if (run && run.index < total) {
     const step = run.steps[run.index];
     return (
-      <div className="mx-auto grid w-full max-w-3xl gap-4">
+      <div data-seasonal-page className="mx-auto grid w-full max-w-3xl gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <button type="button" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft" onClick={() => setRun(null)}>
             <ArrowLeft className="size-4" aria-hidden="true" /> Về bộ từ
@@ -186,7 +190,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
 
   if (run) {
     return (
-      <section className="mx-auto w-full max-w-2xl rounded-xl border border-line bg-panel p-5 sm:p-9" aria-labelledby="vocab-finished">
+      <section data-seasonal-page className="mx-auto w-full max-w-2xl rounded-xl border border-line bg-panel p-5 sm:p-9" aria-labelledby="vocab-finished">
         <p className="text-sm font-semibold text-accent">{modeLabels[run.mode]} · {run.itemCount} mục</p>
         <h2 id="vocab-finished" ref={summaryHeading} tabIndex={-1} className="mt-2 font-serif text-4xl tracking-tight outline-none">Xong buổi học</h2>
         <dl className="my-6 grid gap-2 border-y border-line py-4 text-sm sm:grid-cols-3">
@@ -201,89 +205,87 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4">
-      <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft hover:text-foreground">
-        <ArrowLeft className="size-4" aria-hidden="true" /> Về Trang chủ
-      </Link>
-      <section className="grid gap-6 rounded-2xl border border-line bg-paper p-5 sm:p-8 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.75fr)] lg:items-center lg:p-9">
-        <div>
-          <p className="flex items-center gap-2 text-sm font-semibold text-accent"><BookOpen className="size-4" aria-hidden="true" /> Ôn Chuyên Anh và Học sinh giỏi</p>
-          <h1 className="mt-2 font-serif text-4xl leading-tight tracking-tight text-foreground sm:text-6xl">Học từ vựng B1–C2</h1>
-          <p className="mt-3 max-w-lg text-base leading-7 text-ink-soft">Học từ và cụm trong câu. Gõ lại ở ngữ cảnh mới rồi ôn đúng phần bạn hay quên.</p>
-          <fieldset className="mt-5">
-            <legend className="mb-2 text-sm font-semibold">Trình độ</legend>
-            <div className="flex flex-wrap gap-2">
-              {vocabularyLevels.map((value) => (
-                <button type="button" key={value} aria-pressed={level === value} className={choiceClass(level === value) + " min-w-12"} disabled={loading} onClick={() => { setLevel(value); setShare(null); setLoadError(null); }}>
-                  {value}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-          <fieldset className="mt-4">
-            <legend className="mb-2 text-sm font-semibold">Loại từ và cụm</legend>
-            <div className="flex flex-wrap gap-2">
-              {(["all", ...vocabularyKinds] as const).map((value) => (
-                <button type="button" key={value} aria-pressed={kind === value} className={choiceClass(kind === value)} disabled={loading} onClick={() => { setKind(value); setShare(null); setLoadError(null); }}>
-                  {kindLabels[value]}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        </div>
-
-        <div className="rounded-xl bg-accent-strong p-5 text-on-accent sm:p-6">
-          <p className="text-sm font-medium text-on-accent/80">{level} · {kindLabels[kind]}</p>
-          <h2 className="mt-1 font-serif text-3xl">Học nhanh</h2>
-          <p className="mt-2 text-sm leading-6 text-on-accent/85">{levelDescriptions[level]}</p>
-          <p className="mt-3 text-xs font-medium text-on-accent/85">Tiến độ bộ biên soạn</p>
-          <dl className="mb-4 mt-1 grid grid-cols-3 gap-2 border-y border-on-accent/25 py-3 text-sm">
-            <div><dd className="text-xl font-semibold">{deck.length - learnedCount}</dd><dt className="text-on-accent/85">Chưa học</dt></div>
-            <div><dd className="text-xl font-semibold">{dueCount}</dd><dt className="text-on-accent/85">Đến hạn ôn</dt></div>
-            <div><dd className="text-xl font-semibold">{recalledCount}</dd><dt className="text-on-accent/85">Nhớ qua 3 lượt</dt></div>
-          </dl>
-          <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-on-accent px-4 py-2 text-sm font-semibold text-accent-strong hover:bg-accent-soft focus-visible:outline-on-accent" disabled={loading} onClick={() => void begin("review")}>
-            {loading ? "Đang chuẩn bị bộ từ…" : "Học 10 mục"} <ArrowRight className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-      </section>
-
-      <section className="grid gap-2 sm:grid-cols-3" aria-label="Các cách luyện khác">
-        {extraModes.map(({ mode, icon: Icon, detail }) => (
-          <button key={mode} type="button" disabled={loading} onClick={() => void begin(mode)} className="flex min-h-20 items-start gap-3 rounded-xl border border-line bg-panel p-4 text-left hover:border-accent/55 hover:bg-panel-muted">
-            <Icon className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
-            <span>
-              <span className="block font-semibold">{modeLabels[mode]}</span>
-              <span className="mt-1 block text-sm leading-6 text-ink-soft">{detail}</span>
-            </span>
+    <div data-seasonal-page className="mx-auto w-full max-w-5xl space-y-6">
+      <header className="border-b border-line pb-5">
+        <h1 className="font-serif text-4xl leading-tight tracking-tight sm:text-5xl">Từ vựng B1–C2</h1>
+      </header>
+      <div role="tablist" aria-label="Cách học từ vựng" className="flex gap-4 border-b border-line" onKeyDown={(event) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        const next = event.key === "Home" ? "study" : event.key === "End" ? "custom" : tab === "study" ? "custom" : "study";
+        setTab(next);
+        document.getElementById(tabId + "-" + next)?.focus();
+      }}>
+        {(["study", "custom"] as const).map((value) => (
+          <button key={value} id={tabId + "-" + value} type="button" role="tab"
+            aria-selected={tab === value} aria-controls={tabId + "-" + value + "-panel"}
+            tabIndex={tab === value ? 0 : -1}
+            className="min-h-11 border-b-2 border-transparent px-1 text-sm font-semibold text-ink-soft aria-selected:border-accent aria-selected:text-accent-strong"
+            onClick={() => setTab(value)}>
+            {value === "study" ? "Học & ôn" : "Tự chọn từ"}
           </button>
         ))}
-      </section>
-      {loadError ? (
-        <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
-          <p>Chưa tải được mục bổ sung.</p>
-          <button type="button" className="btn btn-secondary rounded-lg" onClick={() => void begin(loadError)}>Thử lại</button>
-          <button type="button" className="btn btn-ghost rounded-lg" onClick={() => startRun(loadError, deck)}>Học {deck.length} mục có sẵn</button>
-        </div>
-      ) : null}
-      <section className="space-y-5 rounded-xl border border-line bg-panel p-4 sm:p-6" aria-label="Tự chọn từ">
-        <button className="flex min-h-12 w-full items-start gap-3 text-left" type="button" aria-expanded={pickerOpen} aria-controls="vocab-picker" onClick={() => setPickerOpen(!pickerOpen)}>
-          <ListPlus className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden="true" />
-          <span>
-            <span className="block font-semibold">Tự chọn từ</span>
-            <span className="mt-1 block text-sm text-ink-soft">Tra {lexiconSize.toLocaleString("vi-VN")} mục và chọn tối đa 10 mục để luyện.</span>
-          </span>
-        </button>
-        <div id="vocab-picker" hidden={!pickerOpen}>
-          {pickerOpen ? <VocabularyPicker curated={items} initialLevel={level} initialKind={kind} selected={picked} onSelect={togglePick} onBegin={(mode) => startRun(mode, picked)} /> : null}
-        </div>
-      </section>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-ink-soft">
-        <p>{availableCount} mục trong bộ này · Miễn phí · Tiến độ lưu trên trình duyệt này</p>
-        <button type="button" onClick={copyLink} className="inline-flex min-h-11 items-center gap-2 font-semibold text-accent-strong">
-          <Link2 className="size-4" aria-hidden="true" /> Chia sẻ bộ này
-        </button>
       </div>
+
+      <section role="tabpanel" id={tabId + "-study-panel"} aria-labelledby={tabId + "-study"} hidden={tab !== "study"}>
+        <div className="grid gap-6 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <div className="seasonal-paper rounded-xl border border-line bg-paper p-5 sm:p-7">
+            <p className="text-sm font-medium text-accent-strong">{level} · {kindLabels[kind]}</p>
+            <h2 className="mt-2 font-serif text-3xl tracking-tight">
+              {dueCount ? "Ôn " + Math.min(dueCount, sessionSize) + " mục đến hạn" :
+                freshCount ? "Học " + Math.min(freshCount, sessionSize) + " mục mới" : learnedCount ? "Ôn lại bộ từ" : "Chưa có mục phù hợp"}
+            </h2>
+            <dl className="mt-5 flex flex-wrap gap-x-7 gap-y-3 border-y border-line py-4 text-sm">
+              <div><dt className="text-ink-soft">Đã học</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{learnedCount}</dd></div>
+              <div><dt className="text-ink-soft">Đến hạn ôn</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{dueCount}</dd></div>
+              <div><dt className="text-ink-soft">Chưa học</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{freshCount}</dd></div>
+            </dl>
+            <button type="button" className="btn btn-primary mt-5" disabled={loading || !availableCount} onClick={() => void begin(mode)}>
+              {loading ? "Đang chuẩn bị…" : dueCount || !freshCount ? "Ôn ngay" : "Bắt đầu học"}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+          <fieldset className="min-w-0 rounded-xl border border-line bg-panel p-4 sm:p-5">
+            <legend className="px-1 text-sm font-semibold">Chọn nội dung</legend>
+            <div className="grid gap-3">
+              <label className="grid gap-1.5 text-sm font-medium">
+                Trình độ
+                <select className="field min-w-0" value={level} disabled={loading}
+                  onChange={(event) => { setLevel(event.target.value as Level); setShare(null); setLoadError(null); }}>
+                  {vocabularyLevels.map((value) => <option key={value}>{value}</option>)}
+                </select>
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium">
+                Loại từ và cụm
+                <select className="field min-w-0" value={kind} disabled={loading}
+                  onChange={(event) => { setKind(event.target.value as KindFilter); setShare(null); setLoadError(null); }}>
+                  {(["all", ...vocabularyKinds] as const).map((value) => <option key={value} value={value}>{kindLabels[value]}</option>)}
+                </select>
+              </label>
+              <label className="grid gap-1.5 text-sm font-medium text-ink-soft">
+                Cách luyện
+                <select className="field min-w-0" value={mode} disabled={loading} onChange={(event) => setMode(event.target.value as Mode)}>
+                  {(Object.keys(modeLabels) as Mode[]).map((value) => <option key={value} value={value}>{modeLabels[value]}</option>)}
+                </select>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+        {loadError ? (
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm" role="status">
+            <p>Chưa tải được mục bổ sung.</p>
+            <button type="button" className="btn btn-secondary" onClick={() => void begin(loadError)}>Thử lại</button>
+            {deck.length ? <button type="button" className="btn btn-ghost" onClick={() => startRecommended(loadError, deck)}>Học mục có sẵn</button> : null}
+          </div>
+        ) : null}
+        <button type="button" onClick={copyLink} className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent-strong">
+          <Link2 className="size-4" aria-hidden="true" /> Chia sẻ bộ từ
+        </button>
+      </section>
+      <section role="tabpanel" id={tabId + "-custom-panel"} aria-labelledby={tabId + "-custom"} hidden={tab !== "custom"} className="rounded-xl border border-line bg-panel p-4 sm:p-6">
+        {tab === "custom" ? <VocabularyPicker curated={items} initialLevel={level} initialKind={kind}
+          selected={picked} onSelect={togglePick} onClear={() => setPicked([])} onBegin={(selectionMode) => startRun(selectionMode, picked)} /> : null}
+      </section>
       {share ? (
         <div className="space-y-2">
           <p role="status" className="text-sm text-ink-soft">{share.type === "copied" ? "Đã sao chép link bộ này." : "Chọn và sao chép đường dẫn bên dưới."}</p>

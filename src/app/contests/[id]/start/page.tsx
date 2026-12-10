@@ -100,7 +100,7 @@ function QuestionAnswer({
       <p className="mt-3 text-sm font-semibold leading-7">{questionPrompt}</p>
       {rootWord ? (
         <div className="mt-2">
-          <QuestionRootWord question={{ type: questionType as never, prompt: questionPrompt ?? "", rootWord }} className="bg-white" />
+          <QuestionRootWord question={{ type: questionType as never, prompt: questionPrompt ?? "", rootWord }} className="bg-panel" />
         </div>
       ) : null}
       {options.length ? (

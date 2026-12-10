@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import type { Difficulty, SkillType } from "@prisma/client";
 import { Activity, CheckCircle2, Info, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { updateDiagnosticEligibilityAction } from "@/app/admin/diagnostic/actions";
@@ -20,8 +20,8 @@ function getParam(params: Record<string, string | string[] | undefined>, key: st
 
 function statusTone(status: "enough" | "missing" | "empty") {
   if (status === "enough") return "bg-accent-soft text-accent-strong";
-  if (status === "missing") return "bg-amber-50 text-warning";
-  return "bg-red-50 text-danger";
+  if (status === "missing") return "bg-warning-soft text-warning";
+  return "bg-danger-soft text-danger";
 }
 
 function statusLabel(status: "enough" | "missing" | "empty") {
@@ -105,7 +105,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
           </div>
           <div className="mt-4 grid gap-2">
             {coverage.sections.map((section) => (
-              <div key={section.id} className="rounded-xl bg-white p-3 shadow-[var(--shadow-border)]">
+              <div key={section.id} className="rounded-xl bg-panel p-3 shadow-[var(--shadow-border)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold">{section.title}</span>
                   <span className={`rounded-md px-2 py-1 text-xs font-semibold ${statusTone(section.status)}`}>
@@ -129,7 +129,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
           <div className="mt-4 grid gap-2">
             {coverage.warnings.length ? (
               coverage.warnings.map((warning) => (
-                <p key={warning} className="rounded-xl bg-amber-50 px-3 py-3 text-sm font-medium text-warning">
+                <p key={warning} className="rounded-xl bg-warning-soft px-3 py-3 text-sm font-medium text-warning">
                   {warning}
                 </p>
               ))
@@ -158,7 +158,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
       <form className="surface grid gap-3 rounded-2xl p-4 md:grid-cols-4">
         <label className="grid gap-1.5 text-sm font-medium">
           Skill
-          <select name="skill" defaultValue={skill ?? ""} className="min-h-10 rounded-lg bg-white px-3 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+          <select name="skill" defaultValue={skill ?? ""} className="min-h-10 rounded-lg bg-panel px-3 shadow-[inset_0_0_0_1px_var(--control-line)]">
             <option value="">Tất cả</option>
             {skillOrder.map((item) => (
               <option key={item} value={item}>{skillLabels[item]}</option>
@@ -167,7 +167,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
           Độ khó
-          <select name="difficulty" defaultValue={difficulty ?? ""} className="min-h-10 rounded-lg bg-white px-3 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+          <select name="difficulty" defaultValue={difficulty ?? ""} className="min-h-10 rounded-lg bg-panel px-3 shadow-[inset_0_0_0_1px_var(--control-line)]">
             <option value="">Tất cả</option>
             {difficultyOrder.map((item) => (
               <option key={item} value={item}>{difficultyLabels[item]}</option>
@@ -186,18 +186,18 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
           <div className="grid gap-2 sm:grid-cols-5">
             <label className="grid gap-1 text-xs font-semibold text-ink-soft">
               Weight
-              <input name="diagnosticWeight" type="number" min="1" max="5" defaultValue="1" className="min-h-10 rounded-lg bg-white px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]" />
+              <input name="diagnosticWeight" type="number" min="1" max="5" defaultValue="1" className="min-h-10 rounded-lg bg-panel px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_var(--control-line)]" />
             </label>
             <label className="grid gap-1 text-xs font-semibold text-ink-soft">
               Min
-              <select name="recommendedMinLevel" className="min-h-10 rounded-lg bg-white px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+              <select name="recommendedMinLevel" className="min-h-10 rounded-lg bg-panel px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_var(--control-line)]">
                 <option value="">-</option>
                 {difficultyOrder.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
             </label>
             <label className="grid gap-1 text-xs font-semibold text-ink-soft">
               Max
-              <select name="recommendedMaxLevel" className="min-h-10 rounded-lg bg-white px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+              <select name="recommendedMaxLevel" className="min-h-10 rounded-lg bg-panel px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_var(--control-line)]">
                 <option value="">-</option>
                 {difficultyOrder.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>

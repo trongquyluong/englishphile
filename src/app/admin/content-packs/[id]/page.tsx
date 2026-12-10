@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ContentStatus, SkillType } from "@prisma/client";
 import { Archive, ListChecks, Rocket, ShieldCheck } from "lucide-react";
@@ -153,7 +153,7 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
       </div>
 
       {message ? <p className="rounded-md bg-accent-soft px-3 py-2 text-sm font-medium text-accent-strong">{message}</p> : null}
-      {error ? <p className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+      {error ? <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         {[
@@ -192,7 +192,7 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
             ["Có thể trùng cần duyệt", duplicateSummary.possible],
             ["Tổng question bỏ qua", duplicateSummary.totalSkipped],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-md bg-white px-3 py-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+            <div key={label} className="rounded-md bg-panel px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
               <p className="text-ink-soft">{label}</p>
               <p className="tabular-nums mt-1 text-xl font-semibold">{value}</p>
             </div>
@@ -320,7 +320,7 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
           <div className="mt-4 grid gap-2">
             {sourceCollections.length ? (
               sourceCollections.map((source) => (
-                <Link key={source.id} href={`/admin/sources/${source.id}`} className="rounded-md bg-white px-3 py-2 text-sm font-semibold shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+                <Link key={source.id} href={`/admin/sources/${source.id}`} className="rounded-md bg-panel px-3 py-2 text-sm font-semibold shadow-[inset_0_0_0_1px_var(--line)]">
                   {source.name}
                 </Link>
               ))
@@ -348,7 +348,7 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
       <section className="surface rounded-lg p-5">
         <h2 className="text-lg font-semibold">Manifest summary</h2>
         {pack.manifestJson ? (
-          <pre className="mt-4 max-h-96 overflow-auto rounded-lg bg-white p-4 text-xs leading-6 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.12)]">
+          <pre className="mt-4 max-h-96 overflow-auto rounded-lg bg-panel p-4 text-xs leading-6 shadow-[inset_0_0_0_1px_var(--line)]">
             {JSON.stringify(pack.manifestJson, null, 2)}
           </pre>
         ) : (
@@ -361,7 +361,7 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
           <h2 className="text-lg font-semibold">Problems trong gói</h2>
         </div>
         <form className="grid gap-3 border-b border-line bg-panel-muted/55 px-5 py-4 md:grid-cols-4">
-          <select name="status" defaultValue={statusFilter ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm">
+          <select name="status" defaultValue={statusFilter ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm">
             <option value="">Tất cả lifecycle</option>
             {contentStatusOrder.map((status) => (
               <option key={status} value={status}>
@@ -369,7 +369,7 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
               </option>
             ))}
           </select>
-          <select name="skill" defaultValue={skillFilter ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm">
+          <select name="skill" defaultValue={skillFilter ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm">
             <option value="">Tất cả skill</option>
             {skillOrder.map((skill) => (
               <option key={skill} value={skill}>
@@ -377,13 +377,13 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
               </option>
             ))}
           </select>
-          <select name="qa" defaultValue={qaFilter ?? ""} className="min-h-10 rounded-md bg-white px-3 text-sm">
+          <select name="qa" defaultValue={qaFilter ?? ""} className="min-h-10 rounded-md bg-panel px-3 text-sm">
             <option value="">Tất cả QA</option>
             <option value="error">Có QA error</option>
             <option value="warning">Có QA warning</option>
           </select>
           <div className="flex gap-2">
-            <select name="duplicate" defaultValue={duplicateFilter ?? ""} className="min-h-10 flex-1 rounded-md bg-white px-3 text-sm">
+            <select name="duplicate" defaultValue={duplicateFilter ?? ""} className="min-h-10 flex-1 rounded-md bg-panel px-3 text-sm">
               <option value="">Tất cả duplicate</option>
               <option value="1">Có cảnh báo trùng</option>
             </select>

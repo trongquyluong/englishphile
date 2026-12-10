@@ -1,10 +1,11 @@
 import type { MockAnswer, MockAnswers, MockCategory, MockPaper, MockQuestion, RubricCriterion } from "./paper";
-import { sections } from "./paper";
+import { mockScoredPoints, sections } from "./paper";
+import { admissionExam } from "./admission-editions";
 import { describeMockWritingTask } from "./writing-task";
 import type { StoredWritingFeedback } from "./writing-feedback";
 
 const normalize = (input: string) => input.normalize("NFKC").replace(/[‘’]/g, "'").trim().replace(/\s+/g, " ").toLowerCase();
-const normalizeHanoi = (input: string) => input.normalize("NFC").replace(/[‘’]/g, "'")
+const normalizeEditorial = (input: string) => input.normalize("NFC").replace(/[‘’]/g, "'")
   .replace(/[‐‑‒–—−]/g, "-").trim().replace(/[.!?]+$/, "").trim().replace(/\s+/g, " ").toLowerCase();
 const matches = (text: string, variants: string[]) => variants.some(variant => normalize(text) === normalize(variant));
 
@@ -20,24 +21,37 @@ export function validAnswer(question: MockQuestion, answer: MockAnswer): boolean
   }
 }
 
-function correct(question: Exclude<MockQuestion, { type: "writing" }>, answer?: MockAnswer, hanoi = false) {
-  switch (question.type) {
-    case "choice": return typeof answer === "string" && (question.acceptedKeys ?? [question.key]).includes(answer);
-    case "text": {
-      if (typeof answer !== "string") return false;
-      const normalizeText = hanoi ? normalizeHanoi : normalize;
-      const text = normalizeText(answer);
-      if (!text) return false;
-      const words = text.split(" ");
-      return (!question.minWords || words.length >= question.minWords) &&
-        (!question.wordLimit || words.length <= question.wordLimit) &&
-        (!question.requiredWord || text.match(/[a-z]+(?:'[a-z]+)*/g)?.includes(normalizeText(question.requiredWord))) &&
-        question.variants.some(variant => text === normalizeText(variant));
-    }
-    case "correction": return typeof answer === "object" && "mistake" in answer && question.pairs.some(pair =>
-      (!question.requireLine || Number(answer.line) === pair.line) &&
-      matches(answer.mistake, [pair.mistake]) && matches(answer.correction, [pair.correction]));
+type ObjectiveQuestion = Exclude<MockQuestion, { type: "writing" }>;
+
+function objectivePoints(question: ObjectiveQuestion, answer: MockAnswer | undefined, editorial: boolean, splitCorrection: boolean) {
+  if (question.type === "choice") {
+    return !question.unscored && typeof answer === "string" &&
+      (question.acceptedKeys ?? [question.key]).includes(answer) ? question.points : 0;
   }
+  if (question.type === "correction") {
+    if (question.unscored || typeof answer !== "object" || !("mistake" in answer)) return 0;
+    return Math.max(0, ...question.pairs.flatMap(pair => {
+      if (question.requireLine && Number(answer.line) !== pair.line) return [];
+      const identified = matches(answer.mistake, [pair.mistake]);
+      const corrected = matches(answer.correction, [pair.correction]);
+      if (splitCorrection) return (Number(identified) + Number(corrected)) * (question.points / 2);
+      return identified && corrected ? question.points : 0;
+    }));
+  }
+  if (question.unscored || typeof answer !== "string") return 0;
+  const normalizeText = editorial ? normalizeEditorial : normalize;
+  const text = normalizeText(answer);
+  const words = text.split(" ");
+  const allowed = text &&
+    (!question.minWords || words.length >= question.minWords) &&
+    (!question.wordLimit || words.length <= question.wordLimit) &&
+    (!question.requiredWord || text.match(/[a-z]+(?:'[a-z]+)*/g)?.includes(normalizeText(question.requiredWord)));
+  if (!allowed) return 0;
+  if (question.variants.some(variant => text === normalizeText(variant))) return question.points;
+  if (!question.partial) return 0;
+  const { first, second } = question.partial;
+  return first.some(variant => text === normalizeText(variant) || text.startsWith(normalizeText(variant) + " ")) ||
+    second.some(variant => text === normalizeText(variant) || text.endsWith(" " + normalizeText(variant))) ? question.points / 2 : 0;
 }
 
 export type WritingGrade = {
@@ -99,25 +113,39 @@ type MockPointAllocation = { points: number; matched?: MockQuestion };
 
 export function allocateMockPoints(paper: MockPaper, answers: MockAnswers, writing: WritingGrade[]) {
   const allocations = new Map<string, MockPointAllocation>();
+  const editorial = Boolean(admissionExam(paper.edition)) || paper.edition === "ha-noi" ||
+    paper.edition === "hung-yen" || paper.edition === "da-nang";
+  const splitCorrection = paper.edition === "hcm-2017-2018";
   for (const section of paper.sections) {
-    const correctionKeys = section.correctionsInAnyOrder
+    const correctionSlots = section.correctionsInAnyOrder
       ? section.questions.filter(item => item.type === "correction")
       : null;
+    const correctionKeys = correctionSlots?.filter(item => !item.unscored);
     const remainingCorrections = new Set(correctionKeys);
+    const awardedCorrections = new Map<string, MockPointAllocation>();
+    if (correctionSlots && correctionKeys) {
+      const attempts = correctionSlots.map(question => {
+        const answer = answers[question.id];
+        const matched = typeof answer === "object" && "line" in answer
+          ? correctionKeys.find(item => item.pairs.some(pair => pair.line === Number(answer.line)))
+          : undefined;
+        return { id: question.id, matched, points: matched ? objectivePoints(matched, answer, editorial, splitCorrection) : 0 };
+      });
+      // A complete answer for a source line takes priority over an earlier partial answer.
+      for (const { id, matched, points } of attempts.sort((a, b) => b.points - a.points)) {
+        awardedCorrections.set(id, { points: matched && remainingCorrections.has(matched) ? points : 0, matched });
+        if (matched && points) remainingCorrections.delete(matched);
+      }
+    }
     for (const question of section.questions) {
       const answer = answers[question.id];
       if (question.type === "writing") {
         const grade = writing.find(item => item.id === question.id);
         allocations.set(question.id, { points: grade?.criteria.reduce((sum, item) => sum + item.score, 0) ?? 0 });
       } else if (question.type === "correction" && correctionKeys) {
-        const matched = correctionKeys.find(item => remainingCorrections.has(item) && correct(item, answer));
-        if (matched) remainingCorrections.delete(matched);
-        const lineKey = typeof answer === "object" && "line" in answer
-          ? correctionKeys.find(item => item.pairs.some(pair => pair.line === Number(answer.line)))
-          : undefined;
-        allocations.set(question.id, { points: matched?.points ?? 0, matched: matched ?? lineKey });
+        allocations.set(question.id, awardedCorrections.get(question.id) ?? { points: 0 });
       } else {
-        allocations.set(question.id, { points: correct(question, answer, paper.edition === "ha-noi") ? question.points : 0 });
+        allocations.set(question.id, { points: objectivePoints(question, answer, editorial, splitCorrection) });
       }
     }
   }
@@ -130,7 +158,7 @@ export function scoreMock(paper: MockPaper, answers: MockAnswers, writing: Writi
   for (const section of paper.sections) {
     const row = breakdown.find(item => item.category === section.category)!;
     for (const question of section.questions) {
-      row.max += question.points;
+      row.max += mockScoredPoints(question);
       row.points += allocations.get(question.id)?.points ?? 0;
     }
   }

@@ -1,8 +1,10 @@
 "use client";
 
+import { practiceDirections, readingPromptForPractice } from "@/lib/problems/practice-copy";
 import type { AnswerMap, ClientProblem } from "@/lib/problem-types";
 import { ErrorIdentificationQuestion } from "@/components/questions/ErrorIdentificationQuestion";
 import { GuidedClozeQuestion } from "@/components/questions/GuidedClozeQuestion";
+import { ListeningPractice } from "./ListeningPractice";
 import { ListeningQuestion } from "@/components/questions/ListeningQuestion";
 import { MultipleChoiceQuestion } from "@/components/questions/MultipleChoiceQuestion";
 import { OpenClozeQuestion } from "@/components/questions/OpenClozeQuestion";
@@ -18,25 +20,41 @@ type Props = {
   answers: AnswerMap;
   onChange: (questionId: string, value: unknown) => void;
   disabled?: boolean;
+  practice?: boolean;
+  gymWorkspace?: boolean;
 };
 
-export function QuestionRenderer({ problem, answers, onChange, disabled }: Props) {
+export function QuestionRenderer({ problem, answers, onChange, disabled, practice = false, gymWorkspace = false }: Props) {
   const questions = [...problem.questions].sort((a, b) => a.orderIndex - b.orderIndex);
 
+  const directions = practice ? practiceDirections(problem) : [];
+  const instruction = directions.length ? (
+    <div className="grid gap-1 text-sm leading-6 text-ink-soft">
+      {directions.map((line) => <p key={line}>{line}</p>)}
+    </div>
+  ) : null;
+
+  if (gymWorkspace && problem.skillType === "LISTENING" && questions.every((question) => question.type === "LISTENING_MCQ" || question.type === "LISTENING_SHORT_ANSWER")) {
+    return <ListeningPractice questions={questions} answers={answers} onChange={onChange} disabled={disabled} instruction={instruction} />;
+  }
+
   if (problem.questionType === "GUIDED_CLOZE") {
-    return <GuidedClozeQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} />;
+    return <div className="grid gap-4">{instruction} <GuidedClozeQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} /></div>;
   }
 
   if (problem.questionType === "OPEN_CLOZE") {
-    return <OpenClozeQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} />;
+    return <div className="grid gap-4">{instruction} <OpenClozeQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} /></div>;
   }
 
   if (problem.questionType === "READING_MCQ") {
-    return <ReadingQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} />;
+    return <ReadingQuestion questions={practice ? questions.map(question => ({
+      ...question, prompt: readingPromptForPractice(problem.slug, problem.title, question.prompt),
+    })) : questions} answers={answers} onChange={onChange} disabled={disabled} instruction={instruction} gymWorkspace={gymWorkspace} />;
   }
 
   return (
-    <div className="grid gap-6">
+    <div className="grid min-w-0 gap-6">
+      {instruction}
       {questions.map((question) => {
         if (question.type === "PRONUNCIATION_ODD_ONE_OUT") {
           return (
@@ -59,6 +77,27 @@ export function QuestionRenderer({ problem, answers, onChange, disabled }: Props
               onChange={onChange}
               disabled={disabled}
             />
+          );
+        }
+
+        if (question.type === "SHORT_ANSWER") {
+          const sentenceBuilding = problem.skillType === "SENTENCE_TRANSFORMATION";
+          return (
+            <label key={question.id} className="grid gap-3">
+              <span className="text-sm font-semibold leading-6 whitespace-pre-line">{question.prompt}</span>
+              <span className="text-xs text-ink-soft">
+                {sentenceBuilding ? "Dùng các từ gợi ý để viết một câu hoàn chỉnh." : "Nhập câu trả lời."}
+              </span>
+              <textarea
+                aria-label={sentenceBuilding ? "Câu hoàn chỉnh" : "Câu trả lời"}
+                className="field min-h-24 p-3"
+                value={typeof answers[question.id] === "string" ? answers[question.id] as string : ""}
+                disabled={disabled}
+                onChange={(event) => {
+                  if (!disabled) onChange(question.id, event.target.value);
+                }}
+              />
+            </label>
           );
         }
 

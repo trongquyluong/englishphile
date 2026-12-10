@@ -3,7 +3,7 @@
 import { ArrowLeft, Check, Clock3, LayoutGrid, Minus, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { formatMockPoints, type MockCategory } from "@/lib/timed-mock/paper";
+import { formatMockPoints, mockListeningCoverageLabel, mockQuestionCoverageLabel, type MockCategory, type MockPracticeCoverage } from "@/lib/timed-mock/paper";
 import { indexMockQuestions, type LearnerQuestion } from "@/lib/timed-mock/progress";
 import type { MockReviewItem, MockReviewStatus, projectMockReview } from "@/lib/timed-mock/review";
 import type { PendingReason } from "@/lib/timed-mock/scoring";
@@ -13,14 +13,14 @@ import { focusMockQuestion, MockDesk, MockDialog, MockPrompt, QuestionBoard, Que
 import styles from "./mock-desk.module.css";
 
 const filters = [
-  ["all", "Tất cả"], ["correct", "Đúng"], ["incorrect", "Sai"], ["blank", "Bỏ trống"],
+  ["all", "Tất cả"], ["correct", "Đúng"], ["partial", "Đúng một phần"], ["incorrect", "Sai"], ["blank", "Bỏ trống"],
 ] as const;
 type Filter = typeof filters[number][0];
 
 const labels: Record<MockReviewStatus, string> = {
-  correct: "Đúng", incorrect: "Sai", blank: "Bỏ trống", pending: "Chờ chấm", graded: "Đã chấm AI",
+  correct: "Đúng", partial: "Đúng một phần", incorrect: "Sai", blank: "Bỏ trống", pending: "Chờ chấm", graded: "Đã chấm AI", unscored: "Không tính điểm",
 };
-const statusIcons = { correct: Check, incorrect: X, blank: Minus, pending: Clock3, graded: Check };
+const statusIcons = { correct: Check, partial: Minus, incorrect: X, blank: Minus, pending: Clock3, graded: Check, unscored: Minus };
 
 function ReviewAnswer({ question, item, scoreScale }: { question: LearnerQuestion; item: MockReviewItem; scoreScale: number }) {
   const { answer, accepted, points, explanation } = item;
@@ -35,15 +35,20 @@ function ReviewAnswer({ question, item, scoreScale }: { question: LearnerQuestio
   const correctionText = correction ? `${answerLine(correction.line)}${correction.mistake || "…"} → ${correction.correction || "…"}` : "";
 
   return <div className="mt-4 grid gap-4">
-    {question.type === "choice" && accepted?.type === "choice" ? <ul className="grid gap-2">
+    {question.type === "text" && question.gap ? <p lang="en">
+      {question.gap.prefix} _____ {question.gap.suffix}
+    </p> : null}
+    {question.type === "choice" ? <ul className="grid gap-2">
       {question.choices.map(choice => {
-        const correct = (accepted.acceptedKeys ?? [accepted.id]).includes(choice.id);
+        const correct = accepted?.type === "choice" && (accepted.acceptedKeys ?? [accepted.id]).includes(choice.id);
         const picked = choice.id === answer;
-        return <li key={choice.id} className={styles.option} data-tone={correct ? "correct" : picked ? "incorrect" : undefined}>
-          <span className="flex-1" lang="en">{choice.text}</span>
+        return <li key={choice.id} className={styles.option} data-tone={correct ? "correct" : picked && accepted ? "incorrect" : undefined}>
+          <span className="flex-1" lang="en">
+            {question.number ? <><strong>{choice.id.toUpperCase()}.</strong>{" "}</> : null}<MockPrompt text={choice.text} />
+          </span>
           {correct || picked ? <span className="flex shrink-0 flex-col items-end gap-1 text-xs font-semibold">
             {correct ? <span className="text-accent">Đáp án đúng</span> : null}
-            {picked ? <span className={correct ? "text-accent" : "text-danger"}>Bạn chọn</span> : null}
+            {picked ? <span className={correct ? "text-accent" : accepted ? "text-danger" : "text-ink-soft"}>Bạn chọn</span> : null}
           </span> : null}
         </li>;
       })}
@@ -51,14 +56,14 @@ function ReviewAnswer({ question, item, scoreScale }: { question: LearnerQuestio
     <dl className="grid gap-3 rounded-lg bg-background p-3 text-sm">
       <div><dt className="font-semibold">Bài của bạn</dt>
         <dd className="mt-1 break-words">{item.status === "blank" ? "Bỏ trống" : chosen || correctionText || (typeof answer === "string" ? answer : "Bỏ trống")}</dd></div>
-      <div><dt className="font-semibold">Đáp án chấp nhận</dt>
+      {accepted ? <div><dt className="font-semibold">Đáp án chấp nhận</dt>
         <dd className="mt-1 break-words">
           {correctChoice}
           {accepted?.type === "text" ? accepted.variants.join(" / ") : null}
           {accepted?.type === "correction" ? <ul className="space-y-1">{accepted.pairs.map((pair, index) =>
             <li key={index}>{answerLine(pair.line)}{pair.mistake} → {pair.correction}</li>)}</ul> : null}
-        </dd></div>
-      <div><dt className="font-semibold">Điểm</dt><dd className="mt-1 tabular-nums">{pointsText(points ?? 0)} / {pointsText(question.points)}</dd></div>
+        </dd></div> : null}
+      {points !== null ? <div><dt className="font-semibold">Điểm</dt><dd className="mt-1 tabular-nums">{pointsText(points)} / {pointsText(question.points)}</dd></div> : null}
     </dl>
     {explanation ? <p className="whitespace-pre-wrap text-sm">{explanation}</p> : null}
   </div>;
@@ -69,7 +74,7 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review }:
   attempt: string;
   initialGroup?: MockCategory;
   initialTask?: string;
-  review: ReturnType<typeof projectMockReview> & { title: string; scoreScale: number; grading: boolean; pending: PendingReason | null };
+  review: ReturnType<typeof projectMockReview> & { title: string; scoreScale: number; practice?: MockPracticeCoverage; grading: boolean; pending: PendingReason | null };
 }) {
   const questions = useMemo(() => indexMockQuestions(review.sections), [review.sections]);
   const [filter, setFilter] = useState<Filter>("all");
@@ -99,7 +104,7 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review }:
 
   const entries = visible.map<BoardEntry>(entry => {
     const status = review.items[entry.id].status;
-    const tone = status === "graded" ? "correct" : status === "blank" ? "neutral" : status;
+    const tone = status === "graded" ? "correct" : (status === "blank" || status === "unscored" || status === "partial") ? "neutral" : status;
     return { ...entry, tone, label: labels[status] };
   });
 
@@ -109,10 +114,13 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review }:
       <h1 className={`${styles.toolbarTitle} text-sm font-semibold sm:text-base`} title={review.title}>Xem lại bài</h1>
       <button type="button" className={`${styles.secondary} ${styles.mobileBoard}`} onClick={() => setBoardOpen(true)}><LayoutGrid size={16} /> Bảng câu hỏi</button>
       <div role="group" aria-label="Lọc câu hỏi" className="flex flex-wrap gap-1.5">
-        {filters.map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value}
+        {filters.filter(([value]) => value !== "partial" || Object.values(review.items).some(item => item.status === "partial")).map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value}
           className={filter === value ? styles.primary : styles.secondary} onClick={() => setFilter(value)}>{label}</button>)}
       </div>
     </header>
+    {review.practice ? <p className="mt-2 px-2 text-sm text-ink-soft">
+      {mockQuestionCoverageLabel(review.practice)} · {mockListeningCoverageLabel(review.practice)}
+    </p> : null}
     {current && item ? (() => {
       const status = item.status;
       const Icon = statusIcons[status];
@@ -126,12 +134,20 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review }:
                 <Icon size={16} />{labels[status]}
               </span>
             </div>
-            <h3 ref={heading} tabIndex={-1} className={styles.questionTitle} lang="en"><MockPrompt text={current.question.prompt} /></h3>
+            <h3 ref={heading} tabIndex={-1} className={styles.questionTitle + " whitespace-pre-line"} lang="en"><MockPrompt text={current.question.prompt} /></h3>
             {item.status === "pending" && review.pending ? <p className="mt-3 text-sm text-ink-soft" role="status">
               {review.grading ? "Đang xử lý bài viết đã nộp." : pendingNotes[review.pending]}{" "}
               <Link href={href} prefetch={false} className="font-semibold underline">Về bảng điểm sơ bộ</Link>
             </p> : null}
             <ReviewAnswer question={current.question} item={item} scoreScale={review.scoreScale} />
+            {current.section.unscoredCorrections?.length ? <aside className="mt-4 border-t border-line pt-4 text-sm">
+              <h4 className="font-semibold">Các lỗi không tính điểm</h4>
+              <ul className="mt-2 space-y-2 text-ink-soft">
+                {current.section.unscoredCorrections.map(({ line, explanation }) => <li key={explanation}>
+                  <strong>Dòng {line}.</strong> {explanation}
+                </li>)}
+              </ul>
+            </aside> : null}
             <QuestionPager previous={visible[index - 1]} next={visible[index + 1]} onJump={jump} />
           </section>
         </MockDesk>

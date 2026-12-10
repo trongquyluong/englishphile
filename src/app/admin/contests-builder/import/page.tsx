@@ -195,27 +195,27 @@ function SectionPreviewRow({ section, actualCount, actualPoints }: {
       <td className="px-3 py-2.5 text-center text-sm tabular-nums">
         {section.questionCount}
         {qMismatch && (
-          <span className="ml-1 text-xs text-orange-500" title={`Thực tế: ${actualCount} câu`}>→{actualCount}</span>
+          <span className="ml-1 text-xs text-warning" title={`Thực tế: ${actualCount} câu`}>→{actualCount}</span>
         )}
       </td>
       <td className="px-3 py-2.5 text-center text-sm tabular-nums">
         {section.totalPoints}
         {pMismatch && (
-          <span className="ml-1 text-xs text-orange-500" title={`Tổng câu hỏi: ${actualPoints.toFixed(1)}`}>→{actualPoints.toFixed(1)}</span>
+          <span className="ml-1 text-xs text-warning" title={`Tổng câu hỏi: ${actualPoints.toFixed(1)}`}>→{actualPoints.toFixed(1)}</span>
         )}
       </td>
       <td className="px-3 py-2.5 text-xs text-ink-soft">
         {isListening ? (
           section.audioUrl ? (
-            <span className="text-green-600">✓ audio</span>
+            <span className="text-success">✓ audio</span>
           ) : (
-            <span className="text-orange-500">chưa có audio</span>
+            <span className="text-warning">chưa có audio</span>
           )
         ) : section.sectionType.trim().toUpperCase() === "READING" ? (
           section.passageText ? (
-            <span className="text-green-600">✓ passage</span>
+            <span className="text-success">✓ passage</span>
           ) : (
-            <span className="text-orange-500">chưa có passage</span>
+            <span className="text-warning">chưa có passage</span>
           )
         ) : null}
       </td>
@@ -259,10 +259,10 @@ export function ContestImportView({
 
       {/* Done state */}
       {state.status === "done" && (
-        <div className="rounded-2xl border border-green-200 bg-green-50 p-6 text-center">
-          <CheckCircle2 className="mx-auto size-10 text-green-500" />
-          <h2 className="mt-3 text-lg font-semibold text-green-800">Đã tạo contest draft!</h2>
-          <p className="mt-1 text-sm text-green-700">Contest đã được tạo ở trạng thái DRAFT. Kiểm tra lại và xuất bản khi sẵn sàng.</p>
+        <div className="rounded-2xl border border-success/40 bg-success-soft p-6 text-center">
+          <CheckCircle2 className="mx-auto size-10 text-success" />
+          <h2 className="mt-3 text-lg font-semibold text-success">Đã tạo contest draft!</h2>
+          <p className="mt-1 text-sm text-success">Contest đã được tạo ở trạng thái DRAFT. Kiểm tra lại và xuất bản khi sẵn sàng.</p>
           <Link href={`/admin/contests-builder/${state.contestId}/edit`} className="mt-4 inline-flex items-center gap-2 btn btn-primary">
             Mở contest để chỉnh sửa
           </Link>
@@ -369,12 +369,12 @@ export function ContestImportView({
 
           {/* Warnings */}
           {state.warnings.length > 0 && (
-            <div className="rounded-xl border border-orange-200 bg-orange-50 px-4 py-3">
-              <p className="flex items-center gap-2 text-sm font-semibold text-orange-700">
+            <div className="rounded-xl border border-warning/40 bg-warning-soft px-4 py-3">
+              <p className="flex items-center gap-2 text-sm font-semibold text-warning">
                 <AlertTriangle className="size-4 shrink-0" />
                 Cảnh báo ({state.warnings.length})
               </p>
-              <ul className="mt-2 list-inside list-disc space-y-0.5 text-xs text-orange-700">
+              <ul className="mt-2 list-inside list-disc space-y-0.5 text-xs text-warning">
                 {state.warnings.map((w, i) => (
                   <li key={i}>
                     {w.sheet} · {w.field}: {w.message}
