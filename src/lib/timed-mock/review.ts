@@ -72,7 +72,7 @@ export function projectMockReview(paper: MockPaper, answers: MockAnswers, result
         writingStatus: hasText && !task ? "selection" : status,
         explanation: question.explanation, modelAnswer: question.modelAnswer, status,
         rubricLabel: task?.description.rubricLabel ?? (paper.edition === "ha-noi" ? "Rubric Englishphile" : undefined),
-        rubric: paper.edition === "ha-noi" || paper.edition === "hung-yen" || paper.edition === "da-nang" ? question.rubric : undefined,
+        rubric: paper.registration || paper.edition === "ha-noi" || paper.edition === "hung-yen" || paper.edition === "da-nang" ? question.rubric : undefined,
       };
       continue;
     }

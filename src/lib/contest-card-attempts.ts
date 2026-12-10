@@ -12,6 +12,7 @@ type MockCardRow = {
   expired: boolean | null;
   submittedId: string | null;
   edition: string | null;
+  archiveScale: string | null;
   excludedListening: boolean | null;
   result: Pick<MockResult, "max" | "total" | "pending" | "sections"> | null;
 };
@@ -23,7 +24,7 @@ export async function getMockCardAttempts(contestIds: string[], userId: string, 
   const rows = await prisma.$queryRaw<MockCardRow[]>`
     SELECT contest."id" AS "contestId", open."id" AS "openId",
       open."deadline" <= date_trunc('milliseconds', CURRENT_TIMESTAMP AT TIME ZONE 'UTC') AS "expired",
-      submitted."id" AS "submittedId", submitted."edition", submitted."excludedListening", submitted."result"
+      submitted."id" AS "submittedId", submitted."edition", submitted."archiveScale", submitted."excludedListening", submitted."result"
     FROM "Contest" contest
     LEFT JOIN LATERAL (
       SELECT "id", "deadline" FROM "TimedMockAttempt"
@@ -31,7 +32,7 @@ export async function getMockCardAttempts(contestIds: string[], userId: string, 
       ORDER BY "startedAt" DESC, "id" DESC LIMIT 1
     ) open ON true
     LEFT JOIN LATERAL (
-      SELECT "id", "paper"->>'edition' AS "edition", "paper"->'excludedListening' = 'true'::jsonb AS "excludedListening",
+      SELECT "id", "paper"->>'edition' AS "edition", "paper"#>>'{registration,scoreScale}' AS "archiveScale", "paper"->'excludedListening' = 'true'::jsonb AS "excludedListening",
         CASE WHEN jsonb_typeof("result") = 'object' THEN jsonb_build_object(
           'total', "result"->'total', 'max', "result"->'max', 'pending', "result"->'pending', 'sections', "result"->'sections'
         ) END AS "result"

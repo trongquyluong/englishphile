@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { isTimedMockSlug } from "@/lib/timed-mock/feature";
+import { hasTimedMock } from "@/lib/timed-mock/feature";
 import { notFound } from "next/navigation";
 import { Medal } from "lucide-react";
 import { findContestByIdOrSlug } from "@/lib/contests";
@@ -26,7 +26,7 @@ export default async function ContestLeaderboardPage({ params }: PageProps) {
   const { id } = await params;
   const contest = await findContestByIdOrSlug(id);
   if (!contest || contest.visibility !== "PUBLIC" || contest.status === "DRAFT" || contest.status === "ARCHIVED") notFound();
-  if (isTimedMockSlug(contest.slug)) notFound();
+  if (hasTimedMock(contest)) notFound();
 
   // Historic attempts do not record immutable content provenance; the current
   // contest cannot establish whether an earlier attempt contained Listening.

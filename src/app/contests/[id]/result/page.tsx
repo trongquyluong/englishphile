@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { isTimedMockSlug, openingContestSlug } from "@/lib/timed-mock/feature";
+import { hasTimedMock, openingContestSlug } from "@/lib/timed-mock/feature";
 import { redirect } from "next/navigation";
 import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscriptCard";
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
@@ -49,7 +49,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
   const attemptId = typeof query.attempt === "string" ? query.attempt : "";
   const contest = await findContestByIdOrSlug(id);
   if (!contest || !attemptId) redirect("/contests");
-  if (isTimedMockSlug(contest.slug)) redirect(`/contests/${contest.slug}/mock`);
+  if (hasTimedMock(contest)) redirect(`/contests/${contest.slug}/mock`);
   const attempt = await prisma.contestAttempt.findFirst({
     where: {
       id: attemptId,

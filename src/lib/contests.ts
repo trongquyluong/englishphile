@@ -10,7 +10,7 @@ import {
   type LockedContestStartSnapshot,
 } from "@/lib/security/contest-start-decision";
 import { claimSingleWinner } from "@/lib/security/replay-guard";
-import { lockContestForAdminMutation, shareLockPublishedProblems } from "@/lib/admin/mutation-locks";
+import { lockContestForAdminMutation, shareLockPublishedProblems, TIMED_MOCK_MANIFEST_REQUIRED } from "@/lib/admin/mutation-locks";
 import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
 import { contestListeningBoundarySelect, hasListeningContest, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
@@ -184,6 +184,7 @@ export async function findContestByIdOrSlug(idOrSlug: string) {
   const contest = await prisma.contest.findFirst({
     where: { slug: { not: openingContestSlug }, OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
     include: {
+      timedMockPaper: { select: { contestId: true } },
       problems: {
         orderBy: { orderIndex: "asc" },
         include: {
@@ -474,6 +475,7 @@ export async function updateContest(contestId: string, data: LegacyContestMutati
     await requireContentAdminInTransaction(tx, userId);
     const locked = await lockContestForAdminMutation(tx, contestId);
     if (!locked) return { ok: false, kind: "unavailable", message: "Tài nguyên không tồn tại hoặc không còn khả dụng." };
+    if (locked.hasTimedMock) return { ok: false, kind: "validation", message: TIMED_MOCK_MANIFEST_REQUIRED };
     const standaloneSection = await tx.contestSection.findFirst({
       where: { contestId: locked.id },
       select: { id: true },

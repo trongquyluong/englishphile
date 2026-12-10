@@ -2,14 +2,14 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Prisma, QuestionType } from "@prisma/client";
 import { ContestCard } from "@/components/contests/ContestCard";
-import { isTimedMockSlug, openingContestSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
+import { hasTimedMock, openingContestSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
 import { admissionExamSlugs } from "@/lib/timed-mock/admission-editions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { authUrl } from "@/lib/auth/return-destination";
 import { contestListingState, contestTabs } from "@/lib/contest-listing";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
-import { contestEducation, contestLevelHref, contestSlugsForOtherLevels, parseContestLevel } from "@/lib/contest-education";
+import { contestEducation, contestLevelHref, contestEducationWhere, parseContestLevel } from "@/lib/contest-education";
 import { getContestCardAttempts, getMockCardAttempts } from "@/lib/contest-card-attempts";
 
 export const metadata: Metadata = {
@@ -26,6 +26,7 @@ type PageProps = {
 const listingSelect = {
   id: true, slug: true, title: true, contestType: true, status: true, visibility: true,
   startsAt: true, endsAt: true, durationMinutes: true,
+  timedMockPaper: { select: { contestId: true } },
   _count: { select: {
     problems: { where: { problem: { questions: { some: {} } } } },
     sections: { where: { questions: { some: {} } } },
@@ -79,21 +80,21 @@ export default async function ContestsPage({ searchParams }: PageProps) {
   const contests = level ? await listContests({
     visibility: { in: ["PUBLIC", "PRIVATE"] },
     status: { notIn: ["DRAFT", "ARCHIVED"] },
-    // The three classified mock editions are level-specific. Other contests
-    // are open to both levels until they have an explicit classification.
-    slug: { notIn: [openingContestSlug, ...contestSlugsForOtherLevels(level)] },
+    slug: { not: openingContestSlug },
+    ...contestEducationWhere(level),
   }, listeningEnabled) : [];
-  const mockSlugs = timedMockEnabled() ? contests.filter(contest => isTimedMockSlug(contest.slug)).map(contest => contest.slug) : [];
+  const archiveLevel = level === "thcs" ? "THCS" : "THPT";
+  const mockSlugs = timedMockEnabled() ? contests.filter(hasTimedMock).map(contest => contest.slug) : [];
   const playableMocks = mockSlugs.length
-    ? await (await import("@/lib/timed-mock/service")).getPlayableMockSlugs(mockSlugs)
-    : new Set<string>();
+    ? await (await import("@/lib/timed-mock/service")).getPlayableMockCatalog(mockSlugs, archiveLevel)
+    : new Map<string, boolean>();
   const visible = contests.flatMap(contest => {
     const playableMock = playableMocks.has(contest.slug);
-    if (isTimedMockSlug(contest.slug) && !playableMock) return [];
+    if (hasTimedMock(contest) && !playableMock) return [];
     const hasContent = contest._count.problems > 0 || contest._count.sections > 0;
     const state = contestListingState(contest, now, hasContent, playableMock);
     const pastAdmissionExam = activeTab === "ended" && playableMock && contest.status === "ENDED" &&
-      admissionExamSlugs.includes(contest.slug);
+      (playableMocks.get(contest.slug) || admissionExamSlugs.includes(contest.slug));
     return activeTab === "all" || activeTab === state || pastAdmissionExam ? [{ ...contest, state }] : [];
   });
   const [mockAttempts, ordinaryAttempts] = user && visible.length ? await Promise.all([

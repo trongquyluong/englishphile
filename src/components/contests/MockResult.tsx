@@ -26,6 +26,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
   const pointsText = (score: number) => formatMockPoints(score, scoreScale);
   const earned = result.sections.reduce((sum, section) => sum + section.points, 0);
   const final = result.total !== null;
+  const countsCorrectAnswers = practice && !practice.hasNoListening && !("omissions" in practice);
   const writingPoints = (score: number) => formatMockWritingPoints(score, scoreScale);
   const missingPoints = writing.reduce((sum, task) => sum + (task.points === null ? task.max : 0), 0);
 
@@ -39,7 +40,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
       </p> : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-ink-soft">{practice && !practice.hasNoListening && final ? "Điểm luyện · Số câu đúng / số câu được chấm" : final ? "Tổng điểm" : "Điểm sơ bộ"}</p>
+          <p className="text-sm text-ink-soft">{countsCorrectAnswers && final ? "Điểm luyện · Số câu đúng / số câu được chấm" : final ? "Tổng điểm" : "Điểm sơ bộ"}</p>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-3 tabular-nums">
             <span className="text-4xl font-semibold tracking-tight text-accent-strong sm:text-6xl">{pointsText(result.total ?? earned)}</span>
             {final ? <>
@@ -47,7 +48,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
               <span className="border-l border-line-strong pl-3 text-xl font-semibold text-accent">{number.format(result.total! / result.max * 100)}%</span>
             </> : <span className="text-ink-soft">điểm</span>}
           </p>
-          {practice?.hasNoListening && originalPoints && originalPoints !== result.max / scoreScale
+          {originalPoints && originalPoints !== result.max / scoreScale
             ? <p className="mt-2 text-sm text-ink-soft">Thang điểm đề gốc /{number.format(originalPoints)}</p> : null}
           {!final && !result.pending ? <p className="mt-2 text-sm text-ink-soft">Phần Nghe đang tạm ẩn.</p> : null}
         </div>

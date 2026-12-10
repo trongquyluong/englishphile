@@ -230,7 +230,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
           </p> : null}
         </header>
         {errorMessage}
-        {result && state ? <MockResult result={result} writing={state.writing} grading={state.grading} scoreScale={state.scoreScale} excludedListening={state.excludedListening} durationMinutes={state.durationMinutes} practice={state.practice} originalPoints={landing.originalPoints}
+        {result && state ? <MockResult result={result} writing={state.writing} grading={state.grading} scoreScale={state.scoreScale} excludedListening={state.excludedListening} durationMinutes={state.durationMinutes} practice={state.practice} originalPoints={state.originalPoints ?? landing.originalPoints}
           href={`/contests/${encodeURIComponent(slug)}/mock/review/${encodeURIComponent(state.id)}`}
           busy={busy} onGrade={() => void act("grade")} onRefresh={() => void send("read")} onStart={() => void act("start")} /> :
           <section className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:p-6">
@@ -238,9 +238,13 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
             <ul className="grid list-disc gap-2 pl-5 text-sm sm:grid-cols-2">{landing.sections.map(item => <li key={item.id}>{item.title}</li>)}</ul>
             {landing.practice ? <div className="text-sm text-ink-soft">
               <p>{mockListeningCoverageLabel(landing.practice)}</p>
-              <p>{landing.practice.hasNoListening
-                ? "Điểm tính theo từng phần của đề. Câu viết lại được đối chiếu với các đáp án đã duyệt."
-                : "Điểm luyện tính theo số câu đúng trên số câu được chấm."}</p>
+              {"omissions" in landing.practice && landing.practice.omissions?.map(part => (
+                <p key={part.title}>{part.title} · Lược {part.points.toLocaleString("vi-VN")} điểm · {part.reason}</p>
+              ))}
+              <p>{"omissions" in landing.practice ? "Điểm tính theo trọng số từng phần trong bản luyện."
+                : landing.practice.hasNoListening
+                  ? "Điểm tính theo từng phần của đề. Câu viết lại được đối chiếu với các đáp án đã duyệt."
+                  : "Điểm luyện tính theo số câu đúng trên số câu được chấm."}</p>
             </div> : null}
             <p className="text-sm text-ink-soft">Đồng hồ chạy từ lúc bắt đầu. Khi hết giờ, hệ thống chốt các câu đã lưu.
               {landing.practice ? null : " Điểm bài viết do AI chấm theo barem thi thử."}</p>

@@ -48,6 +48,7 @@ async function main() {
     throw new StageError("Đề chưa đủ dữ liệu để tạo bản nháp.");
   }
   const paper = parsed.data;
+  if (paper.registration) throw new StageError("Dùng stage-mock-batch.ts để nạp đề theo manifest.");
   const edition = paper.edition ?? "nghe-an";
   if (edition === "ha-noi") throw new StageError("Dùng release-hanoi-mock.ts để nạp phiên bản Hà Nội.");
   const admission = admissionExam(edition);
