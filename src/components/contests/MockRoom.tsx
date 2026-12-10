@@ -241,9 +241,10 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
               {"omissions" in landing.practice && landing.practice.omissions?.map(part => (
                 <p key={part.title}>{part.title} · Lược {part.points.toLocaleString("vi-VN")} điểm · {part.reason}</p>
               ))}
-              <p>{landing.practice.hasNoListening
-                ? "Điểm tính theo từng phần của đề. Câu viết lại được đối chiếu với các đáp án đã duyệt."
-                : "Điểm luyện tính theo số câu đúng trên số câu được chấm."}</p>
+              <p>{"omissions" in landing.practice ? "Điểm tính theo trọng số từng phần trong bản luyện."
+                : landing.practice.hasNoListening
+                  ? "Điểm tính theo từng phần của đề. Câu viết lại được đối chiếu với các đáp án đã duyệt."
+                  : "Điểm luyện tính theo số câu đúng trên số câu được chấm."}</p>
             </div> : null}
             <p className="text-sm text-ink-soft">Đồng hồ chạy từ lúc bắt đầu. Khi hết giờ, hệ thống chốt các câu đã lưu.
               {landing.practice ? null : " Điểm bài viết do AI chấm theo barem thi thử."}</p>
