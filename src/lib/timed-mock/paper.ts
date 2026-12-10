@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { mockEditions } from "./feature";
+import { admissionExam } from "./admission-editions";
 import { describeMockWritingTask, writingTaskMetadata } from "./writing-task";
 
 const pointFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
@@ -13,11 +14,13 @@ export function formatMockWritingPoints(points: number, scale: number) {
 }
 
 export function mockPaperSettings(paper: { edition?: keyof typeof mockEditions }) {
-  return mockEditions[paper.edition ?? "nghe-an"];
+  const { durationMinutes, scoreScale } = mockEditions[paper.edition ?? "nghe-an"];
+  return { durationMinutes, scoreScale };
 }
 
 export function mockOriginalPoints(paper: { edition?: keyof typeof mockEditions }) {
-  return paper.edition === "hung-yen" ? 20 : paper.edition === "da-nang" ? 100 : undefined;
+  return admissionExam(paper.edition)?.originalMax ??
+    (paper.edition === "hung-yen" ? 20 : paper.edition === "da-nang" ? 100 : undefined);
 }
 
 export const sections = ["LISTENING", "LEXICO_GRAMMAR", "READING", "WRITING"] as const;
@@ -39,11 +42,15 @@ const rubric = z.array(z.object({
   id: identifier, label: z.string().min(1).max(120), max: z.number().int().positive().max(30),
   anchors: z.string().min(1).max(5000),
 })).min(1).max(10);
-const alternatives = z.array(z.string().trim().min(1).max(500)).min(1).max(30);
+const answerVariant = z.string().trim().min(1).max(500);
+const alternatives = z.array(answerVariant).min(1).max(30);
 const question = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("choice"), choices: z.array(choiceOption).min(2).max(20), key: identifier.optional(), material: z.string().min(1).max(6000).optional(), unscored: z.literal(true).optional(), acceptedKeys: z.array(identifier).min(1).max(20).optional() }),
-  z.object({ ...base, type: z.literal("text"), variants: alternatives, wordLimit: z.number().int().positive().optional(),
+  z.object({ ...base, type: z.literal("text"), variants: z.array(answerVariant).max(30).default([]), wordLimit: z.number().int().positive().optional(),
     minWords: z.number().int().positive().optional(), requiredWord: z.string().regex(/^[A-Za-z]+$/).optional(),
+    gap: z.object({ prefix: z.string().max(1000), suffix: z.string().max(1000) }).optional(),
+    partial: z.object({ first: alternatives, second: alternatives }).optional(),
+    unscored: z.literal(true).optional(),
   }),
   z.object({ ...base, type: z.literal("correction"), pairs: z.array(z.object({ line: z.number().int().positive().optional(), mistake: z.string(), correction: z.string() })).min(1).max(20), requireLine: z.boolean() }),
   z.object({ ...base, type: z.literal("writing"), rubric, modelAnswer: z.string().min(1).max(8000).optional(),
@@ -53,7 +60,9 @@ const question = z.discriminatedUnion("type", [
 
 export const mockPaperSchema = z.object({
   version: identifier,
-  edition: z.enum(["ha-noi", "hai-phong", "hung-yen", "da-nang"]).optional(),
+  edition: z.custom<Exclude<keyof typeof mockEditions, "nghe-an">>(
+    value => typeof value === "string" && value !== "nghe-an" && Object.hasOwn(mockEditions, value),
+  ).optional(),
   omittedListeningParts: z.array(z.union([z.literal(1), z.literal(2), z.literal(3)])).max(3).optional(),
   source,
   excludedListening: z.boolean(),
@@ -78,6 +87,7 @@ export const mockPaperSchema = z.object({
 }).superRefine((paper, ctx) => {
   const fail = (message: string) => ctx.addIssue({ code: "custom", message });
   const questions = paper.sections.flatMap(section => section.questions);
+  const admission = admissionExam(paper.edition);
   const duplicate = (ids: string[]) => new Set(ids).size !== ids.length;
   if (duplicate(paper.sections.map(section => section.id)) || duplicate(questions.map(item => item.id))) fail("Duplicate section or question ID");
   const totals = { LISTENING: 0, LEXICO_GRAMMAR: 0, READING: 0, WRITING: 0 };
@@ -112,7 +122,7 @@ export const mockPaperSchema = z.object({
         const ids = item.choices.map(choice => choice.id);
         if (duplicate(ids)) fail("Duplicate choice ID");
         if (item.unscored) {
-          const allowed = paper.edition === "hai-phong" ||
+          const allowed = admission?.excludedQuestions?.includes(item.id) || paper.edition === "hai-phong" ||
             (paper.edition === "hung-yen" && ["a2-02", "d1-02"].includes(item.id));
           if (!allowed || item.key || item.acceptedKeys || !item.explanation) fail("Invalid unscored choice");
         } else if (!item.key) {
@@ -122,7 +132,18 @@ export const mockPaperSchema = z.object({
           if (duplicate(keys) || !keys.includes(item.key) || keys.some(key => !ids.includes(key))) fail("Invalid selection key");
         }
       }
-      if (item.type === "text" && item.minWords && (!item.wordLimit || item.minWords > item.wordLimit)) fail("Invalid word range");
+      if (item.type === "text") {
+        if (item.minWords && (!item.wordLimit || item.minWords > item.wordLimit)) fail("Invalid word range");
+        if (item.unscored ? !admission?.excludedQuestions?.includes(item.id) || item.variants.length > 0 || !item.explanation : item.variants.length === 0) {
+          fail("Invalid text key");
+        }
+        if (item.gap && (!admission || section.category !== "WRITING" || !item.gap.prefix.trim() && !item.gap.suffix.trim())) {
+          fail("Invalid sentence transformation gap");
+        }
+        if (item.partial && (paper.edition !== "ptnk-2021-2022" || !item.gap || item.unscored || item.points % 2)) {
+          fail("Invalid sentence transformation partial credit");
+        }
+      }
       if (item.type === "correction" && item.pairs.some(pair => !pair.mistake.trim() || !pair.correction.trim() || (item.requireLine && !pair.line))) fail("Invalid error correction key");
       if (item.type === "writing") {
         if (section.category !== "WRITING" || duplicate(item.choices.map(choice => choice.id))) fail("Invalid Writing task");
@@ -131,6 +152,24 @@ export const mockPaperSchema = z.object({
         }
       }
     }
+  }
+  if (admission) {
+    if (!paper.excludedListening || paper.omittedListeningParts ||
+        paper.sections.length !== admission.sections.length ||
+        admission.sections.some(([id, category, type, count, points], index) => {
+          const section = paper.sections[index];
+          if (!section || section.id !== id || section.category !== category || section.questions.length !== count) return true;
+          const first = id === "p4-2" ? 11 : 1;
+          return section.questions.some((item, position) => {
+            const number = first + position;
+            return item.type !== type || item.points !== points || item.originalNumber !== number ||
+              item.id !== id + "-" + number ||
+              (category === "WRITING" && (item.type !== "text" ||
+                (admission.writingRange && (!item.gap || !item.requiredWord ||
+                  item.minWords !== admission.writingRange[0] || item.wordLimit !== admission.writingRange[1]))));
+          });
+        })) fail("Invalid admission examination structure or points");
+    return;
   }
   if (paper.edition === "hai-phong") {
     const omitted = paper.omittedListeningParts;
@@ -215,10 +254,19 @@ export const mockPaperSchema = z.object({
 export type MockPaper = z.infer<typeof mockPaperSchema>;
 export type MockQuestion = z.infer<typeof question>;
 export function mockScoredPoints(question: MockQuestion) {
-  return question.type === "choice" && question.unscored ? 0 : question.points;
+  return (question.type === "choice" || question.type === "text") && question.unscored ? 0 : question.points;
 }
 
 export function mockPracticeCoverage(paper: MockPaper, listeningEnabled: boolean) {
+  const admission = admissionExam(paper.edition);
+  if (admission) {
+    const questions = paper.sections.flatMap(section => section.questions);
+    return {
+      original: admission.sections.reduce((count, section) => count + section[3], 0),
+      available: questions.length, scored: questions.filter(question => mockScoredPoints(question) > 0).length,
+      omittedListeningParts: [], hasNoListening: true,
+    };
+  }
   if (paper.edition !== "hai-phong") return undefined;
   const questions = paper.sections.flatMap(section =>
     listeningEnabled || section.category !== "LISTENING" ? section.questions : []);
@@ -232,6 +280,7 @@ export function mockPracticeCoverage(paper: MockPaper, listeningEnabled: boolean
 export type MockPracticeCoverage = NonNullable<ReturnType<typeof mockPracticeCoverage>>;
 
 export function mockListeningCoverageLabel(coverage: MockPracticeCoverage) {
+  if (coverage.hasNoListening) return "Đề gốc không có phần Nghe";
   if (coverage.omittedListeningParts.length === 3) return "Không có phần Nghe (câu 1–15)";
   if (!coverage.omittedListeningParts.length) return "Đủ 3 phần Nghe";
   const missing = coverage.omittedListeningParts.map(part => `phần ${part} (câu ${(part - 1) * 5 + 1}–${part * 5})`).join(", ");
@@ -257,7 +306,7 @@ export function learnerPaper(paper: MockPaper, listeningEnabled: boolean) {
       switch (item.type) {
         case "choice": return { ...base, type: item.type, choices: item.choices, material: item.material, unscored: item.unscored };
         case "text": return { ...base, type: item.type, wordLimit: item.wordLimit, minWords: item.minWords,
-          requiredWord: item.requiredWord, cleanLine: Boolean(section.numberedLines) };
+          requiredWord: item.requiredWord, cleanLine: Boolean(section.numberedLines), gap: item.gap, unscored: item.unscored };
         case "correction": return { ...base, type: item.type, requireLine: item.requireLine };
         case "writing": {
           const { title, length } = describeMockWritingTask(paper.version, item);

@@ -31,6 +31,42 @@ it("scores the complete and shortened versions on their actual scales", () => {
   expect(scoreMock(paper, { ...answers, "long-task": { choice: "", text: "Some text" } })).toMatchObject({ total: null, pending: "selection" });
 });
 
+it("awards split correction credit once per line and prioritizes a complete answer", () => {
+  const paper = testMockPaper(true);
+  paper.edition = "hcm-2017-2018";
+  const section = paper.sections.find(item => item.id === "lexico")!;
+  const original = section.questions[0];
+  if (original.type !== "correction") throw new Error("Expected a correction question");
+  section.correctionsInAnyOrder = true;
+  section.questions = [
+    { ...original, points: 10 },
+    { ...original, id: "correction-two", points: 10, pairs: [{ line: 4, mistake: "was", correction: "were" }] },
+  ];
+  const partial = { line: "2", mistake: "is", correction: "" };
+  const complete = { line: "2", mistake: "is", correction: "are" };
+  expect(scoreMock(paper, { correction: partial }).total).toBe(5);
+  expect(scoreMock(paper, { correction: partial, "correction-two": complete }).total).toBe(10);
+});
+
+it("scores only the supplied gap and keeps exact answers and partial keys out of the learner payload", () => {
+  const paper = testMockPaper(true);
+  paper.edition = "ptnk-2021-2022";
+  const section = paper.sections.find(item => item.category === "WRITING")!;
+  section.questions = [{
+    type: "text", id: "gap", prompt: "Rephrase the idea.", points: 4,
+    variants: ["wasn’t ready to go"], partial: { first: ["wasn’t ready"], second: ["to go"] },
+    minWords: 3, wordLimit: 8, requiredWord: "ready",
+    gap: { prefix: "Alex", suffix: "home." },
+  }];
+  expect(scoreMock(paper, { gap: "wasn't ready to go" })).toMatchObject({ total: 4, pending: null });
+  expect(scoreMock(paper, { gap: "wasn't ready to leave" }).total).toBe(2);
+  expect(scoreMock(paper, { gap: "Alex wasn't ready to go home." }).total).toBe(0);
+  expect(scoreMock(paper, { gap: "wasn't prepared to go" }).total).toBe(0);
+  const learner = JSON.stringify(learnerPaper(paper, true));
+  expect(learner).toContain('"gap":{"prefix":"Alex","suffix":"home."}');
+  expect(learner).not.toContain("wasn’t ready");
+});
+
 it("accepts unordered correction rows and counts each key only once", () => {
   const paper = testMockPaper();
   const section = paper.sections.find(item => item.id === "lexico")!;

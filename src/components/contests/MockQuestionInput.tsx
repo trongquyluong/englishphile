@@ -56,7 +56,11 @@ export function MockQuestionInput({ question, value, onChange }: {
       {question.minWords ? `Trả lời từ ${question.minWords} đến ${question.wordLimit} từ`
         : question.wordLimit ? `Trả lời tối đa ${question.wordLimit} từ` : "Câu trả lời"}
       {question.requiredWord ? <span className="text-sm text-ink-soft">Giữ nguyên từ <strong>{question.requiredWord}</strong></span> : null}
-      <input className="field min-h-11 px-3" maxLength={500} value={typeof value === "string" ? value : ""} onChange={event => onChange(event.target.value)} />
+      <span className="flex flex-wrap items-baseline gap-2" lang="en">
+        {question.gap?.prefix ? <span>{question.gap.prefix}</span> : null}
+        <input className="field min-h-11 min-w-0 flex-1 px-3" maxLength={500} value={typeof value === "string" ? value : ""} onChange={event => onChange(event.target.value)} />
+        {question.gap?.suffix ? <span>{question.gap.suffix}</span> : null}
+      </span>
     </label>
     {question.cleanLine ? <button type="button" className={`${styles.secondary} justify-self-start`}
       aria-pressed={value === "✓"} onClick={() => onChange(value === "✓" ? "" : "✓")}>✓ Dòng đúng</button> : null}

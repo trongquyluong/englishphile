@@ -6,7 +6,7 @@ import { allocateMockPoints, writingTasks, type MockResult, type WritingGrade } 
 import { projectWritingCriteria, projectWritingFeedback, type WritingFeedback } from "./writing-feedback";
 import type { WritingLength } from "@/lib/writing-task";
 
-export type MockReviewStatus = "correct" | "incorrect" | "blank" | "pending" | "graded" | "unscored";
+export type MockReviewStatus = "correct" | "partial" | "incorrect" | "blank" | "pending" | "graded" | "unscored";
 
 type AcceptedAnswer =
   | { type: "choice"; id: string; acceptedKeys?: string[] }
@@ -65,7 +65,7 @@ export function projectMockReview(paper: MockPaper, answers: MockAnswers, result
       continue;
     }
 
-    if (question.type === "choice" && question.unscored) {
+    if ((question.type === "choice" || question.type === "text") && question.unscored) {
       items[question.id] = { answer, points: null, explanation: question.explanation, status: "unscored" };
       continue;
     }
@@ -78,7 +78,8 @@ export function projectMockReview(paper: MockPaper, answers: MockAnswers, result
       : { type: "correction", pairs: matched?.type === "correction" ? matched.pairs : question.pairs };
     const points = allocation?.points ?? 0;
     items[question.id] = {
-      answer, accepted, points, explanation: question.explanation, status: progress === "empty" ? "blank" : points ? "correct" : "incorrect",
+      answer, accepted, points, explanation: question.explanation,
+      status: progress === "empty" ? "blank" : points === question.points ? "correct" : points > 0 ? "partial" : "incorrect",
     };
   }
   return { sections, items };
