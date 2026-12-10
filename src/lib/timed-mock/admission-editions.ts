@@ -1,3 +1,5 @@
+import { formatPastExamTitle } from "./contest-titles";
+
 type Category = "LEXICO_GRAMMAR" | "READING" | "WRITING";
 type QuestionType = "choice" | "text" | "correction";
 type Section = [id: string, category: Category, type: QuestionType, count: number, pointsPerQuestion: number, firstNumber?: number];
@@ -66,7 +68,7 @@ function hcm(year: string, durationMinutes: number, originalMax: number, scoreSc
   sections: Section[], writingRange?: Exam["writingRange"], excludedQuestions?: Exam["excludedQuestions"]): Exam {
   return {
     slug: "chuyen-anh-vao-10-hcm-" + year,
-    title: "Chuyên Anh vào 10 · TP.HCM " + year.replace("-", "–"),
+    title: formatPastExamTitle("CHUYÊN", "TP.HCM", year),
     sourceName: "Sở GD&ĐT TP.HCM", durationMinutes, originalMax, scoreScale, sections, writingRange, excludedQuestions,
   };
 }
@@ -82,7 +84,7 @@ export const admissionExams = {
   "hcm-2025-2026": hcm("2025-2026", 150, 100, 2, hcmSections, [3, 10], ["ii-a-5"]),
   "ptnk-2021-2022": {
     slug: "chuyen-anh-vao-10-ptnk-2021-2022",
-    title: "Chuyên Anh vào 10 · Phổ thông Năng khiếu 2021–2022",
+    title: formatPastExamTitle("CHUYÊN", "Phổ Thông Năng Khiếu HCM", "2021-2022"),
     sourceName: "Trường Phổ thông Năng khiếu, ĐHQG TP.HCM",
     durationMinutes: 120, originalMax: 100, scoreScale: 2, sections: ptnkSections, writingRange: [3, 8],
   } satisfies Exam,
