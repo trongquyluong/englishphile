@@ -49,6 +49,10 @@ export function getProblemDisplayTypeLabel(
     return skillLabels.USE_OF_ENGLISH;
   }
 
+  if (skillType === "SENTENCE_TRANSFORMATION" && questionType === "SHORT_ANSWER") {
+    return "Dựng câu từ gợi ý";
+  }
+
   if (skillType === "LISTENING") {
     if (questionType === "LISTENING_MCQ" || questionType === "LISTENING_SHORT_ANSWER") {
       return questionTypeLabels[questionType];

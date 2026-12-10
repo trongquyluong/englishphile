@@ -80,6 +80,27 @@ export function QuestionRenderer({ problem, answers, onChange, disabled, practic
           );
         }
 
+        if (question.type === "SHORT_ANSWER") {
+          const sentenceBuilding = problem.skillType === "SENTENCE_TRANSFORMATION";
+          return (
+            <label key={question.id} className="grid gap-3">
+              <span className="text-sm font-semibold leading-6 whitespace-pre-line">{question.prompt}</span>
+              <span className="text-xs text-ink-soft">
+                {sentenceBuilding ? "Dùng các từ gợi ý để viết một câu hoàn chỉnh." : "Nhập câu trả lời."}
+              </span>
+              <textarea
+                aria-label={sentenceBuilding ? "Câu hoàn chỉnh" : "Câu trả lời"}
+                className="field min-h-24 p-3"
+                value={typeof answers[question.id] === "string" ? answers[question.id] as string : ""}
+                disabled={disabled}
+                onChange={(event) => {
+                  if (!disabled) onChange(question.id, event.target.value);
+                }}
+              />
+            </label>
+          );
+        }
+
         if (question.type === "SENTENCE_TRANSFORMATION") {
           return (
             <SentenceTransformationQuestion
