@@ -47,7 +47,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
               <span className="border-l border-line-strong pl-3 text-xl font-semibold text-accent">{number.format(result.total! / result.max * 100)}%</span>
             </> : <span className="text-ink-soft">điểm</span>}
           </p>
-          {practice?.hasNoListening && originalPoints && originalPoints !== result.max / scoreScale
+          {originalPoints && originalPoints !== result.max / scoreScale
             ? <p className="mt-2 text-sm text-ink-soft">Thang điểm đề gốc /{number.format(originalPoints)}</p> : null}
           {!final && !result.pending ? <p className="mt-2 text-sm text-ink-soft">Phần Nghe đang tạm ẩn.</p> : null}
         </div>

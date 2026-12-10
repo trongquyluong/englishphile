@@ -4,7 +4,8 @@ import { isDeepStrictEqual } from "node:util";
 import { Prisma, type TimedMockAttempt } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
-import { mockEditionForSlug, timedMockEnabled } from "./feature";
+import { archiveSlug, type ArchiveRegistration } from "./archive-registration";
+import { mockEditionForSlug, openingContestSlug, timedMockEnabled } from "./feature";
 import { learnerPaper, mockOriginalPoints, mockPaperSchema, mockPaperSettings, mockPracticeCoverage, type MockAnswer, type MockAnswers, type MockPaper } from "./paper";
 import { scoreMock, validAnswer, writingTasks, type MockResult } from "./scoring";
 import { projectWritingCriteria, projectWritingFeedback } from "./writing-feedback";
@@ -30,36 +31,51 @@ const mockContestWhere = {
 } satisfies Prisma.ContestWhereInput;
 
 async function contestForMock(slug: string, db: Transaction = prisma) {
-  if (!timedMockEnabled() || !mockEditionForSlug(slug)) return null;
-  return db.contest.findFirst({
+  if (!timedMockEnabled() || !archiveSlug.test(slug) || slug === openingContestSlug) return null;
+  const contest = await db.contest.findFirst({
     where: { slug, ...mockContestWhere },
-    select: { id: true, title: true, description: true, durationMinutes: true, sourceName: true, timedMockPaper: { select: { paper: true } } },
+    select: {
+      id: true, title: true, description: true, durationMinutes: true, sourceName: true, visibility: true,
+      timedMockPaper: { select: { paper: true } },
+    },
   });
+  if (!contest) return null;
+  const paper = registeredPaper(slug, contest.timedMockPaper?.paper, contest.durationMinutes, contest.visibility);
+  return paper ? { ...contest, paper } : null;
 }
 
-function playablePaper(slug: string, value: unknown, durationMinutes: number | null) {
+function registeredPaper(slug: string, value: unknown, durationMinutes: number | null, visibility: string) {
   const parsed = mockPaperSchema.safeParse(value);
-  return parsed.success && (parsed.data.edition ?? "nghe-an") === mockEditionForSlug(slug) &&
-    durationMinutes === mockPaperSettings(parsed.data).durationMinutes &&
-    (parsed.data.excludedListening || isListeningLearnerEnabled()) ? parsed.data : null;
+  if (!parsed.success || durationMinutes !== mockPaperSettings(parsed.data).durationMinutes) return null;
+  const edition = mockEditionForSlug(slug);
+  const paper = parsed.data;
+  const registered = paper.registration
+    ? !edition && paper.registration.slug === slug && visibility === "PUBLIC"
+    : (paper.edition ?? "nghe-an") === edition;
+  return registered ? paper : null;
 }
 
-export async function getPlayableMockSlugs(slugs: string[]) {
+const isPlayable = (paper: MockPaper) => paper.excludedListening || isListeningLearnerEnabled();
+
+export async function getPlayableMockCatalog(slugs: string[], level?: ArchiveRegistration["level"]) {
   const contests = await prisma.contest.findMany({
     where: { ...mockContestWhere, slug: { in: slugs } },
-    select: { slug: true, durationMinutes: true, timedMockPaper: { select: { paper: true } } },
+    select: { slug: true, durationMinutes: true, visibility: true, timedMockPaper: { select: { paper: true } } },
   });
-  return new Set(contests.filter(contest => playablePaper(contest.slug, contest.timedMockPaper?.paper, contest.durationMinutes))
-    .map(contest => contest.slug));
+  return new Map(contests.flatMap(contest => {
+    const paper = registeredPaper(contest.slug, contest.timedMockPaper?.paper, contest.durationMinutes, contest.visibility);
+    if (!paper || !isPlayable(paper) || (level && paper.registration && paper.registration.level !== level)) return [];
+    return [[contest.slug, Boolean(paper.registration)] as const];
+  }));
 }
 
 export async function getMockLanding(slug: string) {
   const contest = await contestForMock(slug);
   if (!contest) return null;
-  const paper = playablePaper(slug, contest.timedMockPaper?.paper, contest.durationMinutes);
-  if (!paper) return null;
+  const { paper } = contest;
+  if (!isPlayable(paper)) return null;
   return { title: contest.title, description: contest.description, excludedListening: paper.excludedListening,
-    ...mockPaperSettings(paper), originalPoints: mockOriginalPoints(paper), practice: mockPracticeCoverage(paper, true), max: scoreMock(paper, {}).max, sourceName: contest.sourceName, sections: paper.sections.map(({ id, title }) => ({ id, title })) };
+    ...mockPaperSettings(paper), originalPoints: mockOriginalPoints(paper), practice: mockPracticeCoverage(paper, isListeningLearnerEnabled()), max: scoreMock(paper, {}).max, sourceName: contest.sourceName, sections: paper.sections.map(({ id, title }) => ({ id, title })) };
 }
 
 export function projectAttempt(row: TimedMockAttempt, title: string, now: Date) {
@@ -83,7 +99,7 @@ export function projectAttempt(row: TimedMockAttempt, title: string, now: Date) 
     answers: row.submittedAt ? {} : Object.fromEntries(Object.entries(row.answers as MockAnswers).filter(([id]) => visibleIds.has(id))),
     result: result && visibleMockScore(result, hiddenListening),
     grading: Boolean(result?.pending && row.gradingUntil && row.gradingUntil > now), writing,
-    hiddenListening, excludedListening: paper.excludedListening, ...mockPaperSettings(paper),
+    hiddenListening, excludedListening: paper.excludedListening, originalPoints: mockOriginalPoints(paper), ...mockPaperSettings(paper),
     practice: mockPracticeCoverage(paper, listening),
   };
 }
@@ -135,8 +151,7 @@ export async function startMock(slug: string, userId: string) {
   return prisma.$transaction(async tx => {
     const contest = await contestForMock(slug, tx);
     if (!contest) throw missing();
-    const paper = playablePaper(slug, contest.timedMockPaper?.paper, contest.durationMinutes);
-    if (!paper) throw missing();
+    const { paper } = contest;
     const { durationMinutes } = mockPaperSettings(paper);
     const key = `timed-mock:${contest.id}:${userId}`;
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))::text`;
@@ -145,6 +160,7 @@ export async function startMock(slug: string, userId: string) {
     const now = await mockClock(tx);
     if (row && !row.submittedAt) return projectAttempt(now >= row.deadline ? await complete(tx, row, now) : row, contest.title, now);
     if (row) return projectAttempt(row, contest.title, now);
+    if (!isPlayable(paper)) throw missing();
     const created = await tx.timedMockAttempt.create({
       data: { contestId: contest.id, userId, startedAt: now, deadline: new Date(now.getTime() + durationMinutes * 60_000),
         answers: {}, paper: asJson(paper) },

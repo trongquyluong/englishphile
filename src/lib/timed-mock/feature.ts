@@ -34,6 +34,10 @@ export function isTimedMockSlug(slug: string) {
   return mockEditionForSlug(slug) !== null;
 }
 
+export function hasTimedMock(contest: { slug: string; timedMockPaper?: { contestId: string } | null }) {
+  return Boolean(contest.timedMockPaper) || isTimedMockSlug(contest.slug);
+}
+
 export function timedMockEnabled() {
   return process.env.TIMED_MOCK_ENABLED === "1";
 }

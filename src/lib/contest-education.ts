@@ -1,5 +1,6 @@
 import { haiPhongMockSlug, hanoiMockSlug, hsgMockSlug, daNangMockSlug, hungYenMockSlug } from "@/lib/timed-mock/feature";
 
+import type { Prisma } from "@prisma/client";
 import { admissionExamSlugs } from "@/lib/timed-mock/admission-editions";
 
 export const contestEducation = {
@@ -18,8 +19,18 @@ export function contestLevelHref(level: keyof typeof contestEducation | undefine
   return params.size ? `/contests?${params}` : "/contests";
 }
 
-export function contestSlugsForOtherLevels(level: keyof typeof contestEducation) {
+function contestSlugsForOtherLevels(level: keyof typeof contestEducation) {
   return Object.entries(contestEducation).flatMap(([id, option]) =>
     id === level ? [] : [...option.slugs],
   );
+}
+
+export function contestEducationWhere(level: keyof typeof contestEducation): Prisma.ContestWhereInput {
+  return {
+    OR: [
+      { slug: { in: [...contestEducation[level].slugs] } },
+      { slug: { notIn: contestSlugsForOtherLevels(level) }, timedMockPaper: { is: null } },
+      { timedMockPaper: { is: { paper: { path: ["registration", "level"], equals: level.toUpperCase() } } } },
+    ],
+  };
 }

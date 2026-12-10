@@ -1,4 +1,5 @@
 import type { ContestCardScore } from "@/lib/contest-card-score";
+import { archiveScoreScales } from "./archive-registration";
 import { mockEditions } from "./feature";
 import { categoryLabels, mockPaperSettings } from "./paper";
 import type { MockResult } from "./scoring";
@@ -13,13 +14,17 @@ export function visibleMockScore<T extends ScoreFields>(score: T, hideListening:
 
 export function summarizeMockScore(snapshot: {
   edition: string | null;
+  archiveScale?: string | null;
   excludedListening: boolean | null;
   result: ScoreFields | null;
 }, listeningEnabled: boolean): ContestCardScore | null {
   const { edition, result } = snapshot;
   if (!result || !Array.isArray(result.sections)) return null;
   if (edition !== null && !Object.hasOwn(mockEditions, edition)) return null;
-  const { scoreScale } = mockPaperSettings({ edition: (edition ?? undefined) as keyof typeof mockEditions | undefined });
+  const legacy = mockPaperSettings({ edition: (edition ?? undefined) as keyof typeof mockEditions | undefined });
+  const archivedScale = archiveScoreScales.find(scale => String(scale) === snapshot.archiveScale);
+  if (snapshot.archiveScale != null && !archivedScale) return null;
+  const scoreScale = archivedScale ?? legacy.scoreScale;
   const hiddenListening = !listeningEnabled && snapshot.excludedListening !== true;
   const score = visibleMockScore(result, hiddenListening);
   const sections = score.sections

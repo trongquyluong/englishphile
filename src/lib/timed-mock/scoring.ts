@@ -113,7 +113,7 @@ type MockPointAllocation = { points: number; matched?: MockQuestion };
 
 export function allocateMockPoints(paper: MockPaper, answers: MockAnswers, writing: WritingGrade[]) {
   const allocations = new Map<string, MockPointAllocation>();
-  const editorial = Boolean(admissionExam(paper.edition)) || paper.edition === "ha-noi" ||
+  const editorial = Boolean(paper.registration ?? admissionExam(paper.edition)) || paper.edition === "ha-noi" ||
     paper.edition === "hung-yen" || paper.edition === "da-nang";
   const splitCorrection = paper.edition === "hcm-2017-2018";
   for (const section of paper.sections) {

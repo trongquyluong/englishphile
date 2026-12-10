@@ -9,7 +9,7 @@ import {
 } from "@/lib/security/access-grant";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import { parseContestAnswerEntries } from "@/lib/security/submission-input";
-import { isTimedMockSlug } from "@/lib/timed-mock/feature";
+import { hasTimedMock } from "@/lib/timed-mock/feature";
 
 /**
  * Submit access code for a private contest.
@@ -63,7 +63,7 @@ export async function startContestAction(formData: FormData) {
   const contestId = String(formData.get("contestId") ?? "");
   const contest = await findContestByIdOrSlug(contestId);
   if (!contest) redirect("/contests");
-  if (isTimedMockSlug(contest.slug)) redirect(`/contests/${contest.slug}/mock`);
+  if (hasTimedMock(contest)) redirect(`/contests/${contest.slug}/mock`);
 
   // Rate limit contest starts
   const limit = await checkConfiguredRateLimit(RATE_LIMITS.CONTEST_START(contest.id, user.id));
@@ -105,7 +105,7 @@ export async function submitContestAction(formData: FormData) {
   const attemptId = String(formData.get("attemptId") ?? "");
   const contest = await findContestByIdOrSlug(contestId);
   if (!contest || !attemptId) redirect("/contests");
-  if (isTimedMockSlug(contest.slug)) redirect(`/contests/${contest.slug}/mock`);
+  if (hasTimedMock(contest)) redirect(`/contests/${contest.slug}/mock`);
 
   // Rate limit contest submissions
   const limit = await checkConfiguredRateLimit(RATE_LIMITS.CONTEST_SUBMIT(contest.id, user.id));

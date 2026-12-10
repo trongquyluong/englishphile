@@ -1089,3 +1089,9 @@ Xem [báo cáo kiểm thử V2](docs/DIAGNOSTIC_V2_TEST_REPORT.md) để biết 
 
 Đề Bảng B, mã 906, hỗ trợ chọn THCS/THPT trên `/contests` và chỉnh độ rộng
 ngữ liệu trong phòng thi. Xem [hồ sơ nguồn và quy trình nạp](docs/HSG_HAI_PHONG_2026_2027_MOCK.md).
+
+### Nhập đề Blog Chuyên Anh theo manifest
+
+Xem [quy trình nạp đề lưu trữ](docs/BLOG_CONTEST_INTAKE.md) để chạy dry run, đối
+chiếu trùng, nạp nháp và mở đề sau QA. Đề, khóa và hồ sơ quyền sử dụng giữ trong
+kho biên tập riêng.

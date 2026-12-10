@@ -4,7 +4,8 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { getOriginErrorMessage, validateRequestOrigin } from "@/lib/security/request-origin";
 import { checkConfiguredRateLimit } from "@/lib/security/rate-limit";
 import { changeMock, MockConflict, startMock } from "@/lib/timed-mock/service";
-import { isTimedMockSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
+import { timedMockEnabled } from "@/lib/timed-mock/feature";
+import { archiveSlug } from "@/lib/timed-mock/archive-registration";
 import { gradeMockWriting } from "@/lib/timed-mock/grading";
 
 export const maxDuration = 60;
@@ -28,7 +29,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   const { slug } = await params;
   const options = { headers: { "Cache-Control": "no-store" } };
   const fail = (error: string, status: number) => NextResponse.json({ error }, { status, ...options });
-  if (!timedMockEnabled() || !isTimedMockSlug(slug)) return fail("Bài thi thử chưa khả dụng.", 404);
+  if (!timedMockEnabled() || !archiveSlug.test(slug)) return fail("Bài thi thử chưa khả dụng.", 404);
   if (!(await validateRequestOrigin()).valid) return fail(getOriginErrorMessage(), 403);
   const user = await getCurrentUser();
   if (!user) return fail("Hãy đăng nhập để làm bài thi thử.", 401);
