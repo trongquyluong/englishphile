@@ -4,28 +4,19 @@ import type { Role } from "@prisma/client";
 import { Navbar } from "@/components/layout/Navbar";
 import { ThemePreferenceSync } from "@/components/layout/ThemePreference";
 import { christmasActive } from "@/lib/christmas";
-import { isAuthEmailFlowsEnabled } from "@/lib/auth/policy";
-import { isContentAdminUser } from "@/lib/auth/session";
 
 type AppShellProps = {
   children: ReactNode;
   user: {
-    id: string;
-    email: string;
-    username: string | null;
     displayName: string;
-    fullName: string | null;
     role: Role;
-    emailVerifiedAt?: Date | null;
   } | null;
+  canAdmin: boolean;
+  showUnverifiedEmailReminder: boolean;
   showDiagnosticLink?: boolean;
 };
 
-export function AppShell({ children, user, showDiagnosticLink = true }: AppShellProps) {
-  const canAdmin = isContentAdminUser(user);
-  const showUnverifiedEmailReminder = Boolean(
-    user && user.emailVerifiedAt === null && !canAdmin && isAuthEmailFlowsEnabled(),
-  );
+export function AppShell({ children, user, canAdmin, showUnverifiedEmailReminder, showDiagnosticLink = true }: AppShellProps) {
   return (
     <div data-christmas-shell={christmasActive() || undefined} className="flex min-h-dvh flex-col bg-background text-foreground">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:bg-panel focus:px-4 focus:py-3">

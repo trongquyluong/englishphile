@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Geist_Mono, Lexend } from "next/font/google";
 import { SafeAnalytics } from "@/components/analytics/SafeAnalytics";
 import { AppShell } from "@/components/layout/AppShell";
-import { getCurrentUser } from "@/lib/auth/session";
+import { isAuthEmailFlowsEnabled } from "@/lib/auth/policy";
+import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 import { initializeThemeScript } from "@/lib/theme-preference";
@@ -54,6 +55,8 @@ export default async function RootLayout({
 }>) {
   const user = await getCurrentUser();
   const diagnosticCompleted = user ? await hasCompletedDiagnostic(user.id) : false;
+  const canAdmin = isContentAdminUser(user);
+  const showUnverifiedEmailReminder = Boolean(user && user.emailVerifiedAt === null && !canAdmin && isAuthEmailFlowsEnabled());
 
   return (
     <html
@@ -63,7 +66,12 @@ export default async function RootLayout({
     >
       <head><script dangerouslySetInnerHTML={{ __html: initializeThemeScript }} /></head>
       <body className="min-h-full">
-        <AppShell user={user} showDiagnosticLink={!diagnosticCompleted || Boolean(user && pilotLearnerAllowed(user.id))}>
+        <AppShell
+          user={user ? { displayName: user.displayName, role: user.role } : null}
+          canAdmin={canAdmin}
+          showUnverifiedEmailReminder={showUnverifiedEmailReminder}
+          showDiagnosticLink={!diagnosticCompleted || Boolean(user && pilotLearnerAllowed(user.id))}
+        >
           {children}
         </AppShell>
         <SafeAnalytics />

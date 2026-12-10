@@ -27,11 +27,7 @@ describe("Navbar", () => {
     const html = renderToStaticMarkup(
       <Navbar
         user={{
-          id: "student-1",
-          email: "student@example.test",
-          username: null,
           displayName: "Học viên",
-          fullName: null,
           role: "STUDENT",
         }}
         canAdmin
@@ -61,11 +57,7 @@ describe("Navbar", () => {
     const studentHtml = renderToStaticMarkup(
       <Navbar
         user={{
-          id: "student-long",
-          email: "long@example.test",
-          username: "minhphuong",
           displayName: longName,
-          fullName: longName,
           role: "STUDENT",
         }}
         canAdmin={false}
