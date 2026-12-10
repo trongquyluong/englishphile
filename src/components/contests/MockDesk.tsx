@@ -80,7 +80,8 @@ export function QuestionBoard({ entries, current, onJump, review = false }: {
 }
 
 export function MockPrompt({ text }: { text: string }) {
-  return text.split(/(\*\*[^*]+\*\*|__[^_]+__)/).map((part, index) => {
+  return text.split(/(\*\*[^*]+\*\*|(?<!_)__[^_]+__(?!_))/).map((part, index) => {
+    if (index % 2 === 0) return part;
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
     if (part.startsWith("__") && part.endsWith("__")) return <span key={index} className="underline">{part.slice(2, -2)}</span>;
     return part;
