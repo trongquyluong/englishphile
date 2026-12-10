@@ -52,7 +52,9 @@ const question = z.discriminatedUnion("type", [
     partial: z.object({ first: alternatives, second: alternatives }).optional(),
     unscored: z.literal(true).optional(),
   }),
-  z.object({ ...base, type: z.literal("correction"), pairs: z.array(z.object({ line: z.number().int().positive().optional(), mistake: z.string(), correction: z.string() })).min(1).max(20), requireLine: z.boolean() }),
+  z.object({ ...base, type: z.literal("correction"), pairs: z.array(z.object({ line: z.number().int().positive().optional(), mistake: z.string(), correction: z.string() })).max(20),
+    requireLine: z.boolean(), unscored: z.literal(true).optional(), sourceLine: z.number().int().positive().optional(),
+  }),
   z.object({ ...base, type: z.literal("writing"), rubric, modelAnswer: z.string().min(1).max(8000).optional(),
     writingTask: writingTaskMetadata.optional(),
     recommendedWords: z.object({ min: z.number().int().positive(), max: z.number().int().positive() }).optional(), choices: z.array(z.object({ id: identifier, prompt: z.string().min(1).max(6000), instructions: z.string().min(1).max(2000), rubric: rubric.optional(), writingTask: writingTaskMetadata.optional() })).max(4) }),
@@ -101,6 +103,7 @@ export const mockPaperSchema = z.object({
       }
       const lines = corrections.flatMap(item => [...new Set(item.pairs.map(pair => String(pair.line)))]);
       if (duplicate(lines)) fail("A line may only earn points in one unordered correction key");
+      if (corrections.some(item => item.unscored && lines.includes(String(item.sourceLine)))) fail("An unscored correction line cannot have a scored key");
     }
     if (section.numberedLines && (section.numberedLines.length !== section.questions.length + 1 ||
         section.questions.some(item => item.type !== "text"))) fail("Invalid numbered lines");
@@ -144,7 +147,14 @@ export const mockPaperSchema = z.object({
           fail("Invalid sentence transformation partial credit");
         }
       }
-      if (item.type === "correction" && item.pairs.some(pair => !pair.mistake.trim() || !pair.correction.trim() || (item.requireLine && !pair.line))) fail("Invalid error correction key");
+      if (item.type === "correction") {
+        const invalid = item.unscored
+          ? !admission?.excludedQuestions?.includes(item.id) || !section.correctionsInAnyOrder ||
+            item.pairs.length > 0 || !item.explanation || !item.sourceLine
+          : !item.pairs.length || item.sourceLine !== undefined ||
+            item.pairs.some(pair => !pair.mistake.trim() || !pair.correction.trim() || (item.requireLine && !pair.line));
+        if (invalid) fail("Invalid error correction key");
+      }
       if (item.type === "writing") {
         if (section.category !== "WRITING" || duplicate(item.choices.map(choice => choice.id))) fail("Invalid Writing task");
         for (const criteria of [item.rubric, ...item.choices.flatMap(choice => choice.rubric ? [choice.rubric] : [])]) {
@@ -254,7 +264,7 @@ export const mockPaperSchema = z.object({
 export type MockPaper = z.infer<typeof mockPaperSchema>;
 export type MockQuestion = z.infer<typeof question>;
 export function mockScoredPoints(question: MockQuestion) {
-  return (question.type === "choice" || question.type === "text") && question.unscored ? 0 : question.points;
+  return question.type !== "writing" && question.unscored ? 0 : question.points;
 }
 
 export function mockPracticeCoverage(paper: MockPaper, listeningEnabled: boolean) {
@@ -307,7 +317,7 @@ export function learnerPaper(paper: MockPaper, listeningEnabled: boolean) {
         case "choice": return { ...base, type: item.type, choices: item.choices, material: item.material, unscored: item.unscored };
         case "text": return { ...base, type: item.type, wordLimit: item.wordLimit, minWords: item.minWords,
           requiredWord: item.requiredWord, cleanLine: Boolean(section.numberedLines), gap: item.gap, unscored: item.unscored };
-        case "correction": return { ...base, type: item.type, requireLine: item.requireLine };
+        case "correction": return { ...base, type: item.type, points: section.correctionsInAnyOrder ? item.points : base.points, requireLine: item.requireLine };
         case "writing": {
           const { title, length } = describeMockWritingTask(paper.version, item);
           return { ...base, type: item.type, title, length, recommendedWords: item.recommendedWords, choices: item.choices.map(choice => {

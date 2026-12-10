@@ -72,13 +72,13 @@ function hcm(year: string, durationMinutes: number, originalMax: number, scoreSc
 }
 
 export const admissionExams = {
-  "hcm-2012-2013": hcm("2012-2013", 120, 100, 2, earlySections),
+  "hcm-2012-2013": hcm("2012-2013", 120, 100, 2, earlySections, undefined, ["iii-3", "iv-10"]),
   "hcm-2014-2015": hcm("2014-2015", 120, 100, 2, earlySections),
   "hcm-2017-2018": hcm("2017-2018", 150, 10, 100, sections2017),
   "hcm-2019-2020": hcm("2019-2020", 150, 100, 2, hcmSections, [3, 8]),
-  "hcm-2022-2023": hcm("2022-2023", 150, 100, 2, hcmSections, [3, 8]),
-  "hcm-2023-2024": hcm("2023-2024", 150, 100, 2, hcmSections, undefined, ["v-9"]),
-  "hcm-2024-2025": hcm("2024-2025", 150, 100, 2, hcmSections, [3, 10]),
+  "hcm-2022-2023": hcm("2022-2023", 150, 100, 2, hcmSections, [3, 8], ["iii-1", "iii-3", "iii-4"]),
+  "hcm-2023-2024": hcm("2023-2024", 150, 100, 2, hcmSections, undefined, ["iii-2", "iii-3", "iii-4", "v-9"]),
+  "hcm-2024-2025": hcm("2024-2025", 150, 100, 2, hcmSections, [3, 10], ["iii-3"]),
   "hcm-2025-2026": hcm("2025-2026", 150, 100, 2, hcmSections, [3, 10], ["ii-a-5"]),
   "ptnk-2021-2022": {
     slug: "chuyen-anh-vao-10-ptnk-2021-2022",

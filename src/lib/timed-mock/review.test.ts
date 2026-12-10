@@ -43,3 +43,42 @@ it("uses identical unordered point allocations for the score and review and hide
   expect(review.items["listen-q-0"]).toBeUndefined();
   expect(JSON.stringify(review)).not.toMatch(/playbackUrl|rightsBasis|anchors|example.invalid/);
 });
+
+it("scores either order across all correction slots and explains excluded lines only after submission", () => {
+  const paper = testMockPaper();
+  const section = paper.sections.find(part => part.id === "lexico")!;
+  const firstKey = section.questions[0];
+  if (firstKey.type !== "correction") throw new Error("Expected a correction");
+  const excluded = {
+    ...firstKey, id: "excluded", unscored: true as const, pairs: [],
+    sourceLine: 3, explanation: "Cách viết ở dòng này hợp ngữ pháp.",
+  };
+  section.correctionsInAnyOrder = true;
+  section.questions = [
+    firstKey,
+    { ...firstKey, id: "second", pairs: [{ line: 4, mistake: "has", correction: "have" }] },
+    { ...excluded, id: "blank", sourceLine: 5 },
+    excluded,
+    { ...excluded, id: "final", sourceLine: 6 },
+  ];
+  const pair = firstKey.pairs[0];
+  const first = { line: String(pair.line), mistake: pair.mistake, correction: pair.correction };
+  const second = { line: "4", mistake: "has", correction: "have" };
+  const omitted = { ...second, line: "3" };
+  const projected = learnerPaper(paper, true).find(part => part.id === section.id)!;
+  expect(projected.questions.map(question => question.points)).toEqual(Array(5).fill(firstKey.points));
+  expect(JSON.stringify(projected)).not.toMatch(/sourceLine|explanation|pairs|unscored/i);
+  for (const [early, late] of [[first, second], [second, first]]) {
+    const answers = { [firstKey.id]: early, second: early, excluded: omitted, final: late };
+    const result = scoreMock(paper, answers);
+    expect(result.sections.find(group => group.category === "LEXICO_GRAMMAR"))
+      .toMatchObject({ points: firstKey.points * 2, max: firstKey.points * 2 });
+    const review = projectMockReview(paper, answers, result, true);
+    expect(review.items.final).toMatchObject({ status: "correct", accepted: { pairs: [{ line: Number(late.line) }] } });
+    expect(review.items.second).toMatchObject({ status: "incorrect", points: 0 });
+    expect(review.items.blank).toMatchObject({ status: "blank", points: 0 });
+    expect(review.items.excluded).toMatchObject({ status: "unscored", points: null });
+    expect(review.items.excluded.accepted).toBeUndefined();
+    expect(review.sections.find(part => part.id === section.id)?.unscoredCorrections?.map(note => note.line)).toEqual([3, 5, 6]);
+  }
+});

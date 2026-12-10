@@ -29,7 +29,7 @@ function objectivePoints(question: ObjectiveQuestion, answer: MockAnswer | undef
       (question.acceptedKeys ?? [question.key]).includes(answer) ? question.points : 0;
   }
   if (question.type === "correction") {
-    if (typeof answer !== "object" || !("mistake" in answer)) return 0;
+    if (question.unscored || typeof answer !== "object" || !("mistake" in answer)) return 0;
     return Math.max(0, ...question.pairs.flatMap(pair => {
       if (question.requireLine && Number(answer.line) !== pair.line) return [];
       const identified = matches(answer.mistake, [pair.mistake]);
@@ -117,13 +117,14 @@ export function allocateMockPoints(paper: MockPaper, answers: MockAnswers, writi
     paper.edition === "hung-yen" || paper.edition === "da-nang";
   const splitCorrection = paper.edition === "hcm-2017-2018";
   for (const section of paper.sections) {
-    const correctionKeys = section.correctionsInAnyOrder
+    const correctionSlots = section.correctionsInAnyOrder
       ? section.questions.filter(item => item.type === "correction")
       : null;
+    const correctionKeys = correctionSlots?.filter(item => !item.unscored);
     const remainingCorrections = new Set(correctionKeys);
     const awardedCorrections = new Map<string, MockPointAllocation>();
-    if (correctionKeys) {
-      const attempts = correctionKeys.map(question => {
+    if (correctionSlots && correctionKeys) {
+      const attempts = correctionSlots.map(question => {
         const answer = answers[question.id];
         const matched = typeof answer === "object" && "line" in answer
           ? correctionKeys.find(item => item.pairs.some(pair => pair.line === Number(answer.line)))

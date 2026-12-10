@@ -30,17 +30,29 @@ export type MockReviewItem = {
 };
 
 export function projectMockReview(paper: MockPaper, answers: MockAnswers, result: MockResult, listening: boolean) {
-  const transcriptBySection = new Map(paper.sections.map(section => [section.id, section.transcript]));
+  const sourceSections = new Map(paper.sections.map(section => [section.id, section]));
+  const omittedCorrections = new Map<string, Array<{ line: number; explanation: string }>>();
+  const mixedCorrectionSlots = new Set<string>();
+  for (const section of paper.sections) {
+    const notes = section.questions.flatMap(question =>
+      question.type === "correction" && question.unscored && question.sourceLine && question.explanation
+        ? [{ line: question.sourceLine, explanation: question.explanation }] : []);
+    if (!notes.length) continue;
+    omittedCorrections.set(section.id, notes.sort((a, b) => a.line - b.line));
+    section.questions.forEach(question => mixedCorrectionSlots.add(question.id));
+  }
   const sections = learnerPaper(paper, listening).map(section => ({
-    ...section, transcript: transcriptBySection.get(section.id),
+    ...section, transcript: sourceSections.get(section.id)?.transcript,
+    unscoredCorrections: omittedCorrections.get(section.id),
   }));
-  const visible = new Map(sections.flatMap(section => section.questions.map(question => [question.id, question] as const)));
+  const visible = new Map(sections.flatMap(section => section.questions.map(question => [question.id, { question, section }] as const)));
   const allocations = allocateMockPoints(paper, answers, result.writing);
   const tasks = new Map(writingTasks(paper, answers).tasks.map(task => [task.id, task]));
   const items: Record<string, MockReviewItem> = {};
   for (const question of paper.sections.flatMap(section => section.questions)) {
-    const projected = visible.get(question.id);
-    if (!projected) continue;
+    const entry = visible.get(question.id);
+    if (!entry) continue;
+    const projected = entry.question;
     const answer = answers[question.id];
     const allocation = allocations.get(question.id);
     const grade = result.writing.find(item => item.id === question.id);
@@ -73,12 +85,18 @@ export function projectMockReview(paper: MockPaper, answers: MockAnswers, result
     // An unordered row earns the points of the key it actually matched. If the
     // same line was used again, show that line's key and the zero it earned.
     const matched = allocation?.matched;
-    const accepted: AcceptedAnswer = question.type === "choice" ? { type: "choice", id: question.key!, ...(question.acceptedKeys ? { acceptedKeys: question.acceptedKeys } : {}) }
+    if (question.type === "correction" && typeof answer === "object" && "line" in answer &&
+        entry.section.unscoredCorrections?.some(note => note.line === Number(answer.line))) {
+      items[question.id] = { answer, points: null, status: "unscored" };
+      continue;
+    }
+    const correctionKey = matched ?? question;
+    const accepted: AcceptedAnswer | undefined = question.type === "choice" ? { type: "choice", id: question.key!, ...(question.acceptedKeys ? { acceptedKeys: question.acceptedKeys } : {}) }
       : question.type === "text" ? { type: "text", variants: question.variants }
-      : { type: "correction", pairs: matched?.type === "correction" ? matched.pairs : question.pairs };
+      : correctionKey.type === "correction" && !correctionKey.unscored ? { type: "correction", pairs: correctionKey.pairs } : undefined;
     const points = allocation?.points ?? 0;
     items[question.id] = {
-      answer, accepted, points, explanation: question.explanation,
+      answer, accepted, points, explanation: mixedCorrectionSlots.has(question.id) ? matched?.explanation : question.explanation,
       status: progress === "empty" ? "blank" : points === question.points ? "correct" : points > 0 ? "partial" : "incorrect",
     };
   }
