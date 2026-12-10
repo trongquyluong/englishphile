@@ -230,7 +230,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
           </p> : null}
         </header>
         {errorMessage}
-        {result && state ? <MockResult result={result} writing={state.writing} grading={state.grading} scoreScale={state.scoreScale} excludedListening={state.excludedListening} durationMinutes={state.durationMinutes} practice={state.practice}
+        {result && state ? <MockResult result={result} writing={state.writing} grading={state.grading} scoreScale={state.scoreScale} excludedListening={state.excludedListening} durationMinutes={state.durationMinutes} practice={state.practice} originalPoints={landing.originalPoints}
           href={`/contests/${encodeURIComponent(slug)}/mock/review/${encodeURIComponent(state.id)}`}
           busy={busy} onGrade={() => void act("grade")} onRefresh={() => void send("read")} onStart={() => void act("start")} /> :
           <section className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:p-6">
