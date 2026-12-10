@@ -7,6 +7,8 @@ type DuplicateCandidate = {
   passage: string | null;
   options: unknown;
   answer: unknown;
+  keyword?: string | null;
+  targetSentence?: string | null;
   problem: {
     id: string;
     title: string;
@@ -68,11 +70,19 @@ function questionComparableText(question: Pick<NormalizedQuestion, "prompt" | "p
   return normalizeQuestionText([problemContext, question.passage, question.prompt, optionText(question.options)].filter(Boolean).join(" "));
 }
 
+type TransformationConstraints = Pick<NormalizedQuestion, "keyword" | "targetSentence">;
+
+function transformationConstraints(question: TransformationConstraints) {
+  return [normalizeQuestionText(question.keyword), normalizeQuestionText(question.targetSentence)].join("::");
+}
+
 export function getQuestionFingerprint(question: NormalizedQuestion, problemContext = "") {
+  const transformation = question.type === "SENTENCE_TRANSFORMATION";
   return [
     question.type,
     question.skillType,
-    questionComparableText(question, problemContext),
+    questionComparableText(question, transformation ? "" : problemContext),
+    transformation ? transformationConstraints(question) : "",
     normalizeAnswerForDuplicateCheck(question.answer),
   ].join("::");
 }
@@ -108,12 +118,14 @@ export function calculateTextSimilarity(left: string, right: string) {
   return Number(((tokenScore * 0.55) + (trigramScore * 0.45)).toFixed(4));
 }
 
-function toNormalizedCandidate(candidate: DuplicateCandidate): Pick<NormalizedQuestion, "prompt" | "passage" | "options" | "answer"> {
+function toNormalizedCandidate(candidate: DuplicateCandidate): Pick<NormalizedQuestion, "prompt" | "passage" | "options" | "answer"> & TransformationConstraints {
   return {
     prompt: candidate.prompt,
     passage: candidate.passage,
     options: candidate.options,
     answer: candidate.answer,
+    keyword: candidate.keyword,
+    targetSentence: candidate.targetSentence,
   };
 }
 
@@ -148,10 +160,12 @@ export async function findNearDuplicateQuestions(problem: NormalizedProblem, que
     include: { problem: { select: { id: true, title: true, statement: true } } },
     take: 500,
   });
-  const questionText = questionComparableText(question, `${problem.title} ${problem.statement}`);
+  const transformation = question.type === "SENTENCE_TRANSFORMATION";
+  const questionText = questionComparableText(question, transformation ? "" : `${problem.title} ${problem.statement}`);
   return candidates
+    .filter((candidate) => !transformation || transformationConstraints(candidate) === transformationConstraints(question))
     .map((candidate) => {
-      const candidateText = questionComparableText(toNormalizedCandidate(candidate), `${candidate.problem.title} ${candidate.problem.statement}`);
+      const candidateText = questionComparableText(toNormalizedCandidate(candidate), transformation ? "" : `${candidate.problem.title} ${candidate.problem.statement}`);
       return { candidate, similarity: calculateTextSimilarity(questionText, candidateText) };
     })
     .filter((item) => item.similarity >= 0.75)

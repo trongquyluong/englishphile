@@ -4,6 +4,8 @@ import { PrismaClient, type Prisma } from "@prisma/client";
 import { mockPaperSchema, mockPaperSettings, mockPracticeCoverage } from "../src/lib/timed-mock/paper";
 import { daNangMockSlug, haiPhongMockSlug, hsgMockSlug, hungYenMockSlug } from "../src/lib/timed-mock/feature";
 import { scoreMock } from "../src/lib/timed-mock/scoring";
+import { admissionExam } from "../src/lib/timed-mock/admission-editions";
+import type { MockAnswers } from "../src/lib/timed-mock/paper";
 
 const contests = {
   "nghe-an": {
@@ -47,10 +49,35 @@ async function main() {
   const paper = parsed.data;
   const edition = paper.edition ?? "nghe-an";
   if (edition === "ha-noi") throw new StageError("Dùng release-hanoi-mock.ts để nạp phiên bản Hà Nội.");
-  const { slug, title, sourceName, level } = contests[edition];
+  const admission = admissionExam(edition);
+  const contest = admission ? { ...admission, level: "THCS" } : contests[edition as keyof typeof contests];
+  if (!contest) throw new StageError("Chưa đăng ký đề thi này.");
+  const { slug, title, sourceName, level } = contest;
   const { durationMinutes, scoreScale } = mockPaperSettings(paper);
   const result = scoreMock(paper, {});
   const practice = mockPracticeCoverage(paper, true);
+  if (admission) {
+    const answers: MockAnswers = {};
+    for (const { questions } of paper.sections) {
+      for (const question of questions) {
+        if (question.type === "choice" && question.key) answers[question.id] = question.key;
+        if (question.type === "text" && question.variants?.length) answers[question.id] = question.variants[0];
+        if (question.type === "correction") {
+          const { line, mistake, correction } = question.pairs[0];
+          answers[question.id] = { line: line ? String(line) : "", mistake, correction };
+        }
+      }
+    }
+    if (scoreMock(paper, answers).total !== result.max) throw new StageError("Bộ đáp án chuẩn không đạt điểm tối đa.");
+    for (const { questions } of paper.sections) {
+      for (const question of questions) {
+        if (question.type === "text" && question.variants?.some(variant =>
+          scoreMock(paper, { ...answers, [question.id]: variant }).total !== result.max)) {
+          throw new StageError("Biến thể chưa chấm được đủ điểm ở câu " + question.id + ".");
+        }
+      }
+    }
+  }
   console.log(JSON.stringify({
     slug, edition, level, version: paper.version, durationMinutes, max: result.max / scoreScale, practice,
     sections: paper.sections.map(section => ({
@@ -58,13 +85,16 @@ async function main() {
       firstNumber: section.questions[0].originalNumber, lastNumber: section.questions.at(-1)?.originalNumber,
     })),
     unscored: paper.sections.flatMap(section => section.questions
-      .filter(question => question.type === "choice" && question.unscored).map(question => question.id)),
+      .filter(question => (question.type === "choice" || question.type === "text") && question.unscored).map(question => question.id)),
     mode: argument ?? "dry-run",
   }, null, 2));
   if (!argument) return;
 
   const omitted = paper.omittedListeningParts ?? [];
-  const description = edition === "hung-yen"
+  const description = admission
+    ? "Luyện đề tuyển sinh vào lớp 10 chuyên Anh. Đề gốc /" + admission.originalMax +
+      ", bản luyện tối đa " + (result.max / scoreScale).toLocaleString("vi-VN") + " điểm."
+    : edition === "hung-yen"
     ? [
         "Đề gốc /20. Bản luyện tối đa " + (result.max / scoreScale).toLocaleString("vi-VN") + " điểm.",
         omitted.length ? "Lược phần Nghe " + omitted.join(", ") + " vì bản ghi đang chờ xác minh." : "",

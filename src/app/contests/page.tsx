@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Prisma, QuestionType } from "@prisma/client";
 import { ContestCard } from "@/components/contests/ContestCard";
 import { isTimedMockSlug, openingContestSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
+import { admissionExamSlugs } from "@/lib/timed-mock/admission-editions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { authUrl } from "@/lib/auth/return-destination";
 import { contestListingState, contestTabs } from "@/lib/contest-listing";
@@ -91,7 +92,9 @@ export default async function ContestsPage({ searchParams }: PageProps) {
     if (isTimedMockSlug(contest.slug) && !playableMock) return [];
     const hasContent = contest._count.problems > 0 || contest._count.sections > 0;
     const state = contestListingState(contest, now, hasContent, playableMock);
-    return activeTab === "all" || activeTab === state ? [{ ...contest, state }] : [];
+    const pastAdmissionExam = activeTab === "ended" && playableMock && contest.status === "ENDED" &&
+      admissionExamSlugs.includes(contest.slug);
+    return activeTab === "all" || activeTab === state || pastAdmissionExam ? [{ ...contest, state }] : [];
   });
   const [mockAttempts, ordinaryAttempts] = user && visible.length ? await Promise.all([
     getMockCardAttempts(visible.filter(contest => playableMocks.has(contest.slug)).map(contest => contest.id), user.id, listeningEnabled),

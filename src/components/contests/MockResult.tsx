@@ -38,7 +38,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
       </p> : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-ink-soft">{practice && final ? "Điểm luyện · Số câu đúng / số câu được chấm" : final ? "Tổng điểm" : "Điểm sơ bộ"}</p>
+          <p className="text-sm text-ink-soft">{practice && !practice.hasNoListening && final ? "Điểm luyện · Số câu đúng / số câu được chấm" : final ? "Tổng điểm" : "Điểm sơ bộ"}</p>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-3 tabular-nums">
             <span className="text-4xl font-semibold tracking-tight text-accent-strong sm:text-6xl">{pointsText(result.total ?? earned)}</span>
             {final ? <>

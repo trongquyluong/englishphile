@@ -13,14 +13,14 @@ import { focusMockQuestion, MockDesk, MockDialog, MockPrompt, QuestionBoard, Que
 import styles from "./mock-desk.module.css";
 
 const filters = [
-  ["all", "Tất cả"], ["correct", "Đúng"], ["incorrect", "Sai"], ["blank", "Bỏ trống"],
+  ["all", "Tất cả"], ["correct", "Đúng"], ["partial", "Đúng một phần"], ["incorrect", "Sai"], ["blank", "Bỏ trống"],
 ] as const;
 type Filter = typeof filters[number][0];
 
 const labels: Record<MockReviewStatus, string> = {
-  correct: "Đúng", incorrect: "Sai", blank: "Bỏ trống", pending: "Chờ chấm", graded: "Đã chấm AI", unscored: "Không tính điểm",
+  correct: "Đúng", partial: "Đúng một phần", incorrect: "Sai", blank: "Bỏ trống", pending: "Chờ chấm", graded: "Đã chấm AI", unscored: "Không tính điểm",
 };
-const statusIcons = { correct: Check, incorrect: X, blank: Minus, pending: Clock3, graded: Check, unscored: Minus };
+const statusIcons = { correct: Check, partial: Minus, incorrect: X, blank: Minus, pending: Clock3, graded: Check, unscored: Minus };
 
 function ReviewAnswer({ question, item, scoreScale }: { question: LearnerQuestion; item: MockReviewItem; scoreScale: number }) {
   const { answer, accepted, points, explanation } = item;
@@ -35,6 +35,9 @@ function ReviewAnswer({ question, item, scoreScale }: { question: LearnerQuestio
   const correctionText = correction ? `${answerLine(correction.line)}${correction.mistake || "…"} → ${correction.correction || "…"}` : "";
 
   return <div className="mt-4 grid gap-4">
+    {question.type === "text" && question.gap ? <p lang="en">
+      {question.gap.prefix} _____ {question.gap.suffix}
+    </p> : null}
     {question.type === "choice" ? <ul className="grid gap-2">
       {question.choices.map(choice => {
         const correct = accepted?.type === "choice" && (accepted.acceptedKeys ?? [accepted.id]).includes(choice.id);
@@ -101,7 +104,7 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review }:
 
   const entries = visible.map<BoardEntry>(entry => {
     const status = review.items[entry.id].status;
-    const tone = status === "graded" ? "correct" : (status === "blank" || status === "unscored") ? "neutral" : status;
+    const tone = status === "graded" ? "correct" : (status === "blank" || status === "unscored" || status === "partial") ? "neutral" : status;
     return { ...entry, tone, label: labels[status] };
   });
 
@@ -111,7 +114,7 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review }:
       <h1 className={`${styles.toolbarTitle} text-sm font-semibold sm:text-base`} title={review.title}>Xem lại bài</h1>
       <button type="button" className={`${styles.secondary} ${styles.mobileBoard}`} onClick={() => setBoardOpen(true)}><LayoutGrid size={16} /> Bảng câu hỏi</button>
       <div role="group" aria-label="Lọc câu hỏi" className="flex flex-wrap gap-1.5">
-        {filters.map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value}
+        {filters.filter(([value]) => value !== "partial" || Object.values(review.items).some(item => item.status === "partial")).map(([value, label]) => <button type="button" key={value} aria-pressed={filter === value}
           className={filter === value ? styles.primary : styles.secondary} onClick={() => setFilter(value)}>{label}</button>)}
       </div>
     </header>

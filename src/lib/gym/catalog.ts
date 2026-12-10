@@ -88,6 +88,7 @@ function taskFormat(question: CatalogQuestion, skill: SkillType): PracticeFormat
     }
   }
   if (skill === "READING" && (question.type === "SHORT_ANSWER" || question.type === "OPEN_CLOZE")) return "gap";
+  if (skill === "SENTENCE_TRANSFORMATION" && question.type === "SHORT_ANSWER") return "transformation";
   return typeFormats[question.type];
 }
 
