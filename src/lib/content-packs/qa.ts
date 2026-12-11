@@ -1,3 +1,4 @@
+import { readingPublicationIssues } from "@/lib/questions/reading-task";
 import { catalogTopicIssue } from "@/lib/gym/catalog";
 import type { Prisma, Problem, Question } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
@@ -314,6 +315,15 @@ function checkQuestion(problem: ProblemForQa, question: Question, issues: QaIssu
 
 function checkProblem(problem: ProblemForQa): QaIssue[] {
   const issues: QaIssue[] = [];
+  for (const issue of readingPublicationIssues(problem.questions)) {
+    pushIssue(issues, problem, {
+      severity: "ERROR",
+      entityType: "Question",
+      entityId: problem.questions[issue.index].id,
+      path: "metadata.readingGroupId",
+      message: issue.message,
+    });
+  }
 
   if (!problem.statement.trim()) {
     pushIssue(issues, problem, {

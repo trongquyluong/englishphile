@@ -132,7 +132,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   }
 
   if (q) {
-    where.OR = [{ title: { contains: q } }, { statement: { contains: q } }];
+    where.OR = [{ title: { contains: q } }, { sourceTitle: { contains: q } }, { statement: { contains: q } }];
   }
 
   if (listeningEnabled && effectiveStatusFilter) {

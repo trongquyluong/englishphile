@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import type { AnswerMap, ClientQuestion } from "@/lib/problem-types";
 import { MockSplit } from "@/components/contests/MockSplit";
-import { MultipleChoiceQuestion } from "@/components/questions/MultipleChoiceQuestion";
+import { ReadingItems, type ReadingItem } from "./ReadingItems";
 
 type Props = {
   questions: ClientQuestion[];
@@ -15,18 +15,19 @@ type Props = {
 };
 
 export function ReadingQuestion({ questions, answers, onChange, disabled, instruction, gymWorkspace = false }: Props) {
-  const passages = new Map<string, { question: ClientQuestion; number: number }[]>();
+  const passages: { text: string; group: ReadingItem[] }[] = [];
   let currentPassage = questions.find(question => question.passage?.trim())?.passage?.trim() ?? "";
   questions.forEach((question, index) => {
     currentPassage = question.passage?.trim() || currentPassage;
-    const group = passages.get(currentPassage) ?? [];
-    group.push({ question, number: index + 1 });
-    passages.set(currentPassage, group);
+    const item = { question, number: index + 1 };
+    const preceding = passages.at(-1);
+    if (preceding?.text === currentPassage) preceding.group.push(item);
+    else passages.push({ text: currentPassage, group: [item] });
   });
 
   return (
     <div className="grid min-w-0 gap-8">
-      {[...passages].map(([passage, group], index) => {
+      {passages.map(({ text: passage, group }, index) => {
         const passageId = "reading-passage-" + (index + 1);
         if (gymWorkspace) {
           const questionsId = "reading-questions-" + group[0].question.id;
@@ -38,9 +39,7 @@ export function ReadingQuestion({ questions, answers, onChange, disabled, instru
           ) : null}>
             <div id={questionsId} tabIndex={-1} className="grid min-w-0 scroll-mt-36 gap-6">
               {index === 0 ? instruction : null}
-              {group.map(({ question, number }) => (
-                <MultipleChoiceQuestion key={question.id} question={question} number={number} value={answers[question.id]} onChange={onChange} disabled={disabled} />
-              ))}
+              <ReadingItems items={group} answers={answers} onChange={onChange} disabled={disabled} />
             </div>
           </MockSplit>;
         }
@@ -59,9 +58,7 @@ export function ReadingQuestion({ questions, answers, onChange, disabled, instru
             ) : null}
             <div className="grid min-w-0 gap-6">
               {index === 0 ? instruction : null}
-              {group.map(({ question, number }) => (
-                <MultipleChoiceQuestion key={question.id} question={question} number={number} value={answers[question.id]} onChange={onChange} disabled={disabled} />
-              ))}
+              <ReadingItems items={group} answers={answers} onChange={onChange} disabled={disabled} />
               {passage && passage.length > 900 ? (
                 <a href={"#" + passageId} onClick={() => document.getElementById(passageId)?.focus()} className="justify-self-start text-sm font-semibold text-accent underline lg:hidden">Về đoạn văn</a>
               ) : null}

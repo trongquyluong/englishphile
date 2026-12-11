@@ -1,19 +1,20 @@
 import Form from "next/form";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { catalogGroups, catalogSelection, filterCatalog, type CatalogParams, type CatalogRow } from "@/lib/gym/catalog";
+import { catalogGroups, catalogSelection, filterCatalog, sortCatalog, type CatalogParams, type CatalogRow } from "@/lib/gym/catalog";
 import { GymRowAction } from "./GymRowAction";
 
 const pageSize = 24;
 
-export function getCatalogPage(rows: CatalogRow[], params: CatalogParams) {
+export function getCatalogPage(rows: CatalogRow[], params: CatalogParams, showGenres = false) {
   const filters = catalogSelection(params);
   const formats = new Set(rows.flatMap(row => row.formats));
-  filters.format = filters.format.filter(format => formats.has(format as CatalogRow["formats"][number]));
-  const matches = filterCatalog(rows, filters);
+  const genres = new Set(rows.flatMap(row => row.genres ?? []));
+  if (!showGenres) filters.genre = [];
+  const matches = sortCatalog(filterCatalog(rows, filters));
   const pages = Math.max(1, Math.ceil(matches.length / pageSize));
   const page = Math.min(filters.page, pages);
-  return { filters, formats, count: matches.length, page, pages, rows: matches.slice((page - 1) * pageSize, page * pageSize) };
+  return { filters, formats, genres, showGenres, count: matches.length, page, pages, rows: matches.slice((page - 1) * pageSize, page * pageSize) };
 }
 
 export function GymCatalog({ title, base, catalog, children }: {
@@ -22,11 +23,12 @@ export function GymCatalog({ title, base, catalog, children }: {
   catalog: ReturnType<typeof getCatalogPage>;
   children?: ReactNode;
 }) {
-  const { filters, formats, count, rows, page, pages } = catalog;
-  const activeCount = filters.level.length + filters.difficulty.length + filters.format.length;
+  const { filters, formats, genres, showGenres, count, rows, page, pages } = catalog;
+  const groups = catalogGroups.filter(group => group.key !== "genre" || showGenres);
+  const activeCount = groups.reduce((total, { key }) => total + filters[key].length, 0);
   function pageHref(target: number) {
     const query = new URLSearchParams();
-    for (const { key } of catalogGroups) filters[key].forEach(value => query.append(key, value));
+    for (const { key } of groups) filters[key].forEach(value => query.append(key, value));
     if (filters.query) query.set("q", filters.query);
     if (target > 1) query.set("page", String(target));
     return query.size ? base + "?" + query : base;
@@ -48,10 +50,15 @@ export function GymCatalog({ title, base, catalog, children }: {
           </summary>
         </details>
           <Form action={base} autoComplete="off" key={pageHref(1)} className="grid gap-4 border-t border-line px-3 py-4">
-            {catalogGroups.map(({ key, label, values }) => (
+            {groups.map(({ key, label, values }) => (
               <fieldset key={key} className="min-w-0">
                 <legend className="mb-1 text-sm font-semibold">{label}</legend>
-                {Object.entries(values).filter(([value]) => key !== "format" || formats.has(value as CatalogRow["formats"][number]))
+                {Object.entries(values).filter(([value]) => {
+                  if (filters[key].includes(value)) return true;
+                  if (key === "format") return formats.has(value as CatalogRow["formats"][number]);
+                  if (key === "genre") return [...genres].some(genre => genre === value);
+                  return true;
+                })
                   .map(([value, name]) => (
                     <label key={value} className="flex min-h-8 items-center gap-2 text-sm leading-5">
                       <input type="checkbox" className="size-4 shrink-0 accent-[var(--accent)]" name={key} value={value} defaultChecked={filters[key].includes(value)} />

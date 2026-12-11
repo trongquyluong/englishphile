@@ -1,3 +1,4 @@
+import { projectReadingTask } from "@/lib/questions/reading-task";
 import type {
   ContentStatus,
   Difficulty,
@@ -48,11 +49,13 @@ export type LearnerQuestionDTO = {
   triosSentences: TriosSentences | null;
   writingRubric: WritingRubricPresentation | null;
   listeningPresentation: ListeningPresentationDTO | null;
+  readingTask?: NonNullable<ReturnType<typeof projectReadingTask>>;
 };
 
 export type LearnerProblemDTO = {
   id: string;
   title: string;
+  sourceTitle?: string | null;
   slug: string;
   skillType: SkillType;
   questionType: QuestionType;
@@ -87,6 +90,7 @@ export type LearnerQuestionSource = {
 export type LearnerProblemSource = {
   id: string;
   title: string;
+  sourceTitle?: string | null;
   slug: string;
   skillType: SkillType;
   questionType: QuestionType;
@@ -180,6 +184,7 @@ export function toLearnerQuestionDTO(
       ? validateTriosSentences(question.metadata).sentences
       : null;
 
+  const readingTask = question.skillType === "READING" ? projectReadingTask(question.metadata) : undefined;
   const listeningPresentation = projectListeningPresentation(
     question.metadata,
     question.options,
@@ -211,6 +216,7 @@ export function toLearnerQuestionDTO(
     writingRubric:
       question.type === "WRITING_PROMPT" ? writingRubric : null,
     listeningPresentation,
+    ...(readingTask ? { readingTask } : {}),
   };
 }
 
@@ -221,6 +227,7 @@ export function toLearnerProblemDTO(
   return {
     id: problem.id,
     title: problem.title,
+    ...(problem.sourceTitle ? { sourceTitle: problem.sourceTitle } : {}),
     slug: problem.slug,
     skillType: problem.skillType,
     questionType: problem.questionType,

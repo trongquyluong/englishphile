@@ -1,3 +1,4 @@
+import { classifyProblem } from "@/lib/gym/catalog";
 import { Prisma, type ContentStatus, type PrismaClient } from "@prisma/client";
 import type {
   ImportIssue,
@@ -277,6 +278,7 @@ export async function createProblemWithQuestions(
       title: problem.title,
       slug: problem.slug,
       skillType: problem.skillType,
+      gymLevel: classifyProblem(problem.skillType, problem.questions, problem.topics, problem.slug).level,
       questionType: problem.questionType,
       difficulty: problem.difficulty,
       sourceCollectionId,

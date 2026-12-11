@@ -38,6 +38,12 @@ export function QuestionRenderer({ problem, answers, onChange, disabled, practic
     return <ListeningPractice questions={questions} answers={answers} onChange={onChange} disabled={disabled} instruction={instruction} />;
   }
 
+  if (problem.questionType === "READING_MCQ" || (problem.skillType === "READING" && questions.some(question => question.readingTask))) {
+    return <ReadingQuestion questions={practice ? questions.map(question => ({
+      ...question, prompt: readingPromptForPractice(problem.slug, problem.sourceTitle ?? problem.title, question.prompt),
+    })) : questions} answers={answers} onChange={onChange} disabled={disabled} instruction={instruction} gymWorkspace={gymWorkspace} />;
+  }
+
   if (problem.questionType === "GUIDED_CLOZE") {
     return <div className="grid gap-4">{instruction} <GuidedClozeQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} /></div>;
   }
@@ -46,11 +52,6 @@ export function QuestionRenderer({ problem, answers, onChange, disabled, practic
     return <div className="grid gap-4">{instruction} <OpenClozeQuestion questions={questions} answers={answers} onChange={onChange} disabled={disabled} /></div>;
   }
 
-  if (problem.questionType === "READING_MCQ") {
-    return <ReadingQuestion questions={practice ? questions.map(question => ({
-      ...question, prompt: readingPromptForPractice(problem.slug, problem.title, question.prompt),
-    })) : questions} answers={answers} onChange={onChange} disabled={disabled} instruction={instruction} gymWorkspace={gymWorkspace} />;
-  }
 
   return (
     <div className="grid min-w-0 gap-6">

@@ -81,7 +81,7 @@ export default async function AdminProblemEditPage({ params, searchParams }: Pag
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-medium">
               Tiêu đề
-              <input name="title" defaultValue={problem.title} className={inputClass()} />
+              <input name="title" defaultValue={problem.sourceTitle ?? problem.title} className={inputClass()} />
             </label>
             <label className="grid gap-1.5 text-sm font-medium">
               Slug

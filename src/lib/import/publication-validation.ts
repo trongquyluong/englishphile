@@ -1,3 +1,4 @@
+import { readingPublicationIssues } from "@/lib/questions/reading-task";
 import type { ContentStatus } from "@prisma/client";
 import type { ImportIssue, ImportPlan } from "@/lib/import/types";
 import { validateErrorIdentificationContract } from "@/lib/questions/error-identification-contract";
@@ -65,7 +66,15 @@ export function enforceImportPublicationContract(
       }
       return candidate;
     });
-  const issues = [...retainedIssues, ...publicationIssues(plan)];
+  const readingIssues = plan.payload.problems.flatMap(problem =>
+    readingPublicationIssues(problem.questions).map(issue => ({
+      level: "error" as const,
+      path: "problems." + problem.slug + ".questions." + problem.questions[issue.index].orderIndex + ".metadata.readingGroupId",
+      message: issue.message,
+      code: "READING_GROUP_INVALID",
+    })),
+  );
+  const issues = [...retainedIssues, ...publicationIssues(plan), ...readingIssues];
   const errors = issues.filter((candidate) => candidate.level === "error").length;
   const warnings = issues.filter((candidate) => candidate.level === "warning").length;
 
