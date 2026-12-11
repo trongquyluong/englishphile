@@ -1,3 +1,4 @@
+import { readingLayoutFindings } from "@/lib/questions/reading-layout";
 import { catalogTopicIssue } from "@/lib/gym/catalog";
 import { z } from "zod";
 import type { Difficulty, QuestionType, SkillType, SourceType } from "@prisma/client";
@@ -436,6 +437,9 @@ export function normalizeProblem(
     orderIndex,
   };
 
+  issues.push(...readingLayoutFindings(problem).map(({ path: field, code, message }) => ({
+    level: "warning" as const, path: `${path}.${field}`, code, message,
+  })));
   const topicIssue = catalogTopicIssue(problem.topics);
   if (topicIssue) issues.push({ level: "error", path: path + ".topics", message: topicIssue });
   return { problem: topicIssue || issues.some((issue) => issue.level === "error" && issue.path.endsWith(".questions")) ? null : problem, issues };

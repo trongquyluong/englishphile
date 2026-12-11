@@ -1,3 +1,4 @@
+import { readingLayoutFindings } from "@/lib/questions/reading-layout";
 import { catalogTopicIssue } from "@/lib/gym/catalog";
 import type { Difficulty, QuestionType, SkillType, SourceType } from "@prisma/client";
 import type {
@@ -209,6 +210,9 @@ export function normalizeCsvText(text: string) {
   }
 
   const problems = [...grouped.values()].filter(problem => {
+    issues.push(...readingLayoutFindings(problem).map(({ path, code, message }) => ({
+      level: "warning" as const, path: `problems.${problem.slug}.${path}`, code, message,
+    })));
     const topicIssue = catalogTopicIssue(problem.topics);
     if (!topicIssue) return true;
     issues.push({ level: "error", path: "problems." + problem.slug + ".topics", message: topicIssue });

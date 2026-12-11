@@ -359,6 +359,16 @@ deterministic file/problem/question locations, issue codes or duplicate groups,
 and safe option representations are available in JSON mode:
 `npm run --silent audit:content-packs -- --format=json`.
 
+### Reading layout review
+
+JSON and CSV dry runs and Content QA report `READING_LAYOUT_*` findings for
+Reading text. Check passages, prompts, and options against the source. Rejoin
+print-wrapped lines within a paragraph and remove confirmed page artifacts.
+Keep intended paragraphs, headings, blanks, insertion markers, and all line
+or paragraph references meaningful at different widths. Record any confirmed
+intentional layout in the review ledger. Repeat the dry run and inspect the
+Reading view on a narrow viewport and after moving the desktop divider.
+
 ### Phase 2 PR 14 persisted Content QA review signals
 
 Persisted Content QA now reuses one pure explanation-depth heuristic with the
