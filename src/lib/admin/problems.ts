@@ -1,4 +1,5 @@
-import { catalogTopicIssue } from "@/lib/gym/catalog";
+import { readingPublicationIssues } from "@/lib/questions/reading-task";
+import { catalogSchoolLevel, catalogTopicIssue, gymBankForSkill } from "@/lib/gym/catalog";
 import { practiceRetirementKind } from "@/lib/problems/practice-retirement";
 import { CefrLevel, Prisma, type ContentStatus, type Difficulty, type QuestionType, type SkillType } from "@prisma/client";
 import { createContentAuditLog } from "@/lib/admin/audit";
@@ -91,7 +92,7 @@ export async function validateProblemCanPublish(
     return ["Không thể publish bài chưa có câu hỏi."];
   }
 
-  const errors: string[] = [];
+  const errors = readingPublicationIssues(questions).map(issue => issue.message);
   for (const question of questions) {
     const questionErrors = questionPublishErrors(question);
     errors.push(...questionErrors.map((message) => `${question.prompt.slice(0, 40) || question.id}: ${message}`));
@@ -134,6 +135,14 @@ async function updateProblem(
   });
   if (!before) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
 
+  if (before.gymBank && gymBankForSkill(payload.skillType) !== before.gymBank) {
+    return { ok: false, message: "Kho luyện của bài đã đánh số trong Gym cần được giữ." };
+  }
+  const selectedGymLevel = catalogSchoolLevel(payload.topicTags);
+  if (before.gymLevel && selectedGymLevel && selectedGymLevel !== before.gymLevel) {
+    return { ok: false, message: "Cấp học của bài đã đánh số trong Gym cần được giữ." };
+  }
+
   const topics = await Promise.all(payload.topicTags.filter(Boolean).map((topic) => createOrReuseAdminTopic(topic, db)));
   const reviewedAt = payload.contentStatus === "PUBLISHED" || payload.contentStatus === "NEEDS_REVIEW" ? new Date() : null;
   const publishedAt = payload.contentStatus === "PUBLISHED" ? (before.publishedAt ?? new Date()) : payload.contentStatus === "ARCHIVED" ? before.publishedAt : null;
@@ -142,6 +151,7 @@ async function updateProblem(
     where: { id: payload.id },
     data: {
       title: payload.title.trim(),
+      gymLevel: before.gymLevel ?? selectedGymLevel,
       slug,
       statement: payload.statement.trim(),
       instructions: payload.instructions?.trim() || null,
@@ -232,6 +242,8 @@ export async function updateProblemWithQuestions(
     if (normalizedProblemPayload.contentStatus === "PUBLISHED") {
       const submittedById = new Map(normalizedQuestionPayloads.map((question) => [question.id, question]));
       const candidateQuestions = stored.questions.map((question) => submittedById.get(question.id) ?? question);
+      const groupIssue = readingPublicationIssues(candidateQuestions)[0];
+      if (groupIssue) return { ok: false, message: groupIssue.message };
       if (candidateQuestions.length === 0) return { ok: false, message: "Không thể publish bài chưa có câu hỏi." };
       for (const question of candidateQuestions) {
         const errors = questionPublishErrors(question);
@@ -299,6 +311,8 @@ async function updateProblemStatusesInTransaction(
       const topicsIssue = catalogTopicIssue(target.problemTopics?.map(({ topic }) => topic.name) ?? []);
       if (topicsIssue) return { ok: false as const, message: topicsIssue };
       if (!target.questions.length) return { ok: false as const, message: "Không thể publish bài chưa có câu hỏi." };
+      const groupIssue = readingPublicationIssues(target.questions)[0];
+      if (groupIssue) return { ok: false as const, message: groupIssue.message };
       for (const question of target.questions) {
         const errors = questionPublishErrors(question);
         if (errors.length) return { ok: false as const, message: errors[0] };

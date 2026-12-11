@@ -1,3 +1,4 @@
+import { hasRepeatedReadingChoice } from "@/lib/questions/reading-task";
 import type { QuestionType } from "@prisma/client";
 
 type FormEntry = readonly [string, FormDataEntryValue];
@@ -214,7 +215,7 @@ function requireStringObject(value: unknown, allowedFields: ReadonlySet<string>)
 /** Enforce the answer shape actually rendered for each persisted QuestionType. */
 export function requireSupportedQuestionAnswerShapes(
   answers: Record<string, unknown>,
-  questions: ReadonlyArray<{ id: string; type: QuestionType }>,
+  questions: ReadonlyArray<{ id: string; problemId?: string; type: QuestionType; skillType?: string; metadata?: unknown }>,
 ) {
   const questionById = new Map(questions.map((question) => [question.id, question]));
   for (const [questionId, answer] of Object.entries(answers)) {
@@ -228,6 +229,7 @@ export function requireSupportedQuestionAnswerShapes(
       return invalid();
     }
   }
+  if (hasRepeatedReadingChoice(questions, answers)) return invalid();
 }
 
 export function parseDiagnosticAnswerEntries(

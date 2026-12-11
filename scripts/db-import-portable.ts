@@ -49,7 +49,7 @@ import "dotenv/config";
 import path from "node:path";
 import fs from "node:fs";
 import { createInterface } from "node:readline";
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type GymBank, type GymSchoolLevel } from "@prisma/client";
 import { resolvePortableImportFile } from "@/lib/import/portable-import-path";
 import { parsePortableUserRole } from "@/lib/import/portable-user-role";
 import {
@@ -303,10 +303,26 @@ async function main() {
   }
 
   async function upsertProblem(problem: Record<string, unknown>) {
+    const existing = await prisma.problem.findUnique({
+      where: { slug: problem.slug as string },
+      select: { gymLevel: true, gymBank: true, gymNumber: true },
+    });
+    if (existing?.gymNumber && typeof problem.gymNumber === "number"
+      && (problem.gymNumber !== existing.gymNumber || problem.gymBank !== existing.gymBank || problem.gymLevel !== existing.gymLevel)) {
+      throw new Error("Gym problem identity conflicts with the target database.");
+    }
+    const identity = existing?.gymNumber == null && typeof problem.gymNumber === "number" ? {
+      gymLevel: problem.gymLevel as GymSchoolLevel,
+      gymBank: problem.gymBank as GymBank,
+      gymNumber: problem.gymNumber,
+    } : {};
+    const sourceTitle = typeof problem.sourceTitle === "string" ? problem.sourceTitle : undefined;
     await prisma.problem.upsert({
       where: { slug: problem.slug as string },
       update: {
-        title: problem.title as string,
+        ...identity,
+        sourceTitle,
+        title: existing?.gymNumber && sourceTitle ? sourceTitle : problem.title as string,
         skillType: problem.skillType as
           | "PRONUNCIATION"
           | "MULTIPLE_CHOICE"
@@ -357,7 +373,9 @@ async function main() {
       },
       create: {
         id: problem.id as string,
-        title: problem.title as string,
+        ...identity,
+        sourceTitle,
+        title: existing?.gymNumber && sourceTitle ? sourceTitle : problem.title as string,
         slug: problem.slug as string,
         skillType: problem.skillType as
           | "PRONUNCIATION"

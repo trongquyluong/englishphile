@@ -12,6 +12,7 @@ type DuplicateCandidate = {
   problem: {
     id: string;
     title: string;
+    sourceTitle?: string | null;
     statement: string;
   };
 };
@@ -136,7 +137,7 @@ export async function findExactDuplicateQuestion(problem: NormalizedProblem, que
       skillType: question.skillType,
       problem: { contentStatus: { not: "ARCHIVED" } },
     },
-    include: { problem: { select: { id: true, title: true, statement: true } } },
+    include: { problem: { select: { id: true, title: true, sourceTitle: true, statement: true } } },
     take: 500,
   });
   const fingerprint = getQuestionFingerprint(question, `${problem.title} ${problem.statement}`);
@@ -146,7 +147,7 @@ export async function findExactDuplicateQuestion(problem: NormalizedProblem, que
       type: candidate.type,
       skillType: candidate.skillType,
     } as NormalizedQuestion;
-    return fingerprint === getQuestionFingerprint(candidateQuestion, `${candidate.problem.title} ${candidate.problem.statement}`);
+    return fingerprint === getQuestionFingerprint(candidateQuestion, `${candidate.problem.sourceTitle ?? candidate.problem.title} ${candidate.problem.statement}`);
   });
 }
 
@@ -157,15 +158,21 @@ export async function findNearDuplicateQuestions(problem: NormalizedProblem, que
       skillType: question.skillType,
       problem: { contentStatus: { not: "ARCHIVED" } },
     },
-    include: { problem: { select: { id: true, title: true, statement: true } } },
+    include: { problem: { select: { id: true, title: true, sourceTitle: true, statement: true } } },
     take: 500,
   });
   const transformation = question.type === "SENTENCE_TRANSFORMATION";
   const questionText = questionComparableText(question, transformation ? "" : `${problem.title} ${problem.statement}`);
+  // A common reading passage is context. Require similar questions as well.
+  const readingItemText = question.skillType === "READING" ? normalizeQuestionText([question.prompt, optionText(question.options)].join(" ")) : "";
+
   return candidates
+    .filter(candidate => !readingItemText || calculateTextSimilarity(
+      readingItemText, [candidate.prompt, optionText(candidate.options)].join(" "),
+    ) >= 0.75)
     .filter((candidate) => !transformation || transformationConstraints(candidate) === transformationConstraints(question))
     .map((candidate) => {
-      const candidateText = questionComparableText(toNormalizedCandidate(candidate), transformation ? "" : `${candidate.problem.title} ${candidate.problem.statement}`);
+      const candidateText = questionComparableText(toNormalizedCandidate(candidate), transformation ? "" : `${candidate.problem.sourceTitle ?? candidate.problem.title} ${candidate.problem.statement}`);
       return { candidate, similarity: calculateTextSimilarity(questionText, candidateText) };
     })
     .filter((item) => item.similarity >= 0.75)

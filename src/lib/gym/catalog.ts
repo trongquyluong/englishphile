@@ -1,4 +1,4 @@
-import type { QuestionType, SkillType } from "@prisma/client";
+import type { GymBank, QuestionType, SkillType } from "@prisma/client";
 import { readListeningPracticeLevel } from "@/lib/questions/listening-contract";
 
 export const schoolLevels = { THCS: "THCS", THPT: "THPT" } as const;
@@ -9,6 +9,10 @@ export const practiceFormats = {
   tf: "Đúng / Sai",
   tfng: "Đúng / Sai / Không có thông tin",
   headings: "Ghép tiêu đề",
+  matching: "Ghép cặp",
+  gappedText: "Điền đoạn hoặc câu",
+  wordBank: "Điền từ cho sẵn",
+  ordering: "Sắp xếp đoạn",
   wordForm: "Biến đổi từ",
   guidedCloze: "Điền từ có lựa chọn",
   openCloze: "Điền từ tự do",
@@ -24,6 +28,15 @@ export const practiceFormats = {
   mixed: "Kết hợp",
 } as const;
 
+export const listeningGenres = {
+  ielts: "IELTS",
+  cambridgeEnglish: "Cambridge English",
+  authentic: "Nguồn thực tế",
+  original: "Tự biên soạn",
+  other: "Khác",
+} as const;
+
+export type ListeningGenre = keyof typeof listeningGenres;
 export type SchoolLevel = keyof typeof schoolLevels;
 export type PracticeDifficulty = keyof typeof practiceDifficulties;
 export type PracticeFormat = keyof typeof practiceFormats;
@@ -34,13 +47,19 @@ export const lexicoSkills = [
   "COLLOCATIONS", "PHRASAL_VERBS", "TRANSITIONS", "GRAMMAR_FOCUS",
 ] satisfies SkillType[];
 
+export function gymBankForSkill(skill: SkillType): GymBank {
+  return skill === "READING" || skill === "LISTENING" || skill === "WRITING" ? skill : "LEXICO";
+}
+
 type CatalogQuestion = { type: QuestionType; metadata?: unknown; options?: unknown };
 export type CatalogRow = {
   id: string;
   title: string;
   href: string;
   level?: SchoolLevel;
+  number?: number;
   difficulty?: PracticeDifficulty;
+  genres?: ListeningGenre[];
   formats: PracticeFormat[];
   search: string;
   score?: string;
@@ -73,11 +92,50 @@ function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
 
+const readingFormats: Record<string, PracticeFormat> = {
+  MCQ: "mcq",
+  GUIDED_CLOZE: "guidedCloze",
+  OPEN_CLOZE: "openCloze",
+  GAPPED_TEXT: "gappedText",
+  WORD_BANK: "wordBank",
+  TRUE_FALSE: "tf",
+  TRUE_FALSE_NOT_GIVEN: "tfng",
+  TFNG: "tfng",
+  MATCHING: "matching",
+  MATCHING_HEADINGS: "headings",
+  PARAGRAPH_ORDERING: "ordering",
+  SHORT_ANSWER: "shortAnswer",
+  MIXED: "mixed",
+};
+
+const listeningFormats: Record<string, PracticeFormat> = {
+  MULTIPLE_CHOICE: "mcq",
+  MCQ: "mcq",
+  MATCHING: "matching",
+  GAP_FILLING: "gap",
+  TRUE_FALSE: "tf",
+  TRUE_FALSE_NOT_GIVEN: "tfng",
+  TFNG: "tfng",
+  SHORT_ANSWER: "shortAnswer",
+  MIXED: "mixed",
+};
+
+function taggedFormat(value: unknown, choices: Record<string, PracticeFormat>) {
+  return typeof value === "string" && Object.hasOwn(choices, value) ? choices[value] : undefined;
+}
+
 function taskFormat(question: CatalogQuestion, skill: SkillType): PracticeFormat | undefined {
-  if (skill === "READING" && question.type === "READING_MCQ" &&
-      record(question.metadata).readingFormat === "MATCHING_HEADINGS" &&
-      Array.isArray(question.options) && question.options.length >= 4) return "headings";
-  if (question.type === "LISTENING_MCQ" && record(record(question.metadata).listening).exerciseGroup === "TRUE_FALSE") return "tf";
+  const metadata = record(question.metadata);
+  const listening = record(metadata.listening);
+  if (skill === "READING") {
+    const format = taggedFormat(metadata.readingFormat, readingFormats);
+    if (format) return format;
+  }
+  if (skill === "LISTENING") {
+    const format = taggedFormat(listening.practiceFormat, listeningFormats);
+    if (format) return format;
+    if (listening.exerciseGroup === "TRUE_FALSE") return "tf";
+  }
   if (question.type === "LISTENING_MCQ" || question.type === "READING_MCQ" || (question.type === "MCQ" && skill === "READING")) {
     const labels = Array.isArray(question.options) ? question.options.map((option) =>
       String(record(option).text ?? record(option).label ?? "").trim().toLowerCase().replace(/\s+/g, " "),
@@ -87,9 +145,15 @@ function taskFormat(question: CatalogQuestion, skill: SkillType): PracticeFormat
       if (labels.length === 3 && labels.includes("not given")) return "tfng";
     }
   }
-  if (skill === "READING" && (question.type === "SHORT_ANSWER" || question.type === "OPEN_CLOZE")) return "gap";
   if (skill === "SENTENCE_TRANSFORMATION" && question.type === "SHORT_ANSWER") return "transformation";
   return typeFormats[question.type];
+}
+
+function listeningGenre(question: CatalogQuestion): ListeningGenre {
+  const listening = record(record(question.metadata).listening);
+  const genre = listening.genre;
+  if (typeof genre === "string" && Object.hasOwn(listeningGenres, genre)) return genre as ListeningGenre;
+  return "other";
 }
 
 function taggedLevels(topics: readonly string[]) {
@@ -100,6 +164,11 @@ function taggedDifficulties(topics: readonly string[]) {
   return (Object.keys(practiceDifficulties) as PracticeDifficulty[]).filter(key =>
     topics.some(topic => topic.trim().toLocaleLowerCase("vi") === practiceDifficulties[key].toLocaleLowerCase("vi")),
   );
+}
+
+export function catalogSchoolLevel(topics: readonly string[]) {
+  const levels = taggedLevels(topics);
+  return levels.length === 1 ? levels[0] : undefined;
 }
 
 export function catalogTopicIssue(topics: readonly string[]) {
@@ -113,14 +182,15 @@ export function classifyProblem(skill: SkillType, questions: CatalogQuestion[], 
 
   const levels = new Set(questions.flatMap((question) => readListeningPracticeLevel(question.metadata) ?? []));
   const [listeningLevel] = levels;
-  const explicitLevels = taggedLevels(topics);
+  const explicitLevel = catalogSchoolLevel(topics);
   const explicitDifficulties = taggedDifficulties(topics);
   return {
     level: skill === "LISTENING" && levels.size === 1 && listeningLevel ? listeningSchoolLevels[listeningLevel] :
-      explicitLevels.length === 1 ? explicitLevels[0] : undefined,
+      explicitLevel,
     difficulty: explicitDifficulties.length === 1 ? explicitDifficulties[0] :
       skill === "LISTENING" && slug && Object.hasOwn(calibratedListening, slug) ? calibratedListening[slug] : undefined,
     formats,
+    ...(skill === "LISTENING" ? { genres: [...new Set(questions.map(listeningGenre))] } : {}),
   };
 }
 
@@ -129,6 +199,7 @@ export const catalogGroups = [
   { key: "level", label: "Cấp học", values: schoolLevels },
   { key: "difficulty", label: "Độ khó", values: practiceDifficulties },
   { key: "format", label: "Dạng bài", values: practiceFormats },
+  { key: "genre", label: "Thể loại nghe", values: listeningGenres },
 ] as const;
 
 export function catalogSelection(params: CatalogParams) {
@@ -141,6 +212,7 @@ export function catalogSelection(params: CatalogParams) {
     level: valid("level", schoolLevels),
     difficulty: valid("difficulty", practiceDifficulties),
     format: valid("format", practiceFormats),
+    genre: valid("genre", listeningGenres),
     query: typeof params.q === "string" ? params.q.trim().slice(0, 120) : "",
     page: typeof params.page === "string" && /^\d{1,6}$/.test(params.page) ? Math.max(1, Number(params.page)) : 1,
   };
@@ -152,7 +224,16 @@ export function filterCatalog(rows: CatalogRow[], filters: ReturnType<typeof cat
     (!filters.level.length || (row.level && filters.level.includes(row.level))) &&
     (!filters.difficulty.length || (row.difficulty && filters.difficulty.includes(row.difficulty))) &&
     (!filters.format.length || row.formats.some(format => filters.format.includes(format))) &&
+    (!filters.genre.length || row.genres?.some(genre => filters.genre.includes(genre))) &&
     (!search || row.search.toLocaleLowerCase("vi").includes(search)),
+  );
+}
+
+export function sortCatalog(rows: readonly CatalogRow[]) {
+  const levelRank = { THCS: 0, THPT: 1 };
+  return [...rows].sort((a, b) =>
+    (a.level ? levelRank[a.level] : 2) - (b.level ? levelRank[b.level] : 2) ||
+    (a.number ?? Number.MAX_SAFE_INTEGER) - (b.number ?? Number.MAX_SAFE_INTEGER),
   );
 }
 

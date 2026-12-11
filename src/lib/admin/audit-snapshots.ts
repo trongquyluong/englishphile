@@ -33,7 +33,7 @@ export function questionAuditSnapshots(before: unknown, after: unknown) {
   }));
 }
 
-const problemFields = ["title", "slug", "statement", "instructions", "skillType", "questionType", "difficulty", "estimatedMinutes", "sourceCollectionId", "contentStatus", "publishedAt", "reviewedAt", "reviewedById", "problemTopics"] as const;
+const problemFields = ["title", "sourceTitle", "gymLevel", "gymNumber", "slug", "statement", "instructions", "skillType", "questionType", "difficulty", "estimatedMinutes", "sourceCollectionId", "contentStatus", "publishedAt", "reviewedAt", "reviewedById", "problemTopics"] as const;
 export function problemAuditSnapshots(before: unknown, after: unknown) {
   return pair(before, after, problemFields, (item) => ({
     id: item.id,

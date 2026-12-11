@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogSelection, catalogTopicIssue, classifyProblem, filterCatalog, formatPracticeScore, type CatalogRow } from "./catalog";
+import { catalogSelection, catalogTopicIssue, classifyProblem, filterCatalog, formatPracticeScore, sortCatalog, type CatalogRow } from "./catalog";
 
 const base: CatalogRow = { id: "p1", title: "Pond", href: "/problems/pond", formats: ["tfng"], search: "Pond and plants" };
 
@@ -33,5 +33,19 @@ describe("Gym catalog selection", () => {
     expect(catalogTopicIssue(["THCS", "thcs"])).toBeUndefined();
     expect(catalogTopicIssue(["THCS", "THPT"])).toMatch(/một cấp học/);
     expect(catalogTopicIssue(["Dễ", "Khó"])).toMatch(/một độ khó/);
+  });
+
+  it("prioritizes authored Reading formats and sorts numeric identities within school level", () => {
+    const metadata = { readingFormat: "WORD_BANK" };
+    expect(classifyProblem("READING", [
+      { type: "READING_MCQ", metadata, options: [{ text: "True" }, { text: "False" }] },
+      { type: "OPEN_CLOZE" },
+    ], ["THCS"]).formats).toEqual(["mixed", "wordBank", "openCloze"]);
+    const rows: CatalogRow[] = [
+      { ...base, id: "one", level: "THPT", number: 1 },
+      { ...base, id: "ten", level: "THCS", number: 10 },
+      { ...base, id: "two", level: "THCS", number: 2 },
+    ];
+    expect(sortCatalog(rows).map(row => row.id)).toEqual(["two", "ten", "one"]);
   });
 });

@@ -23,9 +23,10 @@ export default async function GymWritingPage({ searchParams }: { searchParams?: 
     title: prompt.title,
     href: "/gym/writing/grader?prompt=" + encodeURIComponent(prompt.slug),
     level: prompt.level,
+    number: prompt.practiceNumber,
     difficulty: prompt.practiceDifficulty,
     formats: [prompt.writingFormat],
-    search: prompt.title + " " + prompt.statement,
+    search: prompt.title + " " + prompt.sourceTitle + " " + prompt.statement,
   }));
   const catalog = getCatalogPage(rows, params ?? {});
   const slugs = catalog.rows.map(row => row.id);

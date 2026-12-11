@@ -367,9 +367,33 @@ model Topic {
   updatedAt      DateTime       @updatedAt
 }
 
+enum GymSchoolLevel {
+  THCS
+  THPT
+}
+
+enum GymBank {
+  LISTENING
+  READING
+  WRITING
+  LEXICO
+}
+
+model GymNumberCounter {
+  level      GymSchoolLevel
+  bank       GymBank
+  lastNumber Int
+
+  @@id([level, bank])
+}
+
 model Problem {
   id                 String              @id @default(cuid())
   title              String
+  sourceTitle        String?
+  gymLevel           GymSchoolLevel?
+  gymBank            GymBank?
+  gymNumber          Int?
   slug               String              @unique
   skillType          SkillType
   questionType       QuestionType
@@ -406,6 +430,7 @@ model Problem {
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 
+  @@unique([gymLevel, gymBank, gymNumber])
 }
 
 model Question {

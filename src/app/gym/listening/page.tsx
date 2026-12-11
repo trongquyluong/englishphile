@@ -8,7 +8,7 @@ import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 export default async function GymListeningPage({ searchParams }: { searchParams?: Promise<CatalogParams> } = {}) {
   if (!isListeningLearnerEnabled()) notFound();
   const [user, entries, params] = await Promise.all([getCurrentUser(), getProblemCatalog(["LISTENING"], true), searchParams]);
-  const catalog = getCatalogPage(entries.map(({ row }) => row), params ?? {});
+  const catalog = getCatalogPage(entries.map(({ row }) => row), params ?? {}, true);
   await addPracticeResults(catalog.rows, entries, user?.id);
   return <GymCatalog title="Luyện nghe" base="/gym/listening" catalog={catalog} />;
 }
