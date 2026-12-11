@@ -1,3 +1,4 @@
+import { readingLayoutFindings } from "@/lib/questions/reading-layout";
 import { readingPublicationIssues } from "@/lib/questions/reading-task";
 import { catalogTopicIssue } from "@/lib/gym/catalog";
 import type { Prisma, Problem, Question } from "@prisma/client";
@@ -412,6 +413,15 @@ function checkProblem(problem: ProblemForQa): QaIssue[] {
     });
   }
 
+  for (const { code, message, path, questionIndex } of readingLayoutFindings(problem)) {
+    const question = questionIndex === undefined ? undefined : problem.questions[questionIndex];
+    pushIssue(issues, problem, {
+      severity: "WARNING",
+      entityType: question ? "Question" : "Problem",
+      entityId: question?.id ?? problem.id,
+      code, message, path,
+    });
+  }
   problem.questions.forEach((question) => checkQuestion(problem, question, issues));
 
   const structurallyInvalidQuestionIds = new Set(
