@@ -213,6 +213,10 @@ export function SignUpEmailForm({ next, initialError }: SignUpEmailFormProps) {
           />
         </div>
 
+        <p className="text-xs leading-5 text-ink-soft">
+          Xem <Link href="/terms" className="font-semibold text-accent-strong underline">Điều khoản sử dụng</Link> và{" "}
+          <Link href="/privacy" className="font-semibold text-accent-strong underline">Chính sách quyền riêng tư</Link>.
+        </p>
         <button type="submit" disabled={pending} className="btn btn-primary mt-1 w-full rounded-lg">
           {pending ? "Đang gửi liên kết xác minh..." : "Gửi liên kết xác minh"}
         </button>
