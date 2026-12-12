@@ -690,6 +690,7 @@ model Contest {
   startsAt             DateTime?
   endsAt               DateTime?
   sourceName           String?
+  provinceCode         String?
   rules                String?
   createdById          String?
   createdBy            User?               @relation("ContestCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)

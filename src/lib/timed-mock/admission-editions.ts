@@ -56,6 +56,7 @@ type Exam = {
   slug: string;
   title: string;
   sourceName: string;
+  provinceCode: "ho-chi-minh";
   durationMinutes: number;
   originalMax: number;
   scoreScale: number;
@@ -69,7 +70,7 @@ function hcm(year: string, durationMinutes: number, originalMax: number, scoreSc
   return {
     slug: "chuyen-anh-vao-10-hcm-" + year,
     title: formatPastExamTitle("CHUYÊN", "TP.HCM", year),
-    sourceName: "Sở GD&ĐT TP.HCM", durationMinutes, originalMax, scoreScale, sections, writingRange, excludedQuestions,
+    sourceName: "Sở GD&ĐT TP.HCM", provinceCode: "ho-chi-minh", durationMinutes, originalMax, scoreScale, sections, writingRange, excludedQuestions,
   };
 }
 
@@ -86,6 +87,7 @@ export const admissionExams = {
     slug: "chuyen-anh-vao-10-ptnk-2021-2022",
     title: formatPastExamTitle("CHUYÊN", "Phổ Thông Năng Khiếu HCM", "2021-2022"),
     sourceName: "Trường Phổ thông Năng khiếu, ĐHQG TP.HCM",
+    provinceCode: "ho-chi-minh",
     durationMinutes: 120, originalMax: 100, scoreScale: 2, sections: ptnkSections, writingRange: [3, 8],
   } satisfies Exam,
 } satisfies Record<string, Exam>;

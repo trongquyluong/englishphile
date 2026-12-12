@@ -45,6 +45,7 @@
  *   16. ProblemTopics
  */
 
+import { isContestProvinceCode } from "@/lib/contest-province";
 import "dotenv/config";
 import path from "node:path";
 import fs from "node:fs";
@@ -554,6 +555,9 @@ async function main() {
   }
 
   async function upsertContest(contest: Record<string, unknown>) {
+    const provinceCode = isContestProvinceCode(contest.provinceCode) || contest.provinceCode === null
+      ? contest.provinceCode
+      : undefined;
     await prisma.$transaction(async (tx) => {
       const savedContest = await tx.contest.upsert({
         where: { slug: contest.slug as string },
@@ -568,6 +572,7 @@ async function main() {
           startsAt: contest.startsAt ? new Date(contest.startsAt as string) : null,
           endsAt: contest.endsAt ? new Date(contest.endsAt as string) : null,
           sourceName: (contest.sourceName as string | null) ?? null,
+          provinceCode,
           rules: (contest.rules as string | null) ?? null,
           createdById: (contest.createdById as string | null) ?? null,
         },
@@ -584,6 +589,7 @@ async function main() {
           startsAt: contest.startsAt ? new Date(contest.startsAt as string) : null,
           endsAt: contest.endsAt ? new Date(contest.endsAt as string) : null,
           sourceName: (contest.sourceName as string | null) ?? null,
+          provinceCode,
           rules: (contest.rules as string | null) ?? null,
           createdById: (contest.createdById as string | null) ?? null,
         },

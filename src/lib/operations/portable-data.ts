@@ -1,3 +1,4 @@
+import { isContestProvinceCode } from "@/lib/contest-province";
 import type { Prisma } from "@prisma/client";
 import {
   sanitizeDiagnosticAttemptMetadata,
@@ -122,6 +123,7 @@ export const PORTABLE_CONTEST_SELECT = {
   startsAt: true,
   endsAt: true,
   sourceName: true,
+  provinceCode: true,
   rules: true,
   createdById: true,
   createdAt: true,
@@ -180,6 +182,9 @@ function sanitizePortableContest(value: unknown) {
     startsAt: contest.startsAt,
     endsAt: contest.endsAt,
     sourceName: contest.sourceName,
+    ...(isContestProvinceCode(contest.provinceCode) || contest.provinceCode === null
+      ? { provinceCode: contest.provinceCode }
+      : {}),
     rules: contest.rules,
     createdById: contest.createdById,
     createdAt: contest.createdAt,

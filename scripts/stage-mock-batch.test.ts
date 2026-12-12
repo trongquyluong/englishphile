@@ -52,6 +52,23 @@ describe("archived contest batch", () => {
     expect(JSON.stringify(report)).not.toMatch(/at six|When does/);
   });
 
+  it("takes a canonical province from the source manifest and keeps national papers unassigned", async () => {
+    const slug = "province-archive";
+    const bytes = JSON.stringify(paper);
+    const fixture = entry(slug, bytes);
+    await writeFile(join(directory, slug + ".json"), bytes);
+    expect(await run([{ ...fixture, provinceCode: "ha-noi" }])).toMatchObject({
+      failed: 0, entries: [{ status: "VALID", provinceCode: "ha-noi" }],
+    });
+    const national = { ...fixture, registration: { ...fixture.registration, level: "THPT", kind: "HSGQG" } };
+    expect(await run([{ ...national, provinceCode: null }])).toMatchObject({
+      failed: 0, entries: [{ status: "VALID", provinceCode: null }],
+    });
+    for (const input of [{ ...fixture, provinceCode: "Hà Nội" }, { ...national, provinceCode: "ha-noi" }]) {
+      expect(await run([input])).toMatchObject({ failed: 1, entries: [{ status: "INVALID_ENTRY", reason: expect.stringContaining("provinceCode") }] });
+    }
+  });
+
   it("flags bad checksum and duplicate learner material while continuing with independent entries", async () => {
     const bytes = JSON.stringify(paper);
     const duplicate = JSON.stringify({ ...paper, version: "changed-version" });

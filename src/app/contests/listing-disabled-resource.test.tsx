@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ user: vi.fn(), findMany: vi.fn(), transaction: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", async importOriginal => ({
+  ...await importOriginal<typeof import("next/navigation")>(),
+  useRouter: () => ({ push: vi.fn() }),
+}));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.user }));
 vi.mock("@/lib/prisma", () => ({ prisma: { contest: { findMany: mocks.findMany }, $transaction: mocks.transaction } }));
 import ContestsPage from "./page";
@@ -54,14 +58,24 @@ describe("disabled Listening contest discovery resource boundary", () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
     mocks.user.mockResolvedValue({ id: "fixture-user" });
     mocks.transaction.mockImplementation(async (fn: (tx: unknown) => unknown) => fn({ contest: { findMany: mocks.findMany } }));
-    mocks.findMany.mockResolvedValue(Array.from({ length: 51 }, (_, i) => ({
+    const rows = Array.from({ length: 51 }, (_, i) => ({
       id: `contest-${i}`, slug: `contest-${i}`, title: `Đề ${i}`, contestType: "PAST_EXAM", status: "LIVE", visibility: "PUBLIC",
-      startsAt: null, endsAt: null, durationMinutes: null, description: null, _count: { problems: 0 },
-    })));
+      startsAt: null, endsAt: null, provinceCode: i === 50 ? "hai-phong" : "ha-noi", _count: { problems: 1, sections: 0 },
+    }));
+    mocks.findMany.mockResolvedValueOnce(rows).mockResolvedValueOnce(rows.slice(50));
 
     const html = renderToStaticMarkup(await ContestsPage({ searchParams: Promise.resolve({ level: "thcs" }) }));
     expect(html).not.toContain("Đề 50");
+    expect(html).toContain('<option value="hai-phong">Hải Phòng</option>');
+    expect(mocks.findMany.mock.calls[1][0].cursor).toEqual({ id: "contest-50" });
     expect(html).toContain("Danh sách có thể chưa đầy đủ");
     expect(html).not.toContain("Chưa làm");
+
+    mocks.findMany.mockResolvedValueOnce(rows).mockResolvedValueOnce(rows.slice(50));
+    const filtered = renderToStaticMarkup(await ContestsPage({
+      searchParams: Promise.resolve({ level: "thcs", province: "hai-phong", tab: "open" }),
+    }));
+    expect(filtered).toContain("Đề 50");
+    expect(filtered).not.toContain("Đề 49");
   });
 });
