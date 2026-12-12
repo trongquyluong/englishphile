@@ -1,115 +1,111 @@
-import Form from "next/form";
 import Link from "next/link";
-import type { ReactNode } from "react";
-import { catalogGroups, catalogSelection, filterCatalog, sortCatalog, type CatalogParams, type CatalogRow } from "@/lib/gym/catalog";
+import { Check } from "lucide-react";
+import {
+  catalogGroups, catalogHref, schoolLevels,
+  type CatalogPage, type PracticeFormat, type ListeningGenre, type SchoolLevel,
+} from "@/lib/gym/catalog";
 import { GymRowAction } from "./GymRowAction";
 
-const pageSize = 24;
+const quantity = new Intl.NumberFormat("vi-VN");
 
-export function getCatalogPage(rows: CatalogRow[], params: CatalogParams, showGenres = false) {
-  const filters = catalogSelection(params);
-  const formats = new Set(rows.flatMap(row => row.formats));
-  const genres = new Set(rows.flatMap(row => row.genres ?? []));
-  if (!showGenres) filters.genre = [];
-  const matches = sortCatalog(filterCatalog(rows, filters));
-  const pages = Math.max(1, Math.ceil(matches.length / pageSize));
-  const page = Math.min(filters.page, pages);
-  return { filters, formats, genres, showGenres, count: matches.length, page, pages, rows: matches.slice((page - 1) * pageSize, page * pageSize) };
-}
-
-export function GymCatalog({ title, base, catalog, children }: {
+export function GymCatalog({ title, base, catalog, showGenres = false }: {
   title: string;
   base: string;
-  catalog: ReturnType<typeof getCatalogPage>;
-  children?: ReactNode;
+  catalog: CatalogPage;
+  showGenres?: boolean;
 }) {
-  const { filters, formats, genres, showGenres, count, rows, page, pages } = catalog;
+  const { counts, selected, pendingFilters } = catalog;
+  const levelFilters = selected?.filters ?? pendingFilters;
   const groups = catalogGroups.filter(group => group.key !== "genre" || showGenres);
-  const activeCount = groups.reduce((total, { key }) => total + filters[key].length, 0);
-  function pageHref(target: number) {
-    const query = new URLSearchParams();
-    for (const { key } of groups) filters[key].forEach(value => query.append(key, value));
-    if (filters.query) query.set("q", filters.query);
-    if (target > 1) query.set("page", String(target));
-    return query.size ? base + "?" + query : base;
-  }
 
   return (
-    <div data-seasonal-page className="mx-auto grid w-full max-w-6xl gap-6">
-      <header className="border-b border-line pb-4">
-        <Link href="/gym" className="inline-flex min-h-11 items-center text-sm font-medium text-accent-strong hover:underline">Gym</Link>
-        <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">{title}</h1>
+    <div data-seasonal-page className="mx-auto grid w-full min-w-0 max-w-6xl gap-5">
+      <header className="border-b border-line pb-5">
+        <Link href="/gym" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-medium text-accent-strong hover:underline">Gym</Link>
+        <h1 className="break-words font-serif text-4xl tracking-tight sm:text-5xl">{title}</h1>
+        <p className="mt-2 text-sm text-ink-soft">{quantity.format(counts.THCS + counts.THPT)} bài khả dụng</p>
+        <nav aria-label="Cấp học" className="mt-4 flex flex-wrap gap-2">
+          {(Object.keys(schoolLevels) as SchoolLevel[]).map(level => (
+            <Link key={level} prefetch={false} scroll={false} href={catalogHref(base, { ...levelFilters, level, page: selected?.filters.level === level ? selected.page : 1 })}
+              aria-current={selected?.filters.level === level ? "true" : undefined}
+              className={selected?.filters.level === level ? "btn btn-primary" : "btn btn-secondary"}>
+              {level} · {quantity.format(counts[level])} bài
+            </Link>
+          ))}
+        </nav>
       </header>
-      {children}
-      <div className="grid min-w-0 gap-5 md:grid-cols-[13rem_minmax(0,1fr)]">
-        <div className="gym-catalog-filters self-start rounded-lg border border-line bg-panel">
-        <details className="md:hidden">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 text-sm font-semibold">
-            <span>Bộ lọc{activeCount ? " (" + activeCount + ")" : ""}</span>
-            <span className="text-ink-soft md:hidden" aria-hidden="true">{count} bài <span className="gym-filter-caret inline-block">⌄</span></span>
-          </summary>
-        </details>
-          <Form action={base} autoComplete="off" key={pageHref(1)} className="grid gap-4 border-t border-line px-3 py-4">
-            {groups.map(({ key, label, values }) => (
-              <fieldset key={key} className="min-w-0">
-                <legend className="mb-1 text-sm font-semibold">{label}</legend>
-                {Object.entries(values).filter(([value]) => {
-                  if (filters[key].includes(value)) return true;
-                  if (key === "format") return formats.has(value as CatalogRow["formats"][number]);
-                  if (key === "genre") return [...genres].some(genre => genre === value);
-                  return true;
-                })
-                  .map(([value, name]) => (
-                    <label key={value} className="flex min-h-8 items-center gap-2 text-sm leading-5">
-                      <input type="checkbox" className="size-4 shrink-0 accent-[var(--accent)]" name={key} value={value} defaultChecked={filters[key].includes(value)} />
-                      <span>{name}</span>
-                    </label>
-                  ))}
-                {key === "format" && !formats.size ? <p className="text-sm text-ink-soft">Chưa có dạng bài.</p> : null}
-              </fieldset>
-            ))}
-            <label className="grid gap-1 text-sm font-semibold">
-              Tìm bài
-              <input name="q" type="search" className="field min-w-0" defaultValue={filters.query} maxLength={120} />
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="submit" className="btn btn-primary min-h-11">Áp dụng</button>
-              <Link href={base} className="inline-flex min-h-11 items-center text-sm font-medium text-accent-strong hover:underline">Xóa lọc</Link>
+
+      {selected ? (
+        <>
+          <section aria-label="Bộ lọc bài luyện" className="grid min-w-0 gap-4 rounded-lg border border-line bg-panel p-3 sm:p-4">
+            {groups.map(({ key, label, values }) => {
+              const choices = Object.entries(values).filter(([value]) =>
+                selected.filters[key].includes(value) ||
+                (key === "format" ? selected.formats.has(value as PracticeFormat) :
+                  key === "genre" ? selected.genres.has(value as ListeningGenre) : true),
+              );
+              return (
+                <div key={key} role="group" aria-labelledby={"gym-filter-" + key} className="min-w-0">
+                  <h2 id={"gym-filter-" + key} className="mb-2 text-sm font-semibold">{label}</h2>
+                  {choices.length ? <div className="flex flex-wrap gap-2">
+                    {choices.map(([value, name]) => {
+                      const active = selected.filters[key].includes(value);
+                      const toggled = active ? selected.filters[key].filter(item => item !== value) : [...selected.filters[key], value];
+                      return (
+                        <Link key={value} prefetch={false} scroll={false}
+                          href={catalogHref(base, { ...selected.filters, [key]: toggled, page: 1 })}
+                          className={active
+                            ? "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md border border-accent bg-panel-muted px-2.5 py-1 text-sm font-semibold text-accent-strong"
+                            : "inline-flex min-h-9 max-w-full items-center rounded-md border border-control-line px-2.5 py-1 text-sm text-ink-soft hover:bg-panel-muted"}>
+                          {active ? <Check aria-hidden="true" className="size-3.5 shrink-0" /> : null}
+                          <span>{name}</span>
+                          <span className="sr-only">{active ? " (đang chọn, bỏ lọc)" : " (thêm bộ lọc)"}</span>
+                        </Link>
+                      );
+                    })}
+                  </div> : <p className="text-sm text-ink-soft">{key === "genre" ? "Chưa có thể loại nghe." : "Chưa có dạng bài."}</p>}
+                </div>
+              );
+            })}
+          </section>
+          <section aria-label="Danh sách bài luyện" className="min-w-0">
+            <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-x-4 text-sm">
+              <p className="font-medium tabular-nums text-ink-soft" aria-live="polite">
+                {quantity.format(selected.count)} / {quantity.format(counts[selected.filters.level])} bài {selected.filters.level}
+              </p>
+              {groups.some(({ key }) => selected.filters[key].length) ? (
+                <Link prefetch={false} scroll={false} href={catalogHref(base, { level: selected.filters.level })}
+                  className="inline-flex min-h-11 items-center font-medium text-accent-strong hover:underline">Xóa bộ lọc</Link>
+              ) : null}
             </div>
-          </Form>
-        </div>
-        <section aria-label="Danh sách bài luyện" className="min-w-0">
-          <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-2 text-sm text-ink-soft">
-            <p className="font-medium">{count.toLocaleString("vi-VN")} bài</p>
-            {activeCount || filters.query ? <Link href={base} className="min-h-11 content-center font-medium text-accent-strong hover:underline md:hidden">Xóa lọc</Link> : null}
-          </div>
-          {rows.length ? (
-            <ul className="divide-y divide-line rounded-lg border border-line bg-panel">
-              {rows.map(row => (
-                <li key={row.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(9rem,auto)] sm:px-5">
-                  <h2 className="min-w-0 break-words text-sm font-semibold">
-                    <Link href={row.href} className="hover:underline">{row.title}</Link>
-                  </h2>
-                  <span className="justify-self-end rounded-full border border-line px-2.5 py-1 text-xs font-medium tabular-nums text-ink-soft" aria-label={row.score ? "Kết quả: " + row.score : "Chưa có điểm"}>
-                    {row.score ?? "–"}
-                  </span>
-                  <div className="col-span-2 flex flex-wrap items-center gap-x-3 sm:col-span-1 sm:justify-end">
-                    <GymRowAction href={row.href} attempted={Boolean(row.reviewHref)} draft={row.draft} />
-                    {row.reviewHref ? <Link href={row.reviewHref} className="inline-flex min-h-11 items-center text-sm text-ink-soft hover:underline">
-                      {row.feedbackOnly ? "Xem phản hồi" : row.score === "Chờ chấm" || !row.score ? "Xem bài đã nộp" : "Xem lại"}
-                    </Link> : null}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          ) : <p className="rounded-lg border border-line bg-panel p-5 text-sm text-ink-soft">Chưa có bài phù hợp.</p>}
-          {pages > 1 ? <nav aria-label="Trang bài luyện" className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
-            {page > 1 ? <Link href={pageHref(page - 1)} className="btn btn-secondary">Trang trước</Link> : <span />}
-            <span>Trang {page}/{pages}</span>
-            {page < pages ? <Link href={pageHref(page + 1)} className="btn btn-secondary">Trang sau</Link> : <span />}
-          </nav> : null}
-        </section>
-      </div>
+            {selected.rows.length ? (
+              <ul className="divide-y divide-line rounded-lg border border-line bg-panel">
+                {selected.rows.map(row => (
+                  <li key={row.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(9rem,auto)] sm:px-5">
+                    <h2 className="min-w-0 break-words text-sm font-semibold">
+                      <Link href={row.href} prefetch={false} className="hover:underline">{row.title}</Link>
+                    </h2>
+                    <span className="justify-self-end rounded-full border border-line px-2.5 py-1 text-xs font-medium tabular-nums text-ink-soft" aria-label={row.score ? "Kết quả: " + row.score : "Chưa có điểm"}>
+                      {row.score ?? "–"}
+                    </span>
+                    <div className="col-span-2 flex flex-wrap items-center gap-x-3 sm:col-span-1 sm:justify-end">
+                      <GymRowAction href={row.href} attempted={Boolean(row.reviewHref)} draft={row.draft} />
+                      {row.reviewHref ? <Link href={row.reviewHref} prefetch={false} className="inline-flex min-h-11 items-center text-sm text-ink-soft hover:underline">
+                        {row.feedbackOnly ? "Xem phản hồi" : row.score === "Chờ chấm" || !row.score ? "Xem bài đã nộp" : "Xem lại"}
+                      </Link> : null}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="rounded-lg border border-line bg-panel p-5 text-sm text-ink-soft">Chưa có bài phù hợp.</p>}
+            {selected.pages > 1 ? <nav aria-label="Trang bài luyện" className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
+              {selected.page > 1 ? <Link prefetch={false} href={catalogHref(base, { ...selected.filters, page: selected.page - 1 })} className="btn btn-secondary">Trang trước</Link> : <span />}
+              <span>Trang {selected.page}/{selected.pages}</span>
+              {selected.page < selected.pages ? <Link prefetch={false} href={catalogHref(base, { ...selected.filters, page: selected.page + 1 })} className="btn btn-secondary">Trang sau</Link> : <span />}
+            </nav> : null}
+          </section>
+        </>
+      ) : <p className="rounded-lg border border-line bg-panel p-5 text-sm text-ink-soft">Vui lòng chọn cấp học</p>}
     </div>
   );
 }

@@ -3,30 +3,34 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-const mocks = vi.hoisted(() => ({ query: vi.fn() }));
-vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.query }));
-vi.mock("@/lib/diagnostic", () => ({ hasCompletedDiagnostic: mocks.query }));
-vi.mock("@/lib/recommendations", () => ({ getPersonalizedRecommendations: mocks.query }));
-vi.mock("@/lib/prisma", () => ({ prisma: { problem: { findMany: mocks.query } } }));
+const mocks = vi.hoisted(() => ({ user: vi.fn(), query: vi.fn(), transaction: vi.fn() }));
+vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.user }));
+vi.mock("@/lib/prisma", () => ({ prisma: { $queryRaw: mocks.query, $transaction: mocks.transaction } }));
 
 import GymReadingPage from "./page";
 
-describe("Reading access when Listening is disabled", () => {
+describe("Reading level selection", () => {
   afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
-  it("offers the bounded Reading problem bank without querying unverified history", async () => {
-    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+  it.each(["0", "1"])("uses one count query before selecting a level (Listening flag %s)", async flag => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", flag);
+    mocks.query.mockResolvedValue([{ level: "THCS", count: 15 }, { level: "THPT", count: 3 }]);
     const html = renderToStaticMarkup(await GymReadingPage());
-    expect(html).toContain('href="/problems?mode=reading"');
-    expect(html).not.toContain("Danh sách bài đọc tạm thời không khả dụng");
-    expect(mocks.query).not.toHaveBeenCalled();
-  });
-
-  it("links to the full Reading bank when the featured list is capped", async () => {
-    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
-    mocks.query.mockResolvedValueOnce(null).mockResolvedValueOnce([]);
-    const html = renderToStaticMarkup(await GymReadingPage());
-    expect(html).toContain('href="/problems?mode=reading"');
-    expect(html).toContain("Xem tất cả bài đọc");
+    expect(html).toContain("Vui lòng chọn cấp học");
+    expect(html).toContain("18 bài khả dụng");
+    expect(html).toContain("THCS · 15 bài");
+    expect(html).toContain("THPT · 3 bài");
+    expect(html).not.toContain("Danh sách bài luyện");
+    expect(html).not.toContain('href="/problems?mode=reading"');
+    expect(mocks.user).not.toHaveBeenCalled();
+    expect(mocks.transaction).not.toHaveBeenCalled();
+    expect(mocks.query).toHaveBeenCalledOnce();
+    const sql = mocks.query.mock.calls[0][1].sql;
+    expect(sql).toContain("EXISTS");
+    expect(sql).toContain("'PUBLISHED'");
+    if (flag === "0") {
+      expect(sql).toContain("NOT EXISTS");
+      expect(sql).toContain("q.metadata <> 'null'::jsonb");
+    }
   });
 });

@@ -14,27 +14,27 @@ type ProblemFiltersProps = {
 
 export function ProblemFilters({ topics, sources, values, listeningEnabled, showContentToggle = false, hasActiveFilters = false }: ProblemFiltersProps) {
   return (
-    <form className="rounded-2xl border border-line bg-paper grid gap-3 p-4 lg:sticky lg:top-24" action="/problems">
+    <form className="rounded-2xl border border-line bg-paper grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 p-4 lg:sticky lg:top-24" action="/problems">
       {values.readingPool ? <input type="hidden" name="readingPool" value={values.readingPool} /> : null}
-      <label className="grid gap-1.5 text-sm font-medium">
+      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Tìm kiếm
-        <div className="relative">
+        <div className="relative min-w-0">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-soft" />
           <input
             name="q"
             defaultValue={values.q}
             placeholder="Tên bài, dạng bài..."
-            className="min-h-10 w-full rounded-md bg-panel pl-9 pr-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2"
+            className="min-h-10 w-full min-w-0 max-w-full rounded-md bg-panel pl-9 pr-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2"
           />
         </div>
       </label>
 
-      <label className="grid gap-1.5 text-sm font-medium">
+      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Chế độ luyện
         <select
           name="mode"
           defaultValue={values.mode ?? ""}
-          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
+          className="min-h-10 w-full min-w-0 max-w-full rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         >
           <option value="">Tất cả</option>
           <option value="reading">Reading</option>
@@ -44,12 +44,12 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         </select>
       </label>
 
-      {listeningEnabled ? <label className="grid gap-1.5 text-sm font-medium">
+      {listeningEnabled ? <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Gợi ý cá nhân
         <select
           name="personalized"
           defaultValue={values.personalized ?? ""}
-          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
+          className="min-h-10 w-full min-w-0 max-w-full rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         >
           <option value="">Không áp dụng</option>
           <option value="level">Phù hợp với trình độ của tôi</option>
@@ -61,7 +61,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         </select>
       </label> : null}
 
-      <label className="grid gap-1.5 text-sm font-medium">
+      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Kỹ năng
         <select
           name="skill"
@@ -77,7 +77,7 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         </select>
       </label>
 
-      <label className="grid gap-1.5 text-sm font-medium">
+      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Dạng bài
         <select
           name="type"
@@ -95,12 +95,12 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         </select>
       </label>
 
-      <label className="grid gap-1.5 text-sm font-medium">
+      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Độ khó
         <select
           name="difficulty"
           defaultValue={values.difficulty ?? ""}
-          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
+          className="min-h-10 w-full min-w-0 max-w-full rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         >
           <option value="">Tất cả</option>
           {difficultyOrder.map((difficulty) => (
@@ -111,12 +111,12 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         </select>
       </label>
 
-      <label className="grid gap-1.5 text-sm font-medium">
+      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Topic
         <select
           name="topic"
           defaultValue={values.topic ?? ""}
-          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
+          className="min-h-10 w-full min-w-0 max-w-full rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         >
           <option value="">Tất cả</option>
           {topics.map((topic) => (
@@ -127,12 +127,12 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         </select>
       </label>
 
-      {listeningEnabled ? <label className="grid gap-1.5 text-sm font-medium">
+      {listeningEnabled ? <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Trạng thái luyện tập
         <select
           name="status"
           defaultValue={values.status ?? ""}
-          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
+          className="min-h-10 w-full min-w-0 max-w-full rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         >
           <option value="">Tất cả</option>
           {Object.entries(problemStatusLabels).map(([status, label]) => (
@@ -159,12 +159,12 @@ export function ProblemFilters({ topics, sources, values, listeningEnabled, show
         </label>
       ) : null}
 
-      <label className="grid gap-1.5 text-sm font-medium">
+      <label className="grid min-w-0 gap-1.5 text-sm font-medium">
         Nguồn
         <select
           name="source"
           defaultValue={values.source ?? ""}
-          className="min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
+          className="min-h-10 w-full min-w-0 max-w-full rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         >
           <option value="">Tất cả</option>
           {sources.map((source) => (

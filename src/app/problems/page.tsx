@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { ProblemFilters } from "@/components/problems/ProblemFilters";
 import { ProblemTable } from "@/components/problems/ProblemTable";
 import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
+import { legacyGymCatalogHref } from "@/lib/gym/catalog";
 import { difficultyOrder, questionTypeLabels, skillOrder } from "@/lib/labels";
 import { getPublicSourceAttribution } from "@/lib/problems/presentation";
 import type { ProblemListItem } from "@/lib/problem-types";
@@ -22,6 +23,9 @@ function getParam(params: Record<string, string | string[] | undefined>, key: st
 
 export default async function ProblemsPage({ searchParams }: PageProps) {
   const params = await searchParams;
+  const listeningEnabled = isListeningLearnerEnabled();
+  const gymHref = legacyGymCatalogHref(params, listeningEnabled);
+  if (gymHref) redirect(gymHref);
   const user = await getCurrentUser();
 
   const q = getParam(params, "q");
@@ -37,9 +41,8 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   const includeDrafts = getParam(params, "includeDrafts") === "1";
   const canManageContent = isContentAdminUser(user);
   if ((mode === "writing" || skill === "WRITING" || type === "WRITING_PROMPT") && !(canManageContent && includeDrafts)) {
-    redirect(q ? "/gym/writing?" + new URLSearchParams({ q }) : "/gym/writing");
+    redirect("/gym/writing");
   }
-  const listeningEnabled = isListeningLearnerEnabled();
   const afterParam = getParam(params, "after");
   const after = afterParam && afterParam.length <= 128 ? afterParam : undefined;
   const validQuestionTypes = Object.keys(questionTypeLabels) as QuestionType[];
@@ -266,7 +269,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   const hasMorePages = (listeningEnabled ? problems.length : (disabledProblems?.length ?? 0)) > 50;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[272px_minmax(0,1fr)] lg:items-start">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[272px_minmax(0,1fr)] lg:items-start">
       <ProblemFilters
         topics={safeTopics}
         sources={canManageContent ? safeSources : safeSources.filter((item) => getPublicSourceAttribution(item))}
@@ -306,11 +309,11 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
           {mode === "reading" || skill === "READING" ? (
             <nav className="mt-4 flex flex-wrap gap-2" aria-label="Kho bài Reading">
               {[
-                ["", "Tất cả bài đọc"],
+                ["", "Kho đọc hiểu Gym"],
                 ["hsg", "Luyện đề HSG"],
               ].map(([pool, label]) => (
-                <Link key={label} href={"/problems?mode=reading" + (pool ? "&readingPool=" + pool : "")}
-                  aria-current={(readingPool ?? "") === pool ? "page" : undefined}
+                <Link key={label} href={pool ? "/problems?mode=reading&readingPool=" + pool : "/gym/reading"}
+                  aria-current={pool && readingPool === pool ? "page" : undefined}
                   className="btn btn-secondary btn-sm">{label}</Link>
               ))}
             </nav>

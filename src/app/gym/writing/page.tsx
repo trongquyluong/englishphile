@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { Prisma } from "@prisma/client";
-import { getCatalogPage, GymCatalog } from "@/components/gym/GymCatalog";
+import { GymCatalog } from "@/components/gym/GymCatalog";
 import { getCurrentUser } from "@/lib/auth/session";
 import { toLearnerWritingFeedback, toLearnerWritingGradeResult } from "@/lib/dto/writing-grade";
-import { formatPracticeScore, type CatalogParams, type CatalogRow } from "@/lib/gym/catalog";
+import {
+  catalogPageSize, catalogPagination, catalogSelection, formatPracticeScore, matchCatalogFilters,
+  type CatalogCounts, type CatalogParams, type CatalogRow,
+} from "@/lib/gym/catalog";
 import { hsgWritingPrompts } from "@/lib/hsg-writing-catalog";
 import { prisma } from "@/lib/prisma";
 import { deriveWritingDraftKey } from "@/lib/security/writing-draft-key";
@@ -17,19 +20,31 @@ function writingReviewHref(prompt: string, writingSubmission: string) {
 }
 
 export default async function GymWritingPage({ searchParams }: { searchParams?: Promise<CatalogParams> } = {}) {
-  const [user, params] = await Promise.all([getCurrentUser(), searchParams]);
-  const rows: CatalogRow[] = hsgWritingPrompts.map(prompt => ({
-    id: prompt.slug,
-    title: prompt.title,
-    href: "/gym/writing/grader?prompt=" + encodeURIComponent(prompt.slug),
-    level: prompt.level,
-    number: prompt.practiceNumber,
+  const base = "/gym/writing";
+  const title = "Luyện viết";
+  const counts: CatalogCounts = { THCS: 0, THPT: 0 };
+  for (const prompt of hsgWritingPrompts) counts[prompt.level]++;
+  const filters = catalogSelection((await searchParams) ?? {});
+  const level = filters.level;
+  if (!level) return <GymCatalog title={title} base={base} catalog={{ counts, pendingFilters: filters }} />;
+
+  const prompts = hsgWritingPrompts.filter(prompt => prompt.level === level);
+  const formats = new Set(prompts.map(prompt => prompt.writingFormat));
+  const matches = prompts.filter(prompt => matchCatalogFilters({
     difficulty: prompt.practiceDifficulty,
     formats: [prompt.writingFormat],
-    search: prompt.title + " " + prompt.sourceTitle + " " + prompt.statement,
-  }));
-  const catalog = getCatalogPage(rows, params ?? {});
-  const slugs = catalog.rows.map(row => row.id);
+  }, filters));
+  const { page, pages } = catalogPagination(matches.length, filters.page);
+  const rows: CatalogRow[] = matches
+    .sort((a, b) => a.practiceNumber - b.practiceNumber)
+    .slice((page - 1) * catalogPageSize, page * catalogPageSize)
+    .map(prompt => ({
+      id: prompt.slug,
+      title: prompt.title,
+      href: "/gym/writing/grader?prompt=" + encodeURIComponent(prompt.slug),
+    }));
+  const user = await getCurrentUser();
+  const slugs = rows.map(row => row.id);
   const [latest, history] = user ? await Promise.all([
     slugs.length ? prisma.$queryRaw<LatestRow[]>`
       SELECT DISTINCT ON ("promptSlug") "id", "promptSlug", "createdAt", "resultJson"
@@ -46,7 +61,7 @@ export default async function GymWritingPage({ searchParams }: { searchParams?: 
   ]) : [[], []];
   const latestBySlug = new Map(latest.map(submission => [submission.promptSlug, submission]));
 
-  for (const row of catalog.rows) {
+  for (const row of rows) {
     const submission = latestBySlug.get(row.id);
     if (user) row.draft = { writingKey: deriveWritingDraftKey(user.id, row.id), submittedAt: submission?.createdAt.getTime() ?? null };
     if (!submission) continue;
@@ -58,7 +73,9 @@ export default async function GymWritingPage({ searchParams }: { searchParams?: 
   }
 
   return <div className="mx-auto grid w-full max-w-6xl gap-6">
-    <GymCatalog title="Luyện viết" base="/gym/writing" catalog={catalog} />
+    <GymCatalog title={title} base={base} catalog={{
+      counts, selected: { filters: { ...filters, level }, formats, genres: new Set(), count: matches.length, page, pages, rows },
+    }} />
     {history.length ? (
       <details className="rounded-xl border border-line bg-panel px-4 py-3">
         <summary className="cursor-pointer text-sm font-semibold text-accent">Bài viết đã lưu</summary>

@@ -1,20 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { catalogSelection, catalogTopicIssue, classifyProblem, filterCatalog, formatPracticeScore, sortCatalog, type CatalogRow } from "./catalog";
-
-const base: CatalogRow = { id: "p1", title: "Pond", href: "/problems/pond", formats: ["tfng"], search: "Pond and plants" };
+import { catalogHref, catalogSelection, catalogTopicIssue, classifyProblem, formatPracticeScore, legacyGymCatalogHref, matchCatalogFilters } from "./catalog";
 
 describe("Gym catalog selection", () => {
-  it("uses OR within groups and AND between groups, leaving older rows in the full bank", () => {
-    const rows: CatalogRow[] = [
-      { ...base, level: "THCS", difficulty: "easy" },
-      { ...base, id: "p2", level: "THPT", difficulty: "hard", formats: ["mixed", "tfng", "mcq"] },
-      { ...base, id: "p3", level: "THCS", difficulty: "hard", formats: ["mcq"] },
-      { ...base, id: "p4" },
-    ];
-    expect(filterCatalog(rows, catalogSelection({ level: ["THCS", "THPT"], format: ["tfng", "gap"], difficulty: "hard" })).map(row => row.id))
-      .toEqual(["p2"]);
-    expect(filterCatalog(rows, catalogSelection({ level: "nonsense", difficulty: "constructor", format: "__proto__", page: "-5" })))
-      .toEqual(rows);
+  it("admits exactly one valid level and ignores the old search and invalid filters", () => {
+    const filters = catalogSelection({ level: ["THCS", "THPT"], difficulty: ["hard", "constructor", "hard"], format: "__proto__", page: "-5", q: "old" });
+    expect(filters).toEqual({ level: undefined, difficulty: ["hard"], format: [], genre: [], page: 1 });
+    expect(catalogSelection({ level: ["THCS", "THCS"] }).level).toBeUndefined();
+    expect(catalogSelection({ level: "THCS" }).level).toBe("THCS");
+  });
+
+  it("uses OR within groups and AND across difficulty, format and Listening genre", () => {
+    const filters = catalogSelection({ difficulty: ["easy", "hard"], format: ["gap", "tfng"], genre: ["ielts"] }, true);
+    const row = { difficulty: "hard", formats: ["mixed", "tfng"], genres: ["ielts"] } as const;
+    expect(matchCatalogFilters({ ...row, formats: [...row.formats], genres: [...row.genres] }, filters)).toBe(true);
+    expect(matchCatalogFilters({ ...row, formats: ["gap"], genres: ["authentic"] }, filters)).toBe(false);
+    expect(matchCatalogFilters({ ...row, formats: ["mcq"], genres: ["ielts"] }, filters)).toBe(false);
+    expect(matchCatalogFilters({ difficulty: "medium", formats: ["gap"], genres: ["ielts"] }, filters)).toBe(false);
+    expect(catalogSelection({ genre: "ielts" }).genre).toEqual([]);
+  });
+
+  it("keeps repeated filters and the page on shareable URLs", () => {
+    const params = { level: "THPT", difficulty: ["easy", "hard"], format: "mcq", genre: "ielts", page: "2" };
+    expect(catalogHref("/gym/listening", catalogSelection(params, true))).toBe("/gym/listening?level=THPT&difficulty=easy&difficulty=hard&format=mcq&genre=ielts&page=2");
+  });
+
+  it("maps ordinary legacy views while preserving separate legacy workflows", () => {
+    expect(legacyGymCatalogHref({ mode: "reading" }, false)).toBe("/gym/reading");
+    expect(legacyGymCatalogHref({ mode: "listening" }, false)).toBeUndefined();
+    expect(legacyGymCatalogHref({ skill: "WRITING" }, true)).toBe("/gym/writing");
+    expect(legacyGymCatalogHref({ mode: "use-of-english", level: "THCS" }, true)).toBe("/gym/use-of-english?level=THCS");
+    for (const extra of [{ includeDrafts: "1" }, { readingPool: "hsg" }, { difficulty: "B2" }, { personalized: "level" }, { q: "river" }]) {
+      expect(legacyGymCatalogHref({ mode: "reading", ...extra }, true)).toBeUndefined();
+    }
   });
 
   it("distinguishes true/false, not given, and actual mixed sets", () => {
@@ -35,17 +52,11 @@ describe("Gym catalog selection", () => {
     expect(catalogTopicIssue(["Dễ", "Khó"])).toMatch(/một độ khó/);
   });
 
-  it("prioritizes authored Reading formats and sorts numeric identities within school level", () => {
+  it("prioritizes authored Reading formats", () => {
     const metadata = { readingFormat: "WORD_BANK" };
     expect(classifyProblem("READING", [
       { type: "READING_MCQ", metadata, options: [{ text: "True" }, { text: "False" }] },
       { type: "OPEN_CLOZE" },
     ], ["THCS"]).formats).toEqual(["mixed", "wordBank", "openCloze"]);
-    const rows: CatalogRow[] = [
-      { ...base, id: "one", level: "THPT", number: 1 },
-      { ...base, id: "ten", level: "THCS", number: 10 },
-      { ...base, id: "two", level: "THCS", number: 2 },
-    ];
-    expect(sortCatalog(rows).map(row => row.id)).toEqual(["two", "ten", "one"]);
   });
 });

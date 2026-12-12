@@ -69,7 +69,7 @@ export default async function GymPage() {
           <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary mt-4">Tạo buổi luyện theo mục tiêu</Link>
         </section>
         {pilotResults}
-        <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <section id="kho-gym" aria-label="Kho luyện tập Gym" className="grid scroll-mt-24 gap-3 md:grid-cols-2 xl:grid-cols-4">
           {gymCards.filter((card) => card.href !== "/gym/listening").map((card) => {
             const Icon = card.icon;
             return (
@@ -150,7 +150,7 @@ export default async function GymPage() {
                 </Link>
               )
             ) : null}
-            <Link href="/problems" className="btn btn-secondary rounded-lg">
+            <Link href="#kho-gym" className="btn btn-secondary rounded-lg">
               Mở kho bài tập
             </Link>
             <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-ghost rounded-lg">
@@ -224,7 +224,7 @@ export default async function GymPage() {
         </section>
       ) : null}
 
-      <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <section id="kho-gym" aria-label="Kho luyện tập Gym" className="grid scroll-mt-24 gap-3 md:grid-cols-2 xl:grid-cols-4">
         {gymCards.filter((card) => card.href !== "/gym/listening" || isListeningLearnerEnabled()).map((card) => {
           const Icon = card.icon;
           return (
@@ -308,7 +308,7 @@ export default async function GymPage() {
             {featuredRecommendation && !secondaryRecommendations.length ? (
               <div className="rounded-2xl bg-panel-muted p-4 text-sm text-ink-soft">
                 <p>Bài gợi ý ưu tiên đã hiển thị ở đầu trang. Bạn có thể mở kho bài tập để chọn thêm bài luyện.</p>
-                <Link href="/problems" className="btn btn-sm btn-secondary mt-3">
+                <Link href="#kho-gym" className="btn btn-sm btn-secondary mt-3">
                   Mở kho bài tập
                 </Link>
               </div>

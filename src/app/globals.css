@@ -352,8 +352,3 @@ li {
 }
 
 html:has([data-gym-toolbar]) { scroll-padding-top: 8.5rem; }
-
-.gym-catalog-filters details[open] .gym-filter-caret { transform: rotate(180deg); }
-@media (width < 48rem) {
-  .gym-catalog-filters details:not([open]) + form { display: none; }
-}

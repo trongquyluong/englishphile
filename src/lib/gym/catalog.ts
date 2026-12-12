@@ -56,12 +56,6 @@ export type CatalogRow = {
   id: string;
   title: string;
   href: string;
-  level?: SchoolLevel;
-  number?: number;
-  difficulty?: PracticeDifficulty;
-  genres?: ListeningGenre[];
-  formats: PracticeFormat[];
-  search: string;
   score?: string;
   reviewHref?: string;
   feedbackOnly?: boolean;
@@ -75,7 +69,7 @@ const typeFormats: Partial<Record<QuestionType, PracticeFormat>> = {
   PRONUNCIATION_ODD_ONE_OUT: "pronunciation", TRIOS_GAPPED_SENTENCES: "trios",
 };
 
-const listeningSchoolLevels = {
+export const listeningSchoolLevels = {
   LOWER_SECONDARY_STARTER: "THCS",
   LOWER_SECONDARY_ADVANCED: "THCS",
   UPPER_SECONDARY_ADVANCED: "THPT",
@@ -196,49 +190,101 @@ export function classifyProblem(skill: SkillType, questions: CatalogQuestion[], 
 
 export type CatalogParams = Record<string, string | string[] | undefined>;
 export const catalogGroups = [
-  { key: "level", label: "Cấp học", values: schoolLevels },
   { key: "difficulty", label: "Độ khó", values: practiceDifficulties },
   { key: "format", label: "Dạng bài", values: practiceFormats },
   { key: "genre", label: "Thể loại nghe", values: listeningGenres },
 ] as const;
 
-export function catalogSelection(params: CatalogParams) {
-  function valid(key: string, choices: object) {
+export type CatalogFilter = (typeof catalogGroups)[number]["key"];
+export type CatalogSelection = Record<CatalogFilter, string[]> & { level?: SchoolLevel; page: number };
+export type CatalogCounts = Record<SchoolLevel, number>;
+export type CatalogPage = {
+  counts: CatalogCounts;
+  pendingFilters?: CatalogSelection;
+  selected?: {
+    filters: CatalogSelection & { level: SchoolLevel };
+    formats: Set<PracticeFormat>;
+    genres: Set<ListeningGenre>;
+    count: number;
+    page: number;
+    pages: number;
+    rows: CatalogRow[];
+  };
+};
+
+export const catalogPageSize = 24;
+
+export function catalogSelection(params: CatalogParams, showGenres = false): CatalogSelection {
+  const level = params.level;
+  // Reject ambiguous URLs, including multiple occurrences of the same level.
+  const selectedLevel = level === "THCS" || level === "THPT" ? level : undefined;
+  function valid(key: CatalogFilter, choices: object) {
     const param = params[key];
     return [...new Set(Array.isArray(param) ? param : param ? [param] : [])].filter((value) => Object.hasOwn(choices, value));
   }
 
   return {
-    level: valid("level", schoolLevels),
+    level: selectedLevel,
     difficulty: valid("difficulty", practiceDifficulties),
     format: valid("format", practiceFormats),
-    genre: valid("genre", listeningGenres),
-    query: typeof params.q === "string" ? params.q.trim().slice(0, 120) : "",
+    genre: showGenres ? valid("genre", listeningGenres) : [],
     page: typeof params.page === "string" && /^\d{1,6}$/.test(params.page) ? Math.max(1, Number(params.page)) : 1,
   };
 }
 
-export function filterCatalog(rows: CatalogRow[], filters: ReturnType<typeof catalogSelection>) {
-  const search = filters.query.toLocaleLowerCase("vi");
-  return rows.filter((row) =>
-    (!filters.level.length || (row.level && filters.level.includes(row.level))) &&
+export function catalogHref(base: string, selection: Partial<CatalogSelection>) {
+  const query = new URLSearchParams();
+  if (selection.level) query.set("level", selection.level);
+  for (const { key } of catalogGroups) selection[key]?.forEach(value => query.append(key, value));
+  if (selection.page && selection.page > 1) query.set("page", String(selection.page));
+  return query.size ? base + "?" + query : base;
+}
+
+type CatalogClassification = {
+  difficulty?: PracticeDifficulty;
+  formats: PracticeFormat[];
+  genres?: ListeningGenre[];
+};
+
+export function matchCatalogFilters(row: CatalogClassification, filters: CatalogSelection) {
+  return (
     (!filters.difficulty.length || (row.difficulty && filters.difficulty.includes(row.difficulty))) &&
     (!filters.format.length || row.formats.some(format => filters.format.includes(format))) &&
-    (!filters.genre.length || row.genres?.some(genre => filters.genre.includes(genre))) &&
-    (!search || row.search.toLocaleLowerCase("vi").includes(search)),
+    (!filters.genre.length || row.genres?.some(genre => filters.genre.includes(genre)))
   );
 }
 
-export function sortCatalog(rows: readonly CatalogRow[]) {
-  const levelRank = { THCS: 0, THPT: 1 };
-  return [...rows].sort((a, b) =>
-    (a.level ? levelRank[a.level] : 2) - (b.level ? levelRank[b.level] : 2) ||
-    (a.number ?? Number.MAX_SAFE_INTEGER) - (b.number ?? Number.MAX_SAFE_INTEGER),
-  );
+export function catalogPagination(count: number, requested: number) {
+  const pages = Math.max(1, Math.ceil(count / catalogPageSize));
+  return { page: Math.min(requested, pages), pages };
 }
 
 export function formatPracticeScore(score: number | null, total: number | null) {
   if (score === null || total === null || !Number.isFinite(score) || !Number.isFinite(total) || total <= 0) return undefined;
   const format = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
   return format.format(score) + "/" + format.format(total);
+}
+
+export const gymPathBySkill = {
+  READING: "/gym/reading",
+  LISTENING: "/gym/listening",
+  WRITING: "/gym/writing",
+  USE_OF_ENGLISH: "/gym/use-of-english",
+} satisfies Partial<Record<SkillType, string>>;
+
+export function legacyGymCatalogHref(params: CatalogParams, listeningEnabled: boolean) {
+  const { mode, skill } = params;
+  const bank = Object.entries(gymPathBySkill).find(([key, path]) =>
+    (mode === undefined || mode === path.slice("/gym/".length)) &&
+    (skill === undefined || skill === key) &&
+    (mode !== undefined || skill !== undefined),
+  );
+  if (!bank || (!listeningEnabled && bank[0] === "LISTENING")) return;
+
+  // Keep queries using the legacy search, taxonomy, progress and admin workflows.
+  if (Object.keys(params).some(key => params[key] && !["mode", "skill", "level", "format", "genre", "difficulty", "page"].includes(key))) return;
+  const difficulties = Array.isArray(params.difficulty) ? params.difficulty : [params.difficulty];
+  if (difficulties.some(value => value && !Object.hasOwn(practiceDifficulties, value))) return;
+
+  return catalogHref(bank[1], catalogSelection(params, bank[0] === "LISTENING"));
 }
