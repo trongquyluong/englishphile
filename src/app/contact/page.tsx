@@ -40,7 +40,10 @@ export default function ContactPage() {
         <div className="surface rounded-2xl p-5">
           <ShieldCheck className="size-5 text-accent" aria-hidden="true" />
           <h2 className="mt-3 font-semibold">Dữ liệu cá nhân</h2>
-          <p className="mt-2 text-sm leading-6 text-ink-soft">Bạn có thể yêu cầu chỉnh sửa hoặc xóa dữ liệu tài khoản.</p>
+          <p className="mt-2 text-sm leading-6 text-ink-soft">
+            Bạn hoặc người đại diện có thể gửi yêu cầu về dữ liệu qua email hỗ trợ. Xem{" "}
+            <Link href="/privacy#quyen-du-lieu" className="font-semibold text-accent-strong">cách gửi yêu cầu</Link>.
+          </p>
         </div>
       </section>
 
