@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runBatch } from "./stage-mock-batch";
+import { mockListeningCoverageLabel, mockOriginalPoints, mockPaperSchema, mockPracticeCoverage, mockQuestionCoverageLabel } from "../src/lib/timed-mock/paper";
 
 const url = "https://example.invalid/paper";
 const paper = {
@@ -62,6 +63,32 @@ describe("archived contest batch", () => {
     ]);
     expect(report.failed).toBe(2);
     expect(report.entries.map(row => row.status)).toEqual(["CHECKSUM", "VALID", "DUPLICATE_PAPER"]);
+  });
+
+  it("validates a practice denominator without claiming original points or coverage", async () => {
+    const slug = "practice-archive";
+    const bytes = JSON.stringify(paper);
+    await writeFile(join(directory, slug + ".json"), bytes);
+    const fixture = entry(slug, bytes);
+    const registration = {
+      ...fixture.registration, originalPoints: undefined, originalQuestions: undefined, omitted: [],
+      practiceScoring: {
+        questions: 1, points: 25, basis: "Một câu đúng được 2,5 điểm luyện.",
+        scopeNote: "Tài liệu chỉ có phần Đọc.",
+      },
+    };
+    const checked = mockPaperSchema.parse({ ...paper, registration });
+    expect(mockOriginalPoints(checked)).toBeUndefined();
+    const coverage = mockPracticeCoverage(checked, true)!;
+    expect(mockQuestionCoverageLabel(coverage)).toBe("Bản luyện 1 câu · Chấm 1 câu");
+    expect(mockListeningCoverageLabel(coverage)).toBe("Bản luyện không có phần Nghe");
+    expect(await run([{ ...fixture, registration }])).toMatchObject({
+      failed: 0, entries: [{ status: "VALID", practiceScoring: { points: 2.5 }, scoredPoints: 2.5 }],
+    });
+    expect(mockPaperSchema.safeParse({ ...paper, registration: { ...registration, originalPoints: 25 } }).success).toBe(false);
+    expect(mockPaperSchema.safeParse({ ...paper, registration: { ...registration,
+      practiceScoring: { ...registration.practiceScoring, points: 24 },
+    } }).success).toBe(false);
   });
 
   it("rejects the whole duplicate slug and reports an accepted variant that cannot score", async () => {

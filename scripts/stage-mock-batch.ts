@@ -195,8 +195,9 @@ async function checkExisting(db: Db, entry: Entry, paper: MockPaper, hash: strin
     return "PUBLISHED";
   }
   const fmt = (points: number) => (points / scoreScale).toLocaleString("vi-VN");
-  const description = "Đề gốc /" + fmt(entry.registration.originalPoints) +
-    ". Bản luyện tối đa " + fmt(scoreMock(paper, {}).max) + " điểm.";
+  const originalPoints = entry.registration.originalPoints;
+  const description = (originalPoints === undefined ? "" : "Đề gốc /" + fmt(originalPoints) + ". ") +
+    "Bản luyện tối đa " + fmt(scoreMock(paper, {}).max) + " điểm.";
   await db.contest.create({
     data: {
       slug, title: entry.title, sourceName: entry.organizer, description, durationMinutes,
@@ -243,7 +244,10 @@ export async function runBatch(file: string, mode: Mode, prisma?: PrismaClient) 
       const paper = await loadEntry(entry, dirname(loaded), identity);
       const hash = fingerprint(paper);
       const coverage = {
-        version: paper.version, durationMinutes, scoreScale, originalPoints: originalPoints / scoreScale,
+        version: paper.version, durationMinutes, scoreScale,
+        originalPoints: originalPoints === undefined ? undefined : originalPoints / scoreScale,
+        practiceScoring: entry.registration.practiceScoring && { ...entry.registration.practiceScoring,
+          points: entry.registration.practiceScoring.points / scoreScale },
         scoredPoints: scoreMock(paper, {}).max / scoreScale, fingerprint: hash,
         sections: paper.sections.map(section => ({
           id: section.id, category: section.category, questions: section.questions.length,

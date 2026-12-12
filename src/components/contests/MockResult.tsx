@@ -27,6 +27,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
   const earned = result.sections.reduce((sum, section) => sum + section.points, 0);
   const final = result.total !== null;
   const countsCorrectAnswers = practice && !practice.hasNoListening && !("omissions" in practice);
+  const practiceScoring = practice && "practiceScoring" in practice ? practice.practiceScoring : undefined;
   const writingPoints = (score: number) => formatMockWritingPoints(score, scoreScale);
   const missingPoints = writing.reduce((sum, task) => sum + (task.points === null ? task.max : 0), 0);
 
@@ -40,7 +41,8 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
       </p> : null}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-ink-soft">{countsCorrectAnswers && final ? "Điểm luyện · Số câu đúng / số câu được chấm" : final ? "Tổng điểm" : "Điểm sơ bộ"}</p>
+          <p className="text-sm text-ink-soft">{practiceScoring ? (final ? "Điểm luyện" : "Điểm luyện sơ bộ")
+            : countsCorrectAnswers && final ? "Điểm luyện · Số câu đúng / số câu được chấm" : final ? "Tổng điểm" : "Điểm sơ bộ"}</p>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-3 tabular-nums">
             <span className="text-4xl font-semibold tracking-tight text-accent-strong sm:text-6xl">{pointsText(result.total ?? earned)}</span>
             {final ? <>
@@ -50,6 +52,10 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
           </p>
           {originalPoints && originalPoints !== result.max / scoreScale
             ? <p className="mt-2 text-sm text-ink-soft">Thang điểm đề gốc /{number.format(originalPoints)}</p> : null}
+          {practiceScoring ? <div className="mt-2 text-sm text-ink-soft">
+            <p>{practiceScoring.scopeNote}</p>
+            <p>{practiceScoring.basis}</p>
+          </div> : null}
           {!final && !result.pending ? <p className="mt-2 text-sm text-ink-soft">Phần Nghe đang tạm ẩn.</p> : null}
         </div>
         <Link href={href} prefetch={false} className={styles.primary}>Xem lại bài <ArrowUpRight size={16} /></Link>

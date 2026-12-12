@@ -13,6 +13,11 @@ Git chỉ chứa dữ liệu mô phỏng phục vụ kiểm thử.
 - Điểm lưu dưới dạng số nguyên theo hệ số 1, 10 hoặc 100. Ví dụ với hệ số 10,
   25 đơn vị là 2,5 điểm. Tổng điểm và số câu của đề luyện cộng phần lược phải
   bằng số liệu gốc. Mỗi phần lược có tên, lý do, loại, số câu và điểm nguồn.
+- Nếu tài liệu chỉ đủ để làm bản luyện, dùng `practiceScoring` với `questions`, `points`,
+  `basis` và `scopeNote`. Ghi rõ cách tính và những phần thiếu hoặc chưa xác minh
+  để học viên thấy ở phòng thi và kết quả. Giữ trống `originalPoints`,
+  `originalQuestions` và danh sách phần lược theo barem. Số câu và điểm luyện
+  phải khớp các câu thực tế và tổng điểm tính được.
 - Hồ sơ có đơn vị tổ chức, niên khóa hoặc năm thi, lớp, bảng và mã đề nếu có,
   SHA-256 tệp JSON và ít nhất một nguồn có URL bài, URL tệp, SHA-256 của tệp
   gốc, trang đề và trang khóa nếu biết. Ghi rõ `OFFICIAL`, `SUGGESTED`,
