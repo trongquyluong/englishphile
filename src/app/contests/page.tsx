@@ -138,7 +138,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
       <section aria-labelledby="hosted-contests" className="grid gap-4">
         <h2 id="hosted-contests" className="sr-only">{level ? `Contest ${contestEducation[level].label}` : "Danh sách contest"}</h2>
         {level && !listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ; một số kết quả đang tạm ẩn.</p> : null}
-        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
           <nav className="flex flex-wrap gap-2" aria-label="Lọc contest theo trạng thái">
             {contestTabs.map(tab => level ? (
               <Link key={tab.id} href={contestLevelHref(level, tab.id, province)}
