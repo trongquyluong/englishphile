@@ -6,6 +6,10 @@ const PUBLIC_PATHS = new Set([
   "/vocabulary", "/wiki",
 ]);
 
+export function isAnalyticsSensitiveAuthPath(path: string) {
+  return /^\/auth\/(?:verify-email|reset-password|forgot-password)(?:\/|$)/i.test(path);
+}
+
 function analyticsPath(path: string): string | null {
   const normalized = path.replace(/\/$/, "") || "/";
   if (PUBLIC_PATHS.has(normalized)) return normalized;
