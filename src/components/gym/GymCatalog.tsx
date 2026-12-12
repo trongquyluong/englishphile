@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
+import type { ReactNode } from "react";
 import {
   catalogGroups, catalogHref, schoolLevels,
   type CatalogPage, type PracticeFormat, type ListeningGenre, type SchoolLevel,
@@ -8,10 +9,11 @@ import { GymRowAction } from "./GymRowAction";
 
 const quantity = new Intl.NumberFormat("vi-VN");
 
-export function GymCatalog({ title, base, catalog, showGenres = false }: {
+export function GymCatalog({ title, base, catalog, shortcut, showGenres = false }: {
   title: string;
   base: string;
   catalog: CatalogPage;
+  shortcut?: ReactNode;
   showGenres?: boolean;
 }) {
   const { counts, selected, pendingFilters } = catalog;
@@ -33,6 +35,7 @@ export function GymCatalog({ title, base, catalog, showGenres = false }: {
             </Link>
           ))}
         </nav>
+        {shortcut ? <div className="mt-2">{shortcut}</div> : null}
       </header>
 
       {selected ? (

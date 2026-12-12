@@ -5,6 +5,7 @@ vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({ user: vi.fn(), query: vi.fn(), transaction: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.user }));
+vi.mock("@/lib/diagnostic", () => ({ hasCompletedDiagnostic: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { $queryRaw: mocks.query, $transaction: mocks.transaction } }));
 
 import GymReadingPage from "./page";
@@ -14,6 +15,7 @@ describe("Reading level selection", () => {
 
   it.each(["0", "1"])("uses one count query before selecting a level (Listening flag %s)", async flag => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", flag);
+    mocks.user.mockResolvedValue(null);
     mocks.query.mockResolvedValue([{ level: "THCS", count: 15 }, { level: "THPT", count: 3 }]);
     const html = renderToStaticMarkup(await GymReadingPage());
     expect(html).toContain("Vui lòng chọn cấp học");
@@ -22,7 +24,7 @@ describe("Reading level selection", () => {
     expect(html).toContain("THPT · 3 bài");
     expect(html).not.toContain("Danh sách bài luyện");
     expect(html).not.toContain('href="/problems?mode=reading"');
-    expect(mocks.user).not.toHaveBeenCalled();
+    expect(html).toContain('href="/diagnostic"');
     expect(mocks.transaction).not.toHaveBeenCalled();
     expect(mocks.query).toHaveBeenCalledOnce();
     const sql = mocks.query.mock.calls[0][1].sql;

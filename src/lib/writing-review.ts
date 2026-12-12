@@ -12,6 +12,10 @@ import {
 
 const targetWordCounts = new Set<string>(targetWordCountValues);
 
+export function writingReviewHref(prompt: string, writingSubmission: string) {
+  return "/gym/writing/grader?" + new URLSearchParams({ prompt, writingSubmission }) + "#writing-grade-result";
+}
+
 export async function getLatestWritingReview(
   userId: string,
   promptSlug: string,

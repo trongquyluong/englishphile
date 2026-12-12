@@ -88,7 +88,9 @@ describe("disabled learner Listening recommendation boundaries", () => {
     const html = renderToStaticMarkup(await GymReadingPage());
     expect(html).not.toContain("SAFE_READING"); expect(html).not.toContain("MIXED_SECRET"); expect(html).not.toContain("PRIVATE_MARKER");
     expect(mocks.transaction).not.toHaveBeenCalled(); expect(mocks.findMany).not.toHaveBeenCalled(); expect(mocks.personalized).not.toHaveBeenCalled();
-    expect(mocks.profileOne).not.toHaveBeenCalled(); expect(mocks.completed).not.toHaveBeenCalled();
+    expect(mocks.profileOne).not.toHaveBeenCalled();
+    expect(mocks.completed).toHaveBeenCalledExactlyOnceWith(user.id);
+    expect(html).toContain('href="/diagnostic"');
   });
 
   it("does not read adversarial unbounded child metadata from the Reading entry", async () => {
@@ -103,11 +105,14 @@ describe("disabled learner Listening recommendation boundaries", () => {
     expect(html).not.toContain("SAFE_READING");
   });
 
-  it("counts Reading before authentication or loading problem rows", async () => {
-    mocks.user.mockRejectedValueOnce(new Error("synthetic auth failure"));
+  it("checks completion before offering diagnostic, without loading recommendations or problem rows", async () => {
+    mocks.completed.mockResolvedValueOnce(true);
     const html = renderToStaticMarkup(await GymReadingPage());
     expect(html).toContain("Vui lòng chọn cấp học");
-    expect(mocks.user).not.toHaveBeenCalled();
+    expect(html).not.toContain("Kiểm tra trình độ");
+    expect(mocks.completed).toHaveBeenCalledExactlyOnceWith(user.id);
+    expect(mocks.personalized).not.toHaveBeenCalled();
+    expect(mocks.active).not.toHaveBeenCalled();
     expect(mocks.findMany).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
@@ -144,6 +149,8 @@ describe("disabled learner Listening recommendation boundaries", () => {
   it("counts Use of English without reading skill histories or catalog details", async () => {
     const html = renderToStaticMarkup(await GymUseOfEnglishPage());
     expect(html).toContain("Vui lòng chọn cấp học");
+    expect(html).toContain("Luyện theo nhóm kiến thức");
+    expect(html).toContain('href="/problems?mode=use-of-english&amp;skill=COLLOCATIONS"');
     expect(mocks.queryRaw).toHaveBeenCalledOnce();
     expect(mocks.findMany).not.toHaveBeenCalled();
     expect(mocks.groupBy).not.toHaveBeenCalled();
