@@ -154,7 +154,7 @@ export function MockActive({
     </MockDesk>
 
     {dialog === "board" ? <MockDialog title="Đi đến câu hỏi" onClose={() => setDialog(null)}>{board}</MockDialog> : null}
-    {dialog === "submit" ? <MockDialog title="Rà soát trước khi nộp" onClose={() => setDialog(null)}>
+    {dialog === "submit" && !isExpired ? <MockDialog title="Rà soát trước khi nộp" onClose={() => setDialog(null)}>
       <div className="my-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-background p-3">
         <p className="text-sm text-ink-soft">Đồng hồ vẫn chạy</p>
         <p role="timer" aria-label="Thời gian còn lại" className="font-semibold tabular-nums">{clockText(seconds)}</p>

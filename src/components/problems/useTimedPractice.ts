@@ -76,6 +76,11 @@ export function useTimedPractice(problemId: string, version: string | undefined,
         setState(next);
         setStatus("idle");
         if (next.kind === "active") {
+          if (command === "start" && restart) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("retry");
+            window.history.replaceState(null, "", url);
+          }
           const end = performance.now() + Date.parse(next.deadline) - Date.parse(next.serverTime);
           clock.current = { id: next.id, end: clock.current?.id === next.id ? Math.min(clock.current.end, end) : end };
           setSeconds(secondsRemaining(clock.current.end, performance.now()));
@@ -90,6 +95,7 @@ export function useTimedPractice(problemId: string, version: string | undefined,
         } else {
           clock.current = null;
           pending.current = {};
+          if (next.kind === "changed") setSeconds(null);
           if (next.kind === "submitted" && (!restart || command !== "read" || prior?.kind === "active")) {
             const url = new URL(window.location.href);
             url.search = new URLSearchParams({ submission: next.submissionId }).toString();

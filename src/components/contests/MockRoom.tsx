@@ -61,6 +61,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
   const queue = useRef<MockAnswers>({});
   const requestInFlight = useRef<Promise<boolean> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retrySaveAt = useRef(0);
   const conflict = useRef(false);
   const active = Boolean(state && !state.submittedAt);
 
@@ -92,6 +93,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
       }
       if (response.status === 503 || response.status === 429) {
         setOffline(true);
+        retrySaveAt.current = monotonicTime() + 2_000;
         return false;
       }
       setOffline(false);
@@ -105,6 +107,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
         return false;
       }
       const next = data.state;
+      retrySaveAt.current = 0;
       latest.current = next;
       setState(next);
       const end = monotonicTime() + Date.parse(next.deadline) - Date.parse(next.serverTime);
@@ -127,6 +130,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
       return true;
     }).catch(() => {
       setOffline(true);
+      retrySaveAt.current = monotonicTime() + 2_000;
       setError("Mất kết nối. Câu chưa lưu sẽ được gửi khi có mạng nếu vẫn còn giờ.");
       return false;
     });
@@ -134,7 +138,9 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
 
   function flush(): Promise<boolean> {
     if (requestInFlight.current) return requestInFlight.current;
-    if (conflict.current || sessionBlocked.current || latest.current?.submittedAt || (clockEnd.current && monotonicTime() >= clockEnd.current.end)) return Promise.resolve(false);
+    const now = monotonicTime();
+    if (conflict.current || sessionBlocked.current || latest.current?.submittedAt ||
+      now < retrySaveAt.current || (clockEnd.current && now >= clockEnd.current.end)) return Promise.resolve(false);
     if (!Object.keys(queue.current).length) return Promise.resolve(true);
     requestInFlight.current = send("save").then(ok => {
       requestInFlight.current = null;
@@ -163,6 +169,9 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
       return next;
     };
     const clock = setInterval(tick, 250);
+    const retrySave = setInterval(() => {
+      if (retrySaveAt.current && navigator.onLine && Object.keys(queue.current).length) void flush();
+    }, 2_000);
     const network = requestAnimationFrame(() => { if (!navigator.onLine) setOffline(true); });
     const onFocusChange = () => {
       const remaining = tick();
@@ -174,6 +183,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
     const onOffline = () => setOffline(true);
     const onOnline = async () => {
       setOffline(false);
+      retrySaveAt.current = 0;
       await requestInFlight.current;
       if (tick() > 0) await flush();
     };
@@ -185,6 +195,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
     window.addEventListener("pagehide", onUnload);
     return () => {
       clearInterval(clock);
+      clearInterval(retrySave);
       cancelAnimationFrame(network);
       document.removeEventListener("visibilitychange", onFocusChange);
       document.removeEventListener("fullscreenchange", onFocusChange);
