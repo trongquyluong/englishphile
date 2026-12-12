@@ -8,9 +8,9 @@ describe("Writing data-processing disclosure", () => {
   it("keeps provider disclosure on the Privacy page", () => {
     const html = renderToStaticMarkup(createElement(PrivacyPage));
 
-    expect(html).toContain("Dùng tính năng nhận xét Writing tự động");
+    expect(html).toContain("Xử lý bài Writing");
     expect(html).toContain("Cloudflare Workers AI");
-    expect(html).toContain("Bạn nên tránh đưa tên thật, số điện thoại");
+    expect(html).toContain("không đưa dữ liệu cá nhân không cần thiết vào bài viết");
   });
 
   it("records automated Writing processing in Terms and links to Privacy", () => {
