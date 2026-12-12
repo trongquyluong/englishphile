@@ -10,6 +10,12 @@ Git chỉ chứa dữ liệu mô phỏng phục vụ kiểm thử.
 - `registration` chứa `version: 1`, slug ASCII, cấp `THCS` hoặc `THPT`, loại
   `CHUYEN`, `HSG` hoặc `HSGQG`, thời lượng, `scoreScale`, số câu và điểm gốc.
   Chuyên Anh vào lớp 10 thuộc THCS. HSG Quốc gia thuộc THPT.
+- `provinceCode` nằm ngoài `registration`. Khi hồ sơ xác nhận một địa phương,
+  dùng mã trong `src/lib/contest-province.ts` như `ha-noi` cho các trường ở Hà Nội.
+  Giữ địa danh theo hồ sơ nguồn, kể cả tên tỉnh trước sáp nhập. Với đề toàn quốc,
+  liên tỉnh hoặc chưa xác minh địa phương, để trống trường này hoặc dùng `null`.
+  Manifest cũ vẫn hợp lệ. Mã tỉnh/thành được lưu cùng hồ sơ Contest, bên ngoài
+  bản đề và bản chụp lượt làm.
 - Điểm lưu dưới dạng số nguyên theo hệ số 1, 10 hoặc 100. Ví dụ với hệ số 10,
   25 đơn vị là 2,5 điểm. Tổng điểm và số câu của đề luyện cộng phần lược phải
   bằng số liệu gốc. Mỗi phần lược có tên, lý do, loại, số câu và điểm nguồn.

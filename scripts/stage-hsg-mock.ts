@@ -10,22 +10,22 @@ import type { MockAnswers } from "../src/lib/timed-mock/paper";
 
 const contests = {
   "nghe-an": {
-    slug: hsgMockSlug, level: "THCS",
+    slug: hsgMockSlug, provinceCode: "nghe-an", level: "THCS",
     title: hsgContestTitles["nghe-an"],
     sourceName: "Sở Giáo dục và Đào tạo Nghệ An",
   },
   "hai-phong": {
-    slug: haiPhongMockSlug, level: "THPT",
+    slug: haiPhongMockSlug, provinceCode: "hai-phong", level: "THPT",
     title: hsgContestTitles["hai-phong"],
     sourceName: "Sở Giáo dục và Đào tạo Hải Phòng",
   },
   "hung-yen": {
-    slug: hungYenMockSlug, level: "THCS",
+    slug: hungYenMockSlug, provinceCode: "hung-yen", level: "THCS",
     title: hsgContestTitles["hung-yen"],
     sourceName: "Sở Giáo dục và Đào tạo Hưng Yên",
   },
   "da-nang": {
-    slug: daNangMockSlug, level: "THCS",
+    slug: daNangMockSlug, provinceCode: "da-nang", level: "THCS",
     title: hsgContestTitles["da-nang"],
     sourceName: "Sở Giáo dục và Đào tạo thành phố Đà Nẵng",
   },
@@ -54,7 +54,7 @@ async function main() {
   const admission = admissionExam(edition);
   const contest = admission ? { ...admission, level: "THCS" } : contests[edition as keyof typeof contests];
   if (!contest) throw new StageError("Chưa đăng ký đề thi này.");
-  const { slug, title, sourceName, level } = contest;
+  const { slug, title, sourceName, provinceCode, level } = contest;
   const { durationMinutes, scoreScale } = mockPaperSettings(paper);
   const result = scoreMock(paper, {});
   const practice = mockPracticeCoverage(paper, true);
@@ -124,7 +124,7 @@ async function main() {
         if (publish || replace) throw new StageError("Cần nạp và kiểm tra bản nháp trước.");
         await tx.contest.create({
           data: {
-            slug, title, description, sourceName, durationMinutes, contestType: "PAST_EXAM",
+            slug, title, description, sourceName, provinceCode, durationMinutes, contestType: "PAST_EXAM",
             status: "DRAFT", visibility: "UNLISTED", timedMockPaper: { create: { paper: storedPaper } },
           },
           select: { id: true },

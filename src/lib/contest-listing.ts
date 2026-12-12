@@ -7,7 +7,23 @@ export const contestTabs = [
   { id: "ended", label: "Đã kết thúc" },
 ] as const;
 
+export type ContestTab = (typeof contestTabs)[number]["id"];
+
+export const limitedContestCount = 50;
+
 type ContestListingState = "open" | "ongoing" | "ended" | "upcoming" | "unavailable";
+
+export function filterContestListing<T extends { state: ContestListingState; pastArchive: boolean; provinceCode: string | null }>(
+  contests: readonly T[],
+  tab: ContestTab,
+  province: string | undefined,
+  limit?: number,
+) {
+  return contests.filter(contest =>
+    (!province || contest.provinceCode === province) &&
+    (tab === "all" || tab === contest.state || (tab === "ended" && contest.pastArchive)),
+  ).slice(0, limit);
+}
 
 export function contestListingState(
   contest: ContestAvailabilitySnapshot,

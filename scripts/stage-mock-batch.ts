@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { z } from "zod";
+import { isContestProvinceCode, type ContestProvinceCode } from "../src/lib/contest-province";
 import { archiveRegistrationSchema, archiveSlug } from "../src/lib/timed-mock/archive-registration";
 import { isTimedMockSlug, openingContestSlug } from "../src/lib/timed-mock/feature";
 import { learnerPaper, mockPaperSchema, mockScoredPoints, type MockAnswers, type MockPaper } from "../src/lib/timed-mock/paper";
@@ -21,6 +22,7 @@ const entrySchema = z.object({
   registration: archiveRegistrationSchema,
   title: z.string().trim().min(1).max(180),
   organizer: z.string().trim().min(1).max(180),
+  provinceCode: z.custom<ContestProvinceCode>(isContestProvinceCode, "Mã tỉnh/thành không hợp lệ.").nullish(),
   session: z.string().regex(/^\d{4}(?:-\d{4})?$/).refine(value =>
     value.length === 4 || Number(value.slice(5)) === Number(value.slice(0, 4)) + 1),
   grade: z.union([z.literal(9), z.literal(10), z.literal(11), z.literal(12)]).optional(),
@@ -40,6 +42,9 @@ const entrySchema = z.object({
 }).strict().superRefine((entry, ctx) => {
   const { kind, level, slug } = entry.registration;
   const prefix = kind === "CHUYEN" ? "[CHUYÊN] " : "[HSG] ";
+  if (kind === "HSGQG" && entry.provinceCode) {
+    ctx.addIssue({ code: "custom", path: ["provinceCode"], message: "Đề HSG Quốc gia không có mã tỉnh/thành." });
+  }
   if (!entry.title.startsWith(prefix) || entry.paperFile !== slug + ".json" ||
       (entry.grade !== undefined && (level === "THCS" ? entry.grade !== 9 : entry.grade === 9))) {
     ctx.addIssue({ code: "custom", message: "Tên, tệp theo slug hoặc lớp không khớp phân loại đề." });
@@ -168,6 +173,9 @@ async function checkExisting(db: Db, entry: Entry, paper: MockPaper, hash: strin
     if (existing.title !== entry.title || existing.sourceName !== entry.organizer || !isDeepStrictEqual(parsed.data, paper)) {
       throw new IntakeError("VERSION_OR_CONTENT_CONFLICT", "Slug đã có phiên bản, nội dung hoặc thông tin khác.");
     }
+    if (entry.provinceCode !== undefined && existing.provinceCode !== entry.provinceCode) {
+      throw new IntakeError("PROVINCE_CONFLICT", "Mã tỉnh/thành khác hồ sơ đã lưu. Cần đối soát lại nguồn.");
+    }
     if (published || mode !== "--publish-draft") return published ? "ALREADY_PUBLISHED" : "ALREADY_DRAFT";
   }
 
@@ -200,7 +208,7 @@ async function checkExisting(db: Db, entry: Entry, paper: MockPaper, hash: strin
     "Bản luyện tối đa " + fmt(scoreMock(paper, {}).max) + " điểm.";
   await db.contest.create({
     data: {
-      slug, title: entry.title, sourceName: entry.organizer, description, durationMinutes,
+      slug, title: entry.title, sourceName: entry.organizer, provinceCode: entry.provinceCode, description, durationMinutes,
       contestType: "PAST_EXAM", status: "DRAFT", visibility: "UNLISTED",
       timedMockPaper: { create: { paper: paper as Prisma.InputJsonValue } },
     },
@@ -237,7 +245,7 @@ export async function runBatch(file: string, mode: Mode, prisma?: PrismaClient) 
     }
     const entry = parsed.data;
     const { slug, level, kind, scoreScale, originalPoints, durationMinutes } = entry.registration;
-    let summary = { entry: position + 1, slug, level, kind };
+    let summary = { entry: position + 1, slug, level, kind, provinceCode: entry.provinceCode };
     try {
       if (duplicates.has(slug)) throw new IntakeError("DUPLICATE_SLUG", "Slug xuất hiện nhiều lần trong manifest.");
       const identity = editorialIdentity(entry);

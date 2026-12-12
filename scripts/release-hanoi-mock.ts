@@ -101,7 +101,7 @@ async function main() {
         await db.contest.create({
           data: {
             slug: hanoiMockSlug, title: hsgContestTitles["ha-noi"], sourceName: hanoiSourceName, description: hanoiDescription,
-            contestType: "PAST_EXAM", status: "DRAFT", visibility: "UNLISTED",
+            provinceCode: "ha-noi", contestType: "PAST_EXAM", status: "DRAFT", visibility: "UNLISTED",
             durationMinutes: mockEditions["ha-noi"].durationMinutes,
             timedMockPaper: { create: { paper: paper as Prisma.InputJsonValue } },
           },

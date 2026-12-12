@@ -1,12 +1,15 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { Prisma, QuestionType } from "@prisma/client";
 import { ContestCard } from "@/components/contests/ContestCard";
+import { ContestProvinceFilter } from "@/components/contests/ContestProvinceFilter";
 import { hasTimedMock, openingContestSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
 import { admissionExamSlugs } from "@/lib/timed-mock/admission-editions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { authUrl } from "@/lib/auth/return-destination";
-import { contestListingState, contestTabs } from "@/lib/contest-listing";
+import { contestListingState, contestTabs, filterContestListing, limitedContestCount } from "@/lib/contest-listing";
+import { contestProvinceOptions } from "@/lib/contest-province";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { contestEducation, contestLevelHref, contestEducationWhere, parseContestLevel } from "@/lib/contest-education";
@@ -25,7 +28,7 @@ type PageProps = {
 
 const listingSelect = {
   id: true, slug: true, title: true, contestType: true, status: true, visibility: true,
-  startsAt: true, endsAt: true, durationMinutes: true,
+  startsAt: true, endsAt: true, provinceCode: true,
   timedMockPaper: { select: { contestId: true } },
   _count: { select: {
     problems: { where: { problem: { questions: { some: {} } } } },
@@ -38,36 +41,45 @@ function listContests(where: Prisma.ContestWhereInput, listeningEnabled: boolean
   if (listeningEnabled) return prisma.contest.findMany({ where, select: listingSelect, orderBy });
 
   const listeningTypes = Object.values(QuestionType).filter(type => type.startsWith("LISTENING_"));
+  // Restrict all linked and standalone children before transferring any metadata.
+  const safeWhere: Prisma.ContestWhereInput = { AND: [
+    where,
+    { problems: { none: { problem: { is: { OR: [
+      { skillType: "LISTENING" },
+      { questionType: { in: listeningTypes } },
+      { questions: { some: { OR: [
+        { skillType: "LISTENING" },
+        { type: { in: listeningTypes } },
+        { metadata: { not: Prisma.AnyNull } },
+      ] } } },
+    ] } } } } },
+    { sections: { none: { OR: [
+      { skillType: "LISTENING" },
+      { audioUrl: { not: null } },
+      { transcript: { not: null } },
+      { metadata: { not: Prisma.AnyNull } },
+      { questions: { some: { OR: [
+        { type: { in: listeningTypes } },
+        { metadata: { not: Prisma.AnyNull } },
+      ] } } },
+    ] } } },
+  ] };
+
   return prisma.$transaction(async tx => {
-    // Restrict all linked and standalone children before transferring any metadata.
-    const rows = await tx.contest.findMany({
-      where: { AND: [
-        where,
-        { problems: { none: { problem: { is: { OR: [
-          { skillType: "LISTENING" },
-          { questionType: { in: listeningTypes } },
-          { questions: { some: { OR: [
-            { skillType: "LISTENING" },
-            { type: { in: listeningTypes } },
-            { metadata: { not: Prisma.AnyNull } },
-          ] } } },
-        ] } } } } },
-        { sections: { none: { OR: [
-          { skillType: "LISTENING" },
-          { audioUrl: { not: null } },
-          { transcript: { not: null } },
-          { metadata: { not: Prisma.AnyNull } },
-          { questions: { some: { OR: [
-            { type: { in: listeningTypes } },
-            { metadata: { not: Prisma.AnyNull } },
-          ] } } },
-        ] } } },
-      ] },
-      select: listingSelect,
-      orderBy,
-      take: 51,
-    });
-    return rows.slice(0, 50);
+    const rows: Prisma.ContestGetPayload<{ select: typeof listingSelect }>[] = [];
+    // Scan stable, bounded batches so a province or status after the first batch can still be found.
+    for (let cursor: string | undefined;;) {
+      const batch = await tx.contest.findMany({
+        where: safeWhere,
+        select: listingSelect,
+        orderBy,
+        take: limitedContestCount + 1,
+        ...(cursor ? { cursor: { id: cursor } } : {}),
+      });
+      rows.push(...batch.slice(0, limitedContestCount));
+      if (batch.length <= limitedContestCount) return rows;
+      cursor = batch[limitedContestCount].id;
+    }
   }, { isolationLevel: "RepeatableRead" });
 }
 
@@ -88,15 +100,20 @@ export default async function ContestsPage({ searchParams }: PageProps) {
   const playableMocks = mockSlugs.length
     ? await (await import("@/lib/timed-mock/service")).getPlayableMockCatalog(mockSlugs, archiveLevel)
     : new Map<string, boolean>();
-  const visible = contests.flatMap(contest => {
+  const eligible = contests.flatMap(contest => {
     const playableMock = playableMocks.has(contest.slug);
     if (hasTimedMock(contest) && !playableMock) return [];
     const hasContent = contest._count.problems > 0 || contest._count.sections > 0;
     const state = contestListingState(contest, now, hasContent, playableMock);
-    const pastAdmissionExam = activeTab === "ended" && playableMock && contest.status === "ENDED" &&
-      (playableMocks.get(contest.slug) || admissionExamSlugs.includes(contest.slug));
-    return activeTab === "all" || activeTab === state || pastAdmissionExam ? [{ ...contest, state }] : [];
+    const pastArchive = playableMock && contest.status === "ENDED" &&
+      (playableMocks.get(contest.slug) === true || admissionExamSlugs.includes(contest.slug));
+    return [{ ...contest, state, pastArchive }];
   });
+  const provinceOptions = contestProvinceOptions(eligible);
+  const province = provinceOptions.find(option => option.code === query.province)?.code;
+  // The destination level decides whether the previous selection still applies.
+  if (level && query.province !== undefined && !province) redirect(contestLevelHref(level, activeTab));
+  const visible = filterContestListing(eligible, activeTab, province, listeningEnabled ? undefined : limitedContestCount);
   const [mockAttempts, ordinaryAttempts] = user && visible.length ? await Promise.all([
     getMockCardAttempts(visible.filter(contest => playableMocks.has(contest.slug)).map(contest => contest.id), user.id, listeningEnabled),
     listeningEnabled
@@ -110,7 +127,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
       <nav aria-label="Chọn cấp học" className="flex flex-wrap gap-2">
         {!level ? <p className="w-full text-sm font-medium text-ink-soft">Vui lòng lựa chọn cấp học</p> : null}
         {Object.entries(contestEducation).map(([id, option]) => (
-          <Link key={id} href={contestLevelHref(parseContestLevel(id), activeTab)}
+          <Link key={id} href={contestLevelHref(parseContestLevel(id), activeTab, province)}
             aria-current={level === id ? "page" : undefined}
             className={`btn btn-sm ${level === id ? "btn-primary" : "btn-secondary"}`}>
             {option.label}
@@ -121,15 +138,18 @@ export default async function ContestsPage({ searchParams }: PageProps) {
       <section aria-labelledby="hosted-contests" className="grid gap-4">
         <h2 id="hosted-contests" className="sr-only">{level ? `Contest ${contestEducation[level].label}` : "Danh sách contest"}</h2>
         {level && !listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ; một số kết quả đang tạm ẩn.</p> : null}
-        <nav className="flex flex-wrap gap-2" aria-label="Lọc contest theo trạng thái">
-          {contestTabs.map(tab => level ? (
-            <Link key={tab.id} href={contestLevelHref(level, tab.id)}
-              aria-current={activeTab === tab.id ? "page" : undefined}
-              className={`btn btn-sm ${activeTab === tab.id ? "btn-primary" : "btn-ghost bg-panel-muted text-ink-soft"}`}>
-              {tab.label}
-            </Link>
-          ) : <button key={tab.id} type="button" disabled className="btn btn-sm btn-ghost bg-panel-muted text-ink-soft">{tab.label}</button>)}
-        </nav>
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:gap-5">
+          <nav className="flex flex-wrap gap-2" aria-label="Lọc contest theo trạng thái">
+            {contestTabs.map(tab => level ? (
+              <Link key={tab.id} href={contestLevelHref(level, tab.id, province)}
+                aria-current={activeTab === tab.id ? "page" : undefined}
+                className={`btn btn-sm ${activeTab === tab.id ? "btn-primary" : "btn-ghost bg-panel-muted text-ink-soft"}`}>
+                {tab.label}
+              </Link>
+            ) : <button key={tab.id} type="button" disabled className="btn btn-sm btn-ghost bg-panel-muted text-ink-soft">{tab.label}</button>)}
+          </nav>
+          {level ? <ContestProvinceFilter level={level} tab={activeTab} province={province} options={provinceOptions} /> : null}
+        </div>
         <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
           {visible.map(contest => {
             const href = `/contests/${encodeURIComponent(contest.slug)}`;
@@ -182,10 +202,16 @@ export default async function ContestsPage({ searchParams }: PageProps) {
           })}
           {level && !visible.length ? (
             <div className="surface rounded-2xl p-5 md:col-span-2 xl:col-span-3">
-              <h3 className="font-semibold">Chưa có contest trong mục này</h3>
-              <Link href={activeTab === "all" ? "/gym" : contestLevelHref(level, "all")} className="btn btn-sm btn-secondary mt-3">
-                {activeTab === "all" ? "Vào Gym" : "Xem tất cả"}
-              </Link>
+              <h3 className="font-semibold">{province ? "Không có đề phù hợp" : "Chưa có contest trong mục này"}</h3>
+              {province ? (
+                <Link href={contestLevelHref(level, activeTab)} className="btn btn-sm btn-secondary mt-3">
+                  Bỏ lọc tỉnh/thành
+                </Link>
+              ) : (
+                <Link href={activeTab === "all" ? "/gym" : contestLevelHref(level, "all")} className="btn btn-sm btn-secondary mt-3">
+                  {activeTab === "all" ? "Vào Gym" : "Xem tất cả"}
+                </Link>
+              )}
             </div>
           ) : null}
         </div>
