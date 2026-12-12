@@ -117,7 +117,7 @@ describe("disabled learner Listening recommendation boundaries", () => {
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
-  it("bounds the detail and score queries to the filtered Reading page", async () => {
+  it("bounds the detail, score, and active attempt queries to the filtered Reading page", async () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     mocks.queryRaw
       .mockResolvedValueOnce([{ level: "THCS", count: 28 }])
@@ -125,8 +125,9 @@ describe("disabled learner Listening recommendation boundaries", () => {
         id: "reading-" + index, slug: "reading-" + index, skillType: "READING",
         topics: index < 26 ? ["Dễ"] : ["Khó"], questions: [{ type: "READING_MCQ" }],
       })))
-      .mockResolvedValueOnce([{ id: "submission-24", problemId: "reading-24", score: 0, total: 10 }]);
-    mocks.findMany.mockResolvedValue([{ ...safe, id: "reading-24" }]);
+      .mockResolvedValueOnce([{ id: "submission-24", problemId: "reading-24", score: 0, total: 10 }])
+      .mockResolvedValueOnce([{ problemId: "reading-24" }]);
+    mocks.findMany.mockResolvedValue([{ ...safe, id: "reading-24", skillType: "READING", estimatedMinutes: 10 }]);
     const html = renderToStaticMarkup(await GymReadingPage({
       searchParams: Promise.resolve({ level: "THCS", difficulty: "easy", format: "mcq", page: "2" }),
     }));
@@ -136,14 +137,20 @@ describe("disabled learner Listening recommendation boundaries", () => {
       orderBy: [{ gymNumber: { sort: "asc", nulls: "last" } }, { orderIndex: "asc" }, { title: "asc" }, { id: "asc" }],
       skip: 24,
       take: 24,
-      select: { id: true, title: true, slug: true, questions: { where: { contentStatus: "PUBLISHED" }, select: { id: true, updatedAt: true } } },
+      select: {
+        id: true, title: true, slug: true, skillType: true, estimatedMinutes: true,
+        questions: { where: { contentStatus: "PUBLISHED" }, select: { id: true, updatedAt: true } },
+      },
     }));
     expect(mocks.queryRaw.mock.calls[2][1]).toBe(user.id);
     expect(mocks.queryRaw.mock.calls[2][2].values).toEqual(["reading-24"]);
+    expect(mocks.queryRaw.mock.calls[3][1]).toBe(user.id);
+    expect(mocks.queryRaw.mock.calls[3][2].values).toEqual(["reading-24"]);
     expect(html).toContain("26 / 28 bài THCS");
     expect(html).toContain("SAFE_READING");
     expect(html).toContain("0/10");
     expect(html).toContain("Xem lại");
+    expect(html).toContain("Tiếp tục");
   });
 
   it("counts Use of English without reading skill histories or catalog details", async () => {
