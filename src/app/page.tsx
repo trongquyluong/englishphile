@@ -1,6 +1,7 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, ArrowUpRight, BookOpen, Check, Headphones, PenLine, WholeWord } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Headphones, PenLine, WholeWord } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
@@ -23,29 +24,6 @@ const skills = [
 const featuredSlugs = ["cach-lam-word-formation", "cach-lam-cloze-test-open-cloze-guided-cloze", "cach-viet-letter-hsg-thcs"];
 const textLink = "inline-flex min-h-11 items-center gap-2 font-semibold text-accent-strong underline decoration-accent/40 underline-offset-4 hover:decoration-current";
 
-function AnswerSheet() {
-  return (
-    <div aria-hidden="true" className="relative mx-auto hidden h-64 w-64 items-center justify-center sm:flex lg:h-80 lg:w-80">
-      <div className="absolute inset-5 rotate-[-13deg] rounded-md border border-accent/25 bg-accent-soft" />
-      <div className="relative grid h-[85%] w-[75%] rotate-[9deg] content-center gap-4 rounded-md border border-line bg-paper px-7 shadow-xl">
-        <div className="h-2 w-3/5 rounded-full bg-accent/65" />
-        <div className="h-px bg-line" />
-        {[1, 3, 2].map((picked, row) => (
-          <div key={picked} className="flex items-center justify-between gap-2">
-            <span className="font-mono text-sm text-ink-soft">{row + 1}.</span>
-            {["A", "B", "C", "D"].map((letter, index) => (
-              <span key={letter} className={index === picked ? "grid size-7 place-items-center rounded-full bg-accent text-paper" : "grid size-7 place-items-center rounded-full border border-line font-mono text-xs text-ink-soft"}>
-                {index === picked ? <Check className="size-4" /> : letter}
-              </span>
-            ))}
-          </div>
-        ))}
-        <div className="h-px bg-line" />
-      </div>
-    </div>
-  );
-}
-
 export default async function Home() {
   const user = await getCurrentUser();
   const diagnosticCompleted = user ? await hasCompletedDiagnostic(user.id) : false;
@@ -55,23 +33,37 @@ export default async function Home() {
 
   return (
     <div data-seasonal-page className="space-y-10 pb-8 sm:space-y-14">
-      <section aria-labelledby="home-title" className="seasonal-paper grid items-center gap-6 rounded-2xl border border-line bg-paper px-5 py-8 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-8 sm:py-12 lg:gap-12 lg:p-14">
-        <div className="min-w-0">
-          <h1 id="home-title" aria-label="Welcome to Englishphile" lang="en" className="font-serif text-[clamp(2.6rem,6.5vw,5.6rem)] leading-[0.99] tracking-tight">
-            Welcome to{" "}
-            <s aria-hidden="true" className="block py-1.5 text-[0.51em] italic leading-tight text-ink-soft decoration-accent decoration-2">Summoners&apos; rift</s>
-            <span className="block text-accent-strong">Englishphile</span>
+      <section aria-labelledby="home-title" className="seasonal-paper grid items-center gap-6 rounded-2xl border border-line bg-paper px-5 py-8 sm:px-8 sm:py-12 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-8 lg:gap-12 lg:p-14">
+        <div className="@container min-w-0">
+          <h1 id="home-title" aria-label="Welcome to Englishphile" lang="en" className="font-serif leading-[0.99] tracking-tight">
+            <span className="block text-[clamp(2.375rem,15.5cqi,6.25rem)]">Welcome to</span>
+            <s aria-hidden="true" className="block py-1.5 text-[clamp(1.25rem,7cqi,2.75rem)] italic leading-tight text-ink-soft decoration-accent decoration-2">Summoners&apos; rift</s>
+            <span className="block text-[clamp(2.5rem,17.5cqi,7.75rem)] text-accent-strong">Englishphile</span>
           </h1>
-          <p className="mt-5 max-w-[44ch] text-base leading-7 text-ink-soft sm:text-lg">{description}</p>
           <div className="mt-6 flex flex-wrap items-center gap-2 sm:gap-3">
-            <Link href="/gym" className="btn btn-primary">Vào Gym <ArrowRight className="size-4" aria-hidden="true" /></Link>
-            <Link href="/contests" className="btn border border-line bg-panel">Chọn đề thi</Link>
+            <Link href={user ? "/gym" : "/auth/sign-up"} className="btn btn-primary">
+              {user ? "Vào Gym" : "Đăng ký"} <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            <Link href={user ? "/contests" : "/auth/sign-in"} className="btn btn-secondary">
+              {user ? "Vào luyện đề" : "Đăng nhập"}
+            </Link>
           </div>
-          <Link href={diagnosticCompleted ? "/recommendations" : "/diagnostic"} className={textLink + " mt-2 text-sm"}>
-            {diagnosticCompleted ? "Xem gợi ý luyện tập" : "Kiểm tra đầu vào"}
-          </Link>
+          {user && (
+            <Link href={diagnosticCompleted ? "/recommendations" : "/diagnostic"} className={textLink + " mt-2 text-sm"}>
+              {diagnosticCompleted ? "Xem gợi ý luyện tập" : "Kiểm tra đầu vào"}
+            </Link>
+          )}
         </div>
-        <AnswerSheet />
+        <Image
+          src="/images/home/hero-lux-gouache.webp"
+          alt="Lux chống cằm đọc sách trong thư viện."
+          width={1254}
+          height={1254}
+          sizes="(min-width: 1280px) 422px, (min-width: 1024px) calc(40vw - 91px), (min-width: 768px) calc(40vw - 58px), (min-width: 554px) 480px, calc(100vw - 74px)"
+          loading="eager"
+          fetchPriority="high"
+          className="aspect-square h-auto w-full max-w-[30rem] justify-self-center rounded-lg"
+        />
       </section>
 
       <section aria-labelledby="home-skills">
