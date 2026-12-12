@@ -92,7 +92,7 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
                       {row.score ?? "–"}
                     </span>
                     <div className="col-span-2 flex flex-wrap items-center gap-x-3 sm:col-span-1 sm:justify-end">
-                      <GymRowAction href={row.href} attempted={Boolean(row.reviewHref)} draft={row.draft} />
+                      <GymRowAction href={row.href} attempted={Boolean(row.reviewHref)} timed={row.timed} draft={row.draft} />
                       {row.reviewHref ? <Link href={row.reviewHref} prefetch={false} className="inline-flex min-h-11 items-center text-sm text-ink-soft hover:underline">
                         {row.feedbackOnly ? "Xem phản hồi" : row.score === "Chờ chấm" || !row.score ? "Xem bài đã nộp" : "Xem lại"}
                       </Link> : null}

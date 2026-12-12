@@ -15,9 +15,11 @@ export function formatPracticeClock(seconds: number) {
   return (hours ? pair(hours) + ":" : "") + pair(minutes) + ":" + pair(rest);
 }
 
-export function GymTimer({ storageKey, minutes }: { storageKey: string; minutes: number }) {
+export function GymTimer({ storageKey, minutes, onExpire }: { storageKey: string; minutes: number; onExpire?: () => void }) {
   const durationMs = Math.round(minutes * 60_000);
   const deadlineRef = useRef<number | null>(null);
+  const onExpireRef = useRef(onExpire);
+  useEffect(() => { onExpireRef.current = onExpire; }, [onExpire]);
   const [seconds, setSeconds] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
 
@@ -30,12 +32,14 @@ export function GymTimer({ storageKey, minutes }: { storageKey: string; minutes:
     } catch { /* Keep the in-memory deadline when storage is unavailable. */ }
     deadlineRef.current = deadline;
 
+    const monotonicDeadline = performance.now() + deadline - Date.now();
     let previous = Number.POSITIVE_INFINITY;
     function sync() {
-      const remaining = secondsRemaining(deadline, Date.now());
+      const remaining = secondsRemaining(monotonicDeadline, performance.now());
       setSeconds(remaining);
       if (remaining === 0) {
-        setNotice("Hết thời gian. Bạn vẫn có thể nộp bài.");
+        if (previous !== 0) onExpireRef.current?.();
+        setNotice("Hết thời gian.");
         clearInterval(interval);
       } else if (previous > 60 && remaining <= 60) {
         setNotice("Còn một phút.");
@@ -56,10 +60,14 @@ export function GymTimer({ storageKey, minutes }: { storageKey: string; minutes:
     };
   }, [durationMs, storageKey]);
 
+  return <GymClock seconds={seconds ?? Math.ceil(durationMs / 1_000)} notice={notice} />;
+}
+
+export function GymClock({ seconds, notice }: { seconds: number; notice?: string }) {
   return <div className="min-w-0 text-center text-xs sm:text-sm">
     <div role="timer" aria-label="Thời gian còn lại" className="inline-flex items-center gap-1.5 font-semibold tabular-nums">
       <Clock className="hidden size-4 sm:block" aria-hidden="true" />
-      {formatPracticeClock(seconds ?? Math.ceil(durationMs / 1_000))}
+      {formatPracticeClock(seconds)}
     </div>
     {seconds === 0 ? <p className="text-[0.675rem] font-medium text-warning">Hết thời gian</p> : null}
     <p role="status" className="sr-only">{notice}</p>

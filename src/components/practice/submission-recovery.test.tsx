@@ -6,6 +6,7 @@ vi.mock("react", async (original) => ({
   useEffect: () => {},
   useRef: (value: unknown) => ({ current: value }),
   useMemo: (value: () => unknown) => value(),
+  useCallback: (value: unknown) => value,
   useSyncExternalStore: () => null,
   useState: (initial: unknown) => {
     const index = hooks.cursor++;

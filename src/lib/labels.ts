@@ -125,6 +125,7 @@ export const contestVisibilityLabels: Record<ContestVisibility, string> = {
 };
 
 export const contestAttemptStatusLabels: Record<ContestAttemptStatus, string> = {
+  CONTENT_CHANGED: "Đề đã thay đổi",
   IN_PROGRESS: "Đang làm",
   SUBMITTED: "Đã nộp",
   LATE: "Nộp muộn",

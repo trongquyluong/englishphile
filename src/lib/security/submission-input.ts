@@ -122,7 +122,7 @@ export function normalizeBoundedPracticeJson(value: unknown, depth = 0): unknown
   return output;
 }
 
-function parseAnswerMap(value: unknown): Record<string, unknown> {
+export function parsePracticeAnswerMap(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return invalid();
   const keys = Object.keys(value);
   if (keys.length > PRACTICE_INPUT_LIMITS.maxAnswerEntries) return invalid();
@@ -169,7 +169,7 @@ export function parseSingleProblemSubmissionBody(rawBody: string) {
   return {
     problemId: parseIdentifier(body.problemId),
     questionSetVersion: body.questionSetVersion,
-    answers: parseAnswerMap(body.answers ?? {}),
+    answers: parsePracticeAnswerMap(body.answers ?? {}),
     attemptId: body.attemptId as string | undefined,
   };
 }
@@ -182,7 +182,7 @@ export function parseRandomPracticeSubmissionBody(rawBody: string) {
   }
   const questionIds = body.questionIds.map(parseIdentifier);
   if (new Set(questionIds).size !== questionIds.length) return invalid();
-  return { questionIds, answers: parseAnswerMap(body.answers ?? {}) };
+  return { questionIds, answers: parsePracticeAnswerMap(body.answers ?? {}) };
 }
 
 export function requireExactQuestionSet(

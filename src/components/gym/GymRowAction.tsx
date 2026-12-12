@@ -8,7 +8,7 @@ import { getSafeSessionStorage, loadWritingDraft } from "@/lib/writing-draft";
 function subscribe() { return () => {}; }
 function serverDraft() { return false; }
 
-export function GymRowAction({ href, attempted, draft }: { href: string; attempted: boolean; draft?: CatalogRow["draft"] }) {
+export function GymRowAction({ href, attempted, timed, draft }: { href: string; attempted: boolean; timed?: CatalogRow["timed"]; draft?: CatalogRow["draft"] }) {
   const hasDraft = useSyncExternalStore(subscribe, () => {
     if (!draft) return false;
     const storage = getSafeSessionStorage(window);
@@ -24,7 +24,11 @@ export function GymRowAction({ href, attempted, draft }: { href: string; attempt
     } catch { return false; }
   }, serverDraft);
 
-  return <Link href={href} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-strong hover:underline">
-    {hasDraft ? "Tiếp tục" : attempted ? "Làm lại" : "Vào làm"}
+  const continuing = timed ? timed.active : hasDraft;
+  const retrying = attempted && !continuing;
+  const destination = timed && retrying ? href + "?retry=1" : href;
+
+  return <Link href={destination} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-strong hover:underline">
+    {continuing ? "Tiếp tục" : retrying ? "Làm lại" : "Vào làm"}
   </Link>;
 }

@@ -1,17 +1,19 @@
+vi.mock("server-only", () => ({}));
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ transaction: vi.fn(), query: vi.fn(), contest: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn(), check: vi.fn() }));
+const mocks = vi.hoisted(() => ({ transaction: vi.fn(), query: vi.fn(), contest: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn(), check: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: mocks.transaction } }));
 vi.mock("@/lib/answer-checking", () => ({ checkQuestionAnswer: mocks.check }));
 
-import { submitContestAttempt, type ContestWithProblems } from "@/lib/contests";
+import { ContestSnapshotUnavailable, contestQuestionVersion, submitContestAttempt, type ContestWithProblems } from "@/lib/contests";
 import { CONTEST_ATTEMPT_LIMITS } from "@/lib/dto/contest-attempt";
 
 const contest = {
   id: "contest-1",
   durationMinutes: null,
   endsAt: null,
-  problems: [{ id: "cp1", problemId: "p1", section: "Use of English", problem: { title: "Problem", questions: [{ id: "q1", type: "MCQ", prompt: "Presented prompt", rootWord: null, answer: { correctOptionId: "A", sentinel: "CANONICAL_SENTINEL" }, explanation: "EXPLANATION_SENTINEL" }] } }],
+  problems: [{ id: "cp1", problemId: "p1", section: "Use of English", problem: { title: "Problem", questions: [{ id: "q1", updatedAt: new Date("2026-12-11T08:00:00Z"), type: "MCQ", prompt: "Presented prompt", rootWord: null, answer: { correctOptionId: "A", sentinel: "CANONICAL_SENTINEL" }, explanation: "EXPLANATION_SENTINEL" }] } }],
   sections: [],
 } as unknown as ContestWithProblems;
 
@@ -23,7 +25,7 @@ describe("contest finalization storage boundary with mocked repository", () => {
     mocks.contest.mockResolvedValue(contest);
     mocks.transaction.mockImplementation(async (callback) => callback({
       $queryRaw: mocks.query, contest: { findUnique: mocks.contest },
-      contestAttempt: { findFirst: mocks.findFirst, updateMany: mocks.updateMany, findUniqueOrThrow: mocks.findUniqueOrThrow },
+      contestAttempt: { findFirst: mocks.findFirst, update: mocks.update, updateMany: mocks.updateMany, findUniqueOrThrow: mocks.findUniqueOrThrow },
     }));
     mocks.findFirst.mockResolvedValue({ id: "attempt-1", status: "IN_PROGRESS", startedAt: new Date() });
     mocks.updateMany.mockResolvedValue({ count: 1 });
@@ -51,6 +53,53 @@ describe("contest finalization storage boundary with mocked repository", () => {
     mocks.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(submitContestAttempt(contest, "attempt-1", "user-1", { p1: { q1: "learner" } })).rejects.toThrow();
     expect(mocks.findUniqueOrThrow).not.toHaveBeenCalled();
+  });
+
+  it("leaves an expired pre-migration attempt without a snapshot unsubmitted", async () => {
+    const timedContest = { ...contest, durationMinutes: 1 };
+    const startedAt = new Date("2026-12-12T08:00:00Z");
+    mocks.contest.mockResolvedValueOnce(timedContest);
+    mocks.findFirst.mockResolvedValueOnce({ id: "attempt-1", status: "IN_PROGRESS", startedAt, deadline: null, draftFields: null });
+    mocks.query.mockResolvedValueOnce([{ id: "contest-1" }]).mockResolvedValueOnce([{ now: new Date("2026-12-12T08:02:00Z") }]);
+
+    await expect(submitContestAttempt(timedContest, "attempt-1", "user-1", {}, {}, { operation: "read" })).rejects.toBeInstanceOf(ContestSnapshotUnavailable);
+    expect(mocks.check).not.toHaveBeenCalled();
+    expect(mocks.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("grades an explicitly empty timed snapshot at its deadline", async () => {
+    const timedContest = { ...contest, durationMinutes: 1 };
+    const startedAt = new Date("2026-12-12T08:00:00Z");
+    const deadline = new Date("2026-12-12T08:01:00Z");
+    mocks.contest.mockResolvedValueOnce(timedContest);
+    mocks.findFirst.mockResolvedValueOnce({ id: "attempt-1", status: "IN_PROGRESS", startedAt, deadline, draftFields: {}, questionVersion: contestQuestionVersion(timedContest) });
+    mocks.query.mockResolvedValueOnce([{ id: "contest-1" }]).mockResolvedValueOnce([{ now: new Date("2026-12-12T08:02:00Z") }]);
+    mocks.check.mockReturnValueOnce({ isCorrect: false });
+
+    await submitContestAttempt(timedContest, "attempt-1", "user-1", {}, {}, { operation: "read" });
+    expect(mocks.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ submittedAt: deadline, score: 0, total: 1 }),
+    }));
+  });
+
+  it("records an expired version mismatch without grading or replacing saved answers", async () => {
+    const timedContest = { ...contest, durationMinutes: 1 };
+    const attempt = {
+      id: "attempt-1", status: "IN_PROGRESS", startedAt: new Date("2026-12-12T08:00:00Z"),
+      deadline: new Date("2026-12-12T08:01:00Z"), draftFields: { "answer:p1:q1": "A" },
+      questionVersion: "previous-version", draftRevision: 1, submittedAt: null, answersJson: null, score: null, total: null,
+    };
+    const changed = { ...attempt, status: "CONTENT_CHANGED" };
+    mocks.contest.mockResolvedValueOnce(timedContest);
+    mocks.findFirst.mockResolvedValueOnce(attempt).mockResolvedValueOnce(changed);
+    mocks.query.mockResolvedValueOnce([{ id: "contest-1" }]).mockResolvedValueOnce([{ now: new Date("2026-12-12T08:02:00Z") }]);
+    mocks.update.mockResolvedValueOnce(changed);
+
+    await expect(submitContestAttempt(timedContest, "attempt-1", "user-1", {}, {}, { operation: "read" })).resolves.toEqual(changed);
+    await expect(submitContestAttempt(timedContest, "attempt-1", "user-1", {}, {}, { operation: "read" })).resolves.toEqual(changed);
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith({ where: { id: "attempt-1" }, data: { status: "CONTENT_CHANGED" } });
+    expect(mocks.check).not.toHaveBeenCalled();
+    expect(mocks.updateMany).not.toHaveBeenCalled();
   });
 
   it("rejects an excessive server-derived presentation snapshot before persistence", async () => {

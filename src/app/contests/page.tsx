@@ -160,8 +160,6 @@ export default async function ContestsPage({ searchParams }: PageProps) {
             const privateContest = contest.visibility === "PRIVATE";
             const upcoming = contest.state === "upcoming";
             const canStart = contest.state === "open" || contest.state === "ongoing";
-            const timedOut = attempt?.startedAt && contest.durationMinutes &&
-              now.getTime() >= attempt.startedAt.getTime() + contest.durationMinutes * 60_000;
             const result = attempt?.submittedId ? {
               label: canStart && !score?.note ? "Xem lại" : "Xem kết quả",
               href: `${href}/result?attempt=${encodeURIComponent(attempt.submittedId)}`,
@@ -172,7 +170,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
               href: user ? confirm : authUrl("/auth/sign-in", confirm),
             } : undefined;
             const open = canStart && attempt?.openId ? {
-              label: timedOut ? "Mở lượt hết giờ" : "Tiếp tục",
+              label: attempt.expired ? "Mở lượt hết giờ" : "Tiếp tục",
               href: privateContest ? confirm : `${href}/start?attempt=${encodeURIComponent(attempt.openId)}`,
             } : undefined;
             const primary = open ?? (score?.note ? result : undefined) ?? start ?? result ?? {

@@ -17,7 +17,7 @@ import { hasListeningContent, isListeningLearnerEnabled } from "@/lib/listening-
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-  searchParams?: Promise<{ submission?: string | string[] }>;
+  searchParams?: Promise<{ submission?: string | string[]; retry?: string }>;
 };
 
 export default async function ProblemDetailPage({ params, searchParams }: PageProps) {
@@ -105,6 +105,7 @@ export default async function ProblemDetailPage({ params, searchParams }: PagePr
         isAuthenticated={Boolean(user)}
         learnerId={user?.id}
         questionSetVersion={currentQuestionSetVersion}
+        restartTimedPractice={resolvedSearchParams?.retry === "1"}
         reviewOnly={reviewOnly}
         previewMode={!reviewOnly && problem.contentStatus !== "PUBLISHED"}
         initialResult={initialResult ?? undefined}

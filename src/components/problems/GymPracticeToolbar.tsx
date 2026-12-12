@@ -4,13 +4,15 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useRef } from "react";
 import { MockDialog } from "@/components/contests/MockDesk";
-import { GymTimer } from "./GymTimer";
+import { GymClock, GymTimer } from "./GymTimer";
 
-export function GymPracticeToolbar({ backHref, signInHref, minutes, timerKey, pending, isSubmitting, emptyCount, canSubmit, confirm, onConfirm, onCancel, onSubmit }: {
+export function GymPracticeToolbar({ backHref, signInHref, minutes, timerKey, seconds, onGuestExpire, pending, isSubmitting, emptyCount, canSubmit, confirm, onConfirm, onCancel, onSubmit }: {
   backHref: string;
   signInHref?: string;
   minutes: number | null;
   timerKey: string | null;
+  seconds?: number | null;
+  onGuestExpire: () => void;
   pending: boolean;
   isSubmitting: boolean;
   emptyCount: number;
@@ -32,7 +34,7 @@ export function GymPracticeToolbar({ backHref, signInHref, minutes, timerKey, pe
       <Link href={backHref} aria-label="Quay lại kho bài Gym" className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-1 text-sm font-semibold text-accent-strong hover:underline sm:px-2">
         <ArrowLeft className="size-4" aria-hidden="true" /> <span className="hidden min-[400px]:inline">Quay lại</span>
       </Link>
-      {timerKey && minutes && minutes > 0 ? <GymTimer key={timerKey} storageKey={timerKey} minutes={minutes} /> : null}
+      {timerKey && minutes && minutes > 0 ? <GymTimer key={timerKey} storageKey={timerKey} minutes={minutes} onExpire={onGuestExpire} /> : seconds !== null && seconds !== undefined ? <GymClock seconds={seconds} /> : null}
       {signInHref
         ? <Link href={signInHref} className="btn btn-primary min-w-0 px-2 text-center text-xs sm:px-4 sm:text-sm">Đăng nhập để nộp bài</Link>
         : <button ref={submit} type="button" onClick={pending ? onSubmit : onConfirm} disabled={isSubmitting || !canSubmit} className="btn btn-primary shrink-0 px-2.5 text-xs sm:px-4 sm:text-sm">

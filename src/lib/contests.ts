@@ -1,5 +1,8 @@
+import { getAuthSecret } from "@/lib/config";
+import { questionSetVersion } from "@/lib/question-set-version";
+import { parseContestAnswerEntries } from "@/lib/security/submission-input";
 import { openingContestSlug } from "@/lib/timed-mock/feature";
-import type { Contest, ContestAttemptStatus, ContestStatus, ContestType, ContestVisibility, Prisma } from "@prisma/client";
+import { Prisma, type Contest, type ContestAttempt, type ContestAttemptStatus, type ContestStatus, type ContestType, type ContestVisibility } from "@prisma/client";
 import { checkQuestionAnswer } from "@/lib/answer-checking";
 import { toStoredContestAttemptResult } from "@/lib/dto/contest-attempt";
 import { generateSlug } from "@/lib/import/duplicates";
@@ -14,25 +17,18 @@ import { lockContestForAdminMutation, shareLockPublishedProblems, TIMED_MOCK_MAN
 import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
 import { contestListeningBoundarySelect, hasListeningContest, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
-export type ContestWithProblems = Prisma.ContestGetPayload<{
-  include: {
-    problems: {
-      include: {
-        problem: {
-          include: {
-            questions: { orderBy: { orderIndex: "asc" } };
-          };
-        };
-      };
-    };
-    sections: {
-      include: {
-        questions: { orderBy: { orderIndex: "asc" } };
-      };
-      orderBy: { orderIndex: "asc" };
-    };
-  };
-}>;
+const contestContent = {
+  problems: {
+    orderBy: { orderIndex: "asc" },
+    include: { problem: { include: { questions: { orderBy: { orderIndex: "asc" } } } } },
+  },
+  sections: {
+    orderBy: { orderIndex: "asc" },
+    include: { questions: { orderBy: { orderIndex: "asc" } } },
+  },
+} satisfies Prisma.ContestInclude;
+
+export type ContestWithProblems = Prisma.ContestGetPayload<{ include: typeof contestContent }>;
 
 function toJson(value: unknown) {
   return value === undefined ? null : JSON.parse(JSON.stringify(value));
@@ -105,6 +101,48 @@ export function canFinishArchivedContest(
   return contest.slug === openingContestSlug && contest.durationMinutes !== null &&
     now.getTime() <= startedAt.getTime() + contest.durationMinutes * 60_000 &&
     (!contest.endsAt || now <= contest.endsAt);
+}
+
+export function contestDeadline(contest: Pick<Contest, "durationMinutes" | "endsAt" | "contestType" | "slug">, startedAt: Date) {
+  const duration = contest.durationMinutes && contest.durationMinutes > 0
+    ? startedAt.getTime() + contest.durationMinutes * 60_000 : Infinity;
+  const closing = contest.contestType === "LIVE_CONTEST" || contest.slug === openingContestSlug
+    ? contest.endsAt?.getTime() ?? Infinity : Infinity;
+  const deadline = Math.min(duration, closing);
+  return Number.isFinite(deadline) ? new Date(deadline) : null;
+}
+
+export function hasTimedContestSnapshot(attempt: Pick<ContestAttempt, "deadline" | "draftFields">) {
+  // New timed attempts start with an empty object. A missing snapshot has no saved work to grade.
+  return Boolean(attempt.deadline && attempt.draftFields !== null &&
+    typeof attempt.draftFields === "object" && !Array.isArray(attempt.draftFields));
+}
+
+export const expiredContestWithoutSnapshotMessage = "Lượt này đã hết giờ trước khi có bản lưu. Lịch sử ghi nhận lượt chưa nộp và không tính điểm.";
+export const contestContentChangedMessage = "Đề đã thay đổi hoặc không thể xác nhận phiên bản bạn đã mở. Các đáp án đã lưu vẫn được giữ. Lượt này không tính điểm.";
+
+export class ContestSnapshotUnavailable extends Error {
+  constructor() {
+    super(expiredContestWithoutSnapshotMessage);
+    this.name = "ContestSnapshotUnavailable";
+  }
+}
+
+export function contestQuestionVersion(contest: ContestWithProblems) {
+  const questions = [
+    ...contest.problems.flatMap(({ problem }) => problem.questions),
+    ...contest.sections.flatMap(({ questions }) => questions),
+  ];
+  return questionSetVersion(questions, getAuthSecret());
+}
+
+export type TimedContestOperation =
+  | { operation: "read" }
+  | { operation: "save" | "submit"; revision: number; version: string; fields: Record<string, string> };
+
+export function contestDraftFields(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
 }
 
 export function getContestAvailability(
@@ -185,22 +223,7 @@ export async function findContestByIdOrSlug(idOrSlug: string) {
     where: { slug: { not: openingContestSlug }, OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
     include: {
       timedMockPaper: { select: { contestId: true } },
-      problems: {
-        orderBy: { orderIndex: "asc" },
-        include: {
-          problem: {
-            include: {
-              questions: { orderBy: { orderIndex: "asc" } },
-            },
-          },
-        },
-      },
-      sections: {
-        include: {
-          questions: { orderBy: { orderIndex: "asc" } },
-        },
-        orderBy: { orderIndex: "asc" },
-      },
+      ...contestContent,
     },
   });
   if (contest && !isListeningLearnerEnabled() && hasListeningContest(contest)) return null;
@@ -217,8 +240,8 @@ export async function createContestAttempt(
     await tx.$queryRaw<Array<{ locked: string }>>`
       SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text AS "locked"
     `;
-    const lockedContests = await tx.$queryRaw<LockedContestStartSnapshot[]>`
-      SELECT "id", "contestType", "status", "startsAt", "endsAt", "visibility", "accessCodeUpdatedAt"
+    const lockedContests = await tx.$queryRaw<(LockedContestStartSnapshot & Pick<Contest, "durationMinutes" | "slug">)[]>`
+      SELECT "id", "contestType", "status", "startsAt", "endsAt", "visibility", "accessCodeUpdatedAt", "durationMinutes", "slug"
       FROM "Contest"
       WHERE "id" = ${contest.id}
       FOR UPDATE
@@ -277,13 +300,23 @@ export async function createContestAttempt(
       where: { contestId: contest.id, userId, status: "IN_PROGRESS" },
       orderBy: { startedAt: "desc" },
     });
-    if (existing) return { ok: true, attempt: existing } as const;
-
+    const startedAt = new Date();
+    if (existing) {
+      const deadline = existing.deadline ?? contestDeadline(lockedContest, existing.startedAt);
+      if (hasTimedContestSnapshot(existing) || !deadline || startedAt < deadline) {
+        return { ok: true, attempt: existing } as const;
+      }
+    }
+    const deadline = contestDeadline(lockedContest, startedAt);
+    const questionVersion = deadline
+      ? contestQuestionVersion(await tx.contest.findUniqueOrThrow({ where: { id: contest.id }, include: contestContent }))
+      : undefined;
     const attempt = await tx.contestAttempt.create({
       data: {
         contestId: contest.id,
         userId,
         status: "IN_PROGRESS",
+        ...(deadline ? { startedAt, deadline, draftFields: {}, questionVersion } : {}),
       },
     });
     return { ok: true, attempt } as const;
@@ -537,11 +570,12 @@ export class ContestSubmissionConflict extends Error {
 }
 
 export async function submitContestAttempt(
-  contest: ContestWithProblems,
+  contest: Pick<Contest, "id">,
   attemptId: string,
   userId: string,
   answersByProblem: Record<string, Record<string, unknown>>,
   answersBySection: Record<string, Record<string, unknown>> = {},
+  timing?: TimedContestOperation,
 ) {
   try {
     return await prisma.$transaction(async (tx) => {
@@ -551,27 +585,70 @@ export async function submitContestAttempt(
       if (!locked.length) throw new Error("Contest không khả dụng.");
       const current = await tx.contest.findUnique({
         where: { id: contest.id },
-        include: {
-          problems: { orderBy: { orderIndex: "asc" }, include: { problem: { include: { questions: { orderBy: { orderIndex: "asc" } } } } } },
-          sections: { orderBy: { orderIndex: "asc" }, include: { questions: { orderBy: { orderIndex: "asc" } } } },
-        },
+        include: contestContent,
       });
       if (!current || (!isListeningLearnerEnabled() && hasListeningContest(current))) throw new Error("Contest không khả dụng.");
       const attempt = await tx.contestAttempt.findFirst({
         where: { id: attemptId, contestId: contest.id, userId },
       });
       if (!attempt) throw new Error("Không tìm thấy lượt làm contest.");
-      if (attempt.status !== "IN_PROGRESS") throw new Error("Lượt làm này đã nộp.");
+      const deadline = attempt.deadline ?? contestDeadline(current, attempt.startedAt);
+      if (attempt.status !== "IN_PROGRESS") {
+        if (deadline) return attempt;
+        throw new Error("Lượt làm này đã nộp.");
+      }
+      let now = new Date();
+      if (deadline) {
+        // Sample database time after the contest lock. A request waiting on
+        // an earlier save cannot receive credit using its client timestamp.
+        const [clock] = await tx.$queryRaw<{ now: Date }[]>`SELECT timezone('UTC', clock_timestamp()) AS "now"`;
+        now = clock.now;
+      }
+      if (timing && !deadline) throw new Error("Lượt làm không có giới hạn thời gian.");
+      const expired = Boolean(deadline && now >= deadline);
+      const hasSnapshot = hasTimedContestSnapshot(attempt);
+      if (!hasSnapshot && (timing || expired)) throw new ContestSnapshotUnavailable();
+      const version = hasSnapshot ? contestQuestionVersion(current) : undefined;
+      if (hasSnapshot && attempt.questionVersion !== version) {
+        // The contest lock serializes this transition with saves and settlement.
+        return tx.contestAttempt.update({ where: { id: attempt.id }, data: { status: "CONTENT_CHANGED" } });
+      }
+      const drafts = contestDraftFields(attempt.draftFields);
 
-      const now = new Date();
-      if (current.status === "ARCHIVED" && current.slug === openingContestSlug &&
-          !canFinishArchivedContest(current, attempt.startedAt, now)) {
-        throw new Error("Lượt làm đã hết giờ.");
+      if (timing && !expired) {
+        if (timing.operation === "read") return attempt;
+        if (timing.version !== version || timing.revision !== attempt.draftRevision) return attempt;
+        const problemQuestions = new Map(current.problems.map(({ problem }) => [problem.id, new Set(problem.questions.map(({ id }) => id))]));
+        const sectionQuestions = new Map(current.sections.map(({ id, questions }) => [id, new Set(questions.map((question) => question.id))]));
+        const allowedFields = new Set([
+          ...[...problemQuestions].flatMap(([id, ids]) => [...ids].map((qid) => "answer:" + id + ":" + qid)),
+          ...[...sectionQuestions].flatMap(([id, ids]) => [...ids].map((qid) => "sectionAnswer:" + id + ":" + qid)),
+        ]);
+        for (const [name, value] of Object.entries(timing.fields)) {
+          if (allowedFields.has(name)) drafts[name] = value;
+        }
+        if (Buffer.byteLength(JSON.stringify(drafts), "utf8") > 64_000) throw new Error("Dữ liệu bài làm quá lớn.");
+        if (timing.operation === "save") {
+          return tx.contestAttempt.update({
+            where: { id: attempt.id }, data: { deadline, questionVersion: version, draftFields: drafts, draftRevision: { increment: 1 } },
+          });
+        }
+      }
+
+      if (!deadline && current.status === "ARCHIVED" && current.slug === openingContestSlug &&
+          !canFinishArchivedContest(current, attempt.startedAt, now)) throw new Error("Lượt làm đã hết giờ.");
+
+      if (hasSnapshot && (expired || timing)) {
+        const parsed = parseContestAnswerEntries(Object.entries(drafts), {
+          problemQuestions: new Map(current.problems.map(({ problem }) => [problem.id, new Set(problem.questions.map(({ id }) => id))])),
+          sectionQuestions: new Map(current.sections.map(({ id, questions }) => [id, new Set(questions.map((question) => question.id))])),
+        });
+        answersByProblem = parsed.answersByProblem;
+        answersBySection = parsed.answersBySection;
       }
       const scored = scoreContest(current, answersByProblem, answersBySection);
-      const overTimeLimit = Boolean(current.durationMinutes && now.getTime() - attempt.startedAt.getTime() > current.durationMinutes * 60 * 1000);
-      const late = Boolean((current.endsAt && current.endsAt < now) || overTimeLimit);
-      const status: ContestAttemptStatus = late ? "LATE" : scored.status;
+      const submittedAt = expired && deadline ? deadline : now;
+      const status: ContestAttemptStatus = !deadline && current.endsAt && current.endsAt < now ? "LATE" : scored.status;
 
       // Conditional claim preserves the existing single-winner semantics.
       await claimSingleWinner(async () => {
@@ -584,10 +661,11 @@ export async function submitContestAttempt(
           },
           data: {
             status,
-            submittedAt: now,
+            submittedAt,
+            ...(hasSnapshot ? { deadline, questionVersion: version, draftFields: Prisma.DbNull } : {}),
             score: scored.score,
             total: scored.total,
-            timeSpentSeconds: Math.max(0, Math.round((now.getTime() - attempt.startedAt.getTime()) / 1000)),
+            timeSpentSeconds: Math.max(0, Math.round((submittedAt.getTime() - attempt.startedAt.getTime()) / 1000)),
             answersJson: toJson(toStoredContestAttemptResult(scored)),
           },
         });
@@ -595,9 +673,27 @@ export async function submitContestAttempt(
       }, "Lượt làm này đã nộp.");
 
       return tx.contestAttempt.findUniqueOrThrow({ where: { id: attemptId } });
-    }, { isolationLevel: "Serializable" });
+    }, { isolationLevel: timing ? "ReadCommitted" : "Serializable" });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "P2034") throw new ContestSubmissionConflict();
     throw error;
   }
+}
+
+export async function settleExpiredContests() {
+  const rows = await prisma.$queryRaw<{ id: string; contestId: string; userId: string }[]>`
+    SELECT "id", "contestId", "userId" FROM "ContestAttempt"
+    WHERE "status" = 'IN_PROGRESS' AND "deadline" <= timezone('UTC', clock_timestamp())
+      AND jsonb_typeof("draftFields") = 'object'
+    ORDER BY "deadline", "startedAt" LIMIT 20`;
+  let settled = 0;
+  for (const row of rows) {
+    try {
+      const attempt = await submitContestAttempt({ id: row.contestId }, row.id, row.userId, {}, {}, { operation: "read" });
+      if (attempt.status !== "IN_PROGRESS") settled++;
+    } catch {
+      console.error("TIMED_CONTEST_SETTLEMENT_FAILED");
+    }
+  }
+  return settled;
 }

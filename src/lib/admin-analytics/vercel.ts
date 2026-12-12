@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { isAnalyticsExcludedPath } from "@/lib/analytics/filter";
+import { isAnalyticsSensitiveAuthPath } from "@/lib/analytics/filter";
 import { addCalendarDays, type AnalyticsPeriod } from "./period";
 
 const base = "https://api.vercel.com/v1/query/web-analytics/visits/";
@@ -46,7 +46,7 @@ const devices: Readonly<Record<string, string>> = { desktop: "Máy tính", mobil
 function safeLabel(group: Exclude<Group, "day">, value: string | null) {
   if (value === "Others") return "Nhóm khác";
   if (group === "route") {
-    if (isAnalyticsExcludedPath(value)) return null;
+    if (isAnalyticsSensitiveAuthPath(value)) return null;
     return value && routes.has(value) ? value : "Tuyến còn lại";
   }
   if (group === "deviceType") return value && Object.hasOwn(devices, value) ? devices[value] : "Thiết bị khác";

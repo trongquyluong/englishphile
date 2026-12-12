@@ -1,0 +1,165 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { AnswerMap } from "@/lib/problem-types";
+import type { PracticeAttemptOperation, PracticeAttemptState } from "@/lib/problems/timed-practice";
+import { secondsRemaining } from "./GymTimer";
+
+type Command = "read" | "start" | "save" | "submit";
+
+export function useTimedPractice(problemId: string, version: string | undefined, enabled: boolean, restart: boolean) {
+  const [state, setState] = useState<PracticeAttemptState | null>(null);
+  const [seconds, setSeconds] = useState<number | null>(null);
+  const [status, setStatus] = useState<"idle" | "saving" | "offline" | "auth" | "error">("idle");
+  const [busy, setBusy] = useState(false);
+  const [answers, setAnswers] = useState<AnswerMap>({});
+  const current = useRef<PracticeAttemptState | null>(null);
+  const clock = useRef<{ id: string; end: number } | null>(null);
+  const pending = useRef<AnswerMap>({});
+  const inFlight = useRef<Promise<PracticeAttemptState | undefined> | null>(null);
+  const retryAfter = useRef(0);
+  const blocked = useRef(false);
+  const mounted = useRef(false);
+
+  const request = useCallback(async function run(command: Command): Promise<PracticeAttemptState | undefined> {
+    if (!enabled || !version || blocked.current) return;
+    if (inFlight.current) {
+      if (command === "submit") {
+        const latest = await inFlight.current;
+        if (latest?.kind === "active") return run("submit");
+      }
+      return;
+    }
+
+    const prior = current.current;
+    const patch = { ...pending.current };
+    let operation: PracticeAttemptOperation;
+    if (command === "start") {
+      operation = { operation: "start", version, previousId: prior && "id" in prior ? prior.id : undefined };
+    } else if (command === "save" || command === "submit") {
+      if (prior?.kind !== "active") return;
+      if (clock.current && performance.now() >= clock.current.end) {
+        operation = { operation: "read" };
+      } else {
+        operation = { operation: command, id: prior.id, revision: prior.revision, answers: patch };
+      }
+    } else {
+      operation = { operation: "read" };
+    }
+    if (command === "save") setStatus("saving");
+    if (command === "start" || command === "submit") setBusy(true);
+
+    const task = (async () => {
+      try {
+        const body = JSON.stringify(operation);
+        const response = await fetch("/api/practice/timed/" + encodeURIComponent(problemId), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body,
+          signal: AbortSignal.timeout(10_000),
+          ...(command === "save" && new TextEncoder().encode(body).length < 60_000 ? { keepalive: true } : {}),
+        });
+        if (!mounted.current) return;
+        if (response.status === 401) {
+          blocked.current = true;
+          setStatus("auth");
+          return;
+        }
+        if (!response.ok) {
+          retryAfter.current = performance.now() + 2_000;
+          if (response.status === 404 || response.status === 400) blocked.current = true;
+          setStatus(blocked.current ? "error" : "offline");
+          return;
+        }
+        const next = await response.json() as PracticeAttemptState;
+        current.current = next;
+        setState(next);
+        setStatus("idle");
+        if (next.kind === "active") {
+          if (command === "start" && restart) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("retry");
+            window.history.replaceState(null, "", url);
+          }
+          const end = performance.now() + Date.parse(next.deadline) - Date.parse(next.serverTime);
+          clock.current = { id: next.id, end: clock.current?.id === next.id ? Math.min(clock.current.end, end) : end };
+          setSeconds(secondsRemaining(clock.current.end, performance.now()));
+          if (operation.operation === "save" || operation.operation === "submit") {
+            for (const [key, value] of Object.entries(patch)) {
+              if (Object.is(pending.current[key], value) && JSON.stringify(next.answers[key]) === JSON.stringify(value)) {
+                delete pending.current[key];
+              }
+            }
+          }
+          setAnswers({ ...next.answers, ...pending.current });
+        } else {
+          clock.current = null;
+          pending.current = {};
+          if (next.kind === "changed") setSeconds(null);
+          if (next.kind === "submitted" && (!restart || command !== "read" || prior?.kind === "active")) {
+            const url = new URL(window.location.href);
+            url.search = new URLSearchParams({ submission: next.submissionId }).toString();
+            window.location.replace(url);
+          }
+        }
+        return next;
+      } catch {
+        if (mounted.current) {
+          retryAfter.current = performance.now() + 2_000;
+          setStatus("offline");
+        }
+      }
+    })();
+    inFlight.current = task;
+    const next = await task;
+    inFlight.current = null;
+    if (mounted.current) {
+      if (command === "start" || command === "submit") setBusy(false);
+      if (operation.operation === "submit" && next?.kind === "active") return run("submit");
+      if (next?.kind === "active" && Object.keys(pending.current).length) void run("save");
+    }
+    return next;
+  }, [enabled, problemId, restart, version]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    mounted.current = true;
+    function sync() {
+      const now = performance.now();
+      const remaining = clock.current ? secondsRemaining(clock.current.end, now) : null;
+      if (remaining !== null) setSeconds(remaining);
+      if (now < retryAfter.current || blocked.current) return;
+      if (!current.current || remaining === 0) void request("read");
+      else if (remaining !== null && Object.keys(pending.current).length) void request("save");
+    }
+    const wake = () => {
+      retryAfter.current = 0;
+      if (!inFlight.current && !blocked.current) void request("read");
+      sync();
+    };
+    const visibility = () => { if (document.visibilityState === "visible") wake(); else sync(); };
+    const interval = window.setInterval(sync, 250);
+    queueMicrotask(sync);
+    window.addEventListener("online", wake);
+    window.addEventListener("pageshow", wake);
+    window.addEventListener("pagehide", sync);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      mounted.current = false;
+      window.clearInterval(interval);
+      window.removeEventListener("online", wake);
+      window.removeEventListener("pageshow", wake);
+      window.removeEventListener("pagehide", sync);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, [enabled, request]);
+
+  function change(questionId: string, value: unknown) {
+    if (current.current?.kind !== "active" || !clock.current || performance.now() >= clock.current.end || blocked.current) return;
+    pending.current[questionId] = value;
+    setAnswers((previous) => ({ ...previous, [questionId]: value }));
+    void request("save");
+  }
+
+  return { state, seconds, status, busy, answers, request, change };
+}

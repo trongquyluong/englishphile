@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
-import { ContestSubmissionConflict, createContestAttempt, findContestByIdOrSlug, getContestAvailability, submitContestAttempt } from "@/lib/contests";
+import { ContestSnapshotUnavailable, ContestSubmissionConflict, createContestAttempt, findContestByIdOrSlug, getContestAvailability, submitContestAttempt } from "@/lib/contests";
 import {
   authorizeContestAccess,
   getContestAccessGrantIdFromCookie,
@@ -136,13 +136,15 @@ export async function submitContestAction(formData: FormData) {
     sectionQuestions: sectionQuestionIds,
   });
 
+  let attempt: Awaited<ReturnType<typeof submitContestAttempt>>;
   try {
-    await submitContestAttempt(contest, attemptId, user.id, answersByProblem, answersBySection);
+    attempt = await submitContestAttempt(contest, attemptId, user.id, answersByProblem, answersBySection);
   } catch (error) {
-    if (error instanceof ContestSubmissionConflict) {
+    if (error instanceof ContestSubmissionConflict || error instanceof ContestSnapshotUnavailable) {
       redirect(`/contests/${contest.slug}/start?attempt=${attemptId}&error=${encodeURIComponent(error.message)}`);
     }
     throw error;
   }
+  if (attempt.status === "CONTENT_CHANGED") redirect(`/contests/${contest.slug}/start?attempt=${attemptId}`);
   redirect(`/contests/${contest.slug}/result?attempt=${attemptId}`);
 }

@@ -64,7 +64,7 @@ export function ContestSubmitBar({ returnHref, startedAt, durationMinutes, initi
         Rời contest
       </Link>
       <button
-        disabled={pending}
+        disabled={pending || remainingSeconds === 0}
         onClick={(event) => {
           if (!window.confirm("Bạn chắc chắn muốn nộp contest? Sau khi nộp, lượt làm này sẽ được chấm và lưu kết quả.")) {
             event.preventDefault();

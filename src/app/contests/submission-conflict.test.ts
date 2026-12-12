@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth/session", () => ({ requireUser: async () => ({ id: "u" }), isContentAdminUser: () => false }));
 vi.mock("@/lib/contests", () => ({
+  ContestSnapshotUnavailable: class extends Error {},
   ContestSubmissionConflict: mocks.conflict,
   findContestByIdOrSlug: async () => ({ id: "c", slug: "contest", problems: [], sections: [] }),
   createContestAttempt: vi.fn(), getContestAvailability: vi.fn(), submitContestAttempt: mocks.submit,
