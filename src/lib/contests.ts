@@ -2,7 +2,7 @@ import { getAuthSecret } from "@/lib/config";
 import { questionSetVersion } from "@/lib/question-set-version";
 import { parseContestAnswerEntries } from "@/lib/security/submission-input";
 import { openingContestSlug } from "@/lib/timed-mock/feature";
-import { Prisma, type Contest, type ContestAttemptStatus, type ContestStatus, type ContestType, type ContestVisibility } from "@prisma/client";
+import { Prisma, type Contest, type ContestAttempt, type ContestAttemptStatus, type ContestStatus, type ContestType, type ContestVisibility } from "@prisma/client";
 import { checkQuestionAnswer } from "@/lib/answer-checking";
 import { toStoredContestAttemptResult } from "@/lib/dto/contest-attempt";
 import { generateSlug } from "@/lib/import/duplicates";
@@ -117,6 +117,21 @@ export function contestDeadline(contest: Pick<Contest, "durationMinutes" | "ends
     ? contest.endsAt?.getTime() ?? Infinity : Infinity;
   const deadline = Math.min(duration, closing);
   return Number.isFinite(deadline) ? new Date(deadline) : null;
+}
+
+export function hasTimedContestSnapshot(attempt: Pick<ContestAttempt, "deadline" | "draftFields">) {
+  // New timed attempts start with an empty object. A missing snapshot has no saved work to grade.
+  return Boolean(attempt.deadline && attempt.draftFields !== null &&
+    typeof attempt.draftFields === "object" && !Array.isArray(attempt.draftFields));
+}
+
+export const expiredContestWithoutSnapshotMessage = "Lượt này đã hết giờ trước khi có bản lưu. Lịch sử ghi nhận lượt chưa nộp và không tính điểm.";
+
+export class ContestSnapshotUnavailable extends Error {
+  constructor() {
+    super(expiredContestWithoutSnapshotMessage);
+    this.name = "ContestSnapshotUnavailable";
+  }
 }
 
 export function contestQuestionVersion(contest: ContestWithProblems) {
@@ -306,16 +321,20 @@ export async function createContestAttempt(
       where: { contestId: contest.id, userId, status: "IN_PROGRESS" },
       orderBy: { startedAt: "desc" },
     });
-    if (existing) return { ok: true, attempt: existing } as const;
-
     const startedAt = new Date();
+    if (existing) {
+      const deadline = existing.deadline ?? contestDeadline(lockedContest, existing.startedAt);
+      if (hasTimedContestSnapshot(existing) || !deadline || startedAt < deadline) {
+        return { ok: true, attempt: existing } as const;
+      }
+    }
     const deadline = contestDeadline(lockedContest, startedAt);
     const attempt = await tx.contestAttempt.create({
       data: {
         contestId: contest.id,
         userId,
         status: "IN_PROGRESS",
-        ...(deadline ? { startedAt, deadline } : {}),
+        ...(deadline ? { startedAt, deadline, draftFields: {} } : {}),
       },
     });
     return { ok: true, attempt } as const;
@@ -608,7 +627,9 @@ export async function submitContestAttempt(
       }
       if (timing && !deadline) throw new Error("Lượt làm không có giới hạn thời gian.");
       const expired = Boolean(deadline && now >= deadline);
-      const version = deadline ? contestQuestionVersion(current) : undefined;
+      const hasSnapshot = hasTimedContestSnapshot(attempt);
+      if (!hasSnapshot && (timing || expired)) throw new ContestSnapshotUnavailable();
+      const version = hasSnapshot ? contestQuestionVersion(current) : undefined;
       const versionChanged = Boolean(attempt.questionVersion && attempt.questionVersion !== version);
       const drafts = contestDraftFields(attempt.draftFields);
 
@@ -638,7 +659,7 @@ export async function submitContestAttempt(
       if (!deadline && current.status === "ARCHIVED" && current.slug === openingContestSlug &&
           !canFinishArchivedContest(current, attempt.startedAt, now)) throw new Error("Lượt làm đã hết giờ.");
 
-      if (deadline && (expired || timing || versionChanged)) {
+      if (hasSnapshot && (expired || timing || versionChanged)) {
         const parsed = parseContestAnswerEntries(versionChanged ? [] : Object.entries(drafts), {
           problemQuestions: new Map(current.problems.map(({ problem }) => [problem.id, new Set(problem.questions.map(({ id }) => id))])),
           sectionQuestions: new Map(current.sections.map(({ id, questions }) => [id, new Set(questions.map((question) => question.id))])),
@@ -662,7 +683,7 @@ export async function submitContestAttempt(
           data: {
             status,
             submittedAt,
-            ...(deadline ? { deadline, questionVersion: version, draftFields: Prisma.DbNull } : {}),
+            ...(hasSnapshot ? { deadline, questionVersion: version, draftFields: Prisma.DbNull } : {}),
             score: scored.score,
             total: scored.total,
             timeSpentSeconds: Math.max(0, Math.round((submittedAt.getTime() - attempt.startedAt.getTime()) / 1000)),
@@ -682,13 +703,10 @@ export async function submitContestAttempt(
 
 export async function settleExpiredContests() {
   const rows = await prisma.$queryRaw<{ id: string; contestId: string; userId: string }[]>`
-    SELECT a."id", a."contestId", a."userId" FROM "ContestAttempt" a
-    JOIN "Contest" c ON c."id" = a."contestId"
-    WHERE a."status" = 'IN_PROGRESS' AND COALESCE(a."deadline", LEAST(
-      CASE WHEN c."durationMinutes" > 0 THEN a."startedAt" + c."durationMinutes" * INTERVAL '1 minute' END,
-      CASE WHEN c."contestType" = 'LIVE_CONTEST' OR c."slug" = ${openingContestSlug} THEN c."endsAt" END
-    )) <= timezone('UTC', clock_timestamp())
-    ORDER BY a."deadline" NULLS LAST, a."startedAt" LIMIT 20`;
+    SELECT "id", "contestId", "userId" FROM "ContestAttempt"
+    WHERE "status" = 'IN_PROGRESS' AND "deadline" <= timezone('UTC', clock_timestamp())
+      AND jsonb_typeof("draftFields") = 'object'
+    ORDER BY "deadline", "startedAt" LIMIT 20`;
   let settled = 0;
   for (const row of rows) {
     try {

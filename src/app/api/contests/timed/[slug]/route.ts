@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
-import { contestDraftFields, contestQuestionVersion, findContestByIdOrSlug, submitContestAttempt } from "@/lib/contests";
+import { ContestSnapshotUnavailable, contestDraftFields, contestQuestionVersion, findContestByIdOrSlug, submitContestAttempt } from "@/lib/contests";
 import { hasTimedMock } from "@/lib/timed-mock/feature";
 import { readBoundedPracticeRequestBody } from "@/lib/security/submission-input";
 import { validateRequestOrigin } from "@/lib/security/request-origin";
@@ -50,6 +50,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     }
     return json({ revision: row.draftRevision, fields: contestDraftFields(row.draftFields) });
   } catch (error) {
+    if (error instanceof ContestSnapshotUnavailable) return json({ error: error.message }, 409);
     if (error instanceof Error && error.message === "Không tìm thấy lượt làm contest.") {
       return json({ error: "Lượt làm không khả dụng." }, 404);
     }

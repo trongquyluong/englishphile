@@ -1,7 +1,8 @@
 import "server-only";
 
-import { Prisma } from "@prisma/client";
+import { Prisma, type Contest } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { contestDeadline } from "./contests";
 import { summarizeContestScore, type ContestCardScore } from "./contest-card-score";
 import { summarizeMockScore } from "./timed-mock/published-score";
 import type { MockResult } from "./timed-mock/scoring";
@@ -50,10 +51,12 @@ export async function getMockCardAttempts(contestIds: string[], userId: string, 
   }] as const));
 }
 
-type LegacyCardRow = {
+type ContestCardRow = Pick<Contest, "slug" | "contestType" | "durationMinutes" | "endsAt"> & {
   contestId: string;
   openId: string | null;
   startedAt: Date | null;
+  deadline: Date | null;
+  hasSnapshot: boolean | null;
   id: string | null;
   status: string | null;
   submittedAt: Date | null;
@@ -62,16 +65,18 @@ type LegacyCardRow = {
   answersJson: Prisma.JsonValue | null;
 };
 
-type ContestCardAttempt = { openId: string | null; startedAt: Date | null; submittedId: string | null; score: ContestCardScore | null };
+type ContestCardAttempt = { openId: string | null; expired: boolean; submittedId: string | null; score: ContestCardScore | null };
 
 export async function getContestCardAttempts(contestIds: string[], userId: string): Promise<Map<string, ContestCardAttempt>> {
   if (!contestIds.length) return new Map();
-  const rows = await prisma.$queryRaw<LegacyCardRow[]>`
-    SELECT contest."id" AS "contestId", active."id" AS "openId", active."startedAt",
+  const rows = await prisma.$queryRaw<ContestCardRow[]>`
+    SELECT contest."id" AS "contestId", contest."slug", contest."contestType", contest."durationMinutes", contest."endsAt",
+      active."id" AS "openId", active."startedAt", active."deadline", active."hasSnapshot",
       submitted."id", submitted."status", submitted."submittedAt", submitted."score", submitted."total", submitted."answersJson"
     FROM "Contest" contest
     LEFT JOIN LATERAL (
-      SELECT "id", "startedAt" FROM "ContestAttempt"
+      SELECT "id", "startedAt", "deadline", "deadline" IS NOT NULL AND jsonb_typeof("draftFields") = 'object' AS "hasSnapshot"
+      FROM "ContestAttempt"
       WHERE "contestId" = contest."id" AND "userId" = ${userId} AND "status" = 'IN_PROGRESS'
       ORDER BY "startedAt" DESC, "id" DESC LIMIT 1
     ) active ON true
@@ -83,8 +88,11 @@ export async function getContestCardAttempts(contestIds: string[], userId: strin
     ) submitted ON true
     WHERE contest."id" IN (${Prisma.join(contestIds)})
   `;
+  const now = new Date();
   return new Map(rows.map(row => {
     const score = summarizeContestScore(row);
-    return [row.contestId, { openId: row.openId, startedAt: row.startedAt, submittedId: score ? row.id : null, score }] as const;
+    const deadline = row.deadline ?? (row.startedAt ? contestDeadline(row, row.startedAt) : null);
+    const expired = Boolean(deadline && now >= deadline);
+    return [row.contestId, { openId: expired && !row.hasSnapshot ? null : row.openId, expired, submittedId: score ? row.id : null, score }] as const;
   }));
 }

@@ -12,7 +12,8 @@ import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
 import { returnPath } from "@/lib/auth/return-destination";
 import {
-  canFinishArchivedContest, contestDeadline, contestDraftFields, contestQuestionVersion, findContestByIdOrSlug, submitContestAttempt,
+  canFinishArchivedContest, contestDeadline, contestDraftFields, contestQuestionVersion, expiredContestWithoutSnapshotMessage,
+  findContestByIdOrSlug, hasTimedContestSnapshot, submitContestAttempt,
   type ContestWithProblems,
 } from "@/lib/contests";
 import { toLearnerQuestionDTO } from "@/lib/dto/learner-question";
@@ -299,6 +300,8 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
   const renderedAtMs = new Date().getTime();
   // Admin preview renders the candidate view without an attempt; nothing is saved.
   let attempt: ContestAttempt | null = null;
+  let deadline: Date | null = null;
+  let hasSnapshot = false;
   if (!isPreview) {
     if (!attemptId) redirect(`/contests/${contest.slug}`);
     attempt = await prisma.contestAttempt.findFirst({
@@ -306,11 +309,20 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
     });
     if (!attempt) redirect(`/contests/${contest.slug}`);
     if (attempt.status !== "IN_PROGRESS") redirect(`/contests/${contest.slug}/result?attempt=${attempt.id}`);
-    if (attempt.deadline && attempt.deadline.getTime() <= renderedAtMs) {
+    deadline = attempt.deadline ?? contestDeadline(contest, attempt.startedAt);
+    hasSnapshot = hasTimedContestSnapshot(attempt);
+    if (deadline && deadline.getTime() <= renderedAtMs) {
+      if (!hasSnapshot) return (
+        <section className="surface grid gap-3 rounded-2xl p-6">
+          <h1 className="text-2xl font-semibold">Lượt làm đã hết giờ</h1>
+          <p className="text-sm text-ink-soft">{expiredContestWithoutSnapshotMessage}</p>
+          <Link href={`/contests/${contest.slug}`} className="btn btn-primary justify-self-start">Quay lại trang đề</Link>
+        </section>
+      );
       const checked = await submitContestAttempt(contest, attempt.id, user.id, {}, {}, { operation: "read" });
       if (checked.status !== "IN_PROGRESS") redirect(`/contests/${contest.slug}/result?attempt=${attempt.id}`);
     }
-    if (!attempt.deadline && !contestDeadline(contest, attempt.startedAt) && contest.status === "ARCHIVED" && contest.slug === openingContestSlug &&
+    if (!deadline && contest.status === "ARCHIVED" && contest.slug === openingContestSlug &&
         !canFinishArchivedContest(contest, attempt.startedAt)) redirect(`/contests/${contest.slug}`);
   }
 
@@ -324,7 +336,6 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
     return offset;
   });
 
-  const deadline = attempt ? attempt.deadline ?? contestDeadline(contest, attempt.startedAt) : null;
   const examContent = (
     <>
       {/* Problem-based content (backwards compatible) */}
@@ -354,7 +365,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
             {contest.durationMinutes ? `${contest.durationMinutes} phút` : "Không giới hạn"}
           </span>
           {attempt ? (
-            <span className="rounded-full bg-panel-muted px-2.5 py-1">{deadline ? "Tự lưu và chốt bài khi hết giờ" : "Không lưu kết quả cho tới khi nộp bài"}</span>
+            <span className="rounded-full bg-panel-muted px-2.5 py-1">{hasSnapshot ? "Tự lưu và chốt bài khi hết giờ" : deadline ? "Hãy nộp bài trước khi hết giờ" : "Kết quả được lưu khi nộp bài"}</span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 font-semibold text-accent-strong">
               <Eye className="size-4" aria-hidden="true" />
@@ -364,7 +375,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
         </div>
       </header>
 
-      {attempt && deadline ? (
+      {attempt && deadline && hasSnapshot ? (
         <TimedContestForm contestId={contest.id} slug={contest.slug} attempt={attempt.id} version={contestQuestionVersion(contest)}
           deadline={deadline.getTime()} serverTime={renderedAtMs} fields={contestDraftFields(attempt.draftFields)}
           revision={attempt.draftRevision ?? 0} action={submitContestAction}>
@@ -382,7 +393,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
           <ContestSubmitBar
             returnHref={`/contests/${contest.slug}`}
             startedAt={attempt.startedAt.toISOString()}
-            durationMinutes={contest.durationMinutes}
+            durationMinutes={deadline ? (deadline.getTime() - attempt.startedAt.getTime()) / 60_000 : null}
             initialNowMs={renderedAtMs}
           />
         </form>

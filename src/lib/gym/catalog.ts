@@ -59,6 +59,7 @@ export type CatalogRow = {
   score?: string;
   reviewHref?: string;
   feedbackOnly?: boolean;
+  timed?: { active: boolean };
   draft?: { practiceKey: string; pendingKey: string | null } | { writingKey: string; submittedAt: number | null };
 };
 

@@ -3,6 +3,7 @@ import "server-only";
 import { Prisma, type QuestionType, type SkillType } from "@prisma/client";
 import { getAuthSecret } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
+import { isTimedPractice } from "@/lib/problems/timed-practice";
 import { questionSetVersion } from "@/lib/question-set-version";
 import {
   catalogPageSize, catalogPagination, classifyProblem, formatPracticeScore, listeningSchoolLevels, matchCatalogFilters,
@@ -143,7 +144,7 @@ export async function getProblemCatalog(
       skip: (page - 1) * catalogPageSize,
       take: catalogPageSize,
       select: {
-        id: true, title: true, slug: true,
+        id: true, title: true, slug: true, skillType: true, estimatedMinutes: true,
         questions: { where: { contentStatus: "PUBLISHED" }, select: { id: true, updatedAt: true } },
       },
     }) : [];
@@ -156,7 +157,7 @@ type PracticeSubmission = { id: string; problemId: string; score: number | null;
 
 async function addPracticeResults(
   tx: Prisma.TransactionClient,
-  problems: { id: string; title: string; slug: string; questions: { id: string; updatedAt: Date }[] }[],
+  problems: { id: string; title: string; slug: string; skillType: SkillType; estimatedMinutes: number | null; questions: { id: string; updatedAt: Date }[] }[],
   userId?: string,
 ): Promise<CatalogRow[]> {
   if (!problems.length) return [];
@@ -174,6 +175,13 @@ async function addPracticeResults(
       s."createdAt" DESC, s."id" DESC
   ` : [];
   const resultById = new Map(results.map(result => [result.problemId, result]));
+  const timedIds = new Set(userId ? problems.filter(problem => isTimedPractice(problem.skillType, problem.estimatedMinutes)).map(problem => problem.id) : []);
+  const activeAttempts = userId && timedIds.size ? await tx.$queryRaw<{ problemId: string }[]>`
+    SELECT "problemId" FROM "TimedPracticeAttempt"
+    WHERE "userId" = ${userId} AND "problemId" IN (${Prisma.join([...timedIds])})
+      AND "closedAt" IS NULL AND "deadline" > timezone('UTC', clock_timestamp())
+  ` : [];
+  const activeIds = new Set(activeAttempts.map(attempt => attempt.problemId));
   const secret = getAuthSecret();
 
   return problems.map(({ id, title, slug, questions }) => {
@@ -185,7 +193,9 @@ async function addPracticeResults(
       id, title, href,
       score: result && formatPracticeScore(result.score, result.total),
       reviewHref: result && href + "?submission=" + encodeURIComponent(result.id),
-      draft: { practiceKey, pendingKey: userId ? practiceKey + ":pending:" + userId : null },
+      ...(timedIds.has(id) ? { timed: { active: activeIds.has(id) } } : {
+        draft: { practiceKey, pendingKey: userId ? practiceKey + ":pending:" + userId : null },
+      }),
     };
   });
 }
