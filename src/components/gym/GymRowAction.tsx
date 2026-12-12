@@ -24,7 +24,7 @@ export function GymRowAction({ href, attempted, draft }: { href: string; attempt
     } catch { return false; }
   }, serverDraft);
 
-  return <Link href={href} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-strong hover:underline">
+  return <Link href={href} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-strong hover:underline">
     {hasDraft ? "Tiếp tục" : attempted ? "Làm lại" : "Vào làm"}
   </Link>;
 }

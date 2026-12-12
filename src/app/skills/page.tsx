@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { skillDescriptions, skillLabels, skillOrder } from "@/lib/labels";
+import { gymPathBySkill } from "@/lib/gym/catalog";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
@@ -54,7 +55,7 @@ export default async function SkillsPage() {
               Độ khó gợi ý: {recommendedDifficulty[skill]}
             </p>
             <Link
-              href={`/problems?skill=${skill}`}
+              href={Object.hasOwn(gymPathBySkill, skill) ? gymPathBySkill[skill as keyof typeof gymPathBySkill] : `/problems?skill=${skill}`}
               className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background"
             >
               Lọc kho bài

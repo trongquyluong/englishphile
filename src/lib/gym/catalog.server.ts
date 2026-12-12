@@ -1,11 +1,13 @@
 import "server-only";
 
-import { Prisma, type SkillType } from "@prisma/client";
+import { Prisma, type QuestionType, type SkillType } from "@prisma/client";
 import { getAuthSecret } from "@/lib/config";
-import { hasListeningContent } from "@/lib/listening-learner-access";
 import { prisma } from "@/lib/prisma";
 import { questionSetVersion } from "@/lib/question-set-version";
-import { classifyProblem, formatPracticeScore, type CatalogRow } from "./catalog";
+import {
+  catalogPageSize, catalogPagination, classifyProblem, formatPracticeScore, listeningSchoolLevels, matchCatalogFilters,
+  type CatalogCounts, type CatalogPage, type CatalogRow, type CatalogSelection, type SchoolLevel,
+} from "./catalog";
 
 // The source and reuse evidence for these assets is stored with their packs.
 const authenticListeningProblems = new Set([
@@ -15,44 +17,151 @@ const authenticListeningProblems = new Set([
   "observing-earth-from-orbit-v1",
 ]);
 
-export async function getProblemCatalog(skills: SkillType[], listeningEnabled: boolean) {
+const topicWhitespace = "\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff";
+
+// Preserve the legacy level fallback for rows imported before Gym identities.
+function leveledProblems(skills: SkillType[], listeningEnabled: boolean, level?: SchoolLevel) {
+  const includesListening = skills.includes("LISTENING");
+  return Prisma.sql`
+    WITH leveled AS (
+      SELECT p."id", COALESCE(p."gymLevel"::text, ${includesListening ? Prisma.sql`
+        CASE listening.level
+          ${Prisma.join(Object.entries(listeningSchoolLevels).map(([key, value]) => Prisma.sql`WHEN ${key} THEN ${value}`), " ")}
+        END,
+      ` : Prisma.empty} tags.level) AS level
+      FROM "Problem" p
+      LEFT JOIN LATERAL (
+        SELECT CASE WHEN COUNT(DISTINCT topic.level) = 1 THEN MIN(topic.level) END AS level
+        FROM "ProblemTopic" pt JOIN "Topic" t ON t.id = pt."topicId"
+        CROSS JOIN LATERAL (SELECT UPPER(BTRIM(t.name, ${topicWhitespace})) AS level) topic
+        WHERE pt."problemId" = p.id AND topic.level IN ('THCS', 'THPT')
+      ) tags ON p."gymLevel" IS NULL
+      ${includesListening ? Prisma.sql`
+        LEFT JOIN LATERAL (
+          SELECT CASE WHEN COUNT(DISTINCT practice.level) = 1 THEN MIN(practice.level) END AS level
+          FROM "Question" q
+          CROSS JOIN LATERAL (SELECT q.metadata #>> '{listening,practiceLevel}' AS level) practice
+          WHERE q."problemId" = p.id AND q."contentStatus" = 'PUBLISHED'
+            AND practice.level IN (${Prisma.join(Object.keys(listeningSchoolLevels))})
+        ) listening ON p."gymLevel" IS NULL
+      ` : Prisma.empty}
+      WHERE p."skillType" IN (${Prisma.join(skills.map(skill => Prisma.sql`${skill}::"SkillType"`))})
+        AND p."contentStatus" = 'PUBLISHED'
+        AND EXISTS (SELECT 1 FROM "Question" q WHERE q."problemId" = p.id AND q."contentStatus" = 'PUBLISHED')
+        ${level ? Prisma.sql`AND (p."gymLevel" = ${level}::"GymSchoolLevel" OR p."gymLevel" IS NULL)` : Prisma.empty}
+        ${listeningEnabled ? Prisma.empty : Prisma.sql`
+          -- Use the metadata-free boundary accepted by learner practice writes.
+          AND p."skillType" <> 'LISTENING'
+          AND LEFT(p."questionType"::text, 10) <> 'LISTENING_'
+          AND NOT EXISTS (
+            SELECT 1 FROM "Question" q WHERE q."problemId" = p.id AND (
+              q."skillType" = 'LISTENING' OR LEFT(q.type::text, 10) = 'LISTENING_'
+              OR (q.metadata IS NOT NULL AND q.metadata <> 'null'::jsonb)
+            )
+          )
+          AND (SELECT COUNT(*) FROM "Question" q WHERE q."problemId" = p.id) <= 200
+        `}
+    )
+  `;
+}
+
+async function countCatalog(tx: Pick<Prisma.TransactionClient, "$queryRaw">, skills: SkillType[], listeningEnabled: boolean) {
+  const counts = await tx.$queryRaw<{ level: SchoolLevel; count: number }[]>`
+    ${leveledProblems(skills, listeningEnabled)}
+    SELECT level, COUNT(*)::int AS count FROM leveled WHERE level IS NOT NULL GROUP BY level
+  `;
+  const result: CatalogCounts = { THCS: 0, THPT: 0 };
+  for (const { level, count } of counts) result[level] = count;
+  return result;
+}
+
+type Classification = {
+  id: string;
+  slug: string;
+  skillType: SkillType;
+  topics: string[];
+  questions: { type: QuestionType; metadata?: unknown; options?: unknown }[];
+};
+
+async function classifyLevel(tx: Prisma.TransactionClient, skills: SkillType[], listeningEnabled: boolean, level: SchoolLevel) {
   const inspectOptions = skills.includes("READING") || skills.includes("LISTENING");
-  const problems = await prisma.problem.findMany({
-    where: { skillType: { in: skills }, contentStatus: "PUBLISHED", questions: { some: { contentStatus: "PUBLISHED" } } },
-    orderBy: [{ orderIndex: "asc" }, { title: "asc" }, { id: "asc" }],
-    select: {
-      id: true, slug: true, title: true, sourceTitle: true, gymLevel: true, gymNumber: true, skillType: true, questionType: true,
-      problemTopics: { select: { topic: { select: { name: true } } } },
-      questions: {
-        where: listeningEnabled ? { contentStatus: "PUBLISHED" } : undefined,
-        select: { id: true, updatedAt: true, type: true, skillType: true, contentStatus: true, metadata: inspectOptions || !listeningEnabled, options: inspectOptions },
+  // Distinct type, format, genre and true/false signals classify a row without
+  // returning question IDs, answer choices, prompts or whole metadata objects.
+  const entries = await tx.$queryRaw<Classification[]>`
+    ${leveledProblems(skills, listeningEnabled, level)}
+    SELECT p.id, p.slug, p."skillType",
+      ARRAY(SELECT t.name FROM "ProblemTopic" pt JOIN "Topic" t ON t.id = pt."topicId" WHERE pt."problemId" = p.id) AS topics,
+      (
+        SELECT jsonb_agg(DISTINCT jsonb_build_object(
+          'type', q.type,
+          'metadata', ${inspectOptions ? Prisma.sql`jsonb_build_object(
+            'readingFormat', q.metadata -> 'readingFormat',
+            'listening', jsonb_build_object(
+              'practiceFormat', q.metadata #> '{listening,practiceFormat}',
+              'exerciseGroup', q.metadata #> '{listening,exerciseGroup}',
+              'genre', q.metadata #> '{listening,genre}'
+            )
+          )` : Prisma.sql`NULL`},
+          'options', ${inspectOptions ? Prisma.sql`CASE
+            WHEN q.type IN ('READING_MCQ', 'LISTENING_MCQ', 'MCQ') AND jsonb_typeof(q.options) = 'array'
+            THEN CASE WHEN jsonb_array_length(q.options) IN (2, 3) THEN (
+              SELECT jsonb_agg(jsonb_build_object('text', CASE WHEN label IN ('true', 'false', 'not given') THEN label END) ORDER BY label)
+              FROM jsonb_array_elements(q.options) opt
+              CROSS JOIN LATERAL (
+                SELECT LOWER(BTRIM(REGEXP_REPLACE(COALESCE(opt ->> 'text', opt ->> 'label'), '[[:space:]]+', ' ', 'g'), ${topicWhitespace})) AS label
+              ) labels
+            ) END
+          END` : Prisma.sql`NULL`}
+        ))
+        FROM "Question" q WHERE q."problemId" = p.id AND q."contentStatus" = 'PUBLISHED'
+      ) AS questions
+    FROM leveled JOIN "Problem" p ON p.id = leveled.id WHERE leveled.level = ${level}
+  `;
+  return entries.map(({ id, slug, skillType, topics, questions }) => {
+    const classification = classifyProblem(skillType, questions, topics, slug);
+    if (skillType === "LISTENING" && authenticListeningProblems.has(slug)) classification.genres = ["authentic"];
+    return { id, ...classification };
+  });
+}
+
+export async function getProblemCatalog(
+  skills: SkillType[], listeningEnabled: boolean, filters: CatalogSelection, userId?: string,
+): Promise<CatalogPage> {
+  if (!filters.level) return { counts: await countCatalog(prisma, skills, listeningEnabled), pendingFilters: filters };
+
+  const level = filters.level;
+  return prisma.$transaction(async tx => {
+    const counts = await countCatalog(tx, skills, listeningEnabled);
+    const classifications = counts[level] ? await classifyLevel(tx, skills, listeningEnabled, level) : [];
+    const formats = new Set(classifications.flatMap(row => row.formats));
+    const genres = new Set(classifications.flatMap(row => row.genres ?? []));
+    const ids = classifications.filter(row => matchCatalogFilters(row, filters)).map(row => row.id);
+    const { page, pages } = catalogPagination(ids.length, filters.page);
+    const problems = ids.length ? await tx.problem.findMany({
+      where: { id: { in: ids } },
+      orderBy: [{ gymNumber: { sort: "asc", nulls: "last" } }, { orderIndex: "asc" }, { title: "asc" }, { id: "asc" }],
+      skip: (page - 1) * catalogPageSize,
+      take: catalogPageSize,
+      select: {
+        id: true, title: true, slug: true,
+        questions: { where: { contentStatus: "PUBLISHED" }, select: { id: true, updatedAt: true } },
       },
-    },
-  });
-  return problems.flatMap(problem => {
-    if (!listeningEnabled && hasListeningContent(problem, problem.questions)) return [];
-    const questions = problem.questions.filter(row => row.contentStatus === "PUBLISHED");
-    const topics = (problem.problemTopics ?? []).map(({ topic }) => topic.name);
-    const classification = classifyProblem(problem.skillType, questions, topics, problem.slug);
-    if (problem.skillType === "LISTENING" && authenticListeningProblems.has(problem.slug)) classification.genres = ["authentic"];
-    const row: CatalogRow = {
-      id: problem.id,
-      title: problem.title,
-      href: "/problems/" + encodeURIComponent(problem.slug),
-      search: [problem.title, problem.sourceTitle, ...topics].join(" "),
-      ...classification,
-      level: problem.gymLevel ?? classification.level,
-      number: problem.gymNumber ?? undefined,
-    };
-    return [{ row, questions }];
-  });
+    }) : [];
+    const rows = await addPracticeResults(tx, problems, userId);
+    return { counts, selected: { filters: { ...filters, level }, formats, genres, count: ids.length, page, pages, rows } };
+  }, { isolationLevel: "RepeatableRead" });
 }
 
 type PracticeSubmission = { id: string; problemId: string; score: number | null; total: number | null };
 
-export async function addPracticeResults(rows: CatalogRow[], entries: Awaited<ReturnType<typeof getProblemCatalog>>, userId?: string) {
-  const ids = rows.map(row => row.id);
-  const results = userId && ids.length ? await prisma.$queryRaw<PracticeSubmission[]>`
+async function addPracticeResults(
+  tx: Prisma.TransactionClient,
+  problems: { id: string; title: string; slug: string; questions: { id: string; updatedAt: Date }[] }[],
+  userId?: string,
+): Promise<CatalogRow[]> {
+  if (!problems.length) return [];
+  const ids = problems.map(problem => problem.id);
+  const results = userId ? await tx.$queryRaw<PracticeSubmission[]>`
     SELECT DISTINCT ON (s."problemId") s."id", s."problemId",
       CASE WHEN s."status" <> 'NEEDS_REVIEW' THEN s."score" END AS "score",
       CASE WHEN s."status" <> 'NEEDS_REVIEW' THEN s."total" END AS "total"
@@ -65,20 +174,18 @@ export async function addPracticeResults(rows: CatalogRow[], entries: Awaited<Re
       s."createdAt" DESC, s."id" DESC
   ` : [];
   const resultById = new Map(results.map(result => [result.problemId, result]));
-  const questionsById = new Map(entries.map(entry => [entry.row.id, entry.questions]));
-  const secret = rows.length ? getAuthSecret() : null;
+  const secret = getAuthSecret();
 
-  for (const row of rows) {
-    const result = resultById.get(row.id);
-    if (result) {
-      row.score = formatPracticeScore(result.score, result.total);
-      row.reviewHref = row.href + "?submission=" + encodeURIComponent(result.id);
-    }
-    const questions = questionsById.get(row.id);
-    if (questions && secret) {
-      const version = questionSetVersion(questions, secret);
-      const practiceKey = "englishphile:practice-draft:" + row.id + ":" + version;
-      row.draft = { practiceKey, pendingKey: userId ? practiceKey + ":pending:" + userId : null };
-    }
-  }
+  return problems.map(({ id, title, slug, questions }) => {
+    const result = resultById.get(id);
+    const href = "/problems/" + encodeURIComponent(slug);
+    const practiceKey = "englishphile:practice-draft:" + id + ":" + questionSetVersion(questions, secret);
+
+    return {
+      id, title, href,
+      score: result && formatPracticeScore(result.score, result.total),
+      reviewHref: result && href + "?submission=" + encodeURIComponent(result.id),
+      draft: { practiceKey, pendingKey: userId ? practiceKey + ":pending:" + userId : null },
+    };
+  });
 }

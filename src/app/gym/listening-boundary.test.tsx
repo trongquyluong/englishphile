@@ -6,10 +6,11 @@ vi.mock("server-only", () => ({}));
 const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   findMany: vi.fn(),
+  queryRaw: vi.fn(),
   notFound: vi.fn(() => { throw new Error("NOT_FOUND"); }),
 }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.getCurrentUser }));
-vi.mock("@/lib/prisma", () => ({ prisma: { problem: { findMany: mocks.findMany } } }));
+vi.mock("@/lib/prisma", () => ({ prisma: { problem: { findMany: mocks.findMany }, $queryRaw: mocks.queryRaw } }));
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
 vi.mock("@/lib/diagnostic", () => ({
   getActiveLearningRecommendations: vi.fn(), getLatestDiagnosticAttempt: vi.fn(),
@@ -25,6 +26,7 @@ describe("learner Listening entry boundary", () => {
   beforeEach(() => {
     mocks.getCurrentUser.mockResolvedValue(null);
     mocks.findMany.mockResolvedValue([]);
+    mocks.queryRaw.mockResolvedValue([]);
   });
   afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
@@ -37,6 +39,7 @@ describe("learner Listening entry boundary", () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
     await expect(GymListeningPage()).rejects.toThrow("NOT_FOUND");
     expect(mocks.findMany).not.toHaveBeenCalled();
+    expect(mocks.queryRaw).not.toHaveBeenCalled();
   });
 
   it("defaults to disabled and never treats the private review flag as learner access", async () => {
@@ -46,13 +49,15 @@ describe("learner Listening entry boundary", () => {
     expect(renderToStaticMarkup(await GymPage())).not.toContain('href="/gym/listening"');
     await expect(GymListeningPage()).rejects.toThrow("NOT_FOUND");
     expect(mocks.findMany).not.toHaveBeenCalled();
+    expect(mocks.queryRaw).not.toHaveBeenCalled();
   });
 
   it("preserves the Listening card and page when explicitly enabled", async () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     expect(renderToStaticMarkup(await GymPage())).toContain('href="/gym/listening"');
     expect(renderToStaticMarkup(await GymListeningPage())).toContain("Luyện nghe");
-    expect(mocks.findMany).toHaveBeenCalledOnce();
+    expect(mocks.queryRaw).toHaveBeenCalledOnce();
+    expect(mocks.findMany).not.toHaveBeenCalled();
   });
 });
 

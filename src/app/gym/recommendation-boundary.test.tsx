@@ -50,7 +50,7 @@ describe("disabled learner Listening recommendation boundaries", () => {
     mocks.groupBy.mockResolvedValue([]); mocks.profileOne.mockResolvedValue(null); mocks.profileMany.mockResolvedValue([]);
     mocks.submission.mockResolvedValue([]); mocks.queryRaw.mockResolvedValue([]); mocks.statusCount.mockResolvedValue(0);
     mocks.result.mockResolvedValue(result); mocks.latestResult.mockResolvedValue(result); mocks.transcript.mockResolvedValue([]);
-    mocks.transaction.mockImplementation(async (fn) => fn({ problem: { findMany: mocks.findMany } }));
+    mocks.transaction.mockImplementation(async (fn) => fn({ problem: { findMany: mocks.findMany }, $queryRaw: mocks.queryRaw }));
   });
   afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
@@ -74,11 +74,11 @@ describe("disabled learner Listening recommendation boundaries", () => {
     expect(html).toContain("Kết quả đầu vào · Phiên bản cũ"); expect(html).toContain("Gợi ý cá nhân tạm thời không khả dụng"); expect(mocks.active).not.toHaveBeenCalled();
   });
 
-  it("links to the Reading bank without loading an oversized child set", async () => {
+  it("offers Reading level selection without loading an oversized child set", async () => {
     mocks.findMany.mockResolvedValue([{ ...safe, questions: Array.from({ length: 201 }, () => ({ skillType: "READING", type: "READING_MCQ", metadata: null })) }]);
     const html = renderToStaticMarkup(await GymReadingPage());
     expect(html).not.toContain("SAFE_READING");
-    expect(html).toContain('href="/problems?mode=reading"');
+    expect(html).toContain("Vui lòng chọn cấp học");
     expect(mocks.findMany).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
@@ -88,7 +88,9 @@ describe("disabled learner Listening recommendation boundaries", () => {
     const html = renderToStaticMarkup(await GymReadingPage());
     expect(html).not.toContain("SAFE_READING"); expect(html).not.toContain("MIXED_SECRET"); expect(html).not.toContain("PRIVATE_MARKER");
     expect(mocks.transaction).not.toHaveBeenCalled(); expect(mocks.findMany).not.toHaveBeenCalled(); expect(mocks.personalized).not.toHaveBeenCalled();
-    expect(mocks.profileOne).not.toHaveBeenCalled(); expect(mocks.completed).not.toHaveBeenCalled();
+    expect(mocks.profileOne).not.toHaveBeenCalled();
+    expect(mocks.completed).toHaveBeenCalledExactlyOnceWith(user.id);
+    expect(html).toContain('href="/diagnostic"');
   });
 
   it("does not read adversarial unbounded child metadata from the Reading entry", async () => {
@@ -99,40 +101,67 @@ describe("disabled learner Listening recommendation boundaries", () => {
     const html = renderToStaticMarkup(await GymReadingPage());
     expect(mocks.findMany).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
-    expect(html).toContain('href="/problems?mode=reading"');
+    expect(html).toContain("Vui lòng chọn cấp học");
     expect(html).not.toContain("SAFE_READING");
   });
 
-  it("shows the Reading bank link before authentication or data access", async () => {
-    mocks.user.mockRejectedValueOnce(new Error("synthetic auth failure"));
+  it("checks completion before offering diagnostic, without loading recommendations or problem rows", async () => {
+    mocks.completed.mockResolvedValueOnce(true);
     const html = renderToStaticMarkup(await GymReadingPage());
-    expect(html).toContain('href="/problems?mode=reading"');
-    expect(mocks.user).not.toHaveBeenCalled();
+    expect(html).toContain("Vui lòng chọn cấp học");
+    expect(html).not.toContain("Kiểm tra trình độ");
+    expect(mocks.completed).toHaveBeenCalledExactlyOnceWith(user.id);
+    expect(mocks.personalized).not.toHaveBeenCalled();
+    expect(mocks.active).not.toHaveBeenCalled();
     expect(mocks.findMany).not.toHaveBeenCalled();
     expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
-  it("still authenticates and loads Reading normally when enabled", async () => {
+  it("bounds the detail and score queries to the filtered Reading page", async () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
-    mocks.findMany.mockResolvedValue([safe]);
-    const html = renderToStaticMarkup(await GymReadingPage());
+    mocks.queryRaw
+      .mockResolvedValueOnce([{ level: "THCS", count: 28 }])
+      .mockResolvedValueOnce(Array.from({ length: 28 }, (_, index) => ({
+        id: "reading-" + index, slug: "reading-" + index, skillType: "READING",
+        topics: index < 26 ? ["Dễ"] : ["Khó"], questions: [{ type: "READING_MCQ" }],
+      })))
+      .mockResolvedValueOnce([{ id: "submission-24", problemId: "reading-24", score: 0, total: 10 }]);
+    mocks.findMany.mockResolvedValue([{ ...safe, id: "reading-24" }]);
+    const html = renderToStaticMarkup(await GymReadingPage({
+      searchParams: Promise.resolve({ level: "THCS", difficulty: "easy", format: "mcq", page: "2" }),
+    }));
     expect(mocks.user).toHaveBeenCalledOnce();
-    expect(mocks.findMany).toHaveBeenCalledOnce();
+    expect(mocks.findMany).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      where: { id: { in: Array.from({ length: 26 }, (_, index) => "reading-" + index) } },
+      orderBy: [{ gymNumber: { sort: "asc", nulls: "last" } }, { orderIndex: "asc" }, { title: "asc" }, { id: "asc" }],
+      skip: 24,
+      take: 24,
+      select: { id: true, title: true, slug: true, questions: { where: { contentStatus: "PUBLISHED" }, select: { id: true, updatedAt: true } } },
+    }));
+    expect(mocks.queryRaw.mock.calls[2][1]).toBe(user.id);
+    expect(mocks.queryRaw.mock.calls[2][2].values).toEqual(["reading-24"]);
+    expect(html).toContain("26 / 28 bài THCS");
     expect(html).toContain("SAFE_READING");
+    expect(html).toContain("0/10");
+    expect(html).toContain("Xem lại");
   });
 
-  it("does not report unverified Use of English counts or skill histories", async () => {
+  it("counts Use of English without reading skill histories or catalog details", async () => {
     const html = renderToStaticMarkup(await GymUseOfEnglishPage());
-    expect(html).toContain("Số bài tạm thời không khả dụng");
-    expect(mocks.groupBy).not.toHaveBeenCalled(); expect(mocks.profileMany).not.toHaveBeenCalled();
+    expect(html).toContain("Vui lòng chọn cấp học");
+    expect(html).toContain("Luyện theo nhóm kiến thức");
+    expect(html).toContain('href="/problems?mode=use-of-english&amp;skill=COLLOCATIONS"');
+    expect(mocks.queryRaw).toHaveBeenCalledOnce();
+    expect(mocks.findMany).not.toHaveBeenCalled();
+    expect(mocks.groupBy).not.toHaveBeenCalled();
+    expect(mocks.profileMany).not.toHaveBeenCalled();
   });
 
   it("keeps enabled recommendation and count flows", async () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     await RecommendationsPage(); await GymUseOfEnglishPage(); await GymPage(); await GymReadingPage();
     expect(mocks.active).toHaveBeenCalled(); expect(mocks.wrong).toHaveBeenCalled();
-    expect(mocks.findMany).toHaveBeenCalled();
-    expect(mocks.personalized).toHaveBeenCalled();
+    expect(mocks.queryRaw).toHaveBeenCalledTimes(2);
     expect(mocks.latest).toHaveBeenCalled(); expect(mocks.submission).toHaveBeenCalled();
   });
 });
