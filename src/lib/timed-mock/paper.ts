@@ -22,7 +22,10 @@ export function mockPaperSettings(paper: PaperSettings) {
 }
 
 export function mockOriginalPoints(paper: PaperSettings) {
-  if (paper.registration) return paper.registration.originalPoints / paper.registration.scoreScale;
+  if (paper.registration) {
+    const { originalPoints, scoreScale } = paper.registration;
+    return originalPoints === undefined ? undefined : originalPoints / scoreScale;
+  }
   return admissionExam(paper.edition)?.originalMax ??
     (paper.edition === "hung-yen" ? 20 : paper.edition === "da-nang" ? 100 : undefined);
 }
@@ -191,10 +194,15 @@ export const mockPaperSchema = z.object({
     const sourcePoints = questions.reduce((sum, item) => sum + item.points, 0);
     const omittedQuestions = registration.omitted.reduce((sum, part) => sum + part.questions, 0);
     const omittedPoints = registration.omitted.reduce((sum, part) => sum + part.points, 0);
-    if (sourcePoints + omittedPoints !== registration.originalPoints ||
-        questions.length + omittedQuestions !== registration.originalQuestions ||
-        Object.values(totals).every(total => total === 0)) {
-      fail("Số câu và điểm gốc phải khớp với phần luyện và phần lược.");
+    const practice = registration.practiceScoring;
+    const consistent = practice
+      ? Object.values(totals).reduce((sum, points) => sum + points, 0) === practice.points &&
+        questions.length === practice.questions
+      : sourcePoints + omittedPoints === registration.originalPoints &&
+        questions.length + omittedQuestions === registration.originalQuestions;
+    if (!consistent || Object.values(totals).every(total => total === 0)) {
+      fail(practice ? "Số câu và điểm luyện phải khớp với các câu trong bản luyện."
+        : "Số câu và điểm gốc phải khớp với phần luyện và phần lược.");
     }
     return;
   }
@@ -313,10 +321,16 @@ export function mockPracticeCoverage(paper: MockPaper, listeningEnabled: boolean
     return {
       original: registration.originalQuestions, available: questions.length,
       scored: questions.filter(item => mockScoredPoints(item) > 0).length,
-      omittedListeningParts: [], hasNoListening: paper.excludedListening && dropped.length === 0,
+      practiceScoring: registration.practiceScoring && {
+        points: registration.practiceScoring.points / registration.scoreScale,
+        questions: registration.practiceScoring.questions,
+        basis: registration.practiceScoring.basis,
+        scopeNote: registration.practiceScoring.scopeNote,
+      },
+      omittedListeningParts: [], hasNoListening: !registration.practiceScoring && paper.excludedListening && dropped.length === 0,
       listeningLabel: hidden ? "Phần Nghe đang tạm ẩn" : dropped.length
         ? (paper.excludedListening ? "Bản luyện lược phần Nghe" : "Bản luyện lược một số phần Nghe")
-        : "Đủ phần Nghe",
+        : paper.excludedListening && registration.practiceScoring ? "Bản luyện không có phần Nghe" : "Đủ phần Nghe",
       omissions: registration.omitted.map(({ title, reason, points }) => ({
         title, reason, points: points / registration.scoreScale,
       })),
@@ -353,6 +367,9 @@ export function mockListeningCoverageLabel(coverage: MockPracticeCoverage) {
 }
 
 export function mockQuestionCoverageLabel(coverage: MockPracticeCoverage) {
+  if ("practiceScoring" in coverage && coverage.practiceScoring) {
+    return `Bản luyện ${coverage.available} câu · Chấm ${coverage.scored} câu`;
+  }
   return `Đề gốc ${coverage.original} câu · Làm được ${coverage.available} câu · Chấm ${coverage.scored} câu`;
 }
 
