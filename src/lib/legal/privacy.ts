@@ -95,7 +95,7 @@ export const privacyDocument: LegalDocument = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Học sinh và cha mẹ hoặc người đại diện theo pháp luật có thể liên hệ Englishphile trước khi tạo hoặc sử dụng tài khoản để hỏi về dữ liệu trẻ em. Người đại diện có thể thực hiện quyền về dữ liệu thay trẻ theo quy định áp dụng. Nếu có tính năng công bố hoặc tiết lộ thông tin về đời sống riêng tư hoặc bí mật cá nhân của trẻ em từ đủ 7 tuổi, việc đó cần sự đồng ý của trẻ và người đại diện theo quy định.."
+          "text": "Học sinh và cha mẹ hoặc người đại diện theo pháp luật có thể liên hệ Englishphile trước khi tạo hoặc sử dụng tài khoản để hỏi về dữ liệu trẻ em. Người đại diện có thể thực hiện quyền về dữ liệu thay trẻ theo quy định áp dụng. Nếu có tính năng công bố hoặc tiết lộ thông tin về đời sống riêng tư hoặc bí mật cá nhân của trẻ em từ đủ 7 tuổi, việc đó cần sự đồng ý của trẻ và người đại diện theo quy định."
         }
       ]
     },
@@ -106,8 +106,8 @@ export const privacyDocument: LegalDocument = {
         {
           "type": "list",
           "items": [
-            "**Tài khoản và lịch sử học:** Lưu để vận hành tài khoản và cho bạn xem lại tiến độ..",
-            "**Log kỹ thuật, token và bản sao lưu:** Lưu theo lịch hết hạn của hệ thống và nhà cung cấp tương ứng. Khi xóa dữ liệu vận hành, bản sao lưu có thể tồn tại đến hết vòng đời sao lưu và chỉ được sử dụng theo quy trình phục hồi..",
+            "**Tài khoản và lịch sử học:** Lưu để vận hành tài khoản và cho bạn xem lại tiến độ.",
+            "**Log kỹ thuật, token và bản sao lưu:** Lưu theo lịch hết hạn của hệ thống và nhà cung cấp tương ứng. Khi xóa dữ liệu vận hành, bản sao lưu có thể tồn tại đến hết vòng đời sao lưu và chỉ được sử dụng theo quy trình phục hồi.",
             "**Bản ghi Nói thử nghiệm:** Nếu tính năng được bật cho tài khoản và bạn chọn lưu, bản ghi được dùng để chấm nhiệm vụ. Bản ghi hết quyền truy cập sau 30 ngày."
           ]
         },

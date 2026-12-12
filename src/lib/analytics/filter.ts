@@ -6,8 +6,8 @@ const PUBLIC_PATHS = new Set([
   "/vocabulary", "/wiki",
 ]);
 
-export function isAnalyticsSensitiveAuthPath(path: string) {
-  return /^\/auth\/(?:verify-email|reset-password|forgot-password)(?:\/|$)/i.test(path);
+export function isAnalyticsSensitiveAuthPath(path: string | null) {
+  return path !== null && /^\/auth\/(?:verify-email|reset-password|forgot-password)(?:\/|$)/i.test(path);
 }
 
 function analyticsPath(path: string): string | null {
