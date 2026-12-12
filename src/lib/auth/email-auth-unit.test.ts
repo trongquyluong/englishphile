@@ -122,13 +122,20 @@ describe("Vercel Web Analytics filtering and sensitive auth headers", () => {
   it("strips fragments and sensitive query parameters from analytics payloads on non-excluded routes", () => {
     const filtered = filterAnalyticsEvent({
       type: "pageview",
-      url: "https://englishphile.vn/auth/sign-in?next=%2Fgym&token=SECRET_TOKEN&email=user%40example.com#token=FRAG_SECRET",
+      url: "https://englishphile.vn/gym?search=FREE_TEXT&token=SECRET_TOKEN&email=user%40example.com#token=FRAG_SECRET",
     });
     expect(filtered).not.toBeNull();
-    expect(filtered?.url).toBe("https://englishphile.vn/auth/sign-in?next=%2Fgym");
+    expect(filtered?.url).toBe("https://englishphile.vn/gym");
     expect(filtered?.url).not.toContain("SECRET_TOKEN");
     expect(filtered?.url).not.toContain("FRAG_SECRET");
     expect(filtered?.url).not.toContain("user@example.com");
+    for (const url of [
+      "/auth/sign-in?next=/gym", "/problems/reading?submission=ABC", "/contests/exam/result?attempt=ABC",
+      "/contests/exam/mock/review/ABC", "/diagnostic/v2?attempt=ABC", "/analytics/skills/READING", "/profile",
+    ]) {
+      expect(filterAnalyticsEvent({ type: "pageview", url })).toBeNull();
+    }
+    expect(filterAnalyticsEvent({ type: "pageview", url: "/wiki/cach-lam-word-formation?search=private" })?.url).toBe("/wiki");
   });
 
   it("configures no-store, no-referrer, and noindex headers on /auth/* and /api/auth/*", async () => {

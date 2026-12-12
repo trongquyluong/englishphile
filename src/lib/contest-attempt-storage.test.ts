@@ -1,3 +1,5 @@
+vi.mock("server-only", () => ({}));
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ transaction: vi.fn(), query: vi.fn(), contest: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn(), check: vi.fn() }));

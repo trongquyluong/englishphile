@@ -271,6 +271,7 @@ enum AuthTokenDeliveryStatus {
 }
 
 model User {
+  timedPracticeAttempts TimedPracticeAttempt[]
   id                 String              @id @default(cuid())
   email              String              @unique
   username           String?             @unique
@@ -388,6 +389,7 @@ model GymNumberCounter {
 }
 
 model Problem {
+  timedPracticeAttempts TimedPracticeAttempt[]
   id                 String              @id @default(cuid())
   title              String
   sourceTitle        String?
@@ -480,6 +482,24 @@ model TheoryNote {
   orderIndex Int        @default(0)
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
+}
+
+model TimedPracticeAttempt {
+  id                 String   @id @default(uuid())
+  userId             String
+  problemId          String
+  questionSetVersion String
+  startedAt          DateTime
+  deadline           DateTime
+  answers            Json
+  revision           Int      @default(0)
+  closedAt           DateTime?
+  submissionId       String?
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem            Problem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, problemId])
+  @@index([closedAt, deadline])
 }
 
 model Submission {
@@ -730,6 +750,10 @@ model ContestAttempt {
   userId           String
   status           ContestAttemptStatus @default(IN_PROGRESS)
   startedAt        DateTime             @default(now())
+  deadline         DateTime?
+  draftFields      Json?
+  draftRevision    Int                   @default(0)
+  questionVersion  String?
   submittedAt      DateTime?
   score            Float?
   total            Float?
@@ -739,6 +763,8 @@ model ContestAttempt {
   user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
+
+  @@index([status, deadline])
 }
 
 // Admin-built contest structure: sections + questions (standalone, not linked to Problem).

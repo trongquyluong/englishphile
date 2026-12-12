@@ -1,56 +1,30 @@
 import type { BeforeSendEvent } from "@vercel/analytics";
 
-const EXCLUDED_AUTH_PATH_PREFIXES = [
-  "/auth/verify-email",
-  "/auth/reset-password",
-  "/auth/forgot-password",
-] as const;
+const PUBLIC_PATHS = new Set([
+  "/", "/about", "/contact", "/contests", "/gym", "/gym/reading", "/gym/listening",
+  "/gym/writing", "/gym/use-of-english", "/privacy", "/problems", "/status", "/terms",
+  "/vocabulary", "/wiki",
+]);
 
-const SENSITIVE_QUERY_KEYS = [
-  "token",
-  "email",
-  "password",
-  "code",
-  "reset",
-  "verify",
-] as const;
-
-export function isAnalyticsExcludedPath(pathname: string | null | undefined): boolean {
-  if (!pathname) return false;
-  const normalized = pathname.toLowerCase();
-  return EXCLUDED_AUTH_PATH_PREFIXES.some(
-    (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`),
-  );
+function analyticsPath(path: string): string | null {
+  const normalized = path.replace(/\/$/, "") || "/";
+  if (PUBLIC_PATHS.has(normalized)) return normalized;
+  if (/^\/wiki\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normalized)) return "/wiki";
+  return null;
 }
 
-/**
- * Strip fragments and sensitive query parameters from Vercel Web Analytics
- * events, and drop all events originating from verification/reset auth routes.
- */
+export function isAnalyticsExcludedPath(pathname: string | null | undefined): boolean {
+  return !pathname || !analyticsPath(pathname);
+}
+
+/** Send only approved public paths, without search, fragment or user-specific segments. */
 export function filterAnalyticsEvent(event: BeforeSendEvent): BeforeSendEvent | null {
   try {
-    const parsed = new URL(event.url, "https://englishphile.invalid");
-    if (isAnalyticsExcludedPath(parsed.pathname)) {
-      return null;
-    }
-
-    parsed.hash = "";
-    for (const key of [...parsed.searchParams.keys()]) {
-      const lower = key.toLowerCase();
-      if (SENSITIVE_QUERY_KEYS.some((sensitive) => lower === sensitive || lower.includes(sensitive))) {
-        parsed.searchParams.delete(key);
-      }
-    }
-
-    const sanitizedUrl =
-      event.url.startsWith("http://") || event.url.startsWith("https://")
-        ? parsed.toString()
-        : `${parsed.pathname}${parsed.search}`;
-
-    return {
-      ...event,
-      url: sanitizedUrl,
-    };
+    const base = "https://englishphile.invalid";
+    const parsed = new URL(event.url, base);
+    const path = analyticsPath(parsed.pathname);
+    if (!path || !["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) return null;
+    return { ...event, url: parsed.origin === base ? path : parsed.origin + path };
   } catch {
     return null;
   }

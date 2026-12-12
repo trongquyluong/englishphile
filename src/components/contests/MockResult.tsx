@@ -65,6 +65,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
     {result.pending ? <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-warning-soft p-4">
       <div>
         <p className="font-semibold text-warning">Chờ chấm phần Viết</p>
+        <p className="mt-1 text-sm text-ink-soft">Khi yêu cầu chấm, đề bài, bài viết và tiêu chí chấm được gửi tới Cloudflare Workers AI để tạo nhận xét.</p>
         <p className="mt-1 text-sm text-foreground">
           {grading || busy ? "Đang xử lý bài viết đã nộp." : pendingNotes[result.pending]}
           {missingPoints ? ` Còn chờ phần bài viết có tối đa ${writingPoints(missingPoints)} điểm.` : null}

@@ -1,5 +1,8 @@
+import { getAuthSecret } from "@/lib/config";
+import { questionSetVersion } from "@/lib/question-set-version";
+import { parseContestAnswerEntries } from "@/lib/security/submission-input";
 import { openingContestSlug } from "@/lib/timed-mock/feature";
-import type { Contest, ContestAttemptStatus, ContestStatus, ContestType, ContestVisibility, Prisma } from "@prisma/client";
+import { Prisma, type Contest, type ContestAttemptStatus, type ContestStatus, type ContestType, type ContestVisibility } from "@prisma/client";
 import { checkQuestionAnswer } from "@/lib/answer-checking";
 import { toStoredContestAttemptResult } from "@/lib/dto/contest-attempt";
 import { generateSlug } from "@/lib/import/duplicates";
@@ -105,6 +108,32 @@ export function canFinishArchivedContest(
   return contest.slug === openingContestSlug && contest.durationMinutes !== null &&
     now.getTime() <= startedAt.getTime() + contest.durationMinutes * 60_000 &&
     (!contest.endsAt || now <= contest.endsAt);
+}
+
+export function contestDeadline(contest: Pick<Contest, "durationMinutes" | "endsAt" | "contestType" | "slug">, startedAt: Date) {
+  const duration = contest.durationMinutes && contest.durationMinutes > 0
+    ? startedAt.getTime() + contest.durationMinutes * 60_000 : Infinity;
+  const closing = contest.contestType === "LIVE_CONTEST" || contest.slug === openingContestSlug
+    ? contest.endsAt?.getTime() ?? Infinity : Infinity;
+  const deadline = Math.min(duration, closing);
+  return Number.isFinite(deadline) ? new Date(deadline) : null;
+}
+
+export function contestQuestionVersion(contest: ContestWithProblems) {
+  const questions = [
+    ...contest.problems.flatMap(({ problem }) => problem.questions),
+    ...contest.sections.flatMap(({ questions }) => questions),
+  ];
+  return questionSetVersion(questions, getAuthSecret());
+}
+
+export type TimedContestOperation =
+  | { operation: "read" }
+  | { operation: "save" | "submit"; revision: number; version: string; fields: Record<string, string> };
+
+export function contestDraftFields(value: unknown): Record<string, string> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
 }
 
 export function getContestAvailability(
@@ -217,8 +246,8 @@ export async function createContestAttempt(
     await tx.$queryRaw<Array<{ locked: string }>>`
       SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text AS "locked"
     `;
-    const lockedContests = await tx.$queryRaw<LockedContestStartSnapshot[]>`
-      SELECT "id", "contestType", "status", "startsAt", "endsAt", "visibility", "accessCodeUpdatedAt"
+    const lockedContests = await tx.$queryRaw<(LockedContestStartSnapshot & Pick<Contest, "durationMinutes" | "slug">)[]>`
+      SELECT "id", "contestType", "status", "startsAt", "endsAt", "visibility", "accessCodeUpdatedAt", "durationMinutes", "slug"
       FROM "Contest"
       WHERE "id" = ${contest.id}
       FOR UPDATE
@@ -279,11 +308,14 @@ export async function createContestAttempt(
     });
     if (existing) return { ok: true, attempt: existing } as const;
 
+    const startedAt = new Date();
+    const deadline = contestDeadline(lockedContest, startedAt);
     const attempt = await tx.contestAttempt.create({
       data: {
         contestId: contest.id,
         userId,
         status: "IN_PROGRESS",
+        ...(deadline ? { startedAt, deadline } : {}),
       },
     });
     return { ok: true, attempt } as const;
@@ -537,11 +569,12 @@ export class ContestSubmissionConflict extends Error {
 }
 
 export async function submitContestAttempt(
-  contest: ContestWithProblems,
+  contest: Pick<Contest, "id">,
   attemptId: string,
   userId: string,
   answersByProblem: Record<string, Record<string, unknown>>,
   answersBySection: Record<string, Record<string, unknown>> = {},
+  timing?: TimedContestOperation,
 ) {
   try {
     return await prisma.$transaction(async (tx) => {
@@ -561,17 +594,61 @@ export async function submitContestAttempt(
         where: { id: attemptId, contestId: contest.id, userId },
       });
       if (!attempt) throw new Error("Không tìm thấy lượt làm contest.");
-      if (attempt.status !== "IN_PROGRESS") throw new Error("Lượt làm này đã nộp.");
+      const deadline = attempt.deadline ?? contestDeadline(current, attempt.startedAt);
+      if (attempt.status !== "IN_PROGRESS") {
+        if (deadline) return attempt;
+        throw new Error("Lượt làm này đã nộp.");
+      }
+      let now = new Date();
+      if (deadline) {
+        // Sample database time after the contest lock. A request waiting on
+        // an earlier save cannot receive credit using its client timestamp.
+        const [clock] = await tx.$queryRaw<{ now: Date }[]>`SELECT timezone('UTC', clock_timestamp()) AS "now"`;
+        now = clock.now;
+      }
+      if (timing && !deadline) throw new Error("Lượt làm không có giới hạn thời gian.");
+      const expired = Boolean(deadline && now >= deadline);
+      const version = deadline ? contestQuestionVersion(current) : undefined;
+      const versionChanged = Boolean(attempt.questionVersion && attempt.questionVersion !== version);
+      const drafts = contestDraftFields(attempt.draftFields);
 
-      const now = new Date();
-      if (current.status === "ARCHIVED" && current.slug === openingContestSlug &&
-          !canFinishArchivedContest(current, attempt.startedAt, now)) {
-        throw new Error("Lượt làm đã hết giờ.");
+      if (timing && !expired) {
+        if (timing.operation === "read") {
+          if (attempt.deadline && attempt.questionVersion) return attempt;
+          return tx.contestAttempt.update({ where: { id: attempt.id }, data: { deadline, questionVersion: version } });
+        }
+        if (versionChanged || timing.version !== version || timing.revision !== attempt.draftRevision) return attempt;
+        const problemQuestions = new Map(current.problems.map(({ problem }) => [problem.id, new Set(problem.questions.map(({ id }) => id))]));
+        const sectionQuestions = new Map(current.sections.map(({ id, questions }) => [id, new Set(questions.map((question) => question.id))]));
+        const allowedFields = new Set([
+          ...[...problemQuestions].flatMap(([id, ids]) => [...ids].map((qid) => "answer:" + id + ":" + qid)),
+          ...[...sectionQuestions].flatMap(([id, ids]) => [...ids].map((qid) => "sectionAnswer:" + id + ":" + qid)),
+        ]);
+        for (const [name, value] of Object.entries(timing.fields)) {
+          if (allowedFields.has(name)) drafts[name] = value;
+        }
+        if (Buffer.byteLength(JSON.stringify(drafts), "utf8") > 64_000) throw new Error("Dữ liệu bài làm quá lớn.");
+        if (timing.operation === "save") {
+          return tx.contestAttempt.update({
+            where: { id: attempt.id }, data: { deadline, questionVersion: version, draftFields: drafts, draftRevision: { increment: 1 } },
+          });
+        }
+      }
+
+      if (!deadline && current.status === "ARCHIVED" && current.slug === openingContestSlug &&
+          !canFinishArchivedContest(current, attempt.startedAt, now)) throw new Error("Lượt làm đã hết giờ.");
+
+      if (deadline && (expired || timing || versionChanged)) {
+        const parsed = parseContestAnswerEntries(versionChanged ? [] : Object.entries(drafts), {
+          problemQuestions: new Map(current.problems.map(({ problem }) => [problem.id, new Set(problem.questions.map(({ id }) => id))])),
+          sectionQuestions: new Map(current.sections.map(({ id, questions }) => [id, new Set(questions.map((question) => question.id))])),
+        });
+        answersByProblem = parsed.answersByProblem;
+        answersBySection = parsed.answersBySection;
       }
       const scored = scoreContest(current, answersByProblem, answersBySection);
-      const overTimeLimit = Boolean(current.durationMinutes && now.getTime() - attempt.startedAt.getTime() > current.durationMinutes * 60 * 1000);
-      const late = Boolean((current.endsAt && current.endsAt < now) || overTimeLimit);
-      const status: ContestAttemptStatus = late ? "LATE" : scored.status;
+      const submittedAt = expired && deadline ? deadline : now;
+      const status: ContestAttemptStatus = !deadline && current.endsAt && current.endsAt < now ? "LATE" : scored.status;
 
       // Conditional claim preserves the existing single-winner semantics.
       await claimSingleWinner(async () => {
@@ -584,10 +661,11 @@ export async function submitContestAttempt(
           },
           data: {
             status,
-            submittedAt: now,
+            submittedAt,
+            ...(deadline ? { deadline, questionVersion: version, draftFields: Prisma.DbNull } : {}),
             score: scored.score,
             total: scored.total,
-            timeSpentSeconds: Math.max(0, Math.round((now.getTime() - attempt.startedAt.getTime()) / 1000)),
+            timeSpentSeconds: Math.max(0, Math.round((submittedAt.getTime() - attempt.startedAt.getTime()) / 1000)),
             answersJson: toJson(toStoredContestAttemptResult(scored)),
           },
         });
@@ -595,9 +673,30 @@ export async function submitContestAttempt(
       }, "Lượt làm này đã nộp.");
 
       return tx.contestAttempt.findUniqueOrThrow({ where: { id: attemptId } });
-    }, { isolationLevel: "Serializable" });
+    }, { isolationLevel: timing ? "ReadCommitted" : "Serializable" });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "P2034") throw new ContestSubmissionConflict();
     throw error;
   }
+}
+
+export async function settleExpiredContests() {
+  const rows = await prisma.$queryRaw<{ id: string; contestId: string; userId: string }[]>`
+    SELECT a."id", a."contestId", a."userId" FROM "ContestAttempt" a
+    JOIN "Contest" c ON c."id" = a."contestId"
+    WHERE a."status" = 'IN_PROGRESS' AND COALESCE(a."deadline", LEAST(
+      CASE WHEN c."durationMinutes" > 0 THEN a."startedAt" + c."durationMinutes" * INTERVAL '1 minute' END,
+      CASE WHEN c."contestType" = 'LIVE_CONTEST' OR c."slug" = ${openingContestSlug} THEN c."endsAt" END
+    )) <= timezone('UTC', clock_timestamp())
+    ORDER BY a."deadline" NULLS LAST, a."startedAt" LIMIT 20`;
+  let settled = 0;
+  for (const row of rows) {
+    try {
+      const attempt = await submitContestAttempt({ id: row.contestId }, row.id, row.userId, {}, {}, { operation: "read" });
+      if (attempt.status !== "IN_PROGRESS") settled++;
+    } catch {
+      console.error("TIMED_CONTEST_SETTLEMENT_FAILED");
+    }
+  }
+  return settled;
 }

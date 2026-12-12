@@ -1,7 +1,7 @@
 export type WikiCategoryId = "use-of-english" | "reading" | "writing" | "listening" | "exam-strategy";
 
 export type WikiBlock =
-  | { type: "paragraph"; text: string; lang?: string }
+  | { type: "paragraph"; text: string; lang?: string; englishExamples?: boolean }
   | { type: "subheading"; text: string }
   | { type: "quote"; text: string; lang: string }
   | { type: "list"; ordered: boolean; items: string[]; lang?: string }
@@ -18,6 +18,8 @@ export type WikiArticle = {
   category: WikiCategoryId;
   readingTime: string;
   level?: string;
+  author?: string;
+  publishedAt?: string;
   updatedAt?: string;
   sections: WikiSection[];
 };
@@ -39,6 +41,385 @@ export const wikiCategoryOrder: WikiCategoryId[] = [
 ];
 
 export const wikiArticles: WikiArticle[] = [
+  {
+    "slug": "cach-lam-word-formation",
+    "category": "use-of-english",
+    "title": "Cách làm Word Formation trong đề thi Chuyên Anh và HSG",
+    "seoTitle": "Cách làm Word Formation thi Chuyên Anh và HSG",
+    "description": "Cách làm Word Formation cho đề Chuyên Anh và HSG: nhận diện từ loại, chọn tiền tố theo nghĩa, kiểm tra chính tả và luyện 15 câu có giải thích.",
+    "readingTime": "9 phút",
+    "level": "THCS và THPT",
+    "author": "Englishphile",
+    publishedAt: process.env.WORD_FORMATION_PUBLISHED_AT,
+    "sections": [
+      {
+        "id": "intro",
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": "**Word Formation** là dạng điền từ tạo từ một từ gốc cho sẵn. Để chọn đúng đáp án, hãy xác định từ loại mà chỗ trống cần, kiểm tra nghĩa theo cả câu rồi mới chọn tiền tố, hậu tố và chính tả. Ví dụ, `RELY` có thể thành `reliable` hoặc `unreliable`. Cả hai đều là tính từ, nên chỉ nhìn vào vị trí chỗ trống sẽ chưa đủ."
+          },
+          {
+            "type": "paragraph",
+            "text": "Trong đề luyện Chuyên Anh và HSG, bạn có thể gặp câu riêng lẻ, đoạn văn có từ gốc cạnh từng chỗ trống, hoặc đoạn có hộp từ gốc dùng chung. Cambridge B2 First cũng có một phần Word Formation dạng đoạn văn. Hãy đọc chỉ dẫn của từng đề để biết số từ được điền, cách dùng từ trong hộp và liệu mỗi từ có được dùng lại hay không."
+          }
+        ]
+      },
+      {
+        "id": "khoanh-cau-truc",
+        "heading": "1. Khoanh cấu trúc quanh chỗ trống",
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": "Lấy cả cụm làm đơn vị, thường từ hai đến bốn từ ở mỗi bên. Hỏi “Chỗ trống đang làm nhiệm vụ gì trong câu?” trước khi nghĩ đến các hậu tố."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Tín hiệu",
+              "Cách kiểm tra",
+              "Ví dụ"
+            ],
+            "rows": [
+              [
+                "Sau `a/an`, trước `of` hoặc sau từ sở hữu",
+                "Tìm danh từ trung tâm. Nhìn tiếp xem cần số ít, số nhiều hay danh từ không đếm được.",
+                "`a reduction in waste`, `their involvement in the project`"
+              ],
+              [
+                "Trước danh từ, hoặc sau `seem`, `remain`, `become`",
+                "Thử một tính từ mô tả danh từ hoặc chủ ngữ.",
+                "`an accessible entrance`, `the findings remain inconclusive`"
+              ],
+              [
+                "Bổ nghĩa cho động từ, tính từ hoặc trạng từ khác",
+                "Thử trạng từ. Xác định nó mô tả cách làm hay mức độ.",
+                "`responded cautiously`, `highly selective`"
+              ],
+              [
+                "Sau động từ khuyết thiếu, hoặc sau `to` chỉ mục đích",
+                "Tìm động từ nguyên mẫu. Kiểm tra xem `to` có phải giới từ trong một cụm cố định hay không.",
+                "`could simplify the form`, `to widen the entrance`, `committed to improving access`"
+              ]
+            ]
+          },
+          {
+            "type": "paragraph",
+            "text": "Đừng áp dụng máy móc theo một từ đứng cạnh ô. `A ___` có thể cần tính từ nếu danh từ đã đứng sau ô, như `a reliable source`. `Be` còn đi với phân từ bị động (`was misinterpreted`) hoặc một cụm danh từ (`is a concern`)."
+          }
+        ]
+      },
+      {
+        "id": "chon-nghia",
+        "heading": "2. Chọn nghĩa trước khi chốt đuôi",
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": "Đọc tiếp qua `but`, `although`, `because` hoặc sang câu sau. Đề hay đặt bằng chứng quyết định ở đó."
+          },
+          {
+            "type": "table",
+            "headers": [
+              "Cần diễn đạt",
+              "Thành tố thường gặp",
+              "Ví dụ"
+            ],
+            "rows": [
+              [
+                "Phủ định hoặc thiếu tính chất",
+                "`un-`, `in-`, `im-`, `il-`, `ir-`, `dis-`",
+                "`unreliable`, `incomplete`, `impossible`, `illegal`, `irregular`, `dishonest`"
+              ],
+              [
+                "Làm sai hoặc hiểu sai",
+                "`mis-`",
+                "`misread`, `misinterpret`, `misleading`"
+              ],
+              [
+                "Làm lại, làm quá mức hoặc chưa đủ",
+                "`re-`, `over-`, `under-`",
+                "`rebuild`, `overestimate`, `underfunded`"
+              ],
+              [
+                "Chuyển thành danh từ hoặc tính từ",
+                "`-tion`, `-ment`, `-ness`, `-ity`, `-able`, `-ive`",
+                "`reduction`, `improvement`, `awareness`, `reliability`, `adaptable`, `selective`"
+              ]
+            ]
+          },
+          {
+            "type": "paragraph",
+            englishExamples: true,
+            "text": "**Ví dụ 1.** *The figures look precise, but a fault in the sensor makes them ________. (RELY)*"
+          },
+          {
+            "type": "paragraph",
+            "text": "Sau `makes them` cần một tính từ mô tả `figures`. Lỗi cảm biến làm số liệu thiếu đáng tin, nên điền **unreliable**. `Reliable` đúng từ loại nhưng ngược ý của cả câu."
+          },
+          {
+            "type": "paragraph",
+            englishExamples: true,
+            "text": "**Ví dụ 2.** *The chart was ________ because it omitted the months with the lowest sales. (LEAD)*"
+          },
+          {
+            "type": "paragraph",
+            "text": "Biểu đồ tạo ấn tượng sai do bỏ mất số liệu, nên điền **misleading**. `Led` và `leading` thuộc cùng họ từ nhưng diễn đạt ý khác. Hậu tố `-ing` có thể tạo tính từ. Dùng ngữ cảnh để phân biệt với `-ed`."
+          },
+          {
+            "type": "paragraph",
+            englishExamples: true,
+            "text": "**Ví dụ 3.** *Two prolonged closures forced a temporary ________ of staff across the network. (DISTRIBUTE)*"
+          },
+          {
+            "type": "paragraph",
+            "text": "`A temporary ... of staff` cần một danh từ số ít. Nhân viên đã được bố trí từ trước, nay phải phân bổ lại, nên dùng **redistribution**. Nghĩa “lại” đến từ `re-`, còn vị trí cần danh từ dẫn đến `-tion` trong họ từ `distribute → distribution → redistribution`."
+          }
+        ]
+      },
+      {
+        "id": "kiem-tra-ho-tu",
+        "heading": "3. Kiểm tra họ từ, chính tả và số nhiều",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Từ gốc",
+              "Dạng hay gặp",
+              "Điều cần nhớ"
+            ],
+            "rows": [
+              [
+                "`rely`",
+                "`reliable`, `reliability`, `unreliable`",
+                "Nhớ viết `reli-` trong các dạng này."
+              ],
+              [
+                "`decide`",
+                "`decision`, `decisive`, `indecisive`",
+                "`decision` có `-sion`. `Decisive` có thể chỉ tính dứt khoát hoặc yếu tố mang tính quyết định."
+              ],
+              [
+                "`permit`",
+                "`permission`, `permissible`",
+                "Danh từ `permission` thường không đếm được khi mang nghĩa sự cho phép."
+              ],
+              [
+                "`receive`",
+                "`reception`, `recipient`, `receivable`",
+                "Chọn danh từ theo nghĩa. `Recipient` là người nhận. `Reception` có thể chỉ sự đón tiếp hoặc khả năng bắt tín hiệu."
+              ],
+              [
+                "`economy`",
+                "`economic`, `economical`, `economics`",
+                "`Economic policy` liên quan đến nền kinh tế. `An economical car` ít tốn nhiên liệu hoặc chi phí. `Economics` là môn kinh tế học."
+              ],
+              [
+                "`succeed`",
+                "`success`, `successful`, `successfully`",
+                "`Successful` có một chữ `l` ở đuôi `-ful`, còn `successfully` có hai chữ `l` ở phần `-fully`."
+              ]
+            ]
+          },
+          {
+            "type": "paragraph",
+            englishExamples: true,
+            "text": "Khi gặp `a series of`, `several` hoặc `one of the`, kiểm tra danh từ theo cả cụm. *One of the main disadvantages* cần số nhiều dù câu có `one`. Xem thêm từ đi cùng, ví dụ *awareness of*, *access to*, và *responsibility for*."
+          }
+        ]
+      },
+      {
+        "id": "ba-dang-de",
+        "heading": "4. Đổi cách làm theo ba dạng đề",
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              "**Câu lẻ.** Gạch cụm quanh ô, rồi đọc hết câu để tìm tín hiệu đổi nghĩa. Làm trước các câu đã chắc từ loại và họ từ.",
+              "**Đoạn văn có từ gốc cạnh từng ô.** Đọc lướt cả đoạn để biết chủ đề, đối tượng được nhắc và hướng lập luận. Sau khi điền, đọc lại hai câu liền nhau để kiểm tra đại từ, ý đối lập và số nhiều.",
+              "**Đoạn văn có hộp từ.** Ghi từ loại dự kiến bên cạnh từng ô trước. Ghép các ô có từ đi cùng rõ nhất, rồi dùng những lựa chọn còn lại để kiểm tra ô khó. Đánh dấu từ đã dùng nếu chỉ dẫn nói mỗi từ dùng một lần. Nếu có từ dư, giải thích được tại sao nó không hợp với ô bạn chọn."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "text": "Trước khi nộp, rà theo thứ tự **từ loại → nghĩa → chính tả → số nhiều và giới hạn số từ**. Khi chữa bài, ghi cả lý do mình sai. Ví dụ `inconclusive` ghi “sau `remain` cần tính từ, kết quả chưa đủ căn cứ để kết luận”. Lần sau gặp họ `CONCLUDE`, bạn sẽ biết lúc nào dùng `conclusion`, `conclusive` hay `inconclusive`."
+          }
+        ]
+      },
+      {
+        "id": "bai-tap",
+        "heading": "5. Bài tập Word Formation có đáp án",
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": "Điền **một từ** vào mỗi chỗ trống. Các câu và đoạn dưới đây do Englishphile biên soạn."
+          },
+          {
+            "type": "subheading",
+            "text": "A. Câu lẻ"
+          },
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              "Replacing the old lighting led to a ________ reduction in the library's electricity bill. **(CONSIDER)**",
+              "The two official totals for the same week are internally ________: one lists 48 applications and the other 61. **(CONSIST)**",
+              "The notice promised a discount. Readers who thought it meant free transport had ________ the offer, so the organisers issued a correction. **(INTERPRET)**",
+              "The samples were contaminated, so the findings remain ________ and the team cannot yet choose between the two explanations. **(CONCLUDE)**",
+              "Before approving a design, the engineers compared the long-term ________ of three materials under repeated exposure to salt water. **(DURABLE)**",
+              "Calling the witness a liar before hearing the evidence was deeply ________ and violated the board's code of conduct. **(PROFESSION)**"
+            ],
+            "lang": "en"
+          },
+          {
+            "type": "subheading",
+            "text": "B. Đoạn văn có từ gốc cạnh từng ô"
+          },
+          {
+            "type": "paragraph",
+            "text": "*A Community Repair Café*",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "When a neighbourhood repair café opened, its organisers lacked basic (7) ________ **(EQUIP)**, especially screwdrivers and pliers. The first venue was so (8) ________ **(NOISE)** that visitors struggled to hear safety instructions. After a month, the volunteers made the (9) ________ **(DECIDE)** to move to a quieter hall. They also began publishing a monthly breakdown of costs to improve financial (10) ________ **(TRANSPARENT)**. With a cheaper venue and more predictable donations, the project became financially (11) ________ **(SUSTAIN)** without charging visitors for repairs.",
+            "lang": "en"
+          },
+          {
+            "type": "subheading",
+            "text": "C. Đoạn văn có hộp từ gốc"
+          },
+          {
+            "type": "paragraph",
+            "text": "Dùng mỗi từ gốc tối đa một lần. Có một từ dư."
+          },
+          {
+            "type": "paragraph",
+            "text": "**AVAILABLE · CONNECT · INVOLVE · DISTRIBUTE · LIMIT**",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "*Sharing Library Resources*",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "When the council received its first shipment of donated books, it arranged the initial (12) ________ of the books across two new reading centres. To assess the (13) ________ of suitable reading materials, staff checked how many titles people could actually borrow each week. The (14) ________ of local teachers helped the council choose titles that pupils would read. The new online catalogue requires an internet (15) ________, but printed lists are also available at each site.",
+            "lang": "en"
+          },
+          {
+            "type": "disclosure",
+            "text": "Xem đáp án và giải thích",
+            "blocks": [
+              {
+                "type": "table",
+                "headers": [
+                  "Câu",
+                  "Đáp án",
+                  "Vì sao"
+                ],
+                "rows": [
+                  [
+                    "1",
+                    "**considerable**",
+                    "Tính từ trước `reduction`. `Considerable` nghĩa là đáng kể."
+                  ],
+                  [
+                    "2",
+                    "**inconsistent**",
+                    "Tính từ sau `are`. Hai con số cho cùng một tuần mâu thuẫn."
+                  ],
+                  [
+                    "3",
+                    "**misinterpreted**",
+                    "`Had` đi với phân từ trong quá khứ hoàn thành. Thêm `mis-` vì người đọc hiểu sai lời đề nghị."
+                  ],
+                  [
+                    "4",
+                    "**inconclusive**",
+                    "Sau `remain` cần tính từ. Chưa thể chọn một cách giải thích."
+                  ],
+                  [
+                    "5",
+                    "**durability**",
+                    "Sau `the long-term` và trước `of` cần danh từ. `Durability` chỉ độ bền."
+                  ],
+                  [
+                    "6",
+                    "**unprofessional**",
+                    "`Deeply` bổ nghĩa cho tính từ. Hành vi vi phạm chuẩn mực nghề nghiệp."
+                  ],
+                  [
+                    "7",
+                    "**equipment**",
+                    "Danh từ chỉ dụng cụ sau `basic`. `Equipment` không đếm được."
+                  ],
+                  [
+                    "8",
+                    "**noisy**",
+                    "Tính từ trong cấu trúc `so ... that`. Viết `noisy` từ `noise`."
+                  ],
+                  [
+                    "9",
+                    "**decision**",
+                    "Cụm `make the decision to do something`."
+                  ],
+                  [
+                    "10",
+                    "**transparency**",
+                    "`Financial` bổ nghĩa cho danh từ. Việc công bố chi phí giúp minh bạch."
+                  ],
+                  [
+                    "11",
+                    "**sustainable**",
+                    "Tính từ sau `became`. Thu và chi có thể duy trì ổn định."
+                  ],
+                  [
+                    "12",
+                    "**distribution**",
+                    "Danh từ sau `the initial`, chỉ lần phân bổ đầu tiên."
+                  ],
+                  [
+                    "13",
+                    "**availability**",
+                    "Cụm `the availability of ...` nói đến mức độ có sẵn để mượn."
+                  ],
+                  [
+                    "14",
+                    "**involvement**",
+                    "`The involvement of local teachers` chỉ sự tham gia của giáo viên."
+                  ],
+                  [
+                    "15",
+                    "**connection**",
+                    "Cụm danh từ `an internet connection`. Từ dư là `LIMIT`."
+                  ]
+                ]
+              }
+            ],
+            "aliases": [
+              "dap-an"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "luyen-tiep",
+        "heading": "Luyện tiếp trên Englishphile",
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": "Mở [Gym Từ vựng và Ngữ pháp](/gym/use-of-english), chọn **THCS** hoặc **THPT**, rồi lọc **Word Formation** ([THCS](/gym/use-of-english?level=THCS&format=wordForm) · [THPT](/gym/use-of-english?level=THPT&format=wordForm)). Nếu muốn phân biệt dạng cho từ gốc với dạng tự tìm từ điền, đọc [Cách làm Open Cloze và Guided Cloze](/wiki/cach-lam-cloze-test-open-cloze-guided-cloze)."
+          },
+          {
+            "type": "paragraph",
+            "text": "*Tham khảo cách mô tả dạng bài* [Cambridge English · B2 First, Reading and Use of English Part 3](https://www.cambridgeenglish.org/exams-and-tests/qualifications/first/format/)."
+          }
+        ]
+      }
+    ]
+  },
   {
     slug: "cach-lam-cloze-test-open-cloze-guided-cloze",
     category: "use-of-english",
@@ -595,7 +976,7 @@ export const wikiArticles: WikiArticle[] = [
 ];
 
 export function getWikiArticles(): WikiArticle[] {
-  return [...wikiArticles].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+  return [...wikiArticles].sort((a, b) => (b.updatedAt ?? b.publishedAt ?? "").localeCompare(a.updatedAt ?? a.publishedAt ?? ""));
 }
 
 export function getWikiArticle(slug: string): WikiArticle | null {

@@ -8,7 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...["/", "/about", "/wiki", "/privacy", "/terms", "/contact"].map((path) => ({ url: siteOrigin + path })),
     ...getWikiArticles().map((article) => ({
       url: siteOrigin + "/wiki/" + article.slug,
-      ...(article.updatedAt ? { lastModified: article.updatedAt } : {}),
+      ...((article.updatedAt ?? article.publishedAt) ? { lastModified: article.updatedAt ?? article.publishedAt } : {}),
     })),
   ];
 }

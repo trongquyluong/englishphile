@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { authUrl } from "@/lib/auth/return-destination";
 import { useEffect, useRef, useState } from "react";
 import type { MockAnswer, MockAnswers } from "@/lib/timed-mock/paper";
 import type { MockState } from "@/lib/timed-mock/service";
@@ -50,6 +52,10 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
   const [saved, setSaved] = useState(true);
   const [hasConflict, setHasConflict] = useState(false);
   const [offline, setOffline] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const sessionBlocked = useRef(false);
+  const clockEnd = useRef<{ id: string; end: number } | null>(null);
+  const expiryRequest = useRef(false);
   const room = useRef<HTMLDivElement>(null);
   const latest = useRef(initial);
   const queue = useRef<MockAnswers>({});
@@ -74,9 +80,20 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
     const req = fetch(`/api/contests/mock/${encodeURIComponent(slug)}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ operation, attempt: current?.id, revision: current?.revision, changes }),
-      keepalive: operation === "save" && JSON.stringify(changes).length < 12000,
+      keepalive: operation === "save" && new TextEncoder().encode(JSON.stringify(changes)).length < 60_000,
+      signal: AbortSignal.timeout(operation === "grade" ? 60_000 : 10_000),
     });
     return req.then(async response => {
+      if (response.status === 401) {
+        sessionBlocked.current = true;
+        setSessionExpired(true);
+        setError("Hãy đăng nhập lại bằng tài khoản đã dùng để mở phòng thi.");
+        return false;
+      }
+      if (response.status === 503 || response.status === 429) {
+        setOffline(true);
+        return false;
+      }
       setOffline(false);
       const data: { state?: MockState; error?: string } = await response.json();
       if (!response.ok || !data.state) {
@@ -90,7 +107,9 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
       const next = data.state;
       latest.current = next;
       setState(next);
-      setSeconds(Math.max(0, Math.ceil((Date.parse(next.deadline) - Date.parse(next.serverTime)) / 1000)));
+      const end = monotonicTime() + Date.parse(next.deadline) - Date.parse(next.serverTime);
+      clockEnd.current = { id: next.id, end: clockEnd.current?.id === next.id ? Math.min(clockEnd.current.end, end) : end };
+      setSeconds(Math.max(0, Math.ceil((clockEnd.current.end - monotonicTime()) / 1000)));
       if (changes) for (const [id, answer] of Object.entries(changes)) {
         if (queue.current[id] === answer) delete queue.current[id];
       }
@@ -115,7 +134,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
 
   function flush(): Promise<boolean> {
     if (requestInFlight.current) return requestInFlight.current;
-    if (conflict.current) return Promise.resolve(false);
+    if (conflict.current || sessionBlocked.current || latest.current?.submittedAt || (clockEnd.current && monotonicTime() >= clockEnd.current.end)) return Promise.resolve(false);
     if (!Object.keys(queue.current).length) return Promise.resolve(true);
     requestInFlight.current = send("save").then(ok => {
       requestInFlight.current = null;
@@ -126,26 +145,28 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
   }
 
   function edit(id: string, answer: MockAnswer) {
+    if (sessionBlocked.current || latest.current?.submittedAt || (clockEnd.current && monotonicTime() >= clockEnd.current.end)) return;
     queue.current[id] = answer;
     setAnswers(previous => ({ ...previous, [id]: answer }));
     setSaved(false);
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => { void flush(); }, 450);
+    timer.current = setTimeout(() => { void flush(); }, 90);
   }
 
   useEffect(() => {
     if (!active || !state) return;
     const remaining = Date.parse(state.deadline) - Date.parse(state.serverTime);
-    const receivedAt = monotonicTime();
+    if (clockEnd.current?.id !== state.id) clockEnd.current = { id: state.id, end: monotonicTime() + remaining };
     const tick = () => {
-      const next = Math.max(0, Math.ceil((remaining - (monotonicTime() - receivedAt)) / 1000));
+      const next = Math.max(0, Math.ceil(((clockEnd.current?.end ?? monotonicTime()) - monotonicTime()) / 1000));
       setSeconds(next);
       return next;
     };
     const clock = setInterval(tick, 250);
     const network = requestAnimationFrame(() => { if (!navigator.onLine) setOffline(true); });
     const onFocusChange = () => {
-      if (document.visibilityState === "hidden" || !document.fullscreenElement) {
+      const remaining = tick();
+      if (remaining > 0 && (document.visibilityState === "hidden" || !document.fullscreenElement)) {
         setFocusWarning("Bạn vừa rời màn hình làm bài. Đồng hồ vẫn chạy.");
         void flush();
       }
@@ -156,14 +177,12 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
       await requestInFlight.current;
       if (tick() > 0) await flush();
     };
-    const onUnload = (event: BeforeUnloadEvent) => {
-      if (Object.keys(queue.current).length) event.preventDefault();
-    };
+    const onUnload = () => { if (tick() > 0) void flush(); };
     document.addEventListener("visibilitychange", onFocusChange);
     document.addEventListener("fullscreenchange", onFocusChange);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
-    window.addEventListener("beforeunload", onUnload);
+    window.addEventListener("pagehide", onUnload);
     return () => {
       clearInterval(clock);
       cancelAnimationFrame(network);
@@ -171,21 +190,36 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
       document.removeEventListener("fullscreenchange", onFocusChange);
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
-      window.removeEventListener("beforeunload", onUnload);
+      window.removeEventListener("pagehide", onUnload);
     };
     // Network callbacks use refs for the latest state and the pending edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, state?.deadline, state?.serverTime, slug]);
+  }, [active, state?.id, state?.deadline, state?.serverTime, slug]);
 
   useEffect(() => {
     if (!active || seconds !== 0) return;
     const sync = async () => {
-      await requestInFlight.current;
-      await send("read");
+      if (sessionBlocked.current || latest.current?.submittedAt || expiryRequest.current) return;
+      expiryRequest.current = true;
+      try {
+        await requestInFlight.current;
+        if (!latest.current?.submittedAt) await send("read");
+      } finally {
+        expiryRequest.current = false;
+      }
     };
+    const onVisible = () => { if (document.visibilityState === "visible") void sync(); };
+    const interval = setInterval(sync, 2_000);
     void sync();
     window.addEventListener("online", sync);
-    return () => window.removeEventListener("online", sync);
+    window.addEventListener("pageshow", sync);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("online", sync);
+      window.removeEventListener("pageshow", sync);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, seconds, slug]);
 
@@ -197,8 +231,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
           if (!await flush()) return;
         }
       }
-      const completed = await send(operation);
-      if (completed && operation === "submit" && latest.current?.result?.pending === "waiting") await send("grade");
+      await send(operation);
     } finally {
       setBusy(false);
     }
@@ -217,9 +250,13 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
   return <div ref={room} data-mock-room={active ? "active" : undefined} className="min-w-0 bg-background text-foreground">
     {active && state ? <MockActive key={state.id} attemptId={state.id} title={state.title} scoreScale={state.scoreScale}
       practice={state.practice} sections={state.sections} answers={answers} seconds={seconds} hiddenListening={state.hiddenListening}
-      busy={busy} saved={saved} offline={offline} onEdit={edit} onNavigate={() => void flush()}
+      busy={busy || sessionExpired} saved={saved} offline={offline} onEdit={edit} onNavigate={() => void flush()}
       onFullscreen={() => void enterFullscreen()} onSubmit={() => void act("submit")}
-      message={<>{errorMessage}{focusWarning ? <p role="status" className="mt-2 text-xs text-ink-soft">{focusWarning}</p> : null}</>} />
+      message={<>{seconds > 0 || sessionExpired ? errorMessage : null}
+        {sessionExpired && state ? <Link className={styles.secondary} href={authUrl("/auth/sign-in", "/contests/" + encodeURIComponent(slug) + "/mock?attempt=" + encodeURIComponent(state.id))}>Đăng nhập lại</Link> : null}
+        {seconds === 0 && !sessionExpired ? <p role="status" className="text-sm text-warning">{offline
+          ? "Hết giờ. Đang chờ kết nối để kiểm tra trạng thái nộp. Các câu chưa đến máy chủ trước hạn có thể không được tính."
+          : "Hết giờ, đang nộp bài…"}</p> : null}{focusWarning ? <p role="status" className="mt-2 text-xs text-ink-soft">{focusWarning}</p> : null}</>} />
       : <div className="mx-auto grid max-w-5xl gap-4">
         <header className="rounded-xl border border-line bg-panel p-4 sm:p-5">
           <h1 className="text-xl font-semibold sm:text-2xl">{landing.title}</h1>
@@ -251,7 +288,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
                   : "Điểm luyện tính theo số câu đúng trên số câu được chấm."}</p>}
             </div> : null}
             <p className="text-sm text-ink-soft">Đồng hồ chạy từ lúc bắt đầu. Khi hết giờ, hệ thống chốt các câu đã lưu.
-              {landing.practice ? null : " Điểm bài viết do AI chấm theo barem thi thử."}</p>
+              {landing.practice ? null : " Sau khi nộp, bạn có thể yêu cầu chấm phần Viết bằng AI."}</p>
             {landing.sourceName ? <p className="text-sm text-ink-soft">Nguồn đề · {landing.sourceName}</p> : null}
             <button type="button" className={`${styles.primary} justify-self-start`} disabled={busy} onClick={() => void act("start")}>{retry ? "Bắt đầu lượt mới" : "Bắt đầu thi thử"}</button>
           </section>}

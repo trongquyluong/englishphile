@@ -4,6 +4,7 @@ import { hasTimedMock, openingContestSlug } from "@/lib/timed-mock/feature";
 import type { ContestAttempt } from "@prisma/client";
 import { Clock, Eye } from "lucide-react";
 import { submitContestAction } from "@/app/contests/actions";
+import { TimedContestForm } from "@/components/contests/TimedContestForm";
 import { ContestSubmitBar } from "@/components/contests/ContestSubmitBar";
 import { ListeningMediaPlayer } from "@/components/questions/ListeningMediaPlayer";
 import { ListeningQuestion } from "@/components/questions/ListeningQuestion";
@@ -11,7 +12,7 @@ import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
 import { returnPath } from "@/lib/auth/return-destination";
 import {
-  canFinishArchivedContest, findContestByIdOrSlug,
+  canFinishArchivedContest, contestDeadline, contestDraftFields, contestQuestionVersion, findContestByIdOrSlug, submitContestAttempt,
   type ContestWithProblems,
 } from "@/lib/contests";
 import { toLearnerQuestionDTO } from "@/lib/dto/learner-question";
@@ -295,6 +296,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
   if (!contest) redirect("/contests");
   if (hasTimedMock(contest)) redirect(`/contests/${contest.slug}/mock`);
 
+  const renderedAtMs = new Date().getTime();
   // Admin preview renders the candidate view without an attempt; nothing is saved.
   let attempt: ContestAttempt | null = null;
   if (!isPreview) {
@@ -304,7 +306,11 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
     });
     if (!attempt) redirect(`/contests/${contest.slug}`);
     if (attempt.status !== "IN_PROGRESS") redirect(`/contests/${contest.slug}/result?attempt=${attempt.id}`);
-    if (contest.status === "ARCHIVED" && contest.slug === openingContestSlug &&
+    if (attempt.deadline && attempt.deadline.getTime() <= renderedAtMs) {
+      const checked = await submitContestAttempt(contest, attempt.id, user.id, {}, {}, { operation: "read" });
+      if (checked.status !== "IN_PROGRESS") redirect(`/contests/${contest.slug}/result?attempt=${attempt.id}`);
+    }
+    if (!attempt.deadline && !contestDeadline(contest, attempt.startedAt) && contest.status === "ARCHIVED" && contest.slug === openingContestSlug &&
         !canFinishArchivedContest(contest, attempt.startedAt)) redirect(`/contests/${contest.slug}`);
   }
 
@@ -318,7 +324,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
     return offset;
   });
 
-  const renderedAtMs = new Date().getTime();
+  const deadline = attempt ? attempt.deadline ?? contestDeadline(contest, attempt.startedAt) : null;
   const examContent = (
     <>
       {/* Problem-based content (backwards compatible) */}
@@ -348,7 +354,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
             {contest.durationMinutes ? `${contest.durationMinutes} phút` : "Không giới hạn"}
           </span>
           {attempt ? (
-            <span className="rounded-full bg-panel-muted px-2.5 py-1">Không lưu kết quả cho tới khi nộp bài</span>
+            <span className="rounded-full bg-panel-muted px-2.5 py-1">{deadline ? "Tự lưu và chốt bài khi hết giờ" : "Không lưu kết quả cho tới khi nộp bài"}</span>
           ) : (
             <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-1 font-semibold text-accent-strong">
               <Eye className="size-4" aria-hidden="true" />
@@ -358,7 +364,14 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
         </div>
       </header>
 
-      {attempt ? (
+      {attempt && deadline ? (
+        <TimedContestForm contestId={contest.id} slug={contest.slug} attempt={attempt.id} version={contestQuestionVersion(contest)}
+          deadline={deadline.getTime()} serverTime={renderedAtMs} fields={contestDraftFields(attempt.draftFields)}
+          revision={attempt.draftRevision ?? 0} action={submitContestAction}>
+          {error ? <p role="alert" className="rounded-xl bg-danger-soft p-3 text-sm text-danger">{error}</p> : null}
+          {examContent}
+        </TimedContestForm>
+      ) : attempt ? (
         <form action={submitContestAction} className="grid gap-5">
           <input type="hidden" name="contestId" value={contest.id} />
           <input type="hidden" name="attemptId" value={attempt.id} />

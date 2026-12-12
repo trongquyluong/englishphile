@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { createHash, createHmac } from "node:crypto";
-import { checkQuestionAnswer, getProblemStatusFromSubmission, getSubmissionStatus } from "@/lib/answer-checking";
+import { checkQuestionAnswer, getSubmissionStatus } from "@/lib/answer-checking";
 import { getCurrentUser } from "@/lib/auth/session";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
 import { prisma } from "@/lib/prisma";
-import { markRecommendationsCompletedForProblem } from "@/lib/recommendations";
+import { isTimedPractice } from "@/lib/problems/timed-practice";
+import { persistProblemSubmission } from "@/lib/problems/persist-submission";
 import { listeningKeyForReview } from "@/lib/problems/listening-review";
 import { readingChoiceForReview } from "@/lib/problems/reading-review";
-import { learnerFeedbackForCorrectness, toSubmissionResultDTO } from "@/lib/dto/submission";
+import { toSubmissionResultDTO } from "@/lib/dto/submission";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import { questionSetVersion } from "@/lib/question-set-version";
 import { getAuthSecret } from "@/lib/config";
@@ -18,7 +19,6 @@ import {
 } from "@/lib/listening-transcript-review";
 import {
   PracticeSubmissionInputError,
-  MINIMIZED_SUBMISSION_ANSWERS,
   parseSingleProblemSubmissionBody,
   readBoundedPracticeRequestBody,
   requireAnswerKeysBelongToQuestions,
@@ -32,11 +32,8 @@ import {
   isUserProblemStatusUniqueConflict,
 } from "@/lib/submission-retry";
 
-function toJson(value: unknown) {
-  return value === undefined ? null : JSON.parse(JSON.stringify(value));
-}
-
 class QuestionSetChangedError extends Error {}
+class TimedPracticeRequired extends Error {}
 
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
@@ -195,64 +192,20 @@ export async function POST(request: Request) {
         const currentQuestions = await tx.question.findMany({
           where: { problemId: body.problemId, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
           orderBy: { orderIndex: "asc" },
+          include: { problem: { select: { skillType: true, estimatedMinutes: true } } },
         });
+        const problem = currentQuestions[0]?.problem;
+        if (problem && isTimedPractice(problem.skillType, problem.estimatedMinutes)) throw new TimedPracticeRequired();
         if (!currentQuestions.length || questionSetVersion(currentQuestions, getAuthSecret()) !== body.questionSetVersion) {
           throw new QuestionSetChangedError();
         }
         await requireLearnerProblemsAvailable(tx, [body.problemId]);
         requireAnswerKeysBelongToQuestions(body.answers, currentQuestions.map((question) => question.id));
         requireSupportedQuestionAnswerShapes(body.answers, currentQuestions);
-        const results = currentQuestions.map((question) => {
-          const studentAnswer = body.answers?.[question.id] ?? "";
-          return { question, studentAnswer, ...checkQuestionAnswer(question, studentAnswer) };
+        return persistProblemSubmission(tx, {
+          userId: user.id, problemId: body.problemId, questions: currentQuestions, answers: body.answers,
+          submissionId, fingerprint, submittedAt: new Date(),
         });
-        const total = results.filter((result) => result.isCorrect !== null).length;
-        const score = results.filter((result) => result.isCorrect === true).length;
-        const status = getSubmissionStatus(results);
-        const bestScore = total > 0 ? score / total : null;
-        const created = await tx.submission.create({
-          data: {
-            ...(submissionId ? { id: submissionId } : {}),
-            userId: user.id,
-            problemId: body.problemId,
-            mode: "SINGLE_PROBLEM",
-            status,
-            score,
-            total,
-            answers: toJson(fingerprint ? { version: 1, fingerprint } : MINIMIZED_SUBMISSION_ANSWERS),
-            submissionAnswers: {
-              create: results.map((result) => ({
-                questionId: result.question.id,
-                studentAnswer: toJson(result.studentAnswer),
-                isCorrect: result.isCorrect,
-                feedback: learnerFeedbackForCorrectness(result.isCorrect),
-              })),
-            },
-          },
-        });
-
-        const existingStatus = await tx.userProblemStatus.findUnique({
-          where: { userId_problemId: { userId: user.id, problemId: body.problemId } },
-        });
-        await tx.userProblemStatus.upsert({
-          where: { userId_problemId: { userId: user.id, problemId: body.problemId } },
-          create: {
-            userId: user.id,
-            problemId: body.problemId,
-            status: getProblemStatusFromSubmission(status),
-            bestScore,
-            attempts: 1,
-            lastAttemptAt: new Date(),
-          },
-          update: {
-            status: getProblemStatusFromSubmission(status),
-            bestScore: bestScore === null ? existingStatus?.bestScore : Math.max(existingStatus?.bestScore ?? 0, bestScore),
-            attempts: { increment: 1 },
-            lastAttemptAt: new Date(),
-          },
-        });
-        await markRecommendationsCompletedForProblem(user.id, body.problemId, tx);
-        return { submission: created, results, total, score, status };
       // RepeatableRead gives one consistent MVCC snapshot for Question/Problem
       // validation (questionSetVersion + Listening boundary) and aborts same-user
       // concurrent updates to UserProblemStatus with P2034 (retried above), while
@@ -293,6 +246,7 @@ export async function POST(request: Request) {
         return retryableSubmissionResponse();
       }
       if (error instanceof QuestionSetChangedError) return questionSetChangedResponse();
+      if (error instanceof TimedPracticeRequired) return NextResponse.json({ code: "TIMED_PRACTICE_REQUIRED", error: "Hãy tải lại bài để mở lượt làm có giới hạn thời gian." }, { status: 409 });
       if (error instanceof ListeningLearnerUnavailableError) return NextResponse.json({ error: "Bài luyện không khả dụng." }, { status: 404 });
       if (error instanceof PracticeSubmissionInputError) {
         return NextResponse.json({ error: "Dữ liệu bài làm không hợp lệ." }, { status: 400 });

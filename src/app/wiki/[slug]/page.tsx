@@ -11,7 +11,7 @@ import {
 function Block({ block }: { block: WikiBlock }) {
   switch (block.type) {
     case "paragraph":
-      return <p lang={block.lang}>{renderInlineText(block.text)}</p>;
+      return <p lang={block.lang}>{renderInlineText(block.text, block.englishExamples ? "en" : undefined)}</p>;
     case "subheading":
       return <h3 className="mt-6 text-lg font-semibold text-foreground">{block.text}</h3>;
     case "quote":
@@ -81,6 +81,8 @@ export default async function WikiArticlePage({ params }: PageProps) {
         description: article.description,
         inLanguage: "vi",
         mainEntityOfPage: siteOrigin + path,
+        ...(article.author ? { author: { "@type": "Organization", name: article.author, url: siteOrigin } } : {}),
+        ...(article.publishedAt ? { datePublished: article.publishedAt } : {}),
         ...(article.updatedAt ? { dateModified: article.updatedAt } : {}),
       },
       {
@@ -118,6 +120,8 @@ export default async function WikiArticlePage({ params }: PageProps) {
           <p className="mt-4 text-pretty leading-7 text-ink-soft">{article.description}</p>
           <p className="mt-4 text-sm text-ink-soft">
             {article.readingTime} đọc{article.level ? " · " + article.level : ""}
+            {article.author ? " · " + article.author : ""}
+            {article.publishedAt ? " · Đăng " + formatWikiDate(article.publishedAt) : ""}
             {article.updatedAt ? " · Cập nhật " + formatWikiDate(article.updatedAt) : ""}
           </p>
         </header>

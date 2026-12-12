@@ -154,8 +154,10 @@ describe("Phase 1C-A static independent-practice persistence wiring", () => {
   });
 
   it.each([
-    ["src/app/api/submissions/route.ts", "tx.submission.create"],
-    ["src/app/api/submissions/route.ts", "tx.userProblemStatus.upsert"],
+    ["src/app/api/submissions/route.ts", "persistProblemSubmission(tx,"],
+    ["src/lib/problems/timed-practice.server.ts", "persistProblemSubmission(tx,"],
+    ["src/lib/problems/persist-submission.ts", "tx.submission.create"],
+    ["src/lib/problems/persist-submission.ts", "tx.userProblemStatus.upsert"],
     ["src/app/api/practice/random/route.ts", "tx.submission.create"],
     ["src/lib/contests.ts", "tx.contestAttempt.create"],
     ["src/lib/diagnostic.ts", "tx.diagnosticAttempt.create"],
