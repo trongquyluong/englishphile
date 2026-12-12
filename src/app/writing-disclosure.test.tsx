@@ -20,4 +20,14 @@ describe("Writing data-processing disclosure", () => {
     expect(html).toContain("dịch vụ bên thứ ba");
     expect(html).toContain('href="/privacy"');
   });
+
+  it("renders the published policies with an effective date and a support route", () => {
+    for (const Page of [PrivacyPage, TermsPage]) {
+      const html = renderToStaticMarkup(createElement(Page));
+
+      expect(html).toContain('dateTime="2026-12-12"');
+      expect(html).toContain('href="/contact"');
+      expect(html).not.toContain("Bản thảo");
+    }
+  });
 });
