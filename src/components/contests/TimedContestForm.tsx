@@ -68,6 +68,9 @@ export function TimedContestForm({ contestId, slug, attempt, version, deadline, 
         });
         if (response.status === 401 || response.status === 404 || response.status === 409) {
           stopped.current = true;
+          if (response.status === 409 && (await response.json().catch(() => null))?.code === "CONTENT_CHANGED") {
+            window.location.replace(startHref);
+          }
           setConnection(response.status === 401 ? "auth" : "changed");
           return false;
         }
@@ -102,7 +105,7 @@ export function TimedContestForm({ contestId, slug, attempt, version, deadline, 
     if (saved && operation === "submit") return run("submit");
     if (saved && operation === "save" && Object.keys(pending.current).length) void run("save");
     return saved;
-  }, [attempt, href, restore, slug, version]);
+  }, [attempt, href, restore, slug, startHref, version]);
 
   useEffect(() => {
     end.current ??= performance.now() + deadline - serverTime;

@@ -4,7 +4,7 @@ import { hasTimedMock } from "@/lib/timed-mock/feature";
 import { Clock, ListChecks, Lock, Trophy } from "lucide-react";
 import { startContestAction, submitAccessCodeAction } from "@/app/contests/actions";
 import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
-import { contestDeadline, expiredContestWithoutSnapshotMessage, findContestByIdOrSlug, getContestAvailability, getContestPlayableCounts, hasTimedContestSnapshot } from "@/lib/contests";
+import { contestContentChangedMessage, contestDeadline, expiredContestWithoutSnapshotMessage, findContestByIdOrSlug, getContestAvailability, getContestPlayableCounts, hasTimedContestSnapshot } from "@/lib/contests";
 import { validateContestAccessGrant } from "@/lib/security/access-grant";
 import { contestStatusLabels, contestTypeLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
@@ -144,6 +144,7 @@ export default async function ContestDetailPage({ params, searchParams }: PagePr
             {error ? <p className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{error}</p> : null}
             <p className="mt-3 rounded-lg bg-panel-muted px-3 py-2 text-sm text-ink-soft">{availability.reason}</p>
             {expiredWithoutSnapshot ? <p className="mt-3 text-sm text-ink-soft">{expiredContestWithoutSnapshotMessage}</p> : null}
+            {latestAttempt?.status === "CONTENT_CHANGED" ? <p className="mt-3 text-sm text-ink-soft">{contestContentChangedMessage}</p> : null}
             <div className="mt-5 grid gap-2">
               {activeAttempt && availability.canStart ? (
                 <Link href={`/contests/${contest.slug}/start?attempt=${activeAttempt.id}`} className="btn btn-primary">

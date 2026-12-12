@@ -199,6 +199,7 @@ enum ContestAttemptStatus {
   SUBMITTED
   LATE
   NEEDS_REVIEW
+  CONTENT_CHANGED
 }
 
 enum WritingQuotaReservationStatus {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
-import { ContestSnapshotUnavailable, contestDraftFields, contestQuestionVersion, findContestByIdOrSlug, submitContestAttempt } from "@/lib/contests";
+import { ContestSnapshotUnavailable, contestDraftFields, findContestByIdOrSlug, submitContestAttempt } from "@/lib/contests";
 import { hasTimedMock } from "@/lib/timed-mock/feature";
 import { readBoundedPracticeRequestBody } from "@/lib/security/submission-input";
 import { validateRequestOrigin } from "@/lib/security/request-origin";
@@ -43,9 +43,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
       if (limit.status !== "allowed") return json({ error: "Chưa thể xác nhận lượt làm. Hãy thử lại." }, limit.status === "rate-limited" ? 429 : 503);
     }
     const row = await submitContestAttempt(contest, body.attempt, user.id, {}, {}, body.command);
+    if (row.status === "CONTENT_CHANGED") return json({ code: "CONTENT_CHANGED" }, 409);
     if (row.status !== "IN_PROGRESS") return json({ submitted: true });
-    const version = contestQuestionVersion(contest);
-    if (body.command.operation !== "read" && (row.questionVersion !== version || body.command.version !== version)) {
+    if (body.command.operation !== "read" && body.command.version !== row.questionVersion) {
       return json({ error: "Nội dung đề đã thay đổi. Hãy tải lại để kiểm tra lượt làm." }, 409);
     }
     return json({ revision: row.draftRevision, fields: contestDraftFields(row.draftFields) });

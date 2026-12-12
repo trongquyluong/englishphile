@@ -2,11 +2,11 @@ vi.mock("server-only", () => ({}));
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ transaction: vi.fn(), query: vi.fn(), contest: vi.fn(), findFirst: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn(), check: vi.fn() }));
+const mocks = vi.hoisted(() => ({ transaction: vi.fn(), query: vi.fn(), contest: vi.fn(), findFirst: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findUniqueOrThrow: vi.fn(), check: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: mocks.transaction } }));
 vi.mock("@/lib/answer-checking", () => ({ checkQuestionAnswer: mocks.check }));
 
-import { ContestSnapshotUnavailable, submitContestAttempt, type ContestWithProblems } from "@/lib/contests";
+import { ContestSnapshotUnavailable, contestQuestionVersion, submitContestAttempt, type ContestWithProblems } from "@/lib/contests";
 import { CONTEST_ATTEMPT_LIMITS } from "@/lib/dto/contest-attempt";
 
 const contest = {
@@ -25,7 +25,7 @@ describe("contest finalization storage boundary with mocked repository", () => {
     mocks.contest.mockResolvedValue(contest);
     mocks.transaction.mockImplementation(async (callback) => callback({
       $queryRaw: mocks.query, contest: { findUnique: mocks.contest },
-      contestAttempt: { findFirst: mocks.findFirst, updateMany: mocks.updateMany, findUniqueOrThrow: mocks.findUniqueOrThrow },
+      contestAttempt: { findFirst: mocks.findFirst, update: mocks.update, updateMany: mocks.updateMany, findUniqueOrThrow: mocks.findUniqueOrThrow },
     }));
     mocks.findFirst.mockResolvedValue({ id: "attempt-1", status: "IN_PROGRESS", startedAt: new Date() });
     mocks.updateMany.mockResolvedValue({ count: 1 });
@@ -72,7 +72,7 @@ describe("contest finalization storage boundary with mocked repository", () => {
     const startedAt = new Date("2026-12-12T08:00:00Z");
     const deadline = new Date("2026-12-12T08:01:00Z");
     mocks.contest.mockResolvedValueOnce(timedContest);
-    mocks.findFirst.mockResolvedValueOnce({ id: "attempt-1", status: "IN_PROGRESS", startedAt, deadline, draftFields: {} });
+    mocks.findFirst.mockResolvedValueOnce({ id: "attempt-1", status: "IN_PROGRESS", startedAt, deadline, draftFields: {}, questionVersion: contestQuestionVersion(timedContest) });
     mocks.query.mockResolvedValueOnce([{ id: "contest-1" }]).mockResolvedValueOnce([{ now: new Date("2026-12-12T08:02:00Z") }]);
     mocks.check.mockReturnValueOnce({ isCorrect: false });
 
@@ -80,6 +80,26 @@ describe("contest finalization storage boundary with mocked repository", () => {
     expect(mocks.updateMany).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ submittedAt: deadline, score: 0, total: 1 }),
     }));
+  });
+
+  it("records an expired version mismatch without grading or replacing saved answers", async () => {
+    const timedContest = { ...contest, durationMinutes: 1 };
+    const attempt = {
+      id: "attempt-1", status: "IN_PROGRESS", startedAt: new Date("2026-12-12T08:00:00Z"),
+      deadline: new Date("2026-12-12T08:01:00Z"), draftFields: { "answer:p1:q1": "A" },
+      questionVersion: "previous-version", draftRevision: 1, submittedAt: null, answersJson: null, score: null, total: null,
+    };
+    const changed = { ...attempt, status: "CONTENT_CHANGED" };
+    mocks.contest.mockResolvedValueOnce(timedContest);
+    mocks.findFirst.mockResolvedValueOnce(attempt).mockResolvedValueOnce(changed);
+    mocks.query.mockResolvedValueOnce([{ id: "contest-1" }]).mockResolvedValueOnce([{ now: new Date("2026-12-12T08:02:00Z") }]);
+    mocks.update.mockResolvedValueOnce(changed);
+
+    await expect(submitContestAttempt(timedContest, "attempt-1", "user-1", {}, {}, { operation: "read" })).resolves.toEqual(changed);
+    await expect(submitContestAttempt(timedContest, "attempt-1", "user-1", {}, {}, { operation: "read" })).resolves.toEqual(changed);
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith({ where: { id: "attempt-1" }, data: { status: "CONTENT_CHANGED" } });
+    expect(mocks.check).not.toHaveBeenCalled();
+    expect(mocks.updateMany).not.toHaveBeenCalled();
   });
 
   it("rejects an excessive server-derived presentation snapshot before persistence", async () => {
