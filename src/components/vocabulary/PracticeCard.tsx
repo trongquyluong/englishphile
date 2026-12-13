@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
-import { kindLabels, matchesAnswer, type Outcome, type PracticeStep } from "@/lib/vocabulary/model";
+import { kindLabels, matchesAnswer, meaningLanguage, type Outcome, type PracticeStep } from "@/lib/vocabulary/model";
 
 type PracticeCardProps = {
   step: PracticeStep;
@@ -13,7 +13,7 @@ type PracticeCardProps = {
 const feedbackLabels: Record<Outcome, string> = {
   recalled: "Bạn tự gõ đúng",
   recognized: "Bạn gõ đúng với gợi ý",
-  again: "Cụm này sẽ được ôn lại",
+  again: "Chưa đúng",
 };
 
 export function PracticeCard({ step, onReview, onNext }: PracticeCardProps) {
@@ -60,11 +60,11 @@ export function PracticeCard({ step, onReview, onNext }: PracticeCardProps) {
             </span>
             {after}
           </p> : null}
-          <p id="vocabulary-meaning" className="text-sm leading-6 text-ink-soft">Nghĩa cần dùng: <span lang={item.source ? "en" : "vi"}>{item.meaning}</span></p>
+          <p id="vocabulary-meaning" className="text-sm leading-6 text-ink-soft">Nghĩa cần dùng: <span lang={meaningLanguage(item)}>{item.meaning}</span></p>
           {outcome ? (
             <>
               <div className="space-y-1.5 border-l-2 border-accent pl-4" role="status">
-                <p className="font-semibold">{feedbackLabels[outcome]}</p>
+                <p className="font-semibold">{outcome === "again" && !input.trim() ? "Đã xem đáp án" : feedbackLabels[outcome]}</p>
                 <p className="text-sm">
                   Đáp án: <span lang="en" className="font-semibold">{answers.join(" / ")}</span>
                 </p>

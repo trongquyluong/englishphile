@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
-import { kindLabels, type Outcome, type PracticeStep } from "@/lib/vocabulary/model";
+import { kindLabels, meaningLanguage, type Outcome, type PracticeStep } from "@/lib/vocabulary/model";
 import styles from "./Flashcard.module.css";
 
 export function Flashcard({ step, onGrade }: { step: PracticeStep; onGrade: (outcome: Outcome) => void }) {
   const { item, gapIndex } = step;
   const [flipped, setFlipped] = useState(false);
-  const [before, after] = item.gaps?.[gapIndex].sentence.split("___") ?? [];
+  const gap = item.gaps?.[gapIndex];
+  const example = gap ? gap.sentence.replace("___", gap.answers[0]) : item.example;
+  const language = meaningLanguage(item);
   const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => { heading.current?.focus(); }, []);
@@ -26,23 +28,21 @@ export function Flashcard({ step, onGrade }: { step: PracticeStep; onGrade: (out
               <span>Mặt trước</span>
             </p>
             <h2 ref={heading} tabIndex={-1} className="mt-3 break-words font-serif text-4xl tracking-tight outline-none sm:text-5xl" lang="en">{item.term}</h2>
-            {item.gaps || item.example ? (
-              <p lang="en" className="mt-5 max-w-[62ch] border-t border-line pt-4 text-base leading-7 sm:text-lg">
-                {item.gaps ? <>{before}<strong className="text-accent-strong">{item.gaps[gapIndex].answers[0]}</strong>{after}</> : item.example}
-              </p>
-            ) : null}
           </section>
           <section className={`${styles.face} ${styles.back} ${face} bg-accent-soft`} aria-hidden={!flipped} inert={!flipped}>
             <p className="flex flex-wrap items-center justify-between gap-1 text-sm font-medium text-ink-soft">
-              <span>{item.source ? "Định nghĩa tiếng Anh" : "Nghĩa tiếng Việt"}</span>
+              <span>{language === "en" ? "Định nghĩa tiếng Anh" : "Nghĩa tiếng Việt"}</span>
               <span>Mặt sau</span>
             </p>
-            <h2 lang={item.source ? "en" : "vi"} className="mt-3 break-words font-serif text-3xl leading-tight sm:text-4xl">{item.meaning}</h2>
-            {item.note ? <p className="mt-4 text-sm leading-6 text-ink-soft">{item.note}</p> : null}
+            <h2 lang={language} className="mt-3 break-words font-serif text-3xl leading-tight sm:text-4xl">{flipped ? item.meaning : null}</h2>
+            {flipped && example ? (
+              <p lang="en" className="mt-5 max-w-[62ch] border-t border-line pt-4 text-base leading-7 sm:text-lg">{example}</p>
+            ) : null}
+            {flipped && item.note ? <p className="mt-4 text-sm leading-6 text-ink-soft">{item.note}</p> : null}
           </section>
         </div>
       </div>
-      <p className="sr-only" role="status">{flipped ? `Mặt sau. ${item.meaning}` : "Mặt trước."}</p>
+      <p className="sr-only" role="status">{flipped ? <>Mặt sau. <span lang={language}>{item.meaning}</span></> : "Mặt trước."}</p>
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"

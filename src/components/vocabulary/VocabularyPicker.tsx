@@ -1,9 +1,9 @@
 "use client";
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useId, useMemo, useState } from "react";
 import { Check, Plus, Search, X } from "lucide-react";
 import { lexiconSize, loadLexicon } from "@/lib/vocabulary/lexicon";
-import { kindLabels, sessionSize, vocabularyKinds, vocabularyLevels, type KindFilter, type Level, type Mode, type StudyItem } from "@/lib/vocabulary/model";
+import { kindFilterLabels, kindLabels, meaningLanguage, sessionSize, vocabularyKinds, vocabularyLevels, type KindFilter, type Level, type Mode, type StudyItem } from "@/lib/vocabulary/model";
 
 const pageSize = 20;
 const modeOptions: { mode: Mode; label: string }[] = [
@@ -36,6 +36,7 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
   const [levelled, setLevelled] = useState<BankState | null>(null);
   const [reference, setReference] = useState<BankState | null>(null);
   const [revision, setRevision] = useState(0);
+  const selectionId = useId();
   const deferredQuery = useDeferredValue(query);
   const wantsReference = level === "all" || level === "ungraded";
 
@@ -99,26 +100,26 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
             <input type="search" className="field min-h-12 w-full pl-10" placeholder="Ví dụ: deadline, học thuật, travel" value={query} onChange={(event) => { setQuery(event.target.value); setPage(0); }} />
           </span>
         </label>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="min-w-0 text-sm font-semibold">
+        <div className="grid gap-3 min-[420px]:grid-cols-2">
+          <label className="grid min-w-0 gap-2 text-sm font-semibold">
             Trình độ
-            <select className="field mt-2 min-h-11 w-full" value={level} onChange={(event) => { setLevel(event.target.value as LevelFilter); setPage(0); }}>
+            <select className="field min-h-[44px] w-full min-w-0 border border-control-line focus-visible:outline-accent" value={level} onChange={(event) => { setLevel(event.target.value as LevelFilter); setPage(0); }}>
               <option value="all">Tất cả trình độ</option>
               {vocabularyLevels.map((value) => <option value={value} key={value}>{value}</option>)}
               <option value="ungraded">Chưa gắn mức</option>
             </select>
           </label>
-          <label className="min-w-0 text-sm font-semibold">
+          <label className="grid min-w-0 gap-2 text-sm font-semibold">
             Loại từ và cụm
-            <select className="field mt-2 min-h-11 w-full" value={kind} onChange={(event) => { setKind(event.target.value as KindFilter); setPage(0); }}>
-              {(["all", ...vocabularyKinds] as const).map((value) => <option value={value} key={value}>{kindLabels[value]}</option>)}
+            <select className="field min-h-[44px] w-full min-w-0 border border-control-line focus-visible:outline-accent" value={kind} onChange={(event) => { setKind(event.target.value as KindFilter); setPage(0); }}>
+              {(["all", ...vocabularyKinds] as const).map((value) => <option value={value} key={value}>{kindFilterLabels[value]}</option>)}
             </select>
           </label>
         </div>
       </div>
 
-      <div className="rounded-lg border border-line bg-paper px-3 py-2">
-        <div className="flex items-center justify-between gap-2">
+      <div id={selectionId} tabIndex={-1} className="scroll-mt-24 rounded-lg border border-line bg-paper px-3 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
           <p className="text-sm font-semibold" role="status">Đã chọn {selected.length}/{sessionSize} mục</p>
           {selected.length ? <button type="button" className="btn btn-ghost min-h-11" onClick={onClear}>Bỏ chọn tất cả</button> : null}
         </div>
@@ -127,7 +128,7 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
             {selected.map((item) => (
               <li key={item.id}>
                 <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-3 text-sm" onClick={() => onSelect(item)} aria-label={`Bỏ chọn ${item.term}`}>
-                  <span lang="en">{item.term}</span><X className="size-4" aria-hidden="true" />
+                  <span lang="en" className="min-w-0 break-words">{item.term}</span><X className="size-4 shrink-0" aria-hidden="true" />
                 </button>
               </li>
             ))}
@@ -156,10 +157,10 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
             const active = selectedIds.has(item.id);
             return (
               <li key={item.id}>
-                <button type="button" disabled={!active && selected.length >= sessionSize} className="flex w-full items-center justify-between gap-3 px-2 py-2.5 text-left enabled:hover:bg-panel-muted disabled:opacity-70" onClick={() => onSelect(item)} aria-pressed={active}>
+                <button type="button" disabled={!active && selected.length >= sessionSize} className="flex min-h-[44px] w-full items-center justify-between gap-3 px-2 py-2.5 text-left enabled:hover:bg-panel-muted disabled:opacity-70" onClick={() => onSelect(item)} aria-pressed={active}>
                   <span className="min-w-0">
                     <span className="block break-words font-semibold" lang="en">{item.term}</span>
-                    <span className="block break-words text-sm text-ink-soft" lang={item.source ? "en" : "vi"}>{item.meaning}</span>
+                    <span className="block break-words text-sm text-ink-soft" lang={meaningLanguage(item)}>{item.meaning}</span>
                     <span className="block text-xs text-ink-soft">
                       {item.level ?? "Chưa gắn mức"} · {kindLabels[item.kind]}{item.topic ? ` · ${item.topic}` : ""}
                     </span>
@@ -181,8 +182,14 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
         ) : null}
       </div>
       <p className="text-sm leading-6 text-ink-soft">
-        Các mục EnglishCue và WordNet dùng định nghĩa tiếng Anh. <a className="font-semibold underline underline-offset-2" href="/vocabulary/sources.html">Nguồn dữ liệu và giấy phép</a>
+        <a className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2" href="/vocabulary/sources.html">Nguồn dữ liệu và giấy phép</a>
       </p>
+      {selected.length ? (
+        <a href={`#${selectionId}`} className="sticky bottom-2 flex min-h-[44px] items-center justify-between gap-2 rounded-lg border border-accent bg-paper px-3 py-2 text-sm text-accent-strong shadow-md sm:hidden">
+          <span className="font-semibold">Đã chọn {selected.length}/{sessionSize}</span>
+          <span>Xem bộ tự chọn</span>
+        </a>
+      ) : null}
     </div>
   );
 }

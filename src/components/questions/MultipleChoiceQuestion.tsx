@@ -2,6 +2,7 @@
 
 import type { ClientQuestion } from "@/lib/problem-types";
 import { getOptions } from "@/components/questions/question-utils";
+import { QuestionPrompt } from "@/components/questions/QuestionPrompt";
 
 type Props = {
   question: ClientQuestion;
@@ -16,7 +17,7 @@ export function MultipleChoiceQuestion({ question, value, onChange, disabled, nu
 
   return (
     <fieldset className="grid gap-3">
-      <legend className="text-sm font-semibold leading-6">{number ? <span className="mr-2 text-ink-soft">Câu {number}.</span> : null}{question.prompt}</legend>
+      <legend className="text-sm font-semibold leading-6">{number ? <span className="mr-2 text-ink-soft">Câu {number}.</span> : null}<QuestionPrompt text={question.prompt} /></legend>
       <div className="grid gap-2">
         {options.map((option) => (
           <label

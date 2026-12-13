@@ -32,7 +32,7 @@ export function OpenClozeQuestion({ questions, answers, onChange, disabled }: Pr
               disabled={disabled}
               onChange={(event) => onChange(question.id, event.target.value)}
               className="field min-h-11"
-              placeholder="Điền một từ"
+              placeholder="Nhập câu trả lời"
             />
           </label>
         ))}

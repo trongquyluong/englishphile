@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import type { ClientQuestion } from "@/lib/problem-types";
+import { QuestionPrompt } from "@/components/questions/QuestionPrompt";
 
 type Props = {
   question: ClientQuestion;
@@ -23,7 +24,7 @@ export function SentenceTransformationQuestion({ question, value, onChange, disa
       <span className="text-xs font-semibold text-accent">Viết lại câu — giữ nghĩa, không thêm thông tin</span>
 
       {/* Original sentence */}
-      <span className="text-sm font-semibold leading-6 whitespace-pre-line">{question.prompt}</span>
+      <span className="text-sm font-semibold leading-6 whitespace-pre-line"><QuestionPrompt text={question.prompt} /></span>
 
       {/* Keyword */}
       {keyword ? (

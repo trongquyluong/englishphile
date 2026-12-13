@@ -1,9 +1,10 @@
 import levelledCounts from "@/lib/vocabulary/levelled-counts.json";
+import lexiconInventory from "@/lib/vocabulary/inventory.json";
 import type { KindFilter, Level, StudyItem } from "@/lib/vocabulary/model";
 
 type Bank = "levelled" | "reference";
 
-export const lexiconSize = 10_300;
+export const lexiconSize = lexiconInventory.total;
 export function countLevelledItems(level: Level, kind: KindFilter) {
   const counts = levelledCounts[level];
   return kind === "all" ? Object.values(counts).reduce((total, count) => total + count, 0) : counts[kind];

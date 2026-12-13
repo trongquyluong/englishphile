@@ -14,6 +14,11 @@ export const kindLabels: Record<KindFilter, string> = {
   expression: "Thành ngữ & cụm cố định",
 };
 
+export const kindFilterLabels: Record<KindFilter, string> = {
+  ...kindLabels,
+  expression: "Thành ngữ, cụm cố định",
+};
+
 export type Gap = {
   sentence: string;
   answers: string[];
@@ -36,7 +41,12 @@ export type StudyItem = Omit<VocabularyItem, "level" | "note" | "gaps"> & {
   gaps?: VocabularyItem["gaps"];
   example?: string;
   source?: "englishcue" | "wordnet";
+  meaningLanguage?: "vi" | "en";
 };
+
+export function meaningLanguage(item: StudyItem) {
+  return item.meaningLanguage ?? (item.source ? "en" : "vi");
+}
 
 export const sessionSize = 10;
 export const matchRoundSize = 4;
@@ -104,6 +114,36 @@ export function shuffle<T>(items: readonly T[], random = Math.random) {
     [copy[index], copy[swap]] = [copy[swap], copy[index]];
   }
   return copy;
+}
+
+export type MatchGroup = { terms: StudyItem[]; meanings: StudyItem[] };
+
+function normalizeMatchLabel(value: string) {
+  return normalizeAnswer(value).replace(/[\p{P}\s]+/gu, "");
+}
+
+function normalizeMatchTerm(term: string) {
+  return normalizeMatchLabel(term.replace(/\b(?:some(?:one|body|thing)|sb|sth)\b/gi, ""));
+}
+
+export function buildMatchGroups(steps: readonly PracticeStep[], random = Math.random): MatchGroup[] {
+  const rounds: StudyItem[][] = [];
+  for (const { item } of steps) {
+    const term = normalizeMatchTerm(item.term);
+    const meaning = normalizeMatchLabel(item.meaning);
+    const round = rounds.find((items) => items.length < matchRoundSize && items.every((other) =>
+      normalizeMatchTerm(other.term) !== term && normalizeMatchLabel(other.meaning) !== meaning,
+    ));
+    if (round) round.push(item);
+    else rounds.push([item]);
+  }
+  return rounds.map((terms) => ({ terms, meanings: shuffle(terms, random) }));
+}
+
+export function partitionStudyDeck(items: readonly StudyItem[], progress: Progress, now: number) {
+  const due = items.filter((item) => progress[item.id]?.dueAt <= now);
+  const fresh = items.filter((item) => !progress[item.id]);
+  return { due, fresh, learned: items.length - fresh.length };
 }
 
 export function buildSession(items: readonly StudyItem[], progress: Progress, mode: Mode, now: number, random = Math.random) {
