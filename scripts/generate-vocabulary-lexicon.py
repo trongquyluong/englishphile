@@ -126,16 +126,61 @@ def write_rows(path, rows, attribution):
     path.write_text(payload, encoding="utf-8", newline="\n")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("englishcue", type=Path)
-    parser.add_argument("wordnet_dict", type=Path)
-    args = parser.parse_args()
+def read_decks():
     curated = [
         row
         for name in ("content", "expansion")
         for row in json.loads((ROOT / f"src/lib/vocabulary/{name}.json").read_text(encoding="utf-8"))
     ]
+    lexico = json.loads((ROOT / "src/lib/vocabulary/lexico.json").read_text(encoding="utf-8"))
+    lexico_ids = {row["id"] for row in lexico}
+    return curated, lexico, lexico_ids
+
+
+def write_counts(curated, lexico, levelled, reference):
+    lexico_ids = {row["id"] for row in lexico}
+    active_curated = [*lexico, *(row for row in curated if row["id"] not in lexico_ids)]
+    all_rows = [*active_curated, *levelled, *reference]
+    if len({row["id"] for row in all_rows}) != len(all_rows):
+        raise ValueError("Duplicate vocabulary IDs in active decks")
+    levelled_counts = Counter((row["level"], row["kind"]) for row in levelled)
+    counts = {
+        level: {kind: levelled_counts[level, kind] for kind, _, _ in CUE_DATASETS.values()}
+        for level in sorted(LEVELS)
+    }
+    for filename, payload in [
+        ("levelled-counts.json", counts),
+        ("inventory.json", {"total": len(all_rows)}),
+    ]:
+        (ROOT / "src/lib/vocabulary" / filename).write_text(
+            json.dumps(payload, indent=2) + "\n", encoding="utf-8", newline="\n",
+        )
+    print(f"{len(active_curated)} Englishphile + {len(levelled)} EnglishCue + {len(reference)} WordNet")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("englishcue", type=Path, nargs="?")
+    parser.add_argument("wordnet_dict", type=Path, nargs="?")
+    parser.add_argument("--refresh", action="store_true", help="Apply curated ID overrides to the existing banks and regenerate counts.")
+    args = parser.parse_args()
+    curated, lexico, lexico_ids = read_decks()
+    out = ROOT / "public/vocabulary"
+    if args.refresh:
+        if args.englishcue or args.wordnet_dict:
+            parser.error("--refresh uses the existing banks without dataset paths")
+        banks = []
+        for name in ("levelled", "reference"):
+            path = out / f"{name}-v2.json"
+            bank = json.loads(path.read_text(encoding="utf-8"))
+            rows = [row for row in bank["items"] if row["id"] not in lexico_ids]
+            banks.append(rows)
+            write_rows(path, rows, bank["attribution"])
+        write_counts(curated, lexico, *banks)
+        return
+    if not args.englishcue or not args.wordnet_dict:
+        parser.error("provide both dataset paths or use --refresh")
+
     used = {clean(row["term"]).lower() for row in curated}
     if len(used) != len(curated):
         raise ValueError("Duplicate terms in the Englishphile decks")
@@ -148,7 +193,8 @@ def main():
     if len(reference) != available:
         raise ValueError("Reference bank below target size")
 
-    out = ROOT / "public/vocabulary"
+    levelled = [row for row in levelled if row["id"] not in lexico_ids]
+    reference = [row for row in reference if row["id"] not in lexico_ids]
     out.mkdir(parents=True, exist_ok=True)
     write_rows(out / "levelled-v2.json", levelled, {
         "source": "EnglishCue (2026)",
@@ -161,17 +207,7 @@ def main():
         "url": "https://wordnet.princeton.edu/",
         "license": (out / "wordnet-license.txt").read_text(encoding="utf-8"),
     })
-    available_by_filter = {
-        level: {kind: sum(row["level"] == level and row["kind"] == kind for row in levelled)
-                for kind, _, _ in CUE_DATASETS.values()}
-        for level in sorted(LEVELS)
-    }
-    (ROOT / "src/lib/vocabulary/levelled-counts.json").write_text(
-        json.dumps(available_by_filter, indent=2) + "\n", encoding="utf-8", newline="\n",
-    )
-    counts = Counter(row["kind"] for row in [*curated, *levelled, *reference])
-    print(f"{len(curated)} Englishphile + {len(levelled)} EnglishCue + {len(reference)} WordNet; {dict(counts)}")
-    print(Counter((row["level"], row["kind"]) for row in [*curated, *levelled]))
+    write_counts(curated, lexico, levelled, reference)
 
 
 if __name__ == "__main__":

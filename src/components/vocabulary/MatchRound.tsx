@@ -2,9 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
-import { normalizeAnswer, type Outcome, type StudyItem } from "@/lib/vocabulary/model";
-
-export type MatchGroup = { terms: StudyItem[]; meanings: StudyItem[] };
+import { meaningLanguage, type MatchGroup, type Outcome, type StudyItem } from "@/lib/vocabulary/model";
 
 type MatchRoundProps = {
   group: MatchGroup;
@@ -31,7 +29,7 @@ export function MatchRound({ group, onReview, onNext }: MatchRoundProps) {
   function chooseMeaning(item: StudyItem) {
     const chosen = group.terms.find((term) => term.id === selected);
     if (!chosen || matchedMeanings.includes(item.id)) return;
-    if (normalizeAnswer(item.meaning) !== normalizeAnswer(chosen.meaning)) {
+    if (item.id !== chosen.id) {
       setMissed((prior) => prior.includes(chosen.id) ? prior : [...prior, chosen.id]);
       setMessage("Cặp này chưa khớp. Thử một nghĩa khác.");
       return;
@@ -81,7 +79,7 @@ export function MatchRound({ group, onReview, onNext }: MatchRoundProps) {
                 className={button + (done ? " border-line bg-panel-muted text-ink-soft" : " border-line bg-panel enabled:hover:bg-panel-muted")}
                 onClick={() => chooseMeaning(item)}
               >
-                <span lang={item.source ? "en" : "vi"}>{item.meaning}</span>{done ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}
+                <span lang={meaningLanguage(item)}>{item.meaning}</span>{done ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}
               </button>
             );
           })}

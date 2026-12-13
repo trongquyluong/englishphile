@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { vocabulary } from "@/lib/vocabulary/content";
-import { buildSession, matchesAnswer, nextReview, readProgress, vocabularyKinds, vocabularyLevels } from "@/lib/vocabulary/model";
+import { buildMatchGroups, buildSession, matchesAnswer, nextReview, partitionStudyDeck, readProgress, vocabularyKinds, vocabularyLevels } from "@/lib/vocabulary/model";
 
 const day = 24 * 60 * 60 * 1000;
 
@@ -64,4 +64,29 @@ describe("review spacing", () => {
       "b2-valid-item": { stage: 1, dueAt: day, attempts: 2 },
     });
   });
+
+  it("uses only the due items when fewer than ten are ready", () => {
+    const [first, second, third] = vocabulary;
+    const progress = {
+      [first.id]: { stage: 1, dueAt: 0, attempts: 1 },
+      [third.id]: { stage: 1, dueAt: day * 2, attempts: 1 },
+    };
+    const { due, fresh, learned } = partitionStudyDeck([first, second, third], progress, day);
+    expect({ due, fresh, learned }).toEqual({ due: [first], fresh: [second], learned: 2 });
+    expect(buildSession(due, progress, "review", day).map(({ item }) => item.id)).toEqual([first.id]);
+  });
+});
+
+it("keeps shared headwords and identical visible definitions in different matching rounds", () => {
+  const [first, second, third, fourth] = vocabulary;
+  const selected = [
+    { ...first, term: "turn something down", meaning: "từ chối" },
+    { ...second, term: "turn down", meaning: "giảm âm lượng" },
+    { ...third, term: "say no", meaning: "Từ chối." },
+    fourth,
+  ];
+  const rounds = buildMatchGroups(buildSession(selected, {}, "match", 0, () => 0.999), () => 0);
+  expect(rounds).toHaveLength(2);
+  expect(rounds[0].terms.map(({ id }) => id)).toEqual([first.id, fourth.id]);
+  expect(rounds[1].terms.map(({ id }) => id)).toEqual([second.id, third.id]);
 });
