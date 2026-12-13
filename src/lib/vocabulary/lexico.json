@@ -3134,5 +3134,1758 @@
       }
     ],
     "example": "I won’t stand for rude remarks during practice."
+  },
+  {
+    "id": "ep-vocab-cont-come-off-b81afe65",
+    "term": "come off",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "thành công, diễn ra như dự tính",
+    "note": "Phân biệt come off something với nghĩa rời hoặc bong khỏi.",
+    "gaps": [
+      {
+        "sentence": "The stunt looked risky, but it ___ on the first attempt.",
+        "answers": [
+          "came off"
+        ]
+      },
+      {
+        "sentence": "If the surprise is going to ___, everyone must arrive on time.",
+        "answers": [
+          "come off"
+        ]
+      }
+    ],
+    "example": "The stunt looked risky, but it came off on the first attempt."
+  },
+  {
+    "id": "ep-vocab-cont-put-someone-up-71a73cf8",
+    "term": "put someone up",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "cho ai ở nhờ trong thời gian ngắn",
+    "note": "Có thể thêm for the night để chỉ khoảng thời gian.",
+    "gaps": [
+      {
+        "sentence": "If you miss the last train, we can ___ for the night.",
+        "answers": [
+          "put you up"
+        ]
+      },
+      {
+        "sentence": "A friend ___ until I found a room of my own.",
+        "answers": [
+          "put me up"
+        ]
+      }
+    ],
+    "example": "If you miss the last train, we can put you up for the night."
+  },
+  {
+    "id": "lex-englishcue-come-along-5ab2d57e8e",
+    "term": "come along",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "đi cùng ai đến một hoạt động",
+    "note": "Có thể thêm with us nhưng cụm cũng đứng độc lập.",
+    "gaps": [
+      {
+        "sentence": "We’re going to the bookshop. Would you like to ___?",
+        "answers": [
+          "come along"
+        ]
+      },
+      {
+        "sentence": "Max hadn’t planned to join us, but he ___ in the end.",
+        "answers": [
+          "came along"
+        ]
+      }
+    ],
+    "example": "We’re going to the bookshop. Would you like to come along?",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-put-aside-differences-3ad01145",
+    "term": "put aside differences",
+    "kind": "collocation",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "tạm gác lại bất đồng",
+    "note": "Dùng khi cần hợp tác mặc dù còn bất đồng.",
+    "gaps": [
+      {
+        "sentence": "The two groups ___ to help clear the flooded street.",
+        "answers": [
+          "put aside their differences"
+        ]
+      },
+      {
+        "sentence": "Could we ___ until the deadline is past?",
+        "answers": [
+          "put aside our differences"
+        ]
+      }
+    ],
+    "example": "The two groups put aside their differences to help clear the flooded street."
+  },
+  {
+    "id": "ep-vocab-cont-have-someone-in-stitches-45fce3ba",
+    "term": "have someone in stitches",
+    "kind": "expression",
+    "level": "C1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "làm ai cười ngặt nghẽo",
+    "note": "Chỉ tiếng cười, khác in stitches mang nghĩa vết thương có chỉ khâu.",
+    "gaps": [
+      {
+        "sentence": "His story about the lost suitcase ___ all evening.",
+        "answers": [
+          "had us in stitches"
+        ]
+      },
+      {
+        "sentence": "The clown’s first trick ___ before the show had properly started.",
+        "answers": [
+          "had them in stitches"
+        ]
+      }
+    ],
+    "example": "His story about the lost suitcase had us in stitches all evening."
+  },
+  {
+    "id": "ep-vocab-cont-be-under-the-illusion-b9ab8303",
+    "term": "be under the illusion",
+    "kind": "expression",
+    "level": "C1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "lầm tưởng rằng một điều là thật",
+    "note": "Thường theo sau bằng mệnh đề that.",
+    "gaps": [
+      {
+        "sentence": "I ___ that the café opened at seven.",
+        "answers": [
+          "was under the illusion"
+        ]
+      },
+      {
+        "sentence": "Don’t ___ that the ticket includes the ferry.",
+        "answers": [
+          "be under the illusion"
+        ]
+      }
+    ],
+    "example": "I was under the illusion that the café opened at seven."
+  },
+  {
+    "id": "ep-vocab-cont-go-out-d16e6d54",
+    "term": "go out",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "đèn tắt, mất ánh sáng",
+    "note": "Dùng cho đèn, lửa hoặc ánh sáng tự tắt. Khác go out nghĩa ra ngoài.",
+    "gaps": [
+      {
+        "sentence": "The lights ___ in the middle of the speech.",
+        "answers": [
+          "went out"
+        ]
+      },
+      {
+        "sentence": "Press this button if the pilot light ___.",
+        "answers": [
+          "goes out"
+        ]
+      }
+    ],
+    "example": "The lights went out in the middle of the speech."
+  },
+  {
+    "id": "ep-vocab-cont-throw-away-7e71a1ef",
+    "term": "throw away",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "vứt bỏ thứ không còn dùng",
+    "note": "Trong nghĩa vứt bỏ vật lý, đặt đại từ ở giữa cụm.",
+    "gaps": [
+      {
+        "sentence": "Never ___ batteries with ordinary waste.",
+        "answers": [
+          "throw away"
+        ]
+      },
+      {
+        "sentence": "The jar could still be used, so I didn’t ___.",
+        "answers": [
+          "throw it away"
+        ]
+      }
+    ],
+    "example": "Never throw away batteries with ordinary waste."
+  },
+  {
+    "id": "lex-englishcue-turn-up-e4cf77dd85",
+    "term": "turn up",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "tăng âm lượng",
+    "note": "Có thể thêm âm lượng hoặc tên thiết bị làm tân ngữ; cũng dùng cho tăng nhiệt hoặc công suất.",
+    "gaps": [
+      {
+        "sentence": "Can you ___ the radio? I can’t hear the weather report.",
+        "answers": [
+          "turn up"
+        ]
+      },
+      {
+        "sentence": "The speaker was almost inaudible, so we ___ the volume.",
+        "answers": [
+          "turned up"
+        ]
+      }
+    ],
+    "example": "Can you turn up the radio? I can’t hear the weather report.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "lex-wordnet-take-off-9f2bc7108c",
+    "term": "take off",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "cởi bỏ quần áo hoặc giày",
+    "note": "Đặt đại từ giữa take và off. Phân biệt với nghĩa cất cánh.",
+    "gaps": [
+      {
+        "sentence": "Please ___ your shoes before coming inside.",
+        "answers": [
+          "take off"
+        ]
+      },
+      {
+        "sentence": "Her coat was wet, so she ___ at the door.",
+        "answers": [
+          "took it off"
+        ]
+      }
+    ],
+    "example": "Please take off your shoes before coming inside.",
+    "source": "wordnet",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-take-up-84767e61",
+    "term": "take up",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "chiếm thời gian hoặc không gian",
+    "note": "Tân ngữ chỉ diện tích, dung lượng hoặc thời gian bị chiếm.",
+    "gaps": [
+      {
+        "sentence": "The spare desk ___ half the room.",
+        "answers": [
+          "takes up"
+        ]
+      },
+      {
+        "sentence": "The meeting ___ the entire afternoon yesterday.",
+        "answers": [
+          "took up"
+        ]
+      }
+    ],
+    "example": "The spare desk takes up half the room."
+  },
+  {
+    "id": "lex-englishcue-put-off-23b3884eaf",
+    "term": "put something off",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "trì hoãn việc cần làm",
+    "note": "Đại từ nằm giữa put và off.",
+    "gaps": [
+      {
+        "sentence": "The roof repair is urgent, so we can’t ___ any longer.",
+        "answers": [
+          "put it off"
+        ]
+      },
+      {
+        "sentence": "They ___ the appointment until Thursday.",
+        "answers": [
+          "put off"
+        ]
+      }
+    ],
+    "example": "The roof repair is urgent, so we can’t put it off any longer.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "lex-englishcue-hold-up-9be229f761",
+    "term": "hold up",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "làm chậm chuyến đi hoặc công việc",
+    "note": "Có thể tách, chẳng hạn hold someone up.",
+    "gaps": [
+      {
+        "sentence": "A faulty door ___ the train for twenty minutes.",
+        "answers": [
+          "held up"
+        ]
+      },
+      {
+        "sentence": "Sorry I’m late. A road closure ___.",
+        "answers": [
+          "held me up"
+        ]
+      }
+    ],
+    "example": "A faulty door held up the train for twenty minutes.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-fall-through-d1ff8c07",
+    "term": "fall through",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "kế hoạch đổ bể, không thực hiện được",
+    "note": "Dùng với deal, plan hoặc arrangement.",
+    "gaps": [
+      {
+        "sentence": "The sale ___ when the buyer couldn’t get a loan.",
+        "answers": [
+          "fell through"
+        ]
+      },
+      {
+        "sentence": "We need a second venue in case this arrangement ___.",
+        "answers": [
+          "falls through"
+        ]
+      }
+    ],
+    "example": "The sale fell through when the buyer couldn’t get a loan."
+  },
+  {
+    "id": "lex-englishcue-run-out-of-301d740a92",
+    "term": "run out of",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "dùng hết, cạn một thứ cần thiết",
+    "note": "Vật đã cạn đứng sau of.",
+    "gaps": [
+      {
+        "sentence": "The printer stopped because it had ___ toner.",
+        "answers": [
+          "run out of"
+        ]
+      },
+      {
+        "sentence": "We ___ milk before the shops opened yesterday.",
+        "answers": [
+          "ran out of"
+        ]
+      }
+    ],
+    "example": "The printer stopped because it had run out of toner.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-pull-through-e8b31138",
+    "term": "pull through",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "qua khỏi bệnh nặng hoặc nguy hiểm",
+    "note": "Nội động từ thường dùng về hồi phục sau cơn nguy hiểm.",
+    "gaps": [
+      {
+        "sentence": "The vet thought the puppy would ___ after the operation.",
+        "answers": [
+          "pull through"
+        ]
+      },
+      {
+        "sentence": "Everyone was relieved when Mia ___.",
+        "answers": [
+          "pulled through"
+        ]
+      }
+    ],
+    "example": "The vet thought the puppy would pull through after the operation."
+  },
+  {
+    "id": "ep-vocab-cont-work-out-ea67b5b3",
+    "term": "work out",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "tìm ra đáp án bằng cách tính toán hoặc suy luận",
+    "note": "Work out how/why cũng diễn đạt việc tìm ra cách làm hoặc nguyên nhân.",
+    "gaps": [
+      {
+        "sentence": "A mechanic helped me ___ why the door was jammed.",
+        "answers": [
+          "work out"
+        ]
+      },
+      {
+        "sentence": "We ___ the cost per person before buying the tickets.",
+        "answers": [
+          "worked out"
+        ]
+      }
+    ],
+    "example": "A mechanic helped me work out why the door was jammed."
+  },
+  {
+    "id": "ep-vocab-cont-get-on-b7d240b9",
+    "term": "get on",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "xoay xở hoặc tiến triển trong học tập",
+    "note": "Câu hỏi How are you getting on? hỏi về tiến triển, khác nghĩa lên xe.",
+    "gaps": [
+      {
+        "sentence": "How are you ___ with the evening course?",
+        "answers": [
+          "getting on"
+        ]
+      },
+      {
+        "sentence": "Kai ___ well in his first term at college.",
+        "answers": [
+          "got on"
+        ]
+      }
+    ],
+    "example": "How are you getting on with the evening course?"
+  },
+  {
+    "id": "lex-englishcue-look-up-to-e64bef0471",
+    "term": "look up to",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "kính trọng, ngưỡng mộ",
+    "note": "Sau to là người được kính trọng.",
+    "gaps": [
+      {
+        "sentence": "Many trainees ___ her because she always kept her promises.",
+        "answers": [
+          "looked up to"
+        ]
+      },
+      {
+        "sentence": "Who did you ___ most when you were growing up?",
+        "answers": [
+          "look up to"
+        ]
+      }
+    ],
+    "example": "Many trainees looked up to her because she always kept her promises.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "lex-englishcue-get-over-2e2347ac53",
+    "term": "get over",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "vượt qua nỗi buồn hoặc thất vọng",
+    "note": "Có thể dùng cho quá trình hồi phục sau cú sốc hoặc thất vọng.",
+    "gaps": [
+      {
+        "sentence": "It took him weeks to ___ the disappointment of missing the final.",
+        "answers": [
+          "get over"
+        ]
+      },
+      {
+        "sentence": "Lena had finally ___ the shock when she returned to work.",
+        "answers": [
+          "got over"
+        ]
+      }
+    ],
+    "example": "It took him weeks to get over the disappointment of missing the final.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-pull-down-495ccf85",
+    "term": "pull down",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "phá dỡ công trình",
+    "note": "Get pulled down diễn đạt công trình bị phá dỡ.",
+    "gaps": [
+      {
+        "sentence": "They plan to ___ the damaged warehouse next month.",
+        "answers": [
+          "pull down"
+        ]
+      },
+      {
+        "sentence": "The old stadium was ___ after the new one opened.",
+        "answers": [
+          "pulled down"
+        ]
+      }
+    ],
+    "example": "They plan to pull down the damaged warehouse next month."
+  },
+  {
+    "id": "lex-englishcue-put-out-0f76fc3dc1",
+    "term": "put out",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "dập tắt lửa",
+    "note": "Đặt đại từ giữa put và out.",
+    "gaps": [
+      {
+        "sentence": "We waited until the last campers had ___ their fire.",
+        "answers": [
+          "put out"
+        ]
+      },
+      {
+        "sentence": "The flame was small, so I ___ with a damp cloth.",
+        "answers": [
+          "put it out"
+        ]
+      }
+    ],
+    "example": "We waited until the last campers had put out their fire.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "lex-englishcue-go-on-b5013eb1c1",
+    "term": "go on",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "tiếp tục việc đang làm",
+    "note": "Go on + V-ing là tiếp tục hành động trước đó.",
+    "gaps": [
+      {
+        "sentence": "Even after the lights came on, the crowd ___ singing.",
+        "answers": [
+          "went on"
+        ]
+      },
+      {
+        "sentence": "Please ___ reading from the top of the page.",
+        "answers": [
+          "go on"
+        ]
+      }
+    ],
+    "example": "Even after the lights came on, the crowd went on singing.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-cordon-off-63b48869",
+    "term": "cordon off",
+    "kind": "phrasal",
+    "level": "C1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "phong tỏa khu vực bằng hàng rào hoặc người canh",
+    "note": "Dùng khi ngăn ra vào vì lý do an toàn hoặc điều tra.",
+    "gaps": [
+      {
+        "sentence": "Police ___ the bridge while engineers inspected it.",
+        "answers": [
+          "cordoned off"
+        ]
+      },
+      {
+        "sentence": "The cracked section of the platform was ___ overnight.",
+        "answers": [
+          "cordoned off"
+        ]
+      }
+    ],
+    "example": "Police cordoned off the bridge while engineers inspected it."
+  },
+  {
+    "id": "ep-vocab-cont-bowl-someone-over-98f41b4a",
+    "term": "bowl someone over",
+    "kind": "phrasal",
+    "level": "C1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "làm ai hết sức ấn tượng hoặc bất ngờ",
+    "note": "Dùng ở thể bị động với by khi nêu tác nhân.",
+    "gaps": [
+      {
+        "sentence": "The kindness of our hosts ___.",
+        "answers": [
+          "bowled us over"
+        ]
+      },
+      {
+        "sentence": "I was ___ by the power of her performance.",
+        "answers": [
+          "bowled over"
+        ]
+      }
+    ],
+    "example": "The kindness of our hosts bowled us over."
+  },
+  {
+    "id": "lex-englishcue-make-out-fdcf6ae549",
+    "term": "make out",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "nhìn hoặc đọc ra thứ khó thấy",
+    "note": "Cũng dùng khi khó nghe hoặc khó hiểu lời ai.",
+    "gaps": [
+      {
+        "sentence": "Can you ___ the house number through the rain?",
+        "answers": [
+          "make out"
+        ]
+      },
+      {
+        "sentence": "The radio signal was weak, so I couldn’t ___ what they said.",
+        "answers": [
+          "make out"
+        ]
+      }
+    ],
+    "example": "Can you make out the house number through the rain?",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-give-off-79d5de6e",
+    "term": "give off",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "tỏa ra mùi, nhiệt hoặc ánh sáng",
+    "note": "Chủ ngữ là nguồn phát ra; không cần tách cụm.",
+    "gaps": [
+      {
+        "sentence": "The drying paint ___ a strong smell yesterday.",
+        "answers": [
+          "gave off"
+        ]
+      },
+      {
+        "sentence": "Those old bulbs ___ more heat than modern ones.",
+        "answers": [
+          "give off"
+        ]
+      }
+    ],
+    "example": "The drying paint gave off a strong smell yesterday."
+  },
+  {
+    "id": "ep-vocab-cont-drag-on-7e15d01f",
+    "term": "drag on",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "kéo dài lê thê",
+    "note": "Dùng khi sự việc kéo dài hơn mong đợi.",
+    "gaps": [
+      {
+        "sentence": "The paperwork ___ for months after the sale.",
+        "answers": [
+          "dragged on"
+        ]
+      },
+      {
+        "sentence": "I hope this meeting doesn’t ___ past six.",
+        "answers": [
+          "drag on"
+        ]
+      }
+    ],
+    "example": "The paperwork dragged on for months after the sale."
+  },
+  {
+    "id": "ep-vocab-cont-back-down-22de2b78",
+    "term": "back down",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "nhượng bộ, rút lại lập trường kiên quyết",
+    "note": "Có thể dùng back down from a demand.",
+    "gaps": [
+      {
+        "sentence": "The landlord eventually ___ and returned the full deposit.",
+        "answers": [
+          "backed down"
+        ]
+      },
+      {
+        "sentence": "Neither side was willing to ___ before the vote.",
+        "answers": [
+          "back down"
+        ]
+      }
+    ],
+    "example": "The landlord eventually backed down and returned the full deposit."
+  },
+  {
+    "id": "ep-vocab-cont-go-in-for-54abc7b8",
+    "term": "go in for",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "thích hoặc thường tham gia một hoạt động",
+    "note": "Theo sau bằng danh từ hoặc V-ing.",
+    "gaps": [
+      {
+        "sentence": "I don’t ___ competitive singing, but I enjoy the choir.",
+        "answers": [
+          "go in for"
+        ]
+      },
+      {
+        "sentence": "At university, Maya ___ long-distance running.",
+        "answers": [
+          "went in for"
+        ]
+      }
+    ],
+    "example": "I don’t go in for competitive singing, but I enjoy the choir."
+  },
+  {
+    "id": "ep-vocab-cont-make-up-for-lost-time-b74f7fac",
+    "term": "make up for lost time",
+    "kind": "expression",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "bù lại khoảng thời gian đã mất",
+    "note": "Dùng khi tăng tốc để bù cho sự chậm trễ.",
+    "gaps": [
+      {
+        "sentence": "After the power cut we worked through lunch to ___.",
+        "answers": [
+          "make up for lost time"
+        ]
+      },
+      {
+        "sentence": "They ___ by painting two rooms on Sunday.",
+        "answers": [
+          "made up for lost time"
+        ]
+      }
+    ],
+    "example": "After the power cut we worked through lunch to make up for lost time."
+  },
+  {
+    "id": "ep-vocab-cont-call-on-d68f20c2",
+    "term": "call on",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "đến thăm ai",
+    "note": "Phân biệt với call someone up là gọi điện.",
+    "gaps": [
+      {
+        "sentence": "Eli ___ his old tutor during the school holidays.",
+        "answers": [
+          "called on"
+        ]
+      },
+      {
+        "sentence": "Let’s ___ our neighbours before leaving for the coast.",
+        "answers": [
+          "call on"
+        ]
+      }
+    ],
+    "example": "Eli called on his old tutor during the school holidays."
+  },
+  {
+    "id": "ep-vocab-cont-let-out-95560d1d",
+    "term": "let out",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "nới rộng quần áo",
+    "note": "Thường nói let out a seam hoặc let a skirt out.",
+    "gaps": [
+      {
+        "sentence": "The tailor ___ the waistband by two centimetres.",
+        "answers": [
+          "let out"
+        ]
+      },
+      {
+        "sentence": "This sleeve feels tight. Could you ___ at the seam?",
+        "answers": [
+          "let it out"
+        ]
+      }
+    ],
+    "example": "The tailor let out the waistband by two centimetres."
+  },
+  {
+    "id": "ep-vocab-cont-put-someone-through-3be61097",
+    "term": "put someone through",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "nối máy điện thoại cho ai",
+    "note": "Put someone through to + người hoặc bộ phận.",
+    "gaps": [
+      {
+        "sentence": "Hello. Could you ___ to the accounts office?",
+        "answers": [
+          "put me through"
+        ]
+      },
+      {
+        "sentence": "The receptionist ___ to the engineer on duty.",
+        "answers": [
+          "put us through"
+        ]
+      }
+    ],
+    "example": "Hello. Could you put me through to the accounts office?"
+  },
+  {
+    "id": "ep-vocab-cont-get-round-to-ea8be4b7",
+    "term": "get round to",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "cuối cùng thu xếp được thời gian để làm",
+    "note": "Get round to hoặc get around to + danh từ hay V-ing.",
+    "gaps": [
+      {
+        "sentence": "I never ___ replying to Nina’s message last week.",
+        "answers": [
+          "got round to"
+        ]
+      },
+      {
+        "sentence": "When will you ___ fixing that loose handle?",
+        "answers": [
+          "get round to",
+          "get around to"
+        ]
+      }
+    ],
+    "example": "I never got round to replying to Nina’s message last week."
+  },
+  {
+    "id": "ep-vocab-cont-grow-up-22c88a65",
+    "term": "grow up",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "lớn lên, trưởng thành",
+    "note": "Dùng grew up khi nói về thời thơ ấu trong quá khứ.",
+    "gaps": [
+      {
+        "sentence": "Rina ___ near a small fishing harbour.",
+        "answers": [
+          "grew up"
+        ]
+      },
+      {
+        "sentence": "Children who ___ here learn to swim early.",
+        "answers": [
+          "grow up"
+        ]
+      }
+    ],
+    "example": "Rina grew up near a small fishing harbour."
+  },
+  {
+    "id": "lex-englishcue-look-down-on-69224c2377",
+    "term": "look down on",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "coi thường ai",
+    "note": "Không tách cụm; tân ngữ đứng sau on.",
+    "gaps": [
+      {
+        "sentence": "Don’t ___ someone because they are new to the job.",
+        "answers": [
+          "look down on"
+        ]
+      },
+      {
+        "sentence": "He eventually realised that nobody ___ him for asking questions.",
+        "answers": [
+          "looked down on"
+        ]
+      }
+    ],
+    "example": "Don’t look down on someone because they are new to the job.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "lex-englishcue-look-up-a973a2796d",
+    "term": "look something up",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "tra cứu thông tin",
+    "note": "Đặt đại từ giữa look và up.",
+    "gaps": [
+      {
+        "sentence": "I didn’t know the postcode, so I ___.",
+        "answers": [
+          "looked it up"
+        ]
+      },
+      {
+        "sentence": "Could you ___ the ferry timetable for me?",
+        "answers": [
+          "look up"
+        ]
+      }
+    ],
+    "example": "I didn’t know the postcode, so I looked it up.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-stand-for-b54b8c42",
+    "term": "stand for",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "là chữ viết tắt của",
+    "note": "Tân ngữ là tên đầy đủ hoặc khái niệm mà ký hiệu đại diện.",
+    "gaps": [
+      {
+        "sentence": "In this form, what does DOB ___?",
+        "answers": [
+          "stand for"
+        ]
+      },
+      {
+        "sentence": "At my old school, PTA ___ Parent Teacher Association.",
+        "answers": [
+          "stood for"
+        ]
+      }
+    ],
+    "example": "In this form, what does DOB stand for?"
+  },
+  {
+    "id": "ep-vocab-cont-catch-up-with-d2efbbc1",
+    "term": "catch up with",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "đuổi kịp người đang đi trước",
+    "note": "Tân ngữ chỉ người hoặc nhóm đang đi trước.",
+    "gaps": [
+      {
+        "sentence": "Keep walking. I’ll ___ you after I tie my shoelaces.",
+        "answers": [
+          "catch up with"
+        ]
+      },
+      {
+        "sentence": "Jin rode faster and ___ the group at the bridge.",
+        "answers": [
+          "caught up with"
+        ]
+      }
+    ],
+    "example": "Keep walking. I’ll catch up with you after I tie my shoelaces."
+  },
+  {
+    "id": "lex-englishcue-go-off-0da2689281",
+    "term": "go off",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "chuông báo reo",
+    "note": "Dùng với alarm hoặc timer. Phân biệt nghĩa phát nổ.",
+    "gaps": [
+      {
+        "sentence": "My timer ___ while I was upstairs.",
+        "answers": [
+          "went off"
+        ]
+      },
+      {
+        "sentence": "If the smoke alarm ___, leave the building by the stairs.",
+        "answers": [
+          "goes off"
+        ]
+      }
+    ],
+    "example": "My timer went off while I was upstairs.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-take-on-59921215",
+    "term": "take on",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "nhận thêm việc hoặc trách nhiệm",
+    "note": "Dùng với trách nhiệm, ca làm hoặc thử thách.",
+    "gaps": [
+      {
+        "sentence": "Mira has ___ two extra shifts this month.",
+        "answers": [
+          "taken on"
+        ]
+      },
+      {
+        "sentence": "Who will ___ the responsibility for training new volunteers?",
+        "answers": [
+          "take on"
+        ]
+      }
+    ],
+    "example": "Mira has taken on two extra shifts this month."
+  },
+  {
+    "id": "lex-englishcue-cut-off-117b48570e",
+    "term": "cut off",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "ngừng hoặc cắt nguồn cung",
+    "note": "Thường gặp ở thể bị động khi nguồn cung bị ngắt.",
+    "gaps": [
+      {
+        "sentence": "The leak was serious, so engineers ___ the gas supply.",
+        "answers": [
+          "cut off"
+        ]
+      },
+      {
+        "sentence": "During the works, the water was ___ for an hour.",
+        "answers": [
+          "cut off"
+        ]
+      }
+    ],
+    "example": "The leak was serious, so engineers cut off the gas supply.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "lex-englishcue-knock-down-0f49e2e47f",
+    "term": "knock down",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "đập bỏ, phá dỡ công trình",
+    "note": "Nghĩa công trình khác nghĩa va làm một người ngã.",
+    "gaps": [
+      {
+        "sentence": "They ___ the unsafe chimney last week.",
+        "answers": [
+          "knocked down"
+        ]
+      },
+      {
+        "sentence": "The council plans to ___ the wall before widening the path.",
+        "answers": [
+          "knock down"
+        ]
+      }
+    ],
+    "example": "They knocked down the unsafe chimney last week.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-wear-off-012f67e6",
+    "term": "wear off",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "dần mất tác dụng hoặc sức hấp dẫn",
+    "note": "Dùng với thuốc, cảm giác hoặc tác động ban đầu.",
+    "gaps": [
+      {
+        "sentence": "The pain returned as the medicine began to ___.",
+        "answers": [
+          "wear off"
+        ]
+      },
+      {
+        "sentence": "The excitement ___ after the first week.",
+        "answers": [
+          "wore off"
+        ]
+      }
+    ],
+    "example": "The pain returned as the medicine began to wear off."
+  },
+  {
+    "id": "ep-vocab-cont-snap-up-4124c089",
+    "term": "snap up",
+    "kind": "phrasal",
+    "level": "C1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "nhanh tay lấy hoặc mua hết",
+    "note": "Dùng với món hời, vé hoặc cơ hội khan hiếm.",
+    "gaps": [
+      {
+        "sentence": "Fans ___ every seat within minutes.",
+        "answers": [
+          "snapped up"
+        ]
+      },
+      {
+        "sentence": "If an early ticket appears, someone will ___ immediately.",
+        "answers": [
+          "snap it up"
+        ]
+      }
+    ],
+    "example": "Fans snapped up every seat within minutes."
+  },
+  {
+    "id": "lex-englishcue-split-up-d0b3dfde03",
+    "term": "split up",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "chấm dứt mối quan hệ tình cảm",
+    "note": "Split up with + người từng là bạn đời.",
+    "gaps": [
+      {
+        "sentence": "They ___ after several years together.",
+        "answers": [
+          "split up"
+        ]
+      },
+      {
+        "sentence": "Did Lee really ___ with his partner last month?",
+        "answers": [
+          "split up"
+        ]
+      }
+    ],
+    "example": "They split up after several years together.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-be-taken-aback-f5325c68",
+    "term": "be taken aback",
+    "kind": "expression",
+    "level": "C1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "sững sờ vì bất ngờ",
+    "note": "Be taken aback by + điều gây bất ngờ.",
+    "gaps": [
+      {
+        "sentence": "I was ___ by how blunt the reply was.",
+        "answers": [
+          "taken aback"
+        ]
+      },
+      {
+        "sentence": "The volunteers were ___ when they saw the size of the donation.",
+        "answers": [
+          "taken aback"
+        ]
+      }
+    ],
+    "example": "I was taken aback by how blunt the reply was."
+  },
+  {
+    "id": "ep-vocab-cont-piece-together-35376e39",
+    "term": "piece together",
+    "kind": "phrasal",
+    "level": "C1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "ghép từng manh mối để dựng lại sự việc",
+    "note": "Dùng với dữ kiện rời rạc, các bước hoặc lịch sử.",
+    "gaps": [
+      {
+        "sentence": "Reporters ___ the timeline from three interviews.",
+        "answers": [
+          "pieced together"
+        ]
+      },
+      {
+        "sentence": "We’re trying to ___ what happened from the old letters.",
+        "answers": [
+          "piece together"
+        ]
+      }
+    ],
+    "example": "Reporters pieced together the timeline from three interviews."
+  },
+  {
+    "id": "ep-vocab-cont-egg-someone-on-eabf3c64",
+    "term": "egg someone on",
+    "kind": "phrasal",
+    "level": "C1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "xúi giục ai làm chuyện liều lĩnh hoặc sai trái",
+    "note": "Có thể thêm to + động từ để chỉ hành động bị xúi.",
+    "gaps": [
+      {
+        "sentence": "The fans ___ to climb the fence.",
+        "answers": [
+          "egged him on"
+        ]
+      },
+      {
+        "sentence": "She knew it was a bad idea, but her classmates kept ___.",
+        "answers": [
+          "egging her on"
+        ]
+      }
+    ],
+    "example": "The fans egged him on to climb the fence."
+  },
+  {
+    "id": "ep-vocab-cont-get-away-with-7e7b82e4",
+    "term": "get away with",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "thoát bị phạt dù làm điều sai",
+    "note": "Theo sau bởi danh từ hoặc V-ing.",
+    "gaps": [
+      {
+        "sentence": "He thought he could ___ copying the answers.",
+        "answers": [
+          "get away with"
+        ]
+      },
+      {
+        "sentence": "They had ___ using a fake pass before anyone checked.",
+        "answers": [
+          "got away with"
+        ]
+      }
+    ],
+    "example": "He thought he could get away with copying the answers."
+  },
+  {
+    "id": "ep-vocab-cont-mark-down-f25cc099",
+    "term": "mark down",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "giảm giá hàng hóa",
+    "note": "Có thể ghi mức giảm sau by hoặc giá mới sau to.",
+    "gaps": [
+      {
+        "sentence": "The shop ___ the lamps by 15 percent last weekend.",
+        "answers": [
+          "marked down"
+        ]
+      },
+      {
+        "sentence": "The last two coats are still here. Let’s ___ to £30 each.",
+        "answers": [
+          "mark them down"
+        ]
+      }
+    ],
+    "example": "The shop marked down the lamps by 15 percent last weekend."
+  },
+  {
+    "id": "ep-vocab-cont-fall-back-on-4b178db9",
+    "term": "fall back on",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "dựa vào phương án dự phòng khi gặp khó",
+    "note": "Sau on là người, tiền hoặc phương án hỗ trợ.",
+    "gaps": [
+      {
+        "sentence": "If sales fall, we can ___ our emergency savings.",
+        "answers": [
+          "fall back on"
+        ]
+      },
+      {
+        "sentence": "When the projector failed, I ___ my printed handouts.",
+        "answers": [
+          "fell back on"
+        ]
+      }
+    ],
+    "example": "If sales fall, we can fall back on our emergency savings."
+  },
+  {
+    "id": "ep-vocab-cont-polish-off-f2d0909a",
+    "term": "polish off",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "ăn hết sạch rất nhanh",
+    "note": "Dùng thân mật khi ăn hết một phần đồ ăn.",
+    "gaps": [
+      {
+        "sentence": "The children ___ the whole tray of biscuits in minutes.",
+        "answers": [
+          "polished off"
+        ]
+      },
+      {
+        "sentence": "Can you ___ the last slice of cake?",
+        "answers": [
+          "polish off"
+        ]
+      }
+    ],
+    "example": "The children polished off the whole tray of biscuits in minutes."
+  },
+  {
+    "id": "lex-englishcue-tell-off-f156cc498c",
+    "term": "tell someone off",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "mắng ai vì làm sai",
+    "note": "Tell someone off for + danh từ hoặc V-ing.",
+    "gaps": [
+      {
+        "sentence": "The coach ___ for leaving without permission.",
+        "answers": [
+          "told him off"
+        ]
+      },
+      {
+        "sentence": "I don’t want to ___ in front of the whole group.",
+        "answers": [
+          "tell her off"
+        ]
+      }
+    ],
+    "example": "The coach told him off for leaving without permission.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-go-through-with-48cd9083",
+    "term": "go through with",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "thực hiện đến cùng điều đã định dù khó khăn",
+    "note": "Dùng cho kế hoạch, quyết định hoặc việc đã cam kết.",
+    "gaps": [
+      {
+        "sentence": "She decided to ___ the interview even though she was nervous.",
+        "answers": [
+          "go through with"
+        ]
+      },
+      {
+        "sentence": "I doubted they would ___ it after the budget was cut.",
+        "answers": [
+          "go through with"
+        ]
+      }
+    ],
+    "example": "She decided to go through with the interview even though she was nervous."
+  },
+  {
+    "id": "lex-englishcue-figure-out-f9c3d3f7e8",
+    "term": "figure out",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "hiểu hoặc tìm ra câu trả lời",
+    "note": "Figure out + từ hỏi hoặc danh từ.",
+    "gaps": [
+      {
+        "sentence": "Nora finally ___ why the file would not open.",
+        "answers": [
+          "figured out"
+        ]
+      },
+      {
+        "sentence": "Can you ___ the next step in the instructions?",
+        "answers": [
+          "figure out"
+        ]
+      }
+    ],
+    "example": "Nora finally figured out why the file would not open.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-jot-down-d67d01fb",
+    "term": "jot down",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "ghi nhanh để khỏi quên",
+    "note": "Thường dùng với ghi chú ngắn, số hoặc ý tưởng.",
+    "gaps": [
+      {
+        "sentence": "I ___ the room number before putting my phone away.",
+        "answers": [
+          "jotted down"
+        ]
+      },
+      {
+        "sentence": "Could you ___ her name for me?",
+        "answers": [
+          "jot down"
+        ]
+      }
+    ],
+    "example": "I jotted down the room number before putting my phone away."
+  },
+  {
+    "id": "ep-vocab-cont-ward-off-f6bbe777",
+    "term": "ward off",
+    "kind": "phrasal",
+    "level": "C1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "ngăn một hiểm họa đến gần",
+    "note": "Dùng với nguy cơ, bệnh hoặc đối tượng có thể làm hại.",
+    "gaps": [
+      {
+        "sentence": "The hikers used insect repellent to ___ mosquitoes.",
+        "answers": [
+          "ward off"
+        ]
+      },
+      {
+        "sentence": "Extra patrols helped ___ further trouble.",
+        "answers": [
+          "ward off"
+        ]
+      }
+    ],
+    "example": "The hikers used insect repellent to ward off mosquitoes."
+  },
+  {
+    "id": "ep-vocab-cont-hand-in-c25db862",
+    "term": "hand in",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "nộp bài, hồ sơ hoặc đồ vật",
+    "note": "Đặt đại từ ở giữa; có thể thêm to + người nhận.",
+    "gaps": [
+      {
+        "sentence": "I ___ my final project two days early.",
+        "answers": [
+          "handed in"
+        ]
+      },
+      {
+        "sentence": "You’ll need to ___ before the end of class.",
+        "answers": [
+          "hand it in"
+        ]
+      }
+    ],
+    "example": "I handed in my final project two days early."
+  },
+  {
+    "id": "ep-vocab-cont-look-back-on-e6201389",
+    "term": "look back on",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "nhìn lại, hồi tưởng về quá khứ",
+    "note": "Sau on là mốc hoặc trải nghiệm trong quá khứ.",
+    "gaps": [
+      {
+        "sentence": "At the reunion she ___ those years with gratitude.",
+        "answers": [
+          "looked back on"
+        ]
+      },
+      {
+        "sentence": "One day you’ll ___ this experience and smile.",
+        "answers": [
+          "look back on"
+        ]
+      }
+    ],
+    "example": "At the reunion she looked back on those years with gratitude."
+  },
+  {
+    "id": "ep-vocab-cont-look-forward-to-b7fb6917",
+    "term": "look forward to",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "mong chờ với tâm trạng háo hức",
+    "note": "Sau to dùng danh từ hoặc V-ing.",
+    "gaps": [
+      {
+        "sentence": "I’m really ___ seeing the whole team next week.",
+        "answers": [
+          "looking forward to"
+        ]
+      },
+      {
+        "sentence": "The children ___ their first trip by train last month.",
+        "answers": [
+          "looked forward to"
+        ]
+      }
+    ],
+    "example": "I’m really looking forward to seeing the whole team next week."
+  },
+  {
+    "id": "lex-englishcue-pass-away-5a7abc6edd",
+    "term": "pass away",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "qua đời",
+    "note": "Cách nói nhẹ nhàng khi nhắc đến cái chết.",
+    "gaps": [
+      {
+        "sentence": "Her grandfather ___ peacefully last winter.",
+        "answers": [
+          "passed away"
+        ]
+      },
+      {
+        "sentence": "The article says the poet had ___ before the book appeared.",
+        "answers": [
+          "passed away"
+        ]
+      }
+    ],
+    "example": "Her grandfather passed away peacefully last winter.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "lex-englishcue-make-up-for-6f32991459",
+    "term": "make up for",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "bù đắp một lỗi hoặc tổn thất",
+    "note": "Sau for nêu điều bị mất hay sai sót cần bù.",
+    "gaps": [
+      {
+        "sentence": "An extra staff member helped ___ the shortfall.",
+        "answers": [
+          "make up for"
+        ]
+      },
+      {
+        "sentence": "The museum’s quiet garden ___ the long queue outside.",
+        "answers": [
+          "made up for"
+        ]
+      }
+    ],
+    "example": "An extra staff member helped make up for the shortfall.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "lex-englishcue-get-by-c8eeccddcb",
+    "term": "get by",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "xoay xở đủ sống với nguồn lực hạn chế",
+    "note": "Có thể thêm on + số tiền hoặc with + nguồn lực.",
+    "gaps": [
+      {
+        "sentence": "During winter they ___ on a small pension.",
+        "answers": [
+          "got by"
+        ]
+      },
+      {
+        "sentence": "I can ___ with an old phone for another year.",
+        "answers": [
+          "get by"
+        ]
+      }
+    ],
+    "example": "During winter they got by on a small pension.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-put-someone-off-3f3bed7c",
+    "term": "put someone off",
+    "kind": "phrasal",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "làm ai nản lòng hoặc mất hứng",
+    "note": "Put someone off doing something khiến người đó không còn muốn làm.",
+    "gaps": [
+      {
+        "sentence": "The steep price ___ buying a second ticket.",
+        "answers": [
+          "put me off"
+        ]
+      },
+      {
+        "sentence": "A little rain won’t ___ going for a walk.",
+        "answers": [
+          "put us off"
+        ]
+      }
+    ],
+    "example": "The steep price put me off buying a second ticket."
+  },
+  {
+    "id": "lex-englishcue-bring-up-85d958e563",
+    "term": "bring up",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "nuôi nấng một đứa trẻ",
+    "note": "Phân biệt nghĩa nêu chủ đề ra để thảo luận.",
+    "gaps": [
+      {
+        "sentence": "Her aunt ___ three children while working full-time.",
+        "answers": [
+          "brought up"
+        ]
+      },
+      {
+        "sentence": "Chen was ___ by his grandparents near the coast.",
+        "answers": [
+          "brought up"
+        ]
+      }
+    ],
+    "example": "Her aunt brought up three children while working full-time.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
+  },
+  {
+    "id": "ep-vocab-cont-look-out-for-242f4905",
+    "term": "look out for",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "để ý, đề phòng một rủi ro",
+    "note": "Sau for là vật hoặc nguy cơ cần để ý.",
+    "gaps": [
+      {
+        "sentence": "When the path is wet, ___ loose stones.",
+        "answers": [
+          "look out for"
+        ]
+      },
+      {
+        "sentence": "We ___ falling branches as we went through the forest.",
+        "answers": [
+          "looked out for"
+        ]
+      }
+    ],
+    "example": "When the path is wet, look out for loose stones."
+  },
+  {
+    "id": "ep-vocab-cont-go-back-on-one-s-word-0cdf6f8b",
+    "term": "go back on one’s word",
+    "kind": "expression",
+    "level": "B2",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "thất hứa, nuốt lời",
+    "note": "Dùng khi người nói không giữ lời đã hứa.",
+    "gaps": [
+      {
+        "sentence": "She promised to help and never ___.",
+        "answers": [
+          "went back on her word"
+        ]
+      },
+      {
+        "sentence": "They won’t ___ once the agreement is signed.",
+        "answers": [
+          "go back on their word"
+        ]
+      }
+    ],
+    "example": "She promised to help and never went back on her word."
+  },
+  {
+    "id": "ep-vocab-cont-get-on-with-7748ca24",
+    "term": "get on with",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "hòa thuận với ai",
+    "note": "Nghĩa hòa thuận khi sau with là người; khác nghĩa tiếp tục công việc.",
+    "gaps": [
+      {
+        "sentence": "I ___ my new neighbours from the day I moved in.",
+        "answers": [
+          "got on with"
+        ]
+      },
+      {
+        "sentence": "Does Arun ___ his teammates?",
+        "answers": [
+          "get on with"
+        ]
+      }
+    ],
+    "example": "I got on with my new neighbours from the day I moved in."
+  },
+  {
+    "id": "lex-englishcue-keep-on-7531f8f7e8",
+    "term": "keep on",
+    "kind": "phrasal",
+    "level": "B1",
+    "topic": "Cụm từ trong đề thi",
+    "meaning": "tiếp tục làm dù gặp khó khăn",
+    "note": "Keep on + V-ing. Tùy ngữ cảnh cũng diễn tả việc làm lặp lại.",
+    "gaps": [
+      {
+        "sentence": "The mechanic ___ trying until the engine started.",
+        "answers": [
+          "kept on"
+        ]
+      },
+      {
+        "sentence": "If the coat is still wet, ___ drying it on a low setting.",
+        "answers": [
+          "keep on"
+        ]
+      }
+    ],
+    "example": "The mechanic kept on trying until the engine started.",
+    "source": "englishcue",
+    "meaningLanguage": "vi"
   }
 ]
