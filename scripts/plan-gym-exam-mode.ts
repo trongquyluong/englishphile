@@ -71,7 +71,11 @@ async function inventory(tx: Prisma.TransactionClient, pack: Pack) {
     select: problemSelect,
   });
   const plans = rows.map(source => {
-    const level = gymLevelForPractice(source.gymLevel, source.problemTopics.map(row => row.topic.name), source.questions);
+    // Pack 002 explicitly targets advanced grammar. Older imported versions lack a school-level tag.
+    const advancedPack = source.difficulty === "CHUYEN" && source.skillType === "ERROR_IDENTIFICATION" &&
+      pack.problems.some(problem => problem.slug === source.slug);
+    const level = gymLevelForPractice(source.gymLevel, source.problemTopics.map(row => row.topic.name), source.questions) ??
+      (advancedPack ? "THPT" : undefined);
     const before = source.questions.filter(isPracticeItem);
     const usable = before.flatMap(question => {
       if (question.type === "PRONUNCIATION_ODD_ONE_OUT" || (level === "THPT" && question.type === "TRIOS_GAPPED_SENTENCES")) return [];
@@ -212,7 +216,7 @@ async function main() {
       const head = item.head;
       const previous = await tx.problem.findUnique({ where: { slug: item.slug }, select: {
         id: true, gymRetirementReason: true,
-        questions: { orderBy: { orderIndex: "asc" }, select: { metadata: true, updatedAt: true } },
+        questions: { orderBy: { orderIndex: "asc" }, select: { metadata: true } },
       } });
       if (previous) {
         const sourceIds = previous.questions.map(question =>

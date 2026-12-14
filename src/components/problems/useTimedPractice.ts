@@ -97,7 +97,7 @@ export function useTimedPractice(problemId: string, version: string | undefined,
               }
             } catch { /* Ignore an unreadable draft. */ }
           }
-          if (command === "start" && restart && !restarted.current) {
+          if (restart && !restarted.current) {
             restarted.current = true;
             const url = new URL(window.location.href);
             url.searchParams.delete("retry");

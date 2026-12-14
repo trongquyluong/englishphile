@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { questionPromptForGym } from "@/lib/problems/practice-copy";
 import { checkQuestionAnswer } from "@/lib/answer-checking";
 import { isSentenceRewrite, normalizeCatalogFilters } from "@/lib/gym/catalog";
 import { gymSetIssue } from "@/lib/gym/publication";
@@ -29,6 +30,14 @@ describe("Gym exam mode", () => {
     expect(transformationGap("The group put off the meeting until Friday.", detail.blank!)).toBe("put off the meeting");
     expect(isSentenceRewrite({ type: "SHORT_ANSWER", prompt: "they / go / yesterday" }, "SENTENCE_TRANSFORMATION")).toBe(false);
     expect(isSentenceRewrite({ type: "SHORT_ANSWER", targetSentence: "The group _____ until Friday." }, "SENTENCE_TRANSFORMATION")).toBe(true);
+  });
+
+  it("removes the verified MCQ 18 case note and retains other context", () => {
+    const stem = "Many visitors ____ part in the tour for the first time.";
+    const note = "Case note: A later library bus.\nThe bus stops outside the sports hall.\n\n";
+    expect(questionPromptForGym("xl001-mcq-b2-02", note + stem)).toBe(stem);
+    const necessary = "Case note: A formal complaint.\nThe letter is addressed to the headteacher.\n\n" + stem;
+    expect(questionPromptForGym("xl001-mcq-b2-02", necessary)).toContain("addressed to the headteacher");
   });
 
   it("rejects inconsistent error segments and requires both a valid choice and a valid correction", () => {
