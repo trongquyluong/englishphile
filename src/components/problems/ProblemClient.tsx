@@ -422,7 +422,10 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
           ) : null}
           {serverTimer && timed.state?.kind === "active" && !expired && timed.status !== "auth" && timed.status !== "error" ? (
             <p role="status" className="text-xs text-ink-soft">
-              {timed.status === "saving" ? "Đang lưu câu trả lời…" : timed.status === "offline" ? "Chưa lưu được. Hệ thống sẽ thử lại khi có kết nối." : "Đã đồng bộ với máy chủ."}
+              {timed.busy
+                ? timed.status === "offline" ? "Chưa nộp được. Hệ thống sẽ tự thử lại." : "Đang nộp bài…"
+                : timed.status === "saving" ? "Đang lưu câu trả lời…"
+                  : timed.status === "offline" ? "Chưa lưu được. Hệ thống sẽ thử lại khi có kết nối." : "Đã đồng bộ với máy chủ."}
             </p>
           ) : null}
           {serverTimer && expired && timed.state?.kind !== "submitted" && timed.status !== "auth" && timed.status !== "error" ? (

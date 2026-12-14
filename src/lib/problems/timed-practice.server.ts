@@ -109,7 +109,7 @@ export async function updateTimedPractice(userId: string, problemId: string, inp
       data: { answers: answers as Prisma.InputJsonObject, revision: { increment: 1 } },
     });
     return state(row, now);
-  });
+  }, { timeout: 12_000 });
 }
 
 export async function settleExpiredPractice() {
