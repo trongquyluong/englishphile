@@ -21,11 +21,12 @@ export function ErrorIdentificationQuestion({ question, value, onChange, disable
   const hasRenderableParts = options.length === 4;
   const controlPrefix = `error-identification-${question.id}`;
 
+  if (!hasRenderableParts) return <p role="status" className="text-sm text-ink-soft">Câu này tạm thời chưa thể trả lời.</p>;
+
   return (
     <div className="grid gap-3">
-      <p className="text-sm font-semibold leading-6">{question.prompt}</p>
-      {hasRenderableParts ? (
-        <fieldset className="grid gap-2 sm:grid-cols-2">
+
+        <fieldset className="grid gap-1.5" lang="en">
           <legend className="sr-only">Chọn phần có lỗi</legend>
           {options.map((option) => {
             const inputId = `${controlPrefix}-part-${option.id}`;
@@ -55,11 +56,7 @@ export function ErrorIdentificationQuestion({ question, value, onChange, disable
             );
           })}
         </fieldset>
-      ) : (
-        <p role="status" className="rounded-2xl bg-warning-soft px-4 py-3 text-sm text-warning">
-          Câu hỏi này chưa có đủ bốn phần A–D để hiển thị.
-        </p>
-      )}
+
       <label
         htmlFor={`${controlPrefix}-correction`}
         className="grid gap-2 text-sm font-medium"
@@ -68,7 +65,7 @@ export function ErrorIdentificationQuestion({ question, value, onChange, disable
         <input
           id={`${controlPrefix}-correction`}
           value={current.correction ?? ""}
-          disabled={disabled}
+          disabled={disabled || !current.part}
           onChange={(event) => {
             if (disabled) return;
             onChange(question.id, {

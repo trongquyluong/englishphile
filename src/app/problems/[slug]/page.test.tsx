@@ -58,6 +58,7 @@ describe("problem page admin question scope", () => {
       searchParams: Promise.resolve({ submission: "sub-own-1" }),
     });
     expect(mocks.getSubmissionResult).toHaveBeenCalledWith({
+      practiceReview: true,
       submissionId: "sub-own-1",
       userId: "synthetic-admin",
       problemId: "prob-1",

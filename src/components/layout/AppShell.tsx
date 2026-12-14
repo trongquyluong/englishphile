@@ -23,9 +23,10 @@ export function AppShell({ children, user, canAdmin, showUnverifiedEmailReminder
         Chuyển đến nội dung chính
       </a>
       <ThemePreferenceSync />
-      <Navbar user={user} canAdmin={canAdmin} showDiagnosticLink={showDiagnosticLink} />
+      <div data-shell-navigation className="contents"><Navbar user={user} canAdmin={canAdmin} showDiagnosticLink={showDiagnosticLink} /></div>
       {showUnverifiedEmailReminder ? (
         <div
+          data-shell-verification
           role="region"
           aria-label="Nhắc xác minh email"
           className="border-b border-warning/25 bg-warning-soft"

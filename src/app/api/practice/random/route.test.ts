@@ -170,7 +170,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
       where: expect.objectContaining({
         id: { in: ["q1", "q2"] },
         contentStatus: "PUBLISHED",
-        problem: { contentStatus: "PUBLISHED" },
+        problem: expect.objectContaining({ contentStatus: "PUBLISHED", gymRetirementReason: null }),
       }),
     }));
     expect(mocks.createSubmission).toHaveBeenCalledTimes(2);
@@ -261,7 +261,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
       body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "a" } }),
     }));
     expect(mocks.findPublishedQuestions).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } }),
+      where: expect.objectContaining({ contentStatus: "PUBLISHED", problem: expect.objectContaining({ contentStatus: "PUBLISHED", gymRetirementReason: null }) }),
     }));
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
     expect(mocks.upsertProblemStatus).toHaveBeenCalledWith(expect.objectContaining({

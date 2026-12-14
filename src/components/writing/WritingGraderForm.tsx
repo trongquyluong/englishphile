@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, ListChecks, LoaderCircle, LogIn, Quote, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, ListChecks, LoaderCircle, LogIn, Quote, Sparkles } from "lucide-react";
 import {
   countWords,
   isWritingReviewTimestamp,
@@ -13,6 +13,8 @@ import {
   type WritingGradeResult,
   type WritingReviewData,
 } from "@/lib/writing-grader-shared";
+import { PracticeFullscreenButton } from "@/components/problems/GymPracticeToolbar";
+import { exitPracticeFullscreen, requestPracticeFullscreen } from "@/lib/gym/fullscreen";
 import { authUrl } from "@/lib/auth/return-destination";
 import type { WritingPrompt } from "@/lib/writing-prompts";
 import {
@@ -43,6 +45,8 @@ type Props = {
   } | null;
   initialReview: WritingReviewData | null;
   draftKey: string | null;
+  practiceWorkspace?: boolean;
+  readOnly?: boolean;
 };
 
 const criterionRows = [
@@ -252,6 +256,8 @@ export function WritingGraderForm({
   quota,
   initialReview,
   draftKey,
+  practiceWorkspace = false,
+  readOnly = false,
 }: Props) {
   const [contentState, setContentState] = useState(() =>
     createWritingFormContentState(initialReview),
@@ -298,7 +304,7 @@ export function WritingGraderForm({
   }, [draftKey, initialReview]);
 
   const wordCount = useMemo(() => countWords(essayText), [essayText]);
-  const formDisabled = (!enabled && !canSaveWithoutGrading) || !isAuthenticated || loading;
+  const formDisabled = readOnly || (!enabled && !canSaveWithoutGrading) || !isAuthenticated || loading;
 
   function preserveCurrentDraft(): void {
     const draftSaved = saveWritingDraft(getSafeSessionStorage(window), draftKey, {
@@ -417,7 +423,25 @@ export function WritingGraderForm({
   }
 
   return (
-    <div className="grid gap-5">
+    <div className="grid gap-5" data-gym-workspace={practiceWorkspace || undefined}>
+      {practiceWorkspace ? (
+        <div className="sticky top-0 z-30 -mx-4 border-b border-line bg-panel sm:-mx-6 lg:-mx-8">
+          <div className="mx-auto flex min-h-14 max-w-3xl items-center justify-between gap-1.5 px-2 sm:gap-3 sm:px-4">
+            <Link href="/gym/writing" aria-label="Quay lại kho Luyện viết" onClick={exitPracticeFullscreen} className="inline-flex size-11 shrink-0 items-center justify-center rounded-md text-accent-strong hover:bg-panel-muted">
+              <ArrowLeft className="size-4" aria-hidden="true" />
+            </Link>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate font-serif font-semibold sm:text-xl" title={prompt.title}>{prompt.title}</h1>
+              <a href="#essay-text" className="text-xs text-ink-soft underline-offset-2 hover:underline">Đã làm {wordCount ? 1 : 0}/1</a>
+            </div>
+            <PracticeFullscreenButton />
+            {isAuthenticated ? <button type="submit" form="gym-writing-form" disabled={formDisabled} className="btn btn-primary shrink-0 px-2 text-xs sm:text-sm">
+              {loading ? "Đang nộp…" : "Nộp bài"}
+            </button> : <Link href={authUrl("/auth/sign-in", "/gym/writing/grader?prompt=" + encodeURIComponent(prompt.slug))}
+              className="btn btn-primary px-2 text-center text-xs sm:text-sm">Đăng nhập để nộp</Link>}
+          </div>
+        </div>
+      ) : null}
       {isAuthenticated && quota && remainingAttempts !== null ? (
         <section className="surface rounded-2xl p-4" aria-live="polite">
           <p className="text-sm font-medium">
@@ -436,7 +460,7 @@ export function WritingGraderForm({
         </div>
       ) : null}
 
-      {(enabled || canSaveWithoutGrading) && !isAuthenticated ? (
+      {!practiceWorkspace && (enabled || canSaveWithoutGrading) && !isAuthenticated ? (
         <div className="surface flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm leading-6 text-ink-soft">{enabled ? "Đăng nhập để nộp bài và nhận nhận xét." : "Đăng nhập để lưu bài và xem tiêu chí."}</p>
           <Link href={authUrl("/auth/sign-in", "/gym/writing/grader?prompt=" + encodeURIComponent(prompt.slug))} className="btn btn-primary shrink-0 self-start sm:self-auto">
@@ -473,7 +497,7 @@ export function WritingGraderForm({
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="surface rounded-2xl p-4 sm:p-6 md:p-8">
+      <form id="gym-writing-form" onSubmit={handleSubmit} className="surface rounded-2xl p-4 sm:p-6 md:p-8">
         <fieldset disabled={formDisabled} className="grid min-w-0 gap-5">
           {/* Read-only prompt display */}
           <div className="rounded-2xl bg-panel-muted p-4">
@@ -565,7 +589,7 @@ export function WritingGraderForm({
             </p>
           ) : null}
 
-          <button type="submit" className="btn btn-primary justify-self-start" disabled={formDisabled}>
+          {!practiceWorkspace && !readOnly ? <button type="submit" className="btn btn-primary justify-self-start" disabled={formDisabled}>
             {loading ? (
               <>
                 <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
@@ -577,12 +601,14 @@ export function WritingGraderForm({
                 {enabled ? "Nộp bài" : "Lưu bài"}
               </>
             )}
-          </button>
+          </button> : null}
         </fieldset>
       </form>
 
       <div id="writing-grade-result" ref={resultRef} tabIndex={-1} aria-live="polite" className="scroll-mt-24">
-        {reviewingStoredResult && result ? (
+        {readOnly ? <Link href={"/gym/writing/grader?prompt=" + encodeURIComponent(prompt.slug) + "&retry=1"} onClick={requestPracticeFullscreen}
+          className="inline-block min-h-11 font-semibold text-accent-strong underline">Làm lại bài</Link> : null}
+        {!readOnly && reviewingStoredResult && result ? (
           <p className="mb-4 rounded-2xl bg-accent-soft/60 p-4 text-sm leading-6 text-accent-strong">
             Đây là bài viết và kết quả chấm gần nhất của đề này. Bạn có thể sửa bài ở trên rồi nộp lại để nhận nhận xét mới.
           </p>

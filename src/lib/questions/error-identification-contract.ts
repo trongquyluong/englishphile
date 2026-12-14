@@ -21,6 +21,8 @@ export type ErrorIdentificationContractIssueCode =
   | "DUPLICATE_OPTION_ID"
   | "MISSING_CANONICAL_OPTION_ID"
   | "INVALID_OPTION_TEXT"
+  | "PART_ORDER_INVALID"
+  | "PARTS_DO_NOT_MATCH_PROMPT"
   | "CORRECT_PART_REQUIRED"
   | "CORRECT_PART_INVALID"
   | "CORRECT_PART_NOT_IN_OPTIONS"
@@ -244,9 +246,22 @@ export function parseErrorIdentificationCorrectionVariants(value: unknown) {
 export function validateErrorIdentificationContract(
   optionsValue: unknown,
   answerValue: unknown,
+  prompt?: string,
 ): ErrorIdentificationContractResult {
   const optionResult = validateErrorIdentificationOptions(optionsValue);
   const issues = [...optionResult.issues];
+  if (optionResult.valid && Array.isArray(optionsValue)) {
+    const authoredIds = optionsValue.map(option => canonicalizeErrorIdentificationPart(option.id));
+    if (authoredIds.some((id, index) => id !== ERROR_IDENTIFICATION_PART_IDS[index])) {
+      issues.push(issue("PART_ORDER_INVALID", "options", "Sắp xếp các phần theo thứ tự A, B, C, D.", "warning"));
+    }
+    if (prompt !== undefined) {
+      const comparable = (value: string) => value.normalize("NFKC").replace(/\s+/gu, "");
+      if (comparable(optionResult.options.map(option => option.text).join("")) !== comparable(prompt)) {
+        issues.push(issue("PARTS_DO_NOT_MATCH_PROMPT", "options", "Ghép bốn phần A–D phải cho đúng câu gốc.", "warning"));
+      }
+    }
+  }
   const answer = isRecord(answerValue) ? answerValue : {};
   const correctPart = canonicalizeErrorIdentificationPart(answer.correctPart);
 

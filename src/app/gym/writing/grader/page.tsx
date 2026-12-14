@@ -63,6 +63,7 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
 
   return (
     <div className="mx-auto grid w-full max-w-3xl gap-6">
+      <div data-gym-page-heading className="grid gap-4">
       <Link
         href="/gym/writing"
         className="inline-flex min-h-11 items-center gap-1.5 justify-self-start text-sm font-semibold text-ink-soft transition-colors duration-150 hover:text-foreground"
@@ -76,6 +77,7 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
         <h1 className="font-serif text-3xl font-semibold tracking-tight text-balance md:text-4xl">{promptData?.title ?? "Làm đề Writing"}</h1>
         {promptData?.level ? <p className="text-sm text-ink-soft">{promptData.level} · {promptData.formatLabel}</p> : null}
       </header>
+      </div>
 
       {!promptData ? (
         <section className="surface rounded-3xl p-6">
@@ -99,9 +101,11 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
             isAuthenticated={Boolean(user)}
             prompt={rubric ? toPublicWritingPrompt(promptData) : promptData}
             quota={usage}
-            initialReview={initialReview}
+            initialReview={params.retry === "1" && !submissionId ? null : initialReview}
+            practiceWorkspace={!submissionId}
+            readOnly={Boolean(submissionId)}
             draftKey={
-              user ? deriveWritingDraftKey(user.id, promptData.slug) : null
+              user && !submissionId ? deriveWritingDraftKey(user.id, promptData.slug) : null
             }
           />
         </>

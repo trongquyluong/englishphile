@@ -1,5 +1,6 @@
 import "server-only";
 
+import { practiceAnswerForReview, practiceReviewQuestionSelect } from "@/lib/problems/practice-review";
 import { listeningKeyForReview } from "@/lib/problems/listening-review";
 import { readingChoiceForReview } from "@/lib/problems/reading-review";
 import { prisma } from "@/lib/prisma";
@@ -31,6 +32,7 @@ export async function getLearnerSubmissionResult(input: {
   userId: string;
   problemId?: string;
   archivedOnly?: boolean;
+  practiceReview?: boolean;
 }): Promise<SubmissionResultDTO | null> {
   if (!validId(input.submissionId) || !validId(input.userId)) return null;
   if (input.problemId !== undefined && !validId(input.problemId)) return null;
@@ -58,7 +60,7 @@ export async function getLearnerSubmissionResult(input: {
           isCorrect: true,
           studentAnswer: true,
           question: {
-            select: { contentStatus: true, explanation: true, type: true, answer: true, options: true },
+            select: practiceReviewQuestionSelect,
           },
         },
       },
@@ -111,6 +113,7 @@ export async function getLearnerSubmissionResult(input: {
         explanation: visible ? question?.explanation : null,
         listeningKey: visible ? listeningKeyForReview(question) : undefined,
         readingReview: visible ? readingChoiceForReview(question, answer.studentAnswer) : undefined,
+        practiceReview: input.practiceReview && visible ? practiceAnswerForReview(question, answer.studentAnswer) : undefined,
       };
     }),
     listeningTranscripts,

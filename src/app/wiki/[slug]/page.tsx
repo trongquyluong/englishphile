@@ -11,9 +11,9 @@ import {
 function Block({ block }: { block: WikiBlock }) {
   switch (block.type) {
     case "paragraph":
-      return <p lang={block.lang}>{renderInlineText(block.text, block.englishExamples ? "en" : undefined)}</p>;
+      return <p lang={block.lang} className={block.preserveLines ? "whitespace-pre-line" : undefined}>{renderInlineText(block.text, block.englishExamples ? "en" : undefined)}</p>;
     case "subheading":
-      return <h3 className="mt-6 text-lg font-semibold text-foreground">{block.text}</h3>;
+      return <h3 lang={block.lang} className="mt-6 text-lg font-semibold text-foreground">{block.text}</h3>;
     case "quote":
       return <blockquote lang={block.lang} className="whitespace-pre-line rounded-r-lg border-l-4 border-accent bg-accent-soft/40 px-4 py-4 text-foreground sm:px-6">{renderInlineText(block.text)}</blockquote>;
     case "list": {

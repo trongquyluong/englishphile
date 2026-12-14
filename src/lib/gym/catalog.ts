@@ -4,28 +4,28 @@ import { readListeningPracticeLevel } from "@/lib/questions/listening-contract";
 export const schoolLevels = { THCS: "THCS", THPT: "THPT" } as const;
 export const practiceDifficulties = { easy: "Dễ", medium: "Trung bình", hard: "Khó" } as const;
 export const practiceFormats = {
-  mcq: "Trắc nghiệm",
-  gap: "Điền chỗ trống",
-  tf: "Đúng / Sai",
-  tfng: "Đúng / Sai / Không có thông tin",
-  headings: "Ghép tiêu đề",
-  matching: "Ghép cặp",
-  gappedText: "Điền đoạn hoặc câu",
-  wordBank: "Điền từ cho sẵn",
-  ordering: "Sắp xếp đoạn",
-  wordForm: "Biến đổi từ",
-  guidedCloze: "Điền từ có lựa chọn",
-  openCloze: "Điền từ tự do",
-  transformation: "Viết lại câu",
-  errorId: "Tìm lỗi sai",
-  pronunciation: "Phát âm",
-  trios: "Điền một từ vào ba câu",
-  shortAnswer: "Trả lời ngắn",
-  paragraph: "Đoạn văn",
-  letter: "Thư / Email",
-  summary: "Tóm tắt",
-  essay: "Bài luận",
-  mixed: "Kết hợp",
+  mcq: "Multiple Choice",
+  gap: "Gap Fill",
+  tf: "True / False",
+  tfng: "True / False / Not Given",
+  headings: "Matching Headings",
+  matching: "Matching",
+  gappedText: "Gapped Text",
+  wordBank: "Word Bank",
+  ordering: "Ordering",
+  wordForm: "Word Formation",
+  guidedCloze: "Guided Cloze",
+  openCloze: "Open Cloze",
+  transformation: "Sentence Transformation",
+  errorId: "Error Identification",
+  pronunciation: "Pronunciation",
+  trios: "Trios",
+  shortAnswer: "Short Answer",
+  paragraph: "Paragraph",
+  letter: "Letter / Email",
+  summary: "Summary",
+  essay: "Essay",
+  mixed: "Mixed",
 } as const;
 
 export const listeningGenres = {
@@ -51,7 +51,7 @@ export function gymBankForSkill(skill: SkillType): GymBank {
   return skill === "READING" || skill === "LISTENING" || skill === "WRITING" ? skill : "LEXICO";
 }
 
-type CatalogQuestion = { type: QuestionType; metadata?: unknown; options?: unknown };
+type CatalogQuestion = { type: QuestionType; metadata?: unknown; options?: unknown; prompt?: string; targetSentence?: string | null };
 export type CatalogRow = {
   id: string;
   title: string;
@@ -140,8 +140,27 @@ function taskFormat(question: CatalogQuestion, skill: SkillType): PracticeFormat
       if (labels.length === 3 && labels.includes("not given")) return "tfng";
     }
   }
-  if (skill === "SENTENCE_TRANSFORMATION" && question.type === "SHORT_ANSWER") return "transformation";
+  if (isSentenceRewrite(question, skill)) return "transformation";
   return typeFormats[question.type];
+}
+
+export function isSentenceRewrite(question: CatalogQuestion, skill: SkillType) {
+  if (question.type === "SENTENCE_TRANSFORMATION") return true;
+  if (skill !== "SENTENCE_TRANSFORMATION" || question.type !== "SHORT_ANSWER") return false;
+  return record(question.metadata).transformationKind === "REWRITE" ||
+    Boolean(question.targetSentence?.trim()) ||
+    /^(?:Khung câu[：:]|→)/m.test(question.prompt ?? "");
+}
+
+export function normalizeCatalogFilters(
+  filters: CatalogSelection,
+  formats: ReadonlySet<PracticeFormat>,
+  genres: ReadonlySet<ListeningGenre>,
+): CatalogSelection {
+  const format = filters.format.filter(value => formats.has(value as PracticeFormat));
+  const genre = filters.genre.filter(value => genres.has(value as ListeningGenre));
+  const changed = format.length !== filters.format.length || genre.length !== filters.genre.length;
+  return { ...filters, format, genre, page: changed ? 1 : filters.page };
 }
 
 function listeningGenre(question: CatalogQuestion): ListeningGenre {

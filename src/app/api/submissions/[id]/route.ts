@@ -6,7 +6,7 @@ type RouteContext = {
   params: Promise<{ id: string }>;
 };
 
-export async function GET(_request: Request, context: RouteContext) {
+export async function GET(request: Request, context: RouteContext) {
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json(
@@ -18,6 +18,7 @@ export async function GET(_request: Request, context: RouteContext) {
   const { id } = await context.params;
   const result = await getLearnerSubmissionResult({
     submissionId: id,
+    ...(request.headers.get("X-Englishphile-Review") === "gym" ? { practiceReview: true } : {}),
     userId: user.id,
   });
 

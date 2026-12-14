@@ -1,3 +1,4 @@
+import { gymPracticeProblemWhere } from "@/lib/gym/publication";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, ClipboardList, Sparkles, TriangleAlert } from "lucide-react";
@@ -35,7 +36,7 @@ export default async function RecommendationsPage() {
   const wrongProblemIds = [...new Set(wrongQuestions.map((question) => question.problemId))];
   const retryProblems = wrongProblemIds.length
     ? await prisma.problem.findMany({
-        where: { id: { in: wrongProblemIds }, contentStatus: "PUBLISHED" },
+        where: { id: { in: wrongProblemIds }, contentStatus: "PUBLISHED", ...gymPracticeProblemWhere },
         select: { id: true, slug: true },
       })
     : [];

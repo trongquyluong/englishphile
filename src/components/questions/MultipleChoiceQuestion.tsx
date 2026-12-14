@@ -22,7 +22,7 @@ export function MultipleChoiceQuestion({ question, value, onChange, disabled, nu
         {options.map((option) => (
           <label
             key={option.id}
-            className="flex min-h-12 cursor-pointer items-start gap-3 rounded-2xl bg-panel px-4 py-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] transition-colors duration-150 hover:bg-accent-soft/40 has-checked:bg-accent-soft"
+            className="flex min-h-12 cursor-pointer items-start gap-2.5 rounded-lg bg-panel px-3 py-2.5 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] transition-colors duration-150 hover:bg-accent-soft/40 has-checked:bg-accent-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
           >
             <input
               type="radio"

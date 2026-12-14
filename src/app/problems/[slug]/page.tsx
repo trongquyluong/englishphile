@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { ProblemClient } from "@/components/problems/ProblemClient";
-import { classifyProblem, gymBankForSkill, lexicoDisplayTitle } from "@/lib/gym/catalog";
+import { classifyProblem, gymBankForSkill, gymPathBySkill, isSentenceRewrite, lexicoDisplayTitle } from "@/lib/gym/catalog";
+import { gymLevelForPractice, gymQuestionUnavailable } from "@/lib/gym/publication";
 import { ProblemHeader } from "@/components/problems/ProblemHeader";
 import { authUrl } from "@/lib/auth/return-destination";
 import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
@@ -40,6 +41,7 @@ export default async function ProblemDetailPage({ params, searchParams }: PagePr
     const current = await tx.problem.findUnique({
       where: { slug },
       include: {
+        problemTopics: { select: { topic: { select: { name: true } } } },
         questions: {
           where: canManageContent ? undefined : { contentStatus: "PUBLISHED" },
           orderBy: { orderIndex: "asc" },
@@ -58,11 +60,28 @@ export default async function ProblemDetailPage({ params, searchParams }: PagePr
       });
       if (hasListeningContent(current, boundaryQuestions)) return null;
     }
-    return current;
+    const publishedQuestions = current.questions.filter(question => question.contentStatus === "PUBLISHED");
+    const level = gymLevelForPractice(current.gymLevel, current.problemTopics?.map(({ topic }) => topic.name) ?? [], publishedQuestions);
+    const errorQuestions = publishedQuestions.some(question => question.type === "ERROR_IDENTIFICATION") ? await tx.question.findMany({
+      where: { problemId: current.id, contentStatus: "PUBLISHED", type: "ERROR_IDENTIFICATION" },
+      select: { type: true, options: true, prompt: true, answer: true },
+    }) : [];
+    const practiceClosed = Boolean(current.gymRetirementReason) ||
+      gymQuestionUnavailable(publishedQuestions.filter(question => question.type !== "ERROR_IDENTIFICATION"), level) ||
+      gymQuestionUnavailable(errorQuestions);
+    const active = practiceClosed && !requestedSubmissionId && user && !resolvedSearchParams?.retry
+      ? await tx.timedPracticeAttempt.findUnique({ where: { userId_problemId: { userId: user.id, problemId: current.id } }, select: { closedAt: true } })
+      : null;
+    const mayResume = active?.closedAt === null;
+    return { ...current, practiceClosed, mayResume };
   }, { isolationLevel: "RepeatableRead" });
 
   if (!problem) notFound();
 
+  if (problem.practiceClosed && !problem.mayResume && !requestedSubmissionId) {
+    if (problem.gymReplacementSlug) redirect("/problems/" + encodeURIComponent(problem.gymReplacementSlug));
+    if (!canManageContent) notFound();
+  }
   const reviewOnly = problem.contentStatus === "ARCHIVED" && Boolean(requestedSubmissionId);
   const [history, initialResult] = user
     ? await Promise.all([
@@ -76,6 +95,7 @@ export default async function ProblemDetailPage({ params, searchParams }: PagePr
               submissionId: requestedSubmissionId,
               userId: user.id,
               problemId: problem.id,
+              practiceReview: true,
               ...(reviewOnly ? { archivedOnly: true } : {}),
             })
           : Promise.resolve(null),
@@ -98,22 +118,28 @@ export default async function ProblemDetailPage({ params, searchParams }: PagePr
         problem.skillType, problem.questions.filter(question => question.contentStatus === "PUBLISHED"), [], problem.slug, problem.questionType,
       ).formats)
     : undefined;
+  const isTransformation = problem.questions.length > 0 && problem.questions
+    .filter(question => question.contentStatus === "PUBLISHED")
+    .every(question => isSentenceRewrite(question, problem.skillType));
   const currentQuestionSetVersion = questionSetVersion(visibleQuestions, getAuthSecret());
 
   return (
     <div className="grid gap-5">
-      <ProblemHeader problem={clientProblem} displayTitle={displayTitle} questionCount={initialResult?.answers.length} compact={
+      <div data-gym-page-heading><ProblemHeader problem={clientProblem} displayTitle={displayTitle} questionCount={initialResult?.answers.length} compact={
         !initialResult && problem.contentStatus === "PUBLISHED" && (problem.skillType === "READING" || problem.skillType === "LISTENING")
-      } />
+      } /></div>
       <ProblemClient
         key={`${problem.id}:${currentQuestionSetVersion}:${requestedSubmissionId}`}
         problem={clientProblem}
+        displayTitle={displayTitle}
+        backHref={isTransformation ? gymPathBySkill.WRITING : undefined}
+        practiceClosed={problem.practiceClosed}
         isAuthenticated={Boolean(user)}
         learnerId={user?.id}
         questionSetVersion={currentQuestionSetVersion}
         restartTimedPractice={resolvedSearchParams?.retry === "1"}
         reviewOnly={reviewOnly}
-        previewMode={!reviewOnly && problem.contentStatus !== "PUBLISHED"}
+        previewMode={!requestedSubmissionId && !problem.mayResume && (problem.contentStatus !== "PUBLISHED" || problem.practiceClosed)}
         initialResult={initialResult ?? undefined}
         history={history.map((submission) => ({
           id: submission.id,

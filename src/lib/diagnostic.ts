@@ -1,3 +1,4 @@
+import { gymPracticeProblemWhere } from "@/lib/gym/publication";
 import "server-only";
 
 import { Prisma, QuestionType, type Difficulty, type SkillType } from "@prisma/client";
@@ -712,6 +713,7 @@ async function createDiagnosticRecommendationsTx(
     const problem = await tx.problem.findFirst({
       where: {
         contentStatus: "PUBLISHED",
+        ...gymPracticeProblemWhere,
         skillType: skill.skillType,
         id: { notIn: solvedIds },
       },
@@ -736,6 +738,7 @@ async function createDiagnosticRecommendationsTx(
     const problem = await tx.problem.findFirst({
       where: {
         contentStatus: "PUBLISHED",
+        ...gymPracticeProblemWhere,
         id: { notIn: solvedIds },
         problemTopics: { some: { topicId: topic.topicId } },
       },
@@ -756,6 +759,7 @@ async function createDiagnosticRecommendationsTx(
   const levelProblem = await tx.problem.findFirst({
     where: {
       contentStatus: "PUBLISHED",
+        ...gymPracticeProblemWhere,
       difficulty: estimatedLevel,
       id: { notIn: solvedIds },
     },
@@ -875,7 +879,7 @@ export async function getActiveLearningRecommendations(userId: string, take = 6)
     where: {
       userId,
       status: "ACTIVE",
-      OR: [{ problemId: null }, { problem: { contentStatus: "PUBLISHED" } }],
+      OR: [{ problemId: null }, { problem: { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere } }],
     },
     include: {
       problem: {

@@ -1,7 +1,7 @@
 "use client";
 
 import { gymBankForSkill } from "@/lib/gym/catalog";
-import { practiceDirections, readingPromptForPractice } from "@/lib/problems/practice-copy";
+import { practiceDirections, questionPromptForGym, readingPromptForPractice } from "@/lib/problems/practice-copy";
 import type { AnswerMap, ClientProblem, ClientQuestion } from "@/lib/problem-types";
 import { ErrorIdentificationQuestion } from "@/components/questions/ErrorIdentificationQuestion";
 import { GuidedClozeQuestion } from "@/components/questions/GuidedClozeQuestion";
@@ -26,7 +26,9 @@ type Props = {
 };
 
 export function QuestionRenderer({ problem, answers, onChange, disabled, practice = false, gymWorkspace = false }: Props) {
-  const questions = [...problem.questions].sort((a, b) => a.orderIndex - b.orderIndex);
+  const questions = [...problem.questions].sort((a, b) => a.orderIndex - b.orderIndex).map(question =>
+    gymWorkspace ? { ...question, prompt: questionPromptForGym(problem.slug, question.prompt) } : question,
+  );
 
   const directions = practice ? practiceDirections(problem) : [];
   const instruction = directions.length ? (
@@ -80,7 +82,7 @@ export function QuestionRenderer({ problem, answers, onChange, disabled, practic
       );
     }
 
-    if (question.type === "SHORT_ANSWER") {
+    if (question.type === "SHORT_ANSWER" && !question.transformation) {
       const sentenceBuilding = problem.skillType === "SENTENCE_TRANSFORMATION";
       return (
         <label key={question.id} className="grid gap-3">
@@ -101,7 +103,7 @@ export function QuestionRenderer({ problem, answers, onChange, disabled, practic
       );
     }
 
-    if (question.type === "SENTENCE_TRANSFORMATION") {
+    if (question.type === "SENTENCE_TRANSFORMATION" || question.transformation) {
       return (
         <SentenceTransformationQuestion
           key={question.id}
@@ -172,7 +174,7 @@ export function QuestionRenderer({ problem, answers, onChange, disabled, practic
     );
   }
 
-  if (!lexico) return <div className="grid min-w-0 gap-6">{instruction}{questions.map(renderQuestion)}</div>;
+  if (!lexico) return <div className="grid min-w-0 gap-6">{instruction}{questions.map(question => <div key={question.id} data-practice-question={question.id}>{renderQuestion(question)}</div>)}</div>;
 
   // A mixed Lexico set can contain a run of cloze questions sharing a passage.
   const groups: ClientQuestion[][] = [];
@@ -201,7 +203,10 @@ export function QuestionRenderer({ problem, answers, onChange, disabled, practic
         if (question.type === "OPEN_CLOZE") {
           return <OpenClozeQuestion key={question.id} questions={group} answers={answers} onChange={onChange} disabled={disabled} singleColumn />;
         }
-        return <div key={question.id} data-practice-question={question.id}>{renderQuestion(question)}</div>;
+        return <div key={question.id} data-practice-question={question.id} className="grid gap-2 border-b border-line pb-5">
+          {gymWorkspace ? <p className="text-xs font-semibold text-ink-soft">Câu {questions.indexOf(question) + 1}</p> : null}
+          {renderQuestion(question)}
+        </div>;
       })}
     </div>
   );

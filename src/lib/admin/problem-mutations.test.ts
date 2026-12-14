@@ -35,7 +35,7 @@ const validErrorOptions = [
   { id: "A", text: "The students" },
   { id: "B", text: "was" },
   { id: "C", text: "ready" },
-  { id: "D", text: "today" },
+  { id: "D", text: "today." },
 ];
 
 const validTriosMetadata = {
@@ -524,6 +524,7 @@ describe("problem/question atomic admin mutations (production helpers with mocke
         ...storedQuestion(),
         type: "ERROR_IDENTIFICATION" as const,
         skillType: "ERROR_IDENTIFICATION" as const,
+        prompt: "The students was ready today.",
         options: validErrorOptions,
         answer: { correctPart: "B", correction: "were" },
       }],
@@ -664,6 +665,7 @@ describe("problem/question atomic admin mutations (production helpers with mocke
         ...storedQuestion(),
         type: "ERROR_IDENTIFICATION" as const,
         skillType: "ERROR_IDENTIFICATION" as const,
+        prompt: "The students was ready today.",
         options: validErrorOptions,
         answer: { correctPart: "B", correction: "were" },
       }],

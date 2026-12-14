@@ -1,3 +1,4 @@
+import { gymPracticeProblemWhere } from "@/lib/gym/publication";
 import { Prisma, type Difficulty, type ProblemStatus, type QuestionType, type SkillType } from "@prisma/client";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -50,7 +51,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
     q || skill || type || mode || difficulty || readingPool || topic || statusFilter || source || personalized || (canManageContent && includeDrafts),
   );
 
-  const where: Prisma.ProblemWhereInput = canManageContent && includeDrafts ? {} : { contentStatus: "PUBLISHED" };
+  const where: Prisma.ProblemWhereInput = canManageContent && includeDrafts ? {} : { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere };
 
   if (mode === "reading") {
     where.skillType = "READING";

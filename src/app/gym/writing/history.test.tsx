@@ -12,6 +12,21 @@ vi.mock("@/lib/prisma", () => ({
   prisma: { writingSubmission: { findMany: mocks.history }, $queryRaw: mocks.latest },
 }));
 
+vi.mock("@/lib/gym/catalog.server", async () => {
+  const { matchCatalogFilters } = await import("@/lib/gym/catalog");
+  return {
+    getProblemCatalog: async (...args: Parameters<typeof import("@/lib/gym/catalog.server").getProblemCatalog>) => {
+      const [, , filters, , entries = []] = args;
+      const counts = { THCS: entries.filter(item => item.level === "THCS").length, THPT: entries.filter(item => item.level === "THPT").length };
+      if (!filters.level) return { counts, pendingFilters: filters };
+      const level = filters.level;
+      const candidates = entries.filter(item => item.level === level);
+      const rows = candidates.filter(item => matchCatalogFilters({ formats: [item.format], difficulty: item.difficulty }, filters)).map(item => item.row);
+      return { counts, selected: { filters: { ...filters, level }, formats: new Set(candidates.map(item => item.format)), genres: new Set(), count: rows.length, page: 1, pages: 1, rows } };
+    },
+  };
+});
+
 import GymWritingHistoryPage from "./history/page";
 import GymWritingPage from "./page";
 

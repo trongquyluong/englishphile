@@ -24,6 +24,7 @@ export type SubmissionResultPayload = {
     explanation?: string;
     readingReview?: { selected: string | null; correct: string };
     listeningKey?: string;
+    practiceReview?: { selected: string | null; correct: string | null };
   }>;
   listeningTranscripts: ListeningTranscriptReviewDTO[];
 };

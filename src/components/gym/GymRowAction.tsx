@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { PracticeEntryLink } from "./PracticeEntryLink";
 import { useSyncExternalStore } from "react";
 import type { CatalogRow } from "@/lib/gym/catalog";
 import { getSafeSessionStorage, loadWritingDraft } from "@/lib/writing-draft";
@@ -26,9 +26,9 @@ export function GymRowAction({ href, attempted, timed, draft }: { href: string; 
 
   const continuing = timed?.active || hasDraft;
   const retrying = attempted && !continuing;
-  const destination = timed && retrying ? href + "?retry=1" : href;
+  const destination = retrying && (timed || (draft && "writingKey" in draft)) ? href + (href.includes("?") ? "&" : "?") + "retry=1" : href;
 
-  return <Link href={destination} prefetch={false} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-strong hover:underline">
+  return <PracticeEntryLink href={destination} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-strong hover:underline">
     {continuing ? "Tiếp tục" : retrying ? "Làm lại" : "Vào làm"}
-  </Link>;
+  </PracticeEntryLink>;
 }

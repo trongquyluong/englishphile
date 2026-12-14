@@ -22,6 +22,7 @@ vi.mock("@/lib/diagnostic", () => ({
 }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    timedPracticeAttempt: { findMany: vi.fn().mockResolvedValue([]) },
     submission: { findMany: mocks.submissions },
     userProblemStatus: { count: mocks.wrongCount },
   },

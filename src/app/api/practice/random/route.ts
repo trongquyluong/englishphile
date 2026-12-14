@@ -1,3 +1,4 @@
+import { gymPracticeProblemWhere } from "@/lib/gym/publication";
 import { NextResponse } from "next/server";
 import { checkQuestionAnswer, getProblemStatusFromSubmission, getSubmissionStatus } from "@/lib/answer-checking";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
 
   const questionIds = body.questionIds;
   const questions = await prisma.question.findMany({
-    where: { id: { in: questionIds }, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
+    where: { id: { in: questionIds }, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere } },
     orderBy: { orderIndex: "asc" },
   });
 
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
     // Repeat eligibility and answer validation against the transaction's
     // snapshot so withdrawn or edited questions cannot be scored from stale data.
     const currentQuestions = await tx.question.findMany({
-      where: { id: { in: questionIds }, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
+      where: { id: { in: questionIds }, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere } },
       orderBy: { orderIndex: "asc" },
     });
     requireExactQuestionSet(questionIds, currentQuestions.map((question) => question.id));
@@ -96,7 +97,7 @@ export async function POST(request: Request) {
       where: {
         problemId: { in: [...groups.keys()] },
         contentStatus: "PUBLISHED",
-        problem: { contentStatus: "PUBLISHED" },
+        problem: { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere },
       },
       select: { id: true, problemId: true },
     });

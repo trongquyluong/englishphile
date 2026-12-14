@@ -30,7 +30,7 @@ export function practiceDirections(input: {
     if (!text?.trim()) return [];
     const lines = text.trim().split(/\n+/).map(line => {
       const [first, ...rest] = line.split(/(?<=[.!?])\s+/u);
-      return redundant(compareCopy(first))
+      return redundant(compareCopy(first)) || /^Đọc ngữ cảnh ngắn(?:\s|[.!,:]|$)/iu.test(first)
         ? rest.join(" ")
         : line;
     });
@@ -54,4 +54,16 @@ export function readingPromptForPractice(slug: string, title: string, prompt: st
   return passageTitle && stem.endsWith(suffix) && stem.length > suffix.length
     ? stem.slice(0, -suffix.length).trimEnd()
     : prompt;
+}
+
+export function questionPromptForGym(slug: string, prompt: string) {
+  if (slug === "xl001-mcq-b2-02") {
+    const lines = prompt.split(/\r?\n/);
+    const stem = lines.findIndex(line => /_{2,}/.test(line) && !/^case note\s*:/i.test(line.trim()));
+    if (stem > 0 && lines.slice(0, stem).some(line => /^case note\s*:/i.test(line.trim())) &&
+      lines.slice(0, stem).every(line => !/_{2,}/.test(line))) {
+      return lines.slice(stem).join("\n").trim();
+    }
+  }
+  return prompt.replace(/^([ \t]*)Case note\s*:\s*/gim, "$1");
 }

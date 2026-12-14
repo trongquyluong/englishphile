@@ -1,3 +1,4 @@
+import { gymPracticeProblemWhere } from "@/lib/gym/publication";
 import type { Difficulty, Prisma, QuestionType, SkillType } from "@prisma/client";
 import { getStudentTopicStats, getStudentWrongQuestionStats } from "@/lib/analytics/student";
 import { skillLabels } from "@/lib/labels";
@@ -56,7 +57,7 @@ export async function getPersonalizedRecommendations(userId: string, take = 8): 
     await Promise.all([
       prisma.diagnosticAttempt.findFirst({ where: { userId }, orderBy: { createdAt: "desc" } }),
       prisma.learningRecommendation.findMany({
-        where: { userId, status: "ACTIVE", problem: { contentStatus: "PUBLISHED" } },
+        where: { userId, status: "ACTIVE", problem: { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere } },
         include: { problem: { include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } } } } },
         orderBy: [{ priority: "desc" }, { createdAt: "desc" }],
         take: 12,
@@ -76,7 +77,7 @@ export async function getPersonalizedRecommendations(userId: string, take = 8): 
     if (recommendations.length >= take) break;
     if (includesProblem(recommendations, wrong.problemId)) continue;
     const problem = await prisma.problem.findFirst({
-      where: { id: wrong.problemId, contentStatus: "PUBLISHED" },
+      where: { id: wrong.problemId, contentStatus: "PUBLISHED", ...gymPracticeProblemWhere },
       include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } } },
     });
     if (!problem) continue;
@@ -96,7 +97,7 @@ export async function getPersonalizedRecommendations(userId: string, take = 8): 
     if (recommendations.length >= take) break;
     const problem = await prisma.problem.findFirst({
       where: {
-        contentStatus: "PUBLISHED",
+        contentStatus: "PUBLISHED", ...gymPracticeProblemWhere,
         skillType: profile.skillType,
         id: { notIn: [...solvedIds, ...recommendations.map((item) => item.id)] },
       },
@@ -115,7 +116,7 @@ export async function getPersonalizedRecommendations(userId: string, take = 8): 
     if (recommendations.length >= take) break;
     const problem = await prisma.problem.findFirst({
       where: {
-        contentStatus: "PUBLISHED",
+        contentStatus: "PUBLISHED", ...gymPracticeProblemWhere,
         id: { notIn: [...solvedIds, ...recommendations.map((item) => item.id)] },
         problemTopics: { some: { topicId: topic.topicId } },
       },
@@ -131,7 +132,7 @@ export async function getPersonalizedRecommendations(userId: string, take = 8): 
   if (recommendations.length < take) {
     const levelProblems = await prisma.problem.findMany({
       where: {
-        contentStatus: "PUBLISHED",
+        contentStatus: "PUBLISHED", ...gymPracticeProblemWhere,
         difficulty: currentLevel,
         id: { notIn: [...solvedIds, ...recommendations.map((item) => item.id)] },
       },
@@ -147,7 +148,7 @@ export async function getPersonalizedRecommendations(userId: string, take = 8): 
   if (recommendations.length < take) {
     const challenge = await prisma.problem.findFirst({
       where: {
-        contentStatus: "PUBLISHED",
+        contentStatus: "PUBLISHED", ...gymPracticeProblemWhere,
         difficulty: nextDifficulty(currentLevel),
         id: { notIn: [...solvedIds, ...recommendations.map((item) => item.id)] },
       },
@@ -161,7 +162,7 @@ export async function getPersonalizedRecommendations(userId: string, take = 8): 
 
   if (writingAttempts === 0 && recommendations.length < take) {
     const writing = await prisma.problem.findFirst({
-      where: { contentStatus: "PUBLISHED", skillType: "WRITING" },
+      where: { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere, skillType: "WRITING" },
       include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } } },
       orderBy: [{ difficulty: "asc" }, { orderIndex: "asc" }],
     });
@@ -172,7 +173,7 @@ export async function getPersonalizedRecommendations(userId: string, take = 8): 
 
   if (readingAttempts < 2 && recommendations.length < take) {
     const reading = await prisma.problem.findFirst({
-      where: { contentStatus: "PUBLISHED", skillType: "READING" },
+      where: { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere, skillType: "READING" },
       include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } } },
       orderBy: [{ difficulty: "asc" }, { orderIndex: "asc" }],
     });

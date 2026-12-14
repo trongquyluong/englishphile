@@ -8,6 +8,7 @@ import {
   catalogGroups, catalogHref, schoolLevels,
   type CatalogFilter, type CatalogPage, type CatalogSelection, type PracticeFormat, type ListeningGenre, type SchoolLevel,
 } from "@/lib/gym/catalog";
+import { PracticeEntryLink } from "./PracticeEntryLink";
 import { GymRowAction } from "./GymRowAction";
 
 const quantity = new Intl.NumberFormat("vi-VN");
@@ -117,7 +118,7 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
                 {selected.rows.map(row => (
                   <li key={row.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(9rem,auto)] sm:px-5">
                     <h2 className="min-w-0 break-words text-sm font-semibold">
-                      <Link href={row.href} prefetch={false} className="hover:underline">{row.title}</Link>
+                      <PracticeEntryLink href={row.href} className="hover:underline">{row.title}</PracticeEntryLink>
                     </h2>
                     <span className="justify-self-end rounded-full border border-line px-2.5 py-1 text-xs font-medium tabular-nums text-ink-soft" aria-label={row.score ? "Kết quả: " + row.score : "Chưa có điểm"}>
                       {row.score ?? "–"}

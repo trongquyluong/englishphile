@@ -1,3 +1,4 @@
+import { gymLevelForPractice, gymSetIssue } from "@/lib/gym/publication";
 import { readingPublicationIssues } from "@/lib/questions/reading-task";
 import type { ContentStatus } from "@prisma/client";
 import type { ImportIssue, ImportPlan } from "@/lib/import/types";
@@ -16,7 +17,7 @@ function publicationIssues(plan: ImportPlan): ImportIssue[] {
       if (question.type === "PRONUNCIATION_ODD_ONE_OUT") {
         issues = validatePronunciationContract(question.options, question.answer).issues.map(i => ({ code: `PRONUNCIATION_${i.code}`, message: i.message, path: i.path }));
       } else if (question.type === "ERROR_IDENTIFICATION") {
-        issues = validateErrorIdentificationContract(question.options, question.answer).issues.map(i => ({ code: `ERROR_IDENTIFICATION_${i.code}`, message: i.message, path: i.path }));
+        issues = validateErrorIdentificationContract(question.options, question.answer, question.prompt).issues.map(i => ({ code: `ERROR_IDENTIFICATION_${i.code}`, message: i.message, path: i.path }));
       } else if (question.type === "TRIOS_GAPPED_SENTENCES") {
         issues = validateTriosContract(question.metadata, question.answer).issues.map(i => ({ code: `TRIOS_${i.code}`, message: i.message, path: i.path }));
       } else if (question.type === "LISTENING_MCQ") {
@@ -74,7 +75,11 @@ export function enforceImportPublicationContract(
       code: "READING_GROUP_INVALID",
     })),
   );
-  const issues = [...retainedIssues, ...publicationIssues(plan), ...readingIssues];
+  const gymIssues = plan.payload.problems.flatMap(problem => {
+    const message = gymSetIssue(gymLevelForPractice(undefined, problem.topics, problem.questions), problem.questions);
+    return message ? [{ level: "error" as const, code: "GYM_SET_INVALID", path: "problems." + problem.slug + ".questions", message }] : [];
+  });
+  const issues = [...retainedIssues, ...publicationIssues(plan), ...readingIssues, ...gymIssues];
   const errors = issues.filter((candidate) => candidate.level === "error").length;
   const warnings = issues.filter((candidate) => candidate.level === "warning").length;
 

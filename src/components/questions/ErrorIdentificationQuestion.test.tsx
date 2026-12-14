@@ -234,7 +234,8 @@ describe("Error Identification learner renderer", () => {
       onChange: vi.fn(),
     }));
 
-    expect(html).toContain("chưa có đủ bốn phần A–D");
+    expect(html).toContain("Câu này tạm thời chưa thể trả lời.");
+    expect(html).not.toContain('placeholder="Viết dạng đúng"');
     expect(html).not.toContain('type="radio"');
     expect(html).toContain('role="status"');
   });
