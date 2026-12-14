@@ -14,6 +14,8 @@ Dữ liệu Preview của dự án Vercel Gym Lexico có 119 bài công khai tr�
 
 Báo cáo dry run đầy đủ ghi từng slug, số Gym, số câu trước và sau, bộ kế nhiệm, thời lượng, lượt đã nộp và lượt còn mở. Tạo lại báo cáo khi đổi cơ sở dữ liệu. Hai slug trong đặc tả là `xl001-mcq-b2-02` và `pack-002-error-identification-002-set-02` không có ở Neon QA này. Bài QA Error Identification dùng nguồn chính thức trong kho gồm Q6 “Not only he solved…” và Q7 “The committee consists of ten member…”.
 
+Lần rà phát hành trên Neon Production thấy 926 bài công khai có cấp Gym hoặc nhãn cấp hợp lệ. `xl001-mcq-b2-02` có bốn câu và chín lượt đã nộp. `pack-002-error-identification-002-set-02` có năm câu, Q6 chưa có các phần A–D và Q7 vẫn dùng câu “The data shows…”. Các nguồn Guided Cloze nhỏ có cặp 4 + 4 cùng cấp, dạng, độ khó và gói. Ví dụ, `xl001-guided-cloze-b2-02` và `xl001-guided-cloze-b2-03` đều thuộc THCS. Chỉ coi đây là kiểm kê trước chạy; các bộ kế nhiệm thực tế do dry run trên đúng dữ liệu xác định.
+
 Bản ghi đối chiếu sau chạy trên Neon QA xác nhận giữ nguyên 119 định danh Gym/slug, 1.012 bản ghi câu hỏi, 12 lượt đã nộp, 88 câu trả lời và 11 bản ghi lượt có giờ trước đợt đổi. Lượt mới dùng ID và slug mới. Cờ lưu trữ của Gym giữ nguyên vòng đời biên tập của bộ cũ để phục vụ lịch sử đề thi và lượt có giờ đã mở. Lượt cũ vẫn được chấm theo ID câu và thời hạn ban đầu.
 
 ## Thứ tự áp dụng
@@ -25,6 +27,8 @@ Bản ghi đối chiếu sau chạy trên Neon QA xác nhận giữ nguyên 119 
    ```powershell
    node --import tsx -r tsconfig-paths/register scripts/plan-gym-exam-mode.ts --dry-run gym-preview-plan.json
    ```
+
+   Phạm vi dùng cấp Gym đã cấp, nhãn cấp duy nhất hoặc cấp từ metadata Listening hợp lệ. `summary.outsideGym` đếm bài công khai chưa có căn cứ vào Gym và các dòng đó không có trong danh sách đóng lượt mới. Nếu `missingErrorReplacement` là `true`, cần xử lý bộ kế nhiệm có đủ Q6 và Q7 trước khi chạy `--apply`.
 
 4. Phát hành mã áp dụng rule lưu trữ Gym. Đặt `GYM_EXPECTED_DATABASE_HOST` đúng với máy chủ không qua pooler đã sao lưu. Chạy dưới quyền quản trị nội dung, với ID quản trị và mã bản sao lưu đã đối chiếu:
 
