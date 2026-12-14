@@ -7,7 +7,7 @@ import { secondsRemaining } from "./GymTimer";
 
 type Command = "read" | "start" | "save" | "submit";
 
-export function useTimedPractice(problemId: string, version: string | undefined, enabled: boolean, restart: boolean) {
+export function useTimedPractice(problemId: string, version: string | undefined, enabled: boolean, restart: boolean, draftKey?: string) {
   const [state, setState] = useState<PracticeAttemptState | null>(null);
   const [seconds, setSeconds] = useState<number | null>(null);
   const [status, setStatus] = useState<"idle" | "saving" | "offline" | "auth" | "error">("idle");
@@ -16,26 +16,36 @@ export function useTimedPractice(problemId: string, version: string | undefined,
   const current = useRef<PracticeAttemptState | null>(null);
   const clock = useRef<{ id: string; end: number } | null>(null);
   const pending = useRef<AnswerMap>({});
-  const inFlight = useRef<Promise<PracticeAttemptState | undefined> | null>(null);
+  const inFlight = useRef(false);
+  const submitRequested = useRef(false);
   const retryAfter = useRef(0);
   const blocked = useRef(false);
   const mounted = useRef(false);
 
-  const request = useCallback(async function run(command: Command): Promise<PracticeAttemptState | undefined> {
-    if (!enabled || !version || blocked.current) return;
-    if (inFlight.current) {
-      if (command === "submit") {
-        const latest = await inFlight.current;
-        if (latest?.kind === "active") return run("submit");
+  const persistPending = useCallback((id: string | null) => {
+    if (!draftKey) return;
+    try {
+      if (id && Object.keys(pending.current).length) {
+        window.sessionStorage.setItem(draftKey, JSON.stringify({ id, answers: pending.current }));
+      } else {
+        window.sessionStorage.removeItem(draftKey);
       }
-      return;
+    } catch { /* Keep saving to the server when storage is unavailable. */ }
+  }, [draftKey]);
+
+  const request = useCallback(async function run(command: Command, initialAnswers?: AnswerMap): Promise<PracticeAttemptState | undefined> {
+    if (!enabled || !version || blocked.current) return;
+    if (command === "submit" && current.current?.kind === "active") {
+      submitRequested.current = true;
+      setBusy(true);
     }
+    if (inFlight.current) return;
 
     const prior = current.current;
     const patch = { ...pending.current };
     let operation: PracticeAttemptOperation;
     if (command === "start") {
-      operation = { operation: "start", version, previousId: prior && "id" in prior ? prior.id : undefined };
+      operation = { operation: "start", version, previousId: prior && "id" in prior ? prior.id : undefined, answers: initialAnswers };
     } else if (command === "save" || command === "submit") {
       if (prior?.kind !== "active") return;
       if (clock.current && performance.now() >= clock.current.end) {
@@ -47,7 +57,8 @@ export function useTimedPractice(problemId: string, version: string | undefined,
       operation = { operation: "read" };
     }
     if (command === "save") setStatus("saving");
-    if (command === "start" || command === "submit") setBusy(true);
+    if (command === "start") setBusy(true);
+    inFlight.current = true;
 
     const task = (async () => {
       try {
@@ -56,7 +67,7 @@ export function useTimedPractice(problemId: string, version: string | undefined,
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body,
-          signal: AbortSignal.timeout(10_000),
+          signal: AbortSignal.timeout(15_000),
           ...(command === "save" && new TextEncoder().encode(body).length < 60_000 ? { keepalive: true } : {}),
         });
         if (!mounted.current) return;
@@ -66,8 +77,9 @@ export function useTimedPractice(problemId: string, version: string | undefined,
           return;
         }
         if (!response.ok) {
-          retryAfter.current = performance.now() + 2_000;
-          if (response.status === 404 || response.status === 400) blocked.current = true;
+          const retrySeconds = Number(response.headers.get("Retry-After")) || 2;
+          retryAfter.current = performance.now() + retrySeconds * 1_000;
+          if (response.status === 404 || response.status === 400 || response.status === 403) blocked.current = true;
           setStatus(blocked.current ? "error" : "offline");
           return;
         }
@@ -76,6 +88,14 @@ export function useTimedPractice(problemId: string, version: string | undefined,
         setState(next);
         setStatus("idle");
         if (next.kind === "active") {
+          if (draftKey && (prior?.kind !== "active" || prior.id !== next.id)) {
+            try {
+              const saved = JSON.parse(window.sessionStorage.getItem(draftKey) ?? "null");
+              if (saved?.id === next.id && saved.answers && typeof saved.answers === "object" && !Array.isArray(saved.answers)) {
+                pending.current = saved.answers;
+              }
+            } catch { /* Ignore an unreadable draft. */ }
+          }
           if (command === "start" && restart) {
             const url = new URL(window.location.href);
             url.searchParams.delete("retry");
@@ -91,10 +111,12 @@ export function useTimedPractice(problemId: string, version: string | undefined,
               }
             }
           }
+          persistPending(next.id);
           setAnswers({ ...next.answers, ...pending.current });
         } else {
           clock.current = null;
           pending.current = {};
+          persistPending(null);
           if (next.kind === "changed") setSeconds(null);
           if (next.kind === "submitted" && (!restart || command !== "read" || prior?.kind === "active")) {
             const url = new URL(window.location.href);
@@ -110,16 +132,15 @@ export function useTimedPractice(problemId: string, version: string | undefined,
         }
       }
     })();
-    inFlight.current = task;
     const next = await task;
-    inFlight.current = null;
+    inFlight.current = false;
     if (mounted.current) {
-      if (command === "start" || command === "submit") setBusy(false);
-      if (operation.operation === "submit" && next?.kind === "active") return run("submit");
-      if (next?.kind === "active" && Object.keys(pending.current).length) void run("save");
+      if (blocked.current || (next && next.kind !== "active")) submitRequested.current = false;
+      setBusy(submitRequested.current);
+      if (next?.kind === "active" && !submitRequested.current && Object.keys(pending.current).length) void run("save");
     }
     return next;
-  }, [enabled, problemId, restart, version]);
+  }, [draftKey, enabled, persistPending, problemId, restart, version]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -130,6 +151,7 @@ export function useTimedPractice(problemId: string, version: string | undefined,
       if (remaining !== null) setSeconds(remaining);
       if (now < retryAfter.current || blocked.current) return;
       if (!current.current || remaining === 0) void request("read");
+      else if (submitRequested.current) void request("submit");
       else if (remaining !== null && Object.keys(pending.current).length) void request("save");
     }
     const wake = () => {
@@ -155,8 +177,9 @@ export function useTimedPractice(problemId: string, version: string | undefined,
   }, [enabled, request]);
 
   function change(questionId: string, value: unknown) {
-    if (current.current?.kind !== "active" || !clock.current || performance.now() >= clock.current.end || blocked.current) return;
+    if (current.current?.kind !== "active" || !clock.current || performance.now() >= clock.current.end || blocked.current || submitRequested.current) return;
     pending.current[questionId] = value;
+    persistPending(current.current.id);
     setAnswers((previous) => ({ ...previous, [questionId]: value }));
     void request("save");
   }

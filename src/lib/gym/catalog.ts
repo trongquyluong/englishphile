@@ -171,8 +171,12 @@ export function catalogTopicIssue(topics: readonly string[]) {
   if (taggedDifficulties(topics).length > 1) return "Chọn một độ khó cho bài luyện.";
 }
 
-export function classifyProblem(skill: SkillType, questions: CatalogQuestion[], topics: string[], slug?: string) {
+export function classifyProblem(skill: SkillType, questions: CatalogQuestion[], topics: string[], slug?: string, questionType?: QuestionType) {
   const formats = [...new Set(questions.flatMap((question) => taskFormat(question, skill) ?? []))];
+  if (!formats.length && questionType && gymBankForSkill(skill) === "LEXICO") {
+    const format = taskFormat({ type: questionType }, skill);
+    if (format) formats.push(format);
+  }
   if (formats.length > 1) formats.unshift("mixed");
 
   const levels = new Set(questions.flatMap((question) => readListeningPracticeLevel(question.metadata) ?? []));
@@ -187,6 +191,29 @@ export function classifyProblem(skill: SkillType, questions: CatalogQuestion[], 
     formats,
     ...(skill === "LISTENING" ? { genres: [...new Set(questions.map(listeningGenre))] } : {}),
   };
+}
+
+const lexicoFormatTitles: Partial<Record<PracticeFormat, string>> = {
+  mcq: "MCQ",
+  guidedCloze: "GUIDED CLOZE",
+  openCloze: "OPEN CLOZE",
+  wordForm: "WORD FORMATION",
+  transformation: "SENTENCE TRANSFORMATION",
+  errorId: "ERROR IDENTIFICATION",
+  pronunciation: "PRONUNCIATION",
+  trios: "TRIOS",
+  shortAnswer: "SHORT ANSWER",
+  mixed: "MIXED",
+};
+
+export function lexicoDisplayTitle(
+  problem: { title: string; gymNumber: number | null; skillType: SkillType },
+  formats: readonly PracticeFormat[],
+) {
+  const format = formats[0] && lexicoFormatTitles[formats[0]];
+  return gymBankForSkill(problem.skillType) === "LEXICO" && problem.gymNumber && format
+    ? format + " " + problem.gymNumber
+    : problem.title;
 }
 
 export type CatalogParams = Record<string, string | string[] | undefined>;

@@ -24,7 +24,7 @@ export function GymRowAction({ href, attempted, timed, draft }: { href: string; 
     } catch { return false; }
   }, serverDraft);
 
-  const continuing = timed ? timed.active : hasDraft;
+  const continuing = timed?.active || hasDraft;
   const retrying = attempted && !continuing;
   const destination = timed && retrying ? href + "?retry=1" : href;
 

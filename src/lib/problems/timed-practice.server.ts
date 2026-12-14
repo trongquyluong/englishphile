@@ -78,10 +78,13 @@ export async function updateTimedPractice(userId: string, problemId: string, inp
       await requireLearnerProblemsAvailable(tx, [problemId]);
       const questions = await loadQuestions(tx, problemId);
       if (!questions.length || questionSetVersion(questions, getAuthSecret()) !== input.version) throw new TimedPracticeUnavailable();
+      const answers = input.answers ?? {};
+      requireAnswerKeysBelongToQuestions(answers, questions.map(({ id }) => id));
+      requireSupportedQuestionAnswerShapes(answers, questions);
       const startedAt = await readClock(tx);
       const data = { id: randomUUID(), questionSetVersion: input.version, startedAt,
         deadline: new Date(startedAt.getTime() + problem.estimatedMinutes! * 60_000),
-        revision: 0, answers: {}, closedAt: null, submissionId: null };
+        revision: 0, answers: answers as Prisma.InputJsonObject, closedAt: null, submissionId: null };
       row = row
         ? await tx.timedPracticeAttempt.update({ where: { id: row.id }, data })
         : await tx.timedPracticeAttempt.create({ data: { ...data, userId, problemId } });
@@ -106,7 +109,7 @@ export async function updateTimedPractice(userId: string, problemId: string, inp
       data: { answers: answers as Prisma.InputJsonObject, revision: { increment: 1 } },
     });
     return state(row, now);
-  });
+  }, { timeout: 12_000 });
 }
 
 export async function settleExpiredPractice() {

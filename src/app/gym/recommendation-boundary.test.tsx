@@ -19,7 +19,7 @@ vi.mock("@/lib/diagnostic", () => ({
   getActiveLearningRecommendations: mocks.active, getLearnerDiagnosticResult: mocks.result,
   getLatestLearnerDiagnosticResult: mocks.latestResult, getDiagnosticListeningTranscriptReviews: mocks.transcript,
 }));
-vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("next/navigation", () => ({ redirect: mocks.redirect, useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     problem: { findMany: mocks.findMany, groupBy: mocks.groupBy },
@@ -138,7 +138,7 @@ describe("disabled learner Listening recommendation boundaries", () => {
       skip: 24,
       take: 24,
       select: {
-        id: true, title: true, slug: true, skillType: true, estimatedMinutes: true,
+        id: true, title: true, slug: true, skillType: true, gymNumber: true, estimatedMinutes: true,
         questions: { where: { contentStatus: "PUBLISHED" }, select: { id: true, updatedAt: true } },
       },
     }));
@@ -156,8 +156,8 @@ describe("disabled learner Listening recommendation boundaries", () => {
   it("counts Use of English without reading skill histories or catalog details", async () => {
     const html = renderToStaticMarkup(await GymUseOfEnglishPage());
     expect(html).toContain("Vui lòng chọn cấp học");
-    expect(html).toContain("Luyện theo nhóm kiến thức");
-    expect(html).toContain('href="/problems?mode=use-of-english&amp;skill=COLLOCATIONS"');
+    expect(html).not.toContain("Luyện theo nhóm kiến thức");
+    expect(html).not.toContain('href="/problems?mode=use-of-english&amp;skill=COLLOCATIONS"');
     expect(mocks.queryRaw).toHaveBeenCalledOnce();
     expect(mocks.findMany).not.toHaveBeenCalled();
     expect(mocks.groupBy).not.toHaveBeenCalled();
