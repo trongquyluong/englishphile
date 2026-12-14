@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { catalogHref, catalogSelection, catalogTopicIssue, classifyProblem, formatPracticeScore, legacyGymCatalogHref, matchCatalogFilters } from "./catalog";
+import { catalogHref, catalogSelection, catalogTopicIssue, classifyProblem, formatPracticeScore, legacyGymCatalogHref, lexicoDisplayTitle, matchCatalogFilters } from "./catalog";
+import { isTimedPractice } from "@/lib/problems/timed-practice";
 
 describe("Gym catalog selection", () => {
   it("admits exactly one valid level and ignores the old search and invalid filters", () => {
@@ -58,5 +59,25 @@ describe("Gym catalog selection", () => {
       { type: "READING_MCQ", metadata, options: [{ text: "True" }, { text: "False" }] },
       { type: "OPEN_CLOZE" },
     ], ["THCS"]).formats).toEqual(["mixed", "wordBank", "openCloze"]);
+  });
+
+  it("names Lexico problems by their published formats and stored Gym number", () => {
+    const problem = { title: "[THCS] LEXICO 2", gymNumber: 2, skillType: "PHRASAL_VERBS" } as const;
+    const formats = classifyProblem(problem.skillType, [{ type: "MCQ" }], ["THCS"], "same-slug", "GUIDED_CLOZE").formats;
+    expect(lexicoDisplayTitle(problem, formats)).toBe("MCQ 2");
+    expect(lexicoDisplayTitle({ ...problem, gymNumber: null }, formats)).toBe(problem.title);
+    expect(lexicoDisplayTitle({ ...problem, skillType: "READING" }, formats)).toBe(problem.title);
+    expect(lexicoDisplayTitle(problem, classifyProblem(problem.skillType, [], [], undefined, "GUIDED_CLOZE").formats)).toBe("GUIDED CLOZE 2");
+    const mixed = classifyProblem(problem.skillType, [{ type: "OPEN_CLOZE" }, { type: "WORD_FORMATION" }], ["THPT"]);
+    expect(mixed.formats).toEqual(["mixed", "openCloze", "wordForm"]);
+    expect(lexicoDisplayTitle(problem, mixed.formats)).toBe("MIXED 2");
+  });
+
+  it("uses the stored duration for timed Lexico, Reading and Listening only when valid", () => {
+    for (const skill of ["READING", "LISTENING", "GUIDED_CLOZE", "OPEN_CLOZE", "MULTIPLE_CHOICE", "WORD_FORMATION", "SENTENCE_TRANSFORMATION"] as const) {
+      expect(isTimedPractice(skill, 15)).toBe(true);
+      for (const invalid of [null, undefined, 0, -1, NaN, Infinity]) expect(isTimedPractice(skill, invalid)).toBe(false);
+    }
+    expect(isTimedPractice("WRITING", 15)).toBe(false);
   });
 });

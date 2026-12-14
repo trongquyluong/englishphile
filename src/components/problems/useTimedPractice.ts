@@ -7,7 +7,7 @@ import { secondsRemaining } from "./GymTimer";
 
 type Command = "read" | "start" | "save" | "submit";
 
-export function useTimedPractice(problemId: string, version: string | undefined, enabled: boolean, restart: boolean) {
+export function useTimedPractice(problemId: string, version: string | undefined, enabled: boolean, restart: boolean, draftKey?: string) {
   const [state, setState] = useState<PracticeAttemptState | null>(null);
   const [seconds, setSeconds] = useState<number | null>(null);
   const [status, setStatus] = useState<"idle" | "saving" | "offline" | "auth" | "error">("idle");
@@ -21,7 +21,18 @@ export function useTimedPractice(problemId: string, version: string | undefined,
   const blocked = useRef(false);
   const mounted = useRef(false);
 
-  const request = useCallback(async function run(command: Command): Promise<PracticeAttemptState | undefined> {
+  const persistPending = useCallback((id: string | null) => {
+    if (!draftKey) return;
+    try {
+      if (id && Object.keys(pending.current).length) {
+        window.sessionStorage.setItem(draftKey, JSON.stringify({ id, answers: pending.current }));
+      } else {
+        window.sessionStorage.removeItem(draftKey);
+      }
+    } catch { /* Keep saving to the server when storage is unavailable. */ }
+  }, [draftKey]);
+
+  const request = useCallback(async function run(command: Command, initialAnswers?: AnswerMap): Promise<PracticeAttemptState | undefined> {
     if (!enabled || !version || blocked.current) return;
     if (inFlight.current) {
       if (command === "submit") {
@@ -35,7 +46,7 @@ export function useTimedPractice(problemId: string, version: string | undefined,
     const patch = { ...pending.current };
     let operation: PracticeAttemptOperation;
     if (command === "start") {
-      operation = { operation: "start", version, previousId: prior && "id" in prior ? prior.id : undefined };
+      operation = { operation: "start", version, previousId: prior && "id" in prior ? prior.id : undefined, answers: initialAnswers };
     } else if (command === "save" || command === "submit") {
       if (prior?.kind !== "active") return;
       if (clock.current && performance.now() >= clock.current.end) {
@@ -76,6 +87,14 @@ export function useTimedPractice(problemId: string, version: string | undefined,
         setState(next);
         setStatus("idle");
         if (next.kind === "active") {
+          if (draftKey && (prior?.kind !== "active" || prior.id !== next.id)) {
+            try {
+              const saved = JSON.parse(window.sessionStorage.getItem(draftKey) ?? "null");
+              if (saved?.id === next.id && saved.answers && typeof saved.answers === "object" && !Array.isArray(saved.answers)) {
+                pending.current = saved.answers;
+              }
+            } catch { /* Ignore an unreadable draft. */ }
+          }
           if (command === "start" && restart) {
             const url = new URL(window.location.href);
             url.searchParams.delete("retry");
@@ -91,10 +110,12 @@ export function useTimedPractice(problemId: string, version: string | undefined,
               }
             }
           }
+          persistPending(next.id);
           setAnswers({ ...next.answers, ...pending.current });
         } else {
           clock.current = null;
           pending.current = {};
+          persistPending(null);
           if (next.kind === "changed") setSeconds(null);
           if (next.kind === "submitted" && (!restart || command !== "read" || prior?.kind === "active")) {
             const url = new URL(window.location.href);
@@ -119,7 +140,7 @@ export function useTimedPractice(problemId: string, version: string | undefined,
       if (next?.kind === "active" && Object.keys(pending.current).length) void run("save");
     }
     return next;
-  }, [enabled, problemId, restart, version]);
+  }, [draftKey, enabled, persistPending, problemId, restart, version]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -157,6 +178,7 @@ export function useTimedPractice(problemId: string, version: string | undefined,
   function change(questionId: string, value: unknown) {
     if (current.current?.kind !== "active" || !clock.current || performance.now() >= clock.current.end || blocked.current) return;
     pending.current[questionId] = value;
+    persistPending(current.current.id);
     setAnswers((previous) => ({ ...previous, [questionId]: value }));
     void request("save");
   }

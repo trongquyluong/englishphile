@@ -1,9 +1,12 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import {
   catalogGroups, catalogHref, schoolLevels,
-  type CatalogPage, type PracticeFormat, type ListeningGenre, type SchoolLevel,
+  type CatalogFilter, type CatalogPage, type CatalogSelection, type PracticeFormat, type ListeningGenre, type SchoolLevel,
 } from "@/lib/gym/catalog";
 import { GymRowAction } from "./GymRowAction";
 
@@ -17,7 +20,31 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
   showGenres?: boolean;
 }) {
   const { counts, selected, pendingFilters } = catalog;
-  const levelFilters = selected?.filters ?? pendingFilters;
+  const router = useRouter();
+  const committed = selected?.filters ?? pendingFilters;
+  const [selection, showSelection] = useOptimistic(committed);
+  const [filtering, startFiltering] = useTransition();
+  const latestSelection = useRef(committed);
+  const [focusedFilter, setFocusedFilter] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!filtering) latestSelection.current = committed;
+  }, [committed, filtering]);
+
+  function updateFilters(next: CatalogSelection) {
+    latestSelection.current = next;
+    startFiltering(() => {
+      showSelection(next);
+      router.push(catalogHref(base, next), { scroll: false });
+    });
+  }
+
+  function toggleFilter(key: CatalogFilter, value: string) {
+    const current = latestSelection.current;
+    if (!current) return;
+    const values = current[key].includes(value) ? current[key].filter(item => item !== value) : [...current[key], value];
+    updateFilters({ ...current, [key]: values, page: 1 });
+  }
   const groups = catalogGroups.filter(group => group.key !== "genre" || showGenres);
 
   return (
@@ -28,7 +55,7 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
         <p className="mt-2 text-sm text-ink-soft">{quantity.format(counts.THCS + counts.THPT)} bài khả dụng</p>
         <nav aria-label="Cấp học" className="mt-4 flex flex-wrap gap-2">
           {(Object.keys(schoolLevels) as SchoolLevel[]).map(level => (
-            <Link key={level} prefetch={false} scroll={false} href={catalogHref(base, { ...levelFilters, level, page: selected?.filters.level === level ? selected.page : 1 })}
+            <Link key={level} prefetch={false} scroll={false} href={catalogHref(base, { ...selection, level, page: selected?.filters.level === level ? selected.page : 1 })}
               aria-current={selected?.filters.level === level ? "true" : undefined}
               className={selected?.filters.level === level ? "btn btn-primary" : "btn btn-secondary"}>
               {level} · {quantity.format(counts[level])} bài
@@ -38,12 +65,12 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
         {shortcut ? <div className="mt-2">{shortcut}</div> : null}
       </header>
 
-      {selected ? (
+      {selected && selection ? (
         <>
           <section aria-label="Bộ lọc bài luyện" className="grid min-w-0 gap-4 rounded-lg border border-line bg-panel p-3 sm:p-4">
             {groups.map(({ key, label, values }) => {
               const choices = Object.entries(values).filter(([value]) =>
-                selected.filters[key].includes(value) ||
+                selection[key].includes(value) || focusedFilter === key + ":" + value ||
                 (key === "format" ? selected.formats.has(value as PracticeFormat) :
                   key === "genre" ? selected.genres.has(value as ListeningGenre) : true),
               );
@@ -52,18 +79,20 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
                   <h2 id={"gym-filter-" + key} className="mb-2 text-sm font-semibold">{label}</h2>
                   {choices.length ? <div className="flex flex-wrap gap-2">
                     {choices.map(([value, name]) => {
-                      const active = selected.filters[key].includes(value);
-                      const toggled = active ? selected.filters[key].filter(item => item !== value) : [...selected.filters[key], value];
+                      const active = selection[key].includes(value);
                       return (
-                        <Link key={value} prefetch={false} scroll={false}
-                          href={catalogHref(base, { ...selected.filters, [key]: toggled, page: 1 })}
-                          className={active
-                            ? "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-md border border-accent bg-panel-muted px-2.5 py-1 text-sm font-semibold text-accent-strong"
-                            : "inline-flex min-h-9 max-w-full items-center rounded-md border border-control-line px-2.5 py-1 text-sm text-ink-soft hover:bg-panel-muted"}>
-                          {active ? <Check aria-hidden="true" className="size-3.5 shrink-0" /> : null}
-                          <span>{name}</span>
-                          <span className="sr-only">{active ? " (đang chọn, bỏ lọc)" : " (thêm bộ lọc)"}</span>
-                        </Link>
+                        <button key={value} type="button" role="checkbox" aria-checked={active}
+                          onClick={() => toggleFilter(key, value)}
+                          onFocus={() => setFocusedFilter(key + ":" + value)}
+                          onBlur={() => setFocusedFilter(null)}
+                          className={`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-md border px-2.5 py-1 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${active
+                            ? "border-accent bg-panel-muted font-semibold text-accent-strong"
+                            : "border-control-line text-ink-soft hover:bg-panel-muted"}`}>
+                          <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-[3px] border border-current">
+                            {active ? <Check className="size-3" /> : null}
+                          </span>
+                          {name}
+                        </button>
                       );
                     })}
                   </div> : <p className="text-sm text-ink-soft">{key === "genre" ? "Chưa có thể loại nghe." : "Chưa có dạng bài."}</p>}
@@ -76,9 +105,11 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
               <p className="font-medium tabular-nums text-ink-soft" aria-live="polite">
                 {quantity.format(selected.count)} / {quantity.format(counts[selected.filters.level])} bài {selected.filters.level}
               </p>
-              {groups.some(({ key }) => selected.filters[key].length) ? (
-                <Link prefetch={false} scroll={false} href={catalogHref(base, { level: selected.filters.level })}
-                  className="inline-flex min-h-11 items-center font-medium text-accent-strong hover:underline">Xóa bộ lọc</Link>
+              <span role="status" className="text-ink-soft">{filtering ? "Đang lọc…" : ""}</span>
+              {groups.some(({ key }) => selection[key].length) || focusedFilter === "clear" ? (
+                <button type="button" onClick={() => updateFilters({ level: selection.level, difficulty: [], format: [], genre: [], page: 1 })}
+                  onFocus={() => setFocusedFilter("clear")} onBlur={() => setFocusedFilter(null)}
+                  className="inline-flex min-h-11 items-center rounded-sm font-medium text-accent-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Xóa bộ lọc</button>
               ) : null}
             </div>
             {selected.rows.length ? (

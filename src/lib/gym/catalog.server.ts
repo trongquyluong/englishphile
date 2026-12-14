@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { isTimedPractice } from "@/lib/problems/timed-practice";
 import { questionSetVersion } from "@/lib/question-set-version";
 import {
-  catalogPageSize, catalogPagination, classifyProblem, formatPracticeScore, listeningSchoolLevels, matchCatalogFilters,
+  catalogPageSize, catalogPagination, classifyProblem, formatPracticeScore, gymBankForSkill, lexicoDisplayTitle, listeningSchoolLevels, matchCatalogFilters,
   type CatalogCounts, type CatalogPage, type CatalogRow, type CatalogSelection, type SchoolLevel,
 } from "./catalog";
 
@@ -80,6 +80,7 @@ type Classification = {
   id: string;
   slug: string;
   skillType: SkillType;
+  questionType: QuestionType;
   topics: string[];
   questions: { type: QuestionType; metadata?: unknown; options?: unknown }[];
 };
@@ -90,7 +91,7 @@ async function classifyLevel(tx: Prisma.TransactionClient, skills: SkillType[], 
   // returning question IDs, answer choices, prompts or whole metadata objects.
   const entries = await tx.$queryRaw<Classification[]>`
     ${leveledProblems(skills, listeningEnabled, level)}
-    SELECT p.id, p.slug, p."skillType",
+    SELECT p.id, p.slug, p."skillType", p."questionType",
       ARRAY(SELECT t.name FROM "ProblemTopic" pt JOIN "Topic" t ON t.id = pt."topicId" WHERE pt."problemId" = p.id) AS topics,
       (
         SELECT jsonb_agg(DISTINCT jsonb_build_object(
@@ -118,8 +119,8 @@ async function classifyLevel(tx: Prisma.TransactionClient, skills: SkillType[], 
       ) AS questions
     FROM leveled JOIN "Problem" p ON p.id = leveled.id WHERE leveled.level = ${level}
   `;
-  return entries.map(({ id, slug, skillType, topics, questions }) => {
-    const classification = classifyProblem(skillType, questions, topics, slug);
+  return entries.map(({ id, slug, skillType, questionType, topics, questions }) => {
+    const classification = classifyProblem(skillType, questions, topics, slug, questionType);
     if (skillType === "LISTENING" && authenticListeningProblems.has(slug)) classification.genres = ["authentic"];
     return { id, ...classification };
   });
@@ -144,11 +145,14 @@ export async function getProblemCatalog(
       skip: (page - 1) * catalogPageSize,
       take: catalogPageSize,
       select: {
-        id: true, title: true, slug: true, skillType: true, estimatedMinutes: true,
+        id: true, title: true, slug: true, skillType: true, gymNumber: true, estimatedMinutes: true,
         questions: { where: { contentStatus: "PUBLISHED" }, select: { id: true, updatedAt: true } },
       },
     }) : [];
-    const rows = await addPracticeResults(tx, problems, userId);
+    const formatsById = new Map(classifications.map(row => [row.id, row.formats]));
+    const rows = await addPracticeResults(tx, problems.map(problem => ({
+      ...problem, title: lexicoDisplayTitle(problem, formatsById.get(problem.id) ?? []),
+    })), userId);
     return { counts, selected: { filters: { ...filters, level }, formats, genres, count: ids.length, page, pages, rows } };
   }, { isolationLevel: "RepeatableRead" });
 }
@@ -184,7 +188,7 @@ async function addPracticeResults(
   const activeIds = new Set(activeAttempts.map(attempt => attempt.problemId));
   const secret = getAuthSecret();
 
-  return problems.map(({ id, title, slug, questions }) => {
+  return problems.map(({ id, title, slug, skillType, questions }) => {
     const result = resultById.get(id);
     const href = "/problems/" + encodeURIComponent(slug);
     const practiceKey = "englishphile:practice-draft:" + id + ":" + questionSetVersion(questions, secret);
@@ -193,9 +197,9 @@ async function addPracticeResults(
       id, title, href,
       score: result && formatPracticeScore(result.score, result.total),
       reviewHref: result && href + "?submission=" + encodeURIComponent(result.id),
-      ...(timedIds.has(id) ? { timed: { active: activeIds.has(id) } } : {
-        draft: { practiceKey, pendingKey: userId ? practiceKey + ":pending:" + userId : null },
-      }),
+      ...(timedIds.has(id) ? { timed: { active: activeIds.has(id) } } : {}),
+      ...(!timedIds.has(id) || gymBankForSkill(skillType) === "LEXICO"
+        ? { draft: { practiceKey, pendingKey: userId ? practiceKey + ":pending:" + userId : null } } : {}),
     };
   });
 }

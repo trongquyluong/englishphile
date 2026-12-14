@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type SyntheticEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { gymBankForSkill, gymPathBySkill } from "@/lib/gym/catalog";
 import { useTimedPractice } from "./useTimedPractice";
 import { isTimedPractice } from "@/lib/problems/timed-practice";
 import { GymPracticeToolbar } from "./GymPracticeToolbar";
@@ -107,18 +108,42 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
   const draftKey = !previewMode && !reviewOnly && questionSetVersion ? `englishphile:practice-draft:${problem.id}:${questionSetVersion}` : null;
   const pendingKey = draftKey && isAuthenticated ? `${draftKey}:pending:${learnerId ?? "learner"}` : null;
 
-  const gymWorkspace = !previewMode && !reviewOnly && (problem.skillType === "READING" || problem.skillType === "LISTENING");
-  const hasTimer = gymWorkspace && isTimedPractice(problem.skillType, problem.estimatedMinutes) && Boolean(problem.questions.length);
-  const serverTimer = hasTimer && isAuthenticated && !initialResult;
-  const timed = useTimedPractice(problem.id, questionSetVersion, serverTimer, restartTimedPractice);
+  const isLexico = gymBankForSkill(problem.skillType) === "LEXICO";
+  const hasTimer = !previewMode && !reviewOnly && isTimedPractice(problem.skillType, problem.estimatedMinutes) && Boolean(problem.questions.length);
+  const gymWorkspace = !previewMode && !reviewOnly && (hasTimer || problem.skillType === "READING" || problem.skillType === "LISTENING");
+  const serverTimer = hasTimer && isAuthenticated && !result;
+  const timed = useTimedPractice(problem.id, questionSetVersion, serverTimer, restartTimedPractice,
+    isLexico && pendingKey ? pendingKey + ":timed" : undefined);
   const [guestExpired, setGuestExpired] = useState(false);
   const expired = serverTimer ? timed.seconds === 0 : guestExpired;
   const timedBlocked = serverTimer && (timed.state?.kind !== "active" || timed.status === "error" || timed.status === "auth");
-  const timerKey = hasTimer && !isAuthenticated && draftKey ? draftKey + ":timer:" + (learnerId ?? (isAuthenticated ? "learner" : "guest")) : null;
+  const timerKey = hasTimer && !isAuthenticated && draftKey ? draftKey + ":timer:guest" : null;
+  const positionKey = isLexico && hasTimer && !result && draftKey ? draftKey + ":question" : null;
+  const attemptId = timed.state?.kind === "active" ? timed.state.id : undefined;
+  const questionsRegion = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (result) resultHeading.current?.focus();
   }, [result]);
+
+  useEffect(() => {
+    if (!positionKey || expired || (serverTimer && !attemptId)) return;
+    try {
+      const saved = JSON.parse(window.sessionStorage.getItem(positionKey) ?? "null");
+      if (!saved || (saved.attemptId && saved.attemptId !== attemptId)) return;
+      const question = questionsRegion.current?.querySelector(`[data-practice-question="${CSS.escape(saved.questionId)}"]`);
+      question?.scrollIntoView({ block: "start" });
+    } catch { /* Position is optional when browser storage is unavailable. */ }
+  }, [attemptId, expired, positionKey, serverTimer]);
+
+  function rememberQuestion(event: SyntheticEvent) {
+    if (!positionKey || expired || !(event.target instanceof Element)) return;
+    const questionId = event.target.closest<HTMLElement>("[data-practice-question]")?.dataset.practiceQuestion;
+    if (!questionId) return;
+    try {
+      window.sessionStorage.setItem(positionKey, JSON.stringify({ questionId, attemptId }));
+    } catch { /* Position is optional when browser storage is unavailable. */ }
+  }
 
   const storedDraft = useSyncExternalStore(noDraftSubscription, () => {
     try { return draftKey ? window.sessionStorage.getItem(draftKey) : null; } catch { return null; }
@@ -132,7 +157,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
       return null;
     }
   }, () => null);
-  const pending = Boolean(pendingPayload || storedPending);
+  const pending = !serverTimer && Boolean(pendingPayload || storedPending);
   const questionIds = useMemo(() => problem.questions.map((question) => question.id), [problem.questions]);
   const fallbackPendingAnswers = useMemo(() => {
     const rawPending = pendingPayload ?? storedPending;
@@ -144,7 +169,24 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
       return {};
     }
   }, [pendingPayload, storedPending, questionIds]);
-  const answers = serverTimer ? timed.answers : editedAnswers ?? (storedDraft ? parseDraft(storedDraft, questionIds) : fallbackPendingAnswers);
+  const localAnswers = useMemo(
+    () => storedDraft ? parseDraft(storedDraft, questionIds) : fallbackPendingAnswers,
+    [fallbackPendingAnswers, questionIds, storedDraft],
+  );
+  const answers = serverTimer ? timed.state?.kind === "ready" && !restartTimedPractice ? localAnswers : timed.answers : editedAnswers ?? localAnswers;
+
+  async function startTimedPractice() {
+    const draft = isLexico && !restartTimedPractice && timed.state?.kind === "ready" ? localAnswers : undefined;
+    if (restartTimedPractice && positionKey) {
+      try { window.sessionStorage.removeItem(positionKey); } catch { /* A new attempt also has a new ID. */ }
+    }
+    const started = await timed.request("start", draft);
+    if (!isLexico || started?.kind !== "active") return;
+    try {
+      if (draft && draftKey) window.sessionStorage.removeItem(draftKey);
+      if (draft && pendingKey) window.sessionStorage.removeItem(pendingKey);
+    } catch { /* The restored answers are already on the server. */ }
+  }
 
   const answeredCount = useMemo(
     () =>
@@ -347,9 +389,10 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
         <>
           {gymWorkspace ? (
             <GymPracticeToolbar
-              backHref={problem.skillType === "READING" ? "/gym/reading" : "/gym/listening"}
+              backHref={isLexico ? gymPathBySkill.USE_OF_ENGLISH : problem.skillType === "READING" ? gymPathBySkill.READING : gymPathBySkill.LISTENING}
               signInHref={!isAuthenticated || sessionExpired || timed.status === "auth" ? authUrl("/auth/sign-in", reviewHref) : undefined}
-              minutes={hasTimer ? problem.estimatedMinutes ?? null : null}
+              minutes={hasTimer ? problem.estimatedMinutes : null}
+              minutesOnly={isLexico}
               seconds={serverTimer ? timed.seconds : undefined}
               onGuestExpire={() => setGuestExpired(true)}
               timerKey={timerKey}
@@ -371,7 +414,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
               {timed.state.kind === "changed" && !restartTimedPractice ? (
                 <Link href={"/problems/" + encodeURIComponent(problem.slug) + "?retry=1"} className="btn btn-primary">Tải lại bài</Link>
               ) : (
-                <button type="button" className="btn btn-primary" disabled={timed.busy} onClick={() => { void timed.request("start"); }}>
+                <button type="button" className="btn btn-primary" disabled={timed.busy} onClick={startTimedPractice}>
                   {timed.busy ? "Đang mở lượt…" : "Bắt đầu làm bài"}
                 </button>
               )}
@@ -396,7 +439,9 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
           {gymWorkspace && error ? <p role="alert" className="rounded-lg border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
           {gymWorkspace && draftUnavailable ? <p role="alert" className="text-sm text-warning">Không thể giữ câu trả lời trong thẻ này. Hãy sao chép câu trả lời trước khi rời trang.</p> : null}
           {gymWorkspace && draftKey && !draftUnavailable && !isAuthenticated ? <p className="text-xs text-ink-soft">Câu trả lời được giữ tạm trong thẻ này.</p> : null}
-          <QuestionRenderer practice gymWorkspace={gymWorkspace} problem={problem} answers={answers} onChange={handleChange} disabled={isSubmitting || pending || timed.busy || expired || timedBlocked} />
+          <div ref={questionsRegion} onFocusCapture={rememberQuestion} onClickCapture={rememberQuestion}>
+            <QuestionRenderer practice gymWorkspace={gymWorkspace} problem={problem} answers={answers} onChange={handleChange} disabled={isSubmitting || pending || timed.busy || expired || timedBlocked} />
+          </div>
           {!previewMode && !gymWorkspace ? (
             <footer className="grid gap-3 border-t border-line py-4">
               {error ? <p role="alert" className="rounded-xl border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}

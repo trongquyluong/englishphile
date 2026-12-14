@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { ProblemClient } from "@/components/problems/ProblemClient";
+import { classifyProblem, gymBankForSkill, lexicoDisplayTitle } from "@/lib/gym/catalog";
 import { ProblemHeader } from "@/components/problems/ProblemHeader";
 import { authUrl } from "@/lib/auth/return-destination";
 import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
@@ -92,11 +93,16 @@ export default async function ProblemDetailPage({ params, searchParams }: PagePr
     visibleQuestions.map((question) => question.id),
   );
   const clientProblem = toLearnerProblemDTO({ ...problem, sourceCollection: null, problemTopics: [], questions: visibleQuestions }, writingRubrics);
+  const displayTitle = gymBankForSkill(problem.skillType) === "LEXICO"
+    ? lexicoDisplayTitle(problem, classifyProblem(
+        problem.skillType, problem.questions.filter(question => question.contentStatus === "PUBLISHED"), [], problem.slug, problem.questionType,
+      ).formats)
+    : undefined;
   const currentQuestionSetVersion = questionSetVersion(visibleQuestions, getAuthSecret());
 
   return (
     <div className="grid gap-5">
-      <ProblemHeader problem={clientProblem} questionCount={initialResult?.answers.length} compact={
+      <ProblemHeader problem={clientProblem} displayTitle={displayTitle} questionCount={initialResult?.answers.length} compact={
         !initialResult && problem.contentStatus === "PUBLISHED" && (problem.skillType === "READING" || problem.skillType === "LISTENING")
       } />
       <ProblemClient

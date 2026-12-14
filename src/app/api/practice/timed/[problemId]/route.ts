@@ -11,7 +11,7 @@ const version = z.string().regex(/^[a-f0-9]{64}$/);
 const id = z.string().uuid();
 const inputSchema = z.discriminatedUnion("operation", [
   z.strictObject({ operation: z.literal("read") }),
-  z.strictObject({ operation: z.literal("start"), version, previousId: id.optional() }),
+  z.strictObject({ operation: z.literal("start"), version, previousId: id.optional(), answers: z.record(z.string(), z.unknown()).optional() }),
   z.strictObject({ operation: z.literal("save"), id, revision: z.int().nonnegative(), answers: z.record(z.string(), z.unknown()) }),
   z.strictObject({ operation: z.literal("submit"), id, revision: z.int().nonnegative(), answers: z.record(z.string(), z.unknown()) }),
 ]);
@@ -33,7 +33,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ pro
       const limit = await checkConfiguredRateLimit(RATE_LIMITS.SUBMISSION(user.id));
       if (limit.status !== "allowed") return json({ error: "Chưa thể xử lý lượt làm. Hãy thử lại." }, limit.status === "rate-limited" ? 429 : 503);
     }
-    if (input.operation === "save" || input.operation === "submit") {
+    if ("answers" in input && input.answers !== undefined) {
       input.answers = parsePracticeAnswerMap(input.answers);
     }
     return json(await updateTimedPractice(user.id, problemId, input));
