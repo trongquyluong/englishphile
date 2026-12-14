@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { Prisma, type Question } from "@prisma/client";
 import { classifyProblem, isSentenceRewrite, practiceFormats } from "@/lib/gym/catalog";
@@ -200,8 +200,8 @@ async function main() {
     const reason = "Gym v2 " + expected.revision;
     const retired = expected.report.filter(row => row.reason);
     if (command === "--undo") {
-      for (const row of retired) await tx.problem.updateMany({
-        where: { slug: row.slug, gymRetirementReason: reason + ": " + row.reason },
+      await tx.problem.updateMany({
+        where: { OR: retired.map(row => ({ slug: row.slug, gymRetirementReason: reason + ": " + row.reason })) },
         data: { gymRetirementReason: null, gymReplacementSlug: null },
       });
       await tx.problem.updateMany({
@@ -219,14 +219,19 @@ async function main() {
     if (missingErrorReplacement) throw new Error("Bộ Error Identification kế nhiệm cần có đủ câu 6 và 7 đã đối chiếu nguồn.");
     const sourceIds = plans.filter(row => row.reason).map(row => row.source.id).sort();
     await lockProblemsForAdminMutation(tx, sourceIds);
-    const newIds: string[] = [];
+    const existingBySlug = new Map((await tx.problem.findMany({
+      where: { slug: { in: replacements.map(item => item.slug) } },
+      select: { id: true, slug: true, gymRetirementReason: true,
+        questions: { orderBy: { orderIndex: "asc" }, select: { metadata: true } },
+      },
+    })).map(problem => [problem.slug, problem]));
+    const newProblems: (Prisma.ProblemCreateManyInput & { id: string })[] = [];
+    const newTopics: Prisma.ProblemTopicCreateManyInput[] = [];
+    const newQuestions: Prisma.QuestionCreateManyInput[] = [];
     const reusedIds: string[] = [];
     for (const item of replacements) {
       const head = item.head;
-      const previous = await tx.problem.findUnique({ where: { slug: item.slug }, select: {
-        id: true, gymRetirementReason: true,
-        questions: { orderBy: { orderIndex: "asc" }, select: { metadata: true } },
-      } });
+      const previous = existingBySlug.get(item.slug);
       if (previous) {
         const sourceIds = previous.questions.map(question =>
           (question.metadata as { gymRevisionSource?: { questionId?: string } } | null)?.gymRevisionSource?.questionId,
@@ -240,32 +245,37 @@ async function main() {
         continue;
       }
       const title = head.skillType === "READING" || head.skillType === "LISTENING" ? head.title : item.title;
-      const clone = await tx.problem.create({
-        data: {
-          slug: item.slug, title, sourceTitle: head.sourceTitle ?? head.title, gymLevel: item.level,
-          skillType: head.skillType, questionType: item.items[0].question.type, difficulty: head.difficulty,
-          statement: head.statement, instructions: head.instructions, estimatedMinutes: item.minutes,
-          sourceCollectionId: head.sourceCollectionId, importedBatchId: head.importedBatchId, contentPackId: head.contentPackId,
-          contentStatus: "NEEDS_REVIEW",
-          problemTopics: { create: head.problemTopics.map(({ topicId }) => ({ topicId })) },
-          questions: { create: item.items.map(({ source, question }, index) => ({
-            type: question.type, skillType: question.skillType, difficulty: question.difficulty,
-            prompt: question.type === "MCQ" ? questionPromptForGym(source.slug, question.prompt) : question.prompt,
-            passage: question.passage, options: json(question.options), answer: json(question.answer),
-            explanation: question.explanation, rootWord: question.rootWord, keyword: question.keyword,
-            targetSentence: question.targetSentence, lineNumber: question.lineNumber, orderIndex: index + 1,
-            metadata: json({ ...((question.metadata && !Array.isArray(question.metadata) && typeof question.metadata === "object") ? question.metadata : {}),
-              gymRevisionSource: { problemId: source.id, slug: source.slug, questionId: question.id } }),
-            contentStatus: "NEEDS_REVIEW",
-          })) },
-        }, select: { id: true },
+      const problemId = randomUUID();
+      newProblems.push({
+        id: problemId, slug: item.slug, title, sourceTitle: head.sourceTitle ?? head.title, gymLevel: item.level,
+        skillType: head.skillType, questionType: item.items[0].question.type, difficulty: head.difficulty,
+        statement: head.statement, instructions: head.instructions, estimatedMinutes: item.minutes,
+        sourceCollectionId: head.sourceCollectionId, importedBatchId: head.importedBatchId, contentPackId: head.contentPackId,
+        contentStatus: "NEEDS_REVIEW",
       });
-      newIds.push(clone.id);
+      newTopics.push(...head.problemTopics.map(({ topicId }) => ({ problemId, topicId })));
+      newQuestions.push(...item.items.map(({ source, question }, index): Prisma.QuestionCreateManyInput => ({
+        problemId, type: question.type, skillType: question.skillType, difficulty: question.difficulty,
+        prompt: question.type === "MCQ" ? questionPromptForGym(source.slug, question.prompt) : question.prompt,
+        passage: question.passage, options: json(question.options), answer: json(question.answer),
+        explanation: question.explanation, rootWord: question.rootWord, keyword: question.keyword,
+        targetSentence: question.targetSentence, lineNumber: question.lineNumber, orderIndex: index + 1,
+        metadata: json({ ...((question.metadata && !Array.isArray(question.metadata) && typeof question.metadata === "object") ? question.metadata : {}),
+          gymRevisionSource: { problemId: source.id, slug: source.slug, questionId: question.id } }),
+        contentStatus: "NEEDS_REVIEW",
+      })));
     }
+    if (newProblems.length) await tx.problem.createMany({ data: newProblems });
+    if (newTopics.length) await tx.problemTopic.createMany({ data: newTopics });
+    for (let start = 0; start < newQuestions.length; start += 200) {
+      await tx.question.createMany({ data: newQuestions.slice(start, start + 200) });
+    }
+    const newIds = newProblems.map(problem => problem.id);
     if (newIds.length || reusedIds.length) {
       const qa = await getContentQaReport({ problemIds: [...newIds, ...reusedIds] }, tx);
       if (qa.problems.some(result => !result.canPublish)) throw new Error("Content QA chặn bản Gym mới. " +
-        qa.problems.flatMap(result => result.issues.filter(issue => issue.severity === "ERROR").map(issue => issue.message)).join(" "));
+        qa.problems.flatMap(result => result.issues.filter(issue => issue.severity === "ERROR")
+          .map(issue => `${result.slug} ${issue.path}: ${issue.message}`)).join(" "));
       if (reusedIds.length) await tx.problem.updateMany({ where: { id: { in: reusedIds } }, data: { gymRetirementReason: null } });
       const now = new Date();
       await tx.problem.updateMany({ where: { id: { in: newIds } }, data: {
@@ -275,12 +285,17 @@ async function main() {
         contentStatus: "PUBLISHED", reviewedAt: now, reviewedById: reviewerId,
       } });
     }
-    for (const row of report.filter(item => item.reason)) await tx.problem.update({
-      where: { slug: row.slug }, data: {
-        gymRetirementReason: reason + ": " + row.reason,
-        gymReplacementSlug: row.replacements[0]?.slug ?? null,
-      },
-    });
+    const retirements = report.filter(row => row.reason);
+    if (retirements.length) {
+      const records = Prisma.join(retirements.map(row => Prisma.sql`(${row.slug}::text, ${reason + ": " + row.reason}::text, ${row.replacements[0]?.slug ?? null}::text)`));
+      const closed = await tx.$executeRaw`
+        UPDATE "Problem" p
+        SET "gymRetirementReason" = plan.reason, "gymReplacementSlug" = plan.replacement, "updatedAt" = ${new Date()}
+        FROM (VALUES ${records}) AS plan(slug, reason, replacement)
+        WHERE p.slug = plan.slug AND p."gymRetirementReason" IS NULL
+      `;
+      if (closed !== retirements.length) throw new Error("Phạm vi bài cần đóng lượt mới đã thay đổi.");
+    }
   }, { isolationLevel: "Serializable", timeout: 120_000 });
 }
 
