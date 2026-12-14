@@ -9,6 +9,7 @@ import { getContentQaReport } from "@/lib/content-packs/qa";
 import { lockProblemsForAdminMutation } from "@/lib/admin/mutation-locks";
 import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
 import { prisma } from "@/lib/prisma";
+import { questionPromptForGym } from "@/lib/problems/practice-copy";
 
 const problemSelect = {
   id: true, slug: true, title: true, skillType: true, questionType: true, difficulty: true,
@@ -22,6 +23,8 @@ type Source = Prisma.ProblemGetPayload<{ select: typeof problemSelect }>;
 type Candidate = { source: Source; question: Question };
 type Repair = Pick<Question, "prompt" | "options" | "answer" | "explanation" | "metadata">;
 type Pack = { problems: { slug: string; questions: Repair[] }[] };
+
+const errorPackSourceSlug = "pack-002-error-identification-002-set-02";
 
 const digest = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 const normalize = (text: string) => text.normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim();
@@ -47,7 +50,7 @@ function errorRepair(source: Source, question: Question, pack: Pack) {
   if (question.type !== "ERROR_IDENTIFICATION") return question;
   const contract = validateErrorIdentificationContract(question.options, question.answer, question.prompt);
   const number = (question.metadata as { questionNumber?: number } | null)?.questionNumber;
-  const ambiguous = source.slug === "pack-002-error-identification-002-set-02" &&
+  const ambiguous = source.slug === errorPackSourceSlug &&
     /^The data shows\b/i.test(question.prompt);
   if (contract.valid && !ambiguous) return question;
   const reference = pack.problems.find(problem => problem.slug === source.slug)?.questions.find(row => {
@@ -70,12 +73,10 @@ async function inventory(tx: Prisma.TransactionClient, pack: Pack) {
     orderBy: { slug: "asc" },
     select: problemSelect,
   });
-  const plans = rows.map(source => {
-    // Pack 002 explicitly targets advanced grammar. Older imported versions lack a school-level tag.
-    const advancedPack = source.difficulty === "CHUYEN" && source.skillType === "ERROR_IDENTIFICATION" &&
-      pack.problems.some(problem => problem.slug === source.slug);
-    const level = gymLevelForPractice(source.gymLevel, source.problemTopics.map(row => row.topic.name), source.questions) ??
-      (advancedPack ? "THPT" : undefined);
+  const plans = rows.flatMap(source => {
+    const level = gymLevelForPractice(source.gymLevel, source.problemTopics.map(row => row.topic.name),
+      source.skillType === "LISTENING" ? source.questions : []);
+    if (!level) return [];
     const before = source.questions.filter(isPracticeItem);
     const usable = before.flatMap(question => {
       if (question.type === "PRONUNCIATION_ODD_ONE_OUT" || (level === "THPT" && question.type === "TRIOS_GAPPED_SENTENCES")) return [];
@@ -89,14 +90,14 @@ async function inventory(tx: Prisma.TransactionClient, pack: Pack) {
       : usable.length !== before.length ? "Bộ có câu bị loại theo phân loại Gym hoặc chưa đạt kiểm tra Error Identification."
       : usable.some((question, index) => question !== before[index]) ? "Đổi sang bản Error Identification đã đối chiếu nguồn."
       : mixedRewrite ? "Tách câu viết lại thành bộ Writing riêng."
-      : gymSetIssue(level, before) ?? (level || writingPrompt ? null : "Bài chưa có cấp học được xác nhận để xếp vào kho Gym.");
-    return { source, level, before, usable, reason, writingPrompt };
+      : gymSetIssue(level, before) ?? null;
+    return [{ source, level, before, usable, reason, writingPrompt }];
   });
 
   const keptKeys = new Set(plans.filter(row => !row.reason).flatMap(row => row.before.map(key)));
   const groupsByFormat = new Map<string, Candidate[][]>();
   for (const row of plans) {
-    if (!row.reason || !row.level || row.usable.some(question => question.type === "WRITING_PROMPT")) continue;
+    if (!row.reason || row.usable.some(question => question.type === "WRITING_PROMPT")) continue;
     const { source } = row;
     const topics = source.problemTopics.map(({ topic }) => topic.name);
     const difficulty = classifyProblem(source.skillType, row.usable, topics, source.slug).difficulty ?? source.difficulty;
@@ -111,7 +112,8 @@ async function inventory(tx: Prisma.TransactionClient, pack: Pack) {
       const shared = selected.some(question => question.passage || question.type.includes("CLOZE") && question.metadata ||
         question.type.startsWith("LISTENING_") || question.skillType === "READING");
       if (shared && selected.length !== row.before.length) continue;
-      const sets = shared ? [selected] : selected.map(question => [question]);
+      const preserveReviewedErrorSet = source.slug === errorPackSourceSlug && format === "errorId";
+      const sets = shared || preserveReviewedErrorSet ? [selected] : selected.map(question => [question]);
       for (const set of sets) {
         const keys = set.map(key);
         if (keys.some(id => keptKeys.has(id)) || new Set(keys).size !== keys.length) continue;
@@ -144,14 +146,19 @@ async function inventory(tx: Prisma.TransactionClient, pack: Pack) {
   const report = plans.map(row => {
     const successors = replacements.filter(item => item.items.some(entry => entry.source.id === row.source.id));
     return {
-      slug: row.source.slug, level: row.level ?? null, gymNumber: row.source.gymNumber,
+      slug: row.source.slug, level: row.level, gymNumber: row.source.gymNumber,
       before: row.before.length, writingPrompt: row.writingPrompt, after: row.reason ? 0 : row.before.length,
       replacements: successors.map(item => ({ slug: item.slug, count: item.items.length, minutes: item.minutes })),
       minutes: row.source.estimatedMinutes, savedSubmissions: row.source._count.submissions,
       openAttempts: row.source._count.timedPracticeAttempts, reason: row.reason,
     };
   });
-  return { plans, replacements, report, revision: digest({
+  const repairedSource = plans.find(row => row.source.slug === errorPackSourceSlug && row.reason);
+  const missingErrorReplacement = Boolean(repairedSource && !replacements.some(replacement =>
+    [6, 7].every(number => replacement.items.some(({ source, question }) => source.id === repairedSource.source.id &&
+      (question.metadata as { questionNumber?: number } | null)?.questionNumber === number)),
+  ));
+  return { plans, replacements, report, outsideGym: rows.length - plans.length, missingErrorReplacement, revision: digest({
     report: report.map(row => ({ ...row, savedSubmissions: undefined, openAttempts: undefined })),
     replacements: replacements.map(item => ({ slug: item.slug, questions: item.items.map(entry => entry.question) })),
   }) };
@@ -164,9 +171,10 @@ async function main() {
   }
   const pack = JSON.parse(await readFile("content-packs/content-pack-002/07-error-identification-pack-002.json", "utf8")) as Pack;
   if (command === "--dry-run") {
-    const { report, revision, replacements } = await prisma.$transaction(tx => inventory(tx, pack), { isolationLevel: "RepeatableRead", timeout: 90_000 });
+    const { report, revision, replacements, outsideGym, missingErrorReplacement } = await prisma.$transaction(tx => inventory(tx, pack), { isolationLevel: "RepeatableRead", timeout: 90_000 });
     await writeFile(reportFile, JSON.stringify({
-      revision, summary: {
+      revision, missingErrorReplacement, summary: {
+        outsideGym,
         publishedBefore: report.length, kept: report.filter(row => !row.reason).length,
         retired: report.filter(row => row.reason).length, replacements: replacements.length,
         writingPrompts: report.filter(row => !row.reason && row.writingPrompt).length,
@@ -206,8 +214,9 @@ async function main() {
       where: { OR: retired.map(row => ({ slug: row.slug, gymRetirementReason: reason + ": " + row.reason })) },
     }) === retired.length;
     if (alreadyApplied) return;
-    const { plans, replacements, report, revision } = await inventory(tx, pack);
+    const { plans, replacements, report, revision, missingErrorReplacement } = await inventory(tx, pack);
     if (revision !== expected.revision) throw new Error("Dữ liệu đã thay đổi. Hãy chạy dry run mới và duyệt lại trước khi áp dụng.");
+    if (missingErrorReplacement) throw new Error("Bộ Error Identification kế nhiệm cần có đủ câu 6 và 7 đã đối chiếu nguồn.");
     const sourceIds = plans.filter(row => row.reason).map(row => row.source.id).sort();
     await lockProblemsForAdminMutation(tx, sourceIds);
     const newIds: string[] = [];
@@ -241,7 +250,8 @@ async function main() {
           problemTopics: { create: head.problemTopics.map(({ topicId }) => ({ topicId })) },
           questions: { create: item.items.map(({ source, question }, index) => ({
             type: question.type, skillType: question.skillType, difficulty: question.difficulty,
-            prompt: question.prompt, passage: question.passage, options: json(question.options), answer: json(question.answer),
+            prompt: question.type === "MCQ" ? questionPromptForGym(source.slug, question.prompt) : question.prompt,
+            passage: question.passage, options: json(question.options), answer: json(question.answer),
             explanation: question.explanation, rootWord: question.rootWord, keyword: question.keyword,
             targetSentence: question.targetSentence, lineNumber: question.lineNumber, orderIndex: index + 1,
             metadata: json({ ...((question.metadata && !Array.isArray(question.metadata) && typeof question.metadata === "object") ? question.metadata : {}),
