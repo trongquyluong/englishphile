@@ -2,6 +2,7 @@ import "server-only";
 
 import { type Prisma, type TimedPracticeAttempt } from "@prisma/client";
 import { randomUUID } from "node:crypto";
+import { gymLevelForPractice, gymPracticeProblemWhere, gymQuestionUnavailable } from "@/lib/gym/publication";
 import { getAuthSecret } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
@@ -71,13 +72,15 @@ export async function updateTimedPractice(userId: string, problemId: string, inp
     if (input.operation === "start") {
       if (row && (!row.closedAt || row.id !== input.previousId)) return state(row, now);
       const problem = await tx.problem.findFirst({
-        where: { id: problemId, contentStatus: "PUBLISHED" },
-        select: { skillType: true, estimatedMinutes: true },
+        where: { id: problemId, contentStatus: "PUBLISHED", ...gymPracticeProblemWhere },
+        select: { skillType: true, estimatedMinutes: true, gymLevel: true, problemTopics: { select: { topic: { select: { name: true } } } } },
       });
       if (!problem || !isTimedPractice(problem.skillType, problem.estimatedMinutes)) throw new TimedPracticeUnavailable();
       await requireLearnerProblemsAvailable(tx, [problemId]);
       const questions = await loadQuestions(tx, problemId);
-      if (!questions.length || questionSetVersion(questions, getAuthSecret()) !== input.version) throw new TimedPracticeUnavailable();
+      const level = gymLevelForPractice(problem.gymLevel, problem.problemTopics?.map(({ topic }) => topic.name) ?? [], questions);
+      if (!questions.length || gymQuestionUnavailable(questions, level) ||
+        questionSetVersion(questions, getAuthSecret()) !== input.version) throw new TimedPracticeUnavailable();
       const answers = input.answers ?? {};
       requireAnswerKeysBelongToQuestions(answers, questions.map(({ id }) => id));
       requireSupportedQuestionAnswerShapes(answers, questions);

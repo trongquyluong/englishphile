@@ -352,3 +352,18 @@ li {
 }
 
 html:has([data-gym-toolbar]) { scroll-padding-top: 8.5rem; }
+
+/* The same document stays mounted during client navigation and fullscreen changes. */
+body:has([data-gym-workspace]) #main-content {
+  max-width: none;
+  padding-top: 0;
+}
+body:has([data-gym-workspace]) [data-shell-navigation],
+body:has([data-gym-workspace]) [data-shell-verification],
+body:has([data-gym-workspace]) [data-shell-footer],
+body:has([data-gym-workspace]) [data-gym-page-heading] {
+  display: none;
+}
+[data-gym-workspace] [data-practice-question] {
+  scroll-margin-top: 5rem;
+}

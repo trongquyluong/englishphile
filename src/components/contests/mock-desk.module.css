@@ -223,7 +223,7 @@
 .questionTitle { scroll-margin-block-start: var(--mock-scroll-offset); }
 
 .workContainer[data-gym] {
-  --mock-scroll-offset: 8.5rem;
+  --mock-scroll-offset: 4.5rem;
 }
 .workContainer[data-gym] .material {
   background: var(--paper);

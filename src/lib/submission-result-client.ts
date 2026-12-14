@@ -64,12 +64,17 @@ function parseResultPayload(value: unknown, questionIds?: string[]): SubmissionR
     if (listeningKey !== undefined && (typeof listeningKey !== "string" || !listeningKey.trim() || listeningKey.length > 120)) {
       throw new Error("Invalid Listening review");
     }
+    const practiceReview = answer.practiceReview;
+    const isReviewText = (value: unknown) => value === null || typeof value === "string" && value.length <= MAX_EXPLANATION_LENGTH;
+    if (practiceReview !== undefined && (!practiceReview || typeof practiceReview !== "object" ||
+      !isReviewText(practiceReview.selected) || !isReviewText(practiceReview.correct))) throw new Error("Invalid practice review");
     normalizedAnswers.push({
       questionId: answer.questionId,
       isCorrect: answer.isCorrect,
       feedback: answer.feedback,
       ...(explanation ? { explanation } : {}),
       ...(listeningKey ? { listeningKey } : {}),
+      ...(practiceReview ? { practiceReview: { selected: practiceReview.selected, correct: practiceReview.correct } } : {}),
       ...(review ? { readingReview: { selected: review.selected, correct: review.correct } } : {}),
     });
   }

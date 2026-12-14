@@ -397,6 +397,8 @@ model Problem {
   gymLevel           GymSchoolLevel?
   gymBank            GymBank?
   gymNumber          Int?
+  gymRetirementReason String?
+  gymReplacementSlug String?
   slug               String              @unique
   skillType          SkillType
   questionType       QuestionType

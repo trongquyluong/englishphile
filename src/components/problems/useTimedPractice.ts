@@ -7,7 +7,7 @@ import { secondsRemaining } from "./GymTimer";
 
 type Command = "read" | "start" | "save" | "submit";
 
-export function useTimedPractice(problemId: string, version: string | undefined, enabled: boolean, restart: boolean, draftKey?: string) {
+export function useTimedPractice(problemId: string, version: string | undefined, enabled: boolean, restart: boolean, draftKey?: string, readInitialAnswers?: () => AnswerMap) {
   const [state, setState] = useState<PracticeAttemptState | null>(null);
   const [seconds, setSeconds] = useState<number | null>(null);
   const [status, setStatus] = useState<"idle" | "saving" | "offline" | "auth" | "error">("idle");
@@ -21,6 +21,7 @@ export function useTimedPractice(problemId: string, version: string | undefined,
   const retryAfter = useRef(0);
   const blocked = useRef(false);
   const mounted = useRef(false);
+  const restarted = useRef(false);
 
   const persistPending = useCallback((id: string | null) => {
     if (!draftKey) return;
@@ -96,7 +97,8 @@ export function useTimedPractice(problemId: string, version: string | undefined,
               }
             } catch { /* Ignore an unreadable draft. */ }
           }
-          if (command === "start" && restart) {
+          if (restart && !restarted.current) {
+            restarted.current = true;
             const url = new URL(window.location.href);
             url.searchParams.delete("retry");
             window.history.replaceState(null, "", url);
@@ -118,7 +120,7 @@ export function useTimedPractice(problemId: string, version: string | undefined,
           pending.current = {};
           persistPending(null);
           if (next.kind === "changed") setSeconds(null);
-          if (next.kind === "submitted" && (!restart || command !== "read" || prior?.kind === "active")) {
+          if (next.kind === "submitted" && (!restart || restarted.current || prior?.kind === "active")) {
             const url = new URL(window.location.href);
             url.search = new URLSearchParams({ submission: next.submissionId }).toString();
             window.location.replace(url);
@@ -150,7 +152,11 @@ export function useTimedPractice(problemId: string, version: string | undefined,
       const remaining = clock.current ? secondsRemaining(clock.current.end, now) : null;
       if (remaining !== null) setSeconds(remaining);
       if (now < retryAfter.current || blocked.current) return;
-      if (!current.current || remaining === 0) void request("read");
+      const state = current.current;
+      if (!state || remaining === 0) void request("read");
+      else if (state.kind === "ready" || (restart && !restarted.current && (state.kind === "submitted" || state.kind === "changed"))) {
+        void request("start", restart ? undefined : readInitialAnswers?.());
+      }
       else if (submitRequested.current) void request("submit");
       else if (remaining !== null && Object.keys(pending.current).length) void request("save");
     }
@@ -174,7 +180,7 @@ export function useTimedPractice(problemId: string, version: string | undefined,
       window.removeEventListener("pagehide", sync);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [enabled, request]);
+  }, [enabled, readInitialAnswers, request, restart]);
 
   function change(questionId: string, value: unknown) {
     if (current.current?.kind !== "active" || !clock.current || performance.now() >= clock.current.end || blocked.current || submitRequested.current) return;

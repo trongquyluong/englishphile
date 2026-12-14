@@ -4,9 +4,10 @@ import { GymCatalog } from "@/components/gym/GymCatalog";
 import { getCurrentUser } from "@/lib/auth/session";
 import { toLearnerWritingFeedback, toLearnerWritingGradeResult } from "@/lib/dto/writing-grade";
 import {
-  catalogPageSize, catalogPagination, catalogSelection, formatPracticeScore, matchCatalogFilters,
-  type CatalogCounts, type CatalogParams, type CatalogRow,
+  catalogSelection, formatPracticeScore, lexicoSkills, type CatalogParams,
 } from "@/lib/gym/catalog";
+import { getProblemCatalog } from "@/lib/gym/catalog.server";
+import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { hsgWritingPrompts } from "@/lib/hsg-writing-catalog";
 import { prisma } from "@/lib/prisma";
 import { deriveWritingDraftKey } from "@/lib/security/writing-draft-key";
@@ -17,8 +18,6 @@ type LatestRow = { id: string; promptSlug: string; createdAt: Date; resultJson: 
 export default async function GymWritingPage({ searchParams }: { searchParams?: Promise<CatalogParams> } = {}) {
   const base = "/gym/writing";
   const title = "Luyện viết";
-  const counts: CatalogCounts = { THCS: 0, THPT: 0 };
-  for (const prompt of hsgWritingPrompts) counts[prompt.level]++;
   const [params, user] = await Promise.all([searchParams, getCurrentUser()]);
   const filters = catalogSelection(params ?? {});
   const shortcut = user ? (
@@ -26,24 +25,12 @@ export default async function GymWritingPage({ searchParams }: { searchParams?: 
       Bài viết đã lưu
     </Link>
   ) : null;
-  const level = filters.level;
-  if (!level) return <GymCatalog title={title} base={base} catalog={{ counts, pendingFilters: filters }} shortcut={shortcut} />;
-
-  const prompts = hsgWritingPrompts.filter(prompt => prompt.level === level);
-  const formats = new Set(prompts.map(prompt => prompt.writingFormat));
-  const matches = prompts.filter(prompt => matchCatalogFilters({
-    difficulty: prompt.practiceDifficulty,
-    formats: [prompt.writingFormat],
-  }, filters));
-  const { page, pages } = catalogPagination(matches.length, filters.page);
-  const rows: CatalogRow[] = matches
-    .sort((a, b) => a.practiceNumber - b.practiceNumber)
-    .slice((page - 1) * catalogPageSize, page * catalogPageSize)
-    .map(prompt => ({
-      id: prompt.slug,
-      title: prompt.title,
-      href: "/gym/writing/grader?prompt=" + encodeURIComponent(prompt.slug),
-    }));
+  const supplements = [...hsgWritingPrompts].sort((a, b) => a.practiceNumber - b.practiceNumber).map(prompt => ({
+    level: prompt.level, format: prompt.writingFormat, difficulty: prompt.practiceDifficulty,
+    row: { id: prompt.slug, title: prompt.title, href: "/gym/writing/grader?prompt=" + encodeURIComponent(prompt.slug) },
+  }));
+  const catalog = await getProblemCatalog([...lexicoSkills, "WRITING"], isListeningLearnerEnabled(), filters, user?.id, supplements);
+  const rows = catalog.selected?.rows.filter(row => row.href.startsWith("/gym/writing/grader?")) ?? [];
   const slugs = rows.map(row => row.id);
   const latest = user && slugs.length ? await prisma.$queryRaw<LatestRow[]>`
     SELECT DISTINCT ON ("promptSlug") "id", "promptSlug", "createdAt", "resultJson"
@@ -64,7 +51,5 @@ export default async function GymWritingPage({ searchParams }: { searchParams?: 
     if (result || row.feedbackOnly || submission.resultJson === null) row.reviewHref = writingReviewHref(row.id, submission.id);
   }
 
-  return <GymCatalog title={title} base={base} catalog={{
-    counts, selected: { filters: { ...filters, level }, formats, genres: new Set(), count: matches.length, page, pages, rows },
-  }} shortcut={shortcut} />;
+  return <GymCatalog title={title} base={base} catalog={catalog} shortcut={shortcut} />;
 }

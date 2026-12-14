@@ -1,3 +1,4 @@
+import { gymPracticeProblemWhere, gymQuestionUnavailable } from "@/lib/gym/publication";
 import { NextResponse } from "next/server";
 import { createHash, createHmac } from "node:crypto";
 import { checkQuestionAnswer, getSubmissionStatus } from "@/lib/answer-checking";
@@ -7,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { isTimedPractice } from "@/lib/problems/timed-practice";
 import { persistProblemSubmission } from "@/lib/problems/persist-submission";
 import { listeningKeyForReview } from "@/lib/problems/listening-review";
+import { practiceAnswerForReview, practiceReviewQuestionSelect } from "@/lib/problems/practice-review";
 import { readingChoiceForReview } from "@/lib/problems/reading-review";
 import { toSubmissionResultDTO } from "@/lib/dto/submission";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
@@ -87,6 +89,7 @@ export async function POST(request: Request) {
     throw error;
   }
 
+  const gymReview = request.headers.get("X-Englishphile-Review") === "gym";
   const submissionId = body.attemptId ? `practice_${createHash("sha256").update(JSON.stringify([user.id, body.attemptId.toLowerCase()])).digest("hex")}` : undefined;
   const fingerprint = submissionId ? createHmac("sha256", getAuthSecret()).update(JSON.stringify(canonical({ problemId: body.problemId, questionSetVersion: body.questionSetVersion, answers: body.answers }))).digest("hex") : undefined;
   async function replay() {
@@ -97,7 +100,7 @@ export async function POST(request: Request) {
         problem: { select: { contentStatus: true } },
         submissionAnswers: {
           orderBy: { question: { orderIndex: "asc" } },
-          include: { question: { select: { contentStatus: true, explanation: true, type: true, answer: true, options: true } } },
+          include: { question: { select: practiceReviewQuestionSelect } },
         },
       },
     });
@@ -121,6 +124,7 @@ export async function POST(request: Request) {
           problemPublished && answer.question?.contentStatus === "PUBLISHED"
             ? answer.question.explanation
             : null,
+        practiceReview: gymReview && problemPublished && answer.question?.contentStatus === "PUBLISHED" ? practiceAnswerForReview(answer.question, answer.studentAnswer) : undefined,
         listeningKey: problemPublished && answer.question?.contentStatus === "PUBLISHED" ? listeningKeyForReview(answer.question) : undefined,
         readingReview: problemPublished && answer.question?.contentStatus === "PUBLISHED"
           ? readingChoiceForReview(answer.question, answer.studentAnswer)
@@ -136,7 +140,7 @@ export async function POST(request: Request) {
     where: {
       problemId: body.problemId,
       contentStatus: "PUBLISHED",
-      problem: { contentStatus: "PUBLISHED" },
+      problem: { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere },
     },
     orderBy: { orderIndex: "asc" },
   });
@@ -190,13 +194,13 @@ export async function POST(request: Request) {
     try {
       outcome = await prisma.$transaction(async (tx) => {
         const currentQuestions = await tx.question.findMany({
-          where: { problemId: body.problemId, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } },
+          where: { problemId: body.problemId, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere } },
           orderBy: { orderIndex: "asc" },
           include: { problem: { select: { skillType: true, estimatedMinutes: true } } },
         });
         const problem = currentQuestions[0]?.problem;
         if (problem && isTimedPractice(problem.skillType, problem.estimatedMinutes)) throw new TimedPracticeRequired();
-        if (!currentQuestions.length || questionSetVersion(currentQuestions, getAuthSecret()) !== body.questionSetVersion) {
+        if (!currentQuestions.length || gymQuestionUnavailable(currentQuestions) || questionSetVersion(currentQuestions, getAuthSecret()) !== body.questionSetVersion) {
           throw new QuestionSetChangedError();
         }
         await requireLearnerProblemsAvailable(tx, [body.problemId]);
@@ -279,6 +283,7 @@ export async function POST(request: Request) {
       explanation: result.question.explanation,
       listeningKey: listeningKeyForReview(result.question),
       readingReview: readingChoiceForReview(result.question, result.studentAnswer),
+      practiceReview: gymReview ? practiceAnswerForReview(result.question, result.studentAnswer) : undefined,
     })),
     listeningTranscripts,
   });

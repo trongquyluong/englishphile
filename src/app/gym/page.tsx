@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PracticeEntryLink } from "@/components/gym/PracticeEntryLink";
 import type { Metadata } from "next";
 import { ArrowRight, BarChart3, BookOpen, Dumbbell, Headphones, PenTool, Sparkles, Target } from "lucide-react";
 import { ResultCards } from "@/components/diagnostic-v2/ResultCards";
@@ -51,6 +52,22 @@ const gymCards = [
 
 export default async function GymPage() {
   const user = await getCurrentUser();
+  const listeningEnabled = isListeningLearnerEnabled();
+  const activeRetired = user ? await prisma.timedPracticeAttempt.findMany({
+    where: {
+      userId: user.id, closedAt: null, deadline: { gt: new Date() },
+      problem: { contentStatus: "PUBLISHED", gymRetirementReason: { not: null }, ...(!listeningEnabled ? { skillType: { not: "LISTENING" } } : {}) },
+    },
+    take: 6, orderBy: { deadline: "asc" },
+    select: { id: true, problem: { select: { slug: true, title: true } } },
+  }) : [];
+  const resumeRetired = activeRetired.length ? (
+    <section aria-label="Bài đang làm" className="grid gap-2 rounded-xl border border-line bg-panel p-4">
+      <h2 className="font-semibold">Bài đang làm</h2>
+      {activeRetired.map(attempt => <PracticeEntryLink key={attempt.id} href={"/problems/" + encodeURIComponent(attempt.problem.slug)}
+        className="min-h-11 text-sm font-semibold text-accent-strong hover:underline">Tiếp tục {attempt.problem.title}</PracticeEntryLink>)}
+    </section>
+  ) : null;
   const pilotResults = user && pilotLearnerAllowed(user.id) ? (
     <section className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -60,7 +77,7 @@ export default async function GymPage() {
       <ResultCards userId={user.id} compact />
     </section>
   ) : null;
-  if (!isListeningLearnerEnabled()) {
+  if (!listeningEnabled) {
     return (
       <div data-seasonal-page className="grid gap-6">
         <section className="surface-mint rounded-3xl p-6">
@@ -68,6 +85,7 @@ export default async function GymPage() {
           <p className="mt-3 text-sm text-ink-soft">Gợi ý và tiến độ cá nhân tạm thời không khả dụng. Bạn vẫn có thể chọn kỹ năng để luyện tập.</p>
           <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary mt-4">Tạo buổi luyện theo mục tiêu</Link>
         </section>
+        {resumeRetired}
         {pilotResults}
         <section id="kho-gym" aria-label="Kho luyện tập Gym" className="grid scroll-mt-24 gap-3 md:grid-cols-2 xl:grid-cols-4">
           {gymCards.filter((card) => card.href !== "/gym/listening").map((card) => {
@@ -188,13 +206,14 @@ export default async function GymPage() {
             {featuredRecommendation.reason?.trim() ? (
               <p className="mt-3 text-sm leading-6 text-ink-soft">{featuredRecommendation.reason}</p>
             ) : null}
-            <Link href={`/problems/${featuredRecommendation.slug}`} className="btn btn-primary mt-5 w-full rounded-lg sm:w-auto">
+            <PracticeEntryLink href={`/problems/${featuredRecommendation.slug}`} className="btn btn-primary mt-5 w-full rounded-lg sm:w-auto">
               Bắt đầu bài này
               <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
+            </PracticeEntryLink>
           </aside>
         ) : null}
       </section>
+      {resumeRetired}
       {pilotResults}
 
       {!pilotResults && !diagnosticCompleted ? (
@@ -277,7 +296,7 @@ export default async function GymPage() {
           )}
           <div className="mt-4 grid gap-3">
             {secondaryRecommendations.map((problem) => (
-              <Link
+              <PracticeEntryLink
                 key={problem.id}
                 href={`/problems/${problem.slug}`}
                 className="rounded-2xl bg-panel-muted p-4 transition-shadow hover:shadow-[var(--shadow-border-hover)]"
@@ -303,7 +322,7 @@ export default async function GymPage() {
                   <DifficultyBadge difficulty={problem.difficulty} />
                 </div>
                 <p className="mt-3 text-sm leading-6 text-ink-soft">{problem.reason}</p>
-              </Link>
+              </PracticeEntryLink>
             ))}
             {featuredRecommendation && !secondaryRecommendations.length ? (
               <div className="rounded-2xl bg-panel-muted p-4 text-sm text-ink-soft">
@@ -354,14 +373,14 @@ export default async function GymPage() {
               </Link>
             </div>
             <div className="rounded-2xl bg-panel-muted p-4">
-              <dt className="text-sm text-ink-soft">Submission gần đây</dt>
+              <dt className="text-sm text-ink-soft">Lượt nộp gần đây</dt>
               <dd className="mt-2 grid gap-2">
                 {recentSubmissions.map((submission) => (
-                  <Link key={submission.id} href={`/problems/${submission.problem.slug}`} className="text-sm font-semibold text-accent-strong">
+                  <Link key={submission.id} href={`/problems/${submission.problem.slug}?submission=${encodeURIComponent(submission.id)}`} className="text-sm font-semibold text-accent-strong">
                     {submission.problem.title}
                   </Link>
                 ))}
-                {!recentSubmissions.length ? <span className="text-sm text-ink-soft">Chưa có submission.</span> : null}
+                {!recentSubmissions.length ? <span className="text-sm text-ink-soft">Chưa có lượt nộp.</span> : null}
               </dd>
             </div>
           </dl>

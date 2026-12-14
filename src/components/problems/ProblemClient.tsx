@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { type SyntheticEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { type SyntheticEvent, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { gymBankForSkill, gymPathBySkill } from "@/lib/gym/catalog";
 import { useTimedPractice } from "./useTimedPractice";
 import { isTimedPractice } from "@/lib/problems/timed-practice";
+import { requestPracticeFullscreen } from "@/lib/gym/fullscreen";
 import { GymPracticeToolbar } from "./GymPracticeToolbar";
 import { QuestionRenderer } from "@/components/questions/QuestionRenderer";
 import { SubmissionResult } from "@/components/submissions/SubmissionResult";
@@ -25,11 +26,14 @@ type HistoryItem = {
 
 type ProblemClientProps = {
   problem: ClientProblem;
+  displayTitle?: string;
+  backHref?: string;
   history: HistoryItem[];
   isAuthenticated: boolean;
   learnerId?: string;
   previewMode?: boolean;
   reviewOnly?: boolean;
+  practiceClosed?: boolean;
   restartTimedPractice?: boolean;
   questionSetVersion?: string;
   initialResult?: SubmissionResultPayload;
@@ -91,7 +95,7 @@ export function parseDraft(raw: string | null, questionIds: string[]): AnswerMap
   } catch { return {}; }
 }
 
-export function ProblemClient({ problem, history, isAuthenticated, learnerId, previewMode = false, reviewOnly = false, restartTimedPractice = false, questionSetVersion, initialResult }: ProblemClientProps) {
+export function ProblemClient({ problem, displayTitle, backHref, history, isAuthenticated, learnerId, previewMode = false, reviewOnly = false, practiceClosed = false, restartTimedPractice = false, questionSetVersion, initialResult }: ProblemClientProps) {
   const [editedAnswers, setAnswers] = useState<AnswerMap | null>(null);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const [result, setResult] = useState<SubmissionResultPayload | null>(initialResult ?? null);
@@ -110,15 +114,21 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
 
   const isLexico = gymBankForSkill(problem.skillType) === "LEXICO";
   const hasTimer = !previewMode && !reviewOnly && isTimedPractice(problem.skillType, problem.estimatedMinutes) && Boolean(problem.questions.length);
-  const gymWorkspace = !previewMode && !reviewOnly && (hasTimer || problem.skillType === "READING" || problem.skillType === "LISTENING");
+  const gymWorkspace = !previewMode && !reviewOnly && !result;
   const serverTimer = hasTimer && isAuthenticated && !result;
+  const questionIds = useMemo(() => [...problem.questions].sort((a, b) => a.orderIndex - b.orderIndex).map((question) => question.id), [problem.questions]);
+  const restoreLocalAnswers = useCallback(() => {
+    try {
+      return draftKey ? parseDraft(window.sessionStorage.getItem(draftKey), questionIds) : {};
+    } catch { return {}; }
+  }, [draftKey, questionIds]);
   const timed = useTimedPractice(problem.id, questionSetVersion, serverTimer, restartTimedPractice,
-    isLexico && pendingKey ? pendingKey + ":timed" : undefined);
+    pendingKey ? pendingKey + ":timed" : undefined, restoreLocalAnswers);
   const [guestExpired, setGuestExpired] = useState(false);
   const expired = serverTimer ? timed.seconds === 0 : guestExpired;
   const timedBlocked = serverTimer && (timed.state?.kind !== "active" || timed.status === "error" || timed.status === "auth");
   const timerKey = hasTimer && !isAuthenticated && draftKey ? draftKey + ":timer:guest" : null;
-  const positionKey = isLexico && hasTimer && !result && draftKey ? draftKey + ":question" : null;
+  const positionKey = gymWorkspace && draftKey ? draftKey + ":question:" + (learnerId ?? "guest") : null;
   const attemptId = timed.state?.kind === "active" ? timed.state.id : undefined;
   const questionsRegion = useRef<HTMLDivElement>(null);
 
@@ -136,13 +146,25 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
     } catch { /* Position is optional when browser storage is unavailable. */ }
   }, [attemptId, expired, positionKey, serverTimer]);
 
-  function rememberQuestion(event: SyntheticEvent) {
-    if (!positionKey || expired || !(event.target instanceof Element)) return;
-    const questionId = event.target.closest<HTMLElement>("[data-practice-question]")?.dataset.practiceQuestion;
-    if (!questionId) return;
+  function storePosition(questionId: string) {
+    if (!positionKey || expired) return;
     try {
       window.sessionStorage.setItem(positionKey, JSON.stringify({ questionId, attemptId }));
     } catch { /* Position is optional when browser storage is unavailable. */ }
+  }
+
+  function rememberQuestion(event: SyntheticEvent) {
+    if (!(event.target instanceof Element)) return;
+    const questionId = event.target.closest<HTMLElement>("[data-practice-question]")?.dataset.practiceQuestion;
+    if (questionId) storePosition(questionId);
+  }
+
+  function jumpToQuestion(questionId: string) {
+    const target = questionsRegion.current?.querySelector<HTMLElement>('[data-practice-question="' + CSS.escape(questionId) + '"]');
+    if (!target) return;
+    target.scrollIntoView({ block: "start" });
+    target.querySelector<HTMLElement>("input:not(:disabled), select:not(:disabled), textarea:not(:disabled)")?.focus({ preventScroll: true });
+    storePosition(questionId);
   }
 
   const storedDraft = useSyncExternalStore(noDraftSubscription, () => {
@@ -158,7 +180,6 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
     }
   }, () => null);
   const pending = !serverTimer && Boolean(pendingPayload || storedPending);
-  const questionIds = useMemo(() => problem.questions.map((question) => question.id), [problem.questions]);
   const fallbackPendingAnswers = useMemo(() => {
     const rawPending = pendingPayload ?? storedPending;
     if (!rawPending) return {};
@@ -175,30 +196,18 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
   );
   const answers = serverTimer ? timed.state?.kind === "ready" && !restartTimedPractice ? localAnswers : timed.answers : editedAnswers ?? localAnswers;
 
-  async function startTimedPractice() {
-    const draft = isLexico && !restartTimedPractice && timed.state?.kind === "ready" ? localAnswers : undefined;
-    if (restartTimedPractice && positionKey) {
-      try { window.sessionStorage.removeItem(positionKey); } catch { /* A new attempt also has a new ID. */ }
+  const answeredQuestions = new Set(problem.questions.filter((question) => {
+    const answer = answers[question.id];
+    if (answer && typeof answer === "object") {
+      if (question.type === "ERROR_IDENTIFICATION") {
+        const parts = answer as { part?: string; correction?: string };
+        return Boolean(parts.part && parts.correction?.trim());
+      }
+      return Object.values(answer).some((value) => String(value ?? "").trim());
     }
-    const started = await timed.request("start", draft);
-    if (!isLexico || started?.kind !== "active") return;
-    try {
-      if (draft && draftKey) window.sessionStorage.removeItem(draftKey);
-      if (draft && pendingKey) window.sessionStorage.removeItem(pendingKey);
-    } catch { /* The restored answers are already on the server. */ }
-  }
-
-  const answeredCount = useMemo(
-    () =>
-      problem.questions.filter((question) => {
-        const answer = answers[question.id];
-        if (answer && typeof answer === "object") {
-          return Object.values(answer).some((value) => String(value ?? "").trim().length > 0);
-        }
-        return String(answer ?? "").trim().length > 0;
-      }).length,
-    [answers, problem.questions],
-  );
+    return Boolean(String(answer ?? "").trim());
+  }).map(question => question.id));
+  const answeredCount = answeredQuestions.size;
 
   const handleChange = (questionId: string, value: unknown) => {
     if (expired || timedBlocked || pending) return;
@@ -266,7 +275,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
 
       const response = await requestProblemSubmission(previewMode, () => fetch("/api/submissions", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Englishphile-Review": "gym" },
         body: payload,
         ...(controller ? { signal: controller.signal } : {}),
       }));
@@ -336,7 +345,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
     try {
       const response = await fetch(`/api/submissions/${encodeURIComponent(submissionId)}`, {
         method: "GET",
-        headers: { Accept: "application/json" },
+        headers: { Accept: "application/json", "X-Englishphile-Review": "gym" },
       });
       if (!response.ok) {
         if (response.status === 401) {
@@ -361,7 +370,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
     : "/problems/" + encodeURIComponent(problem.slug);
 
   return (
-    <div className="grid min-w-0 gap-5">
+    <div data-gym-workspace={gymWorkspace || undefined} className="grid min-w-0 gap-5">
       {previewMode ? (
         <p className="rounded-xl bg-warning-soft px-4 py-3 text-sm font-semibold text-warning">
           Chế độ xem trước dành cho quản trị — không lưu kết quả.
@@ -374,8 +383,9 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
             <h2 ref={resultHeading} id="practice-result" tabIndex={-1} className="scroll-mt-24 font-serif text-2xl font-semibold focus:outline focus:outline-accent">
               Kết quả và lời giải
             </h2>
-            {reviewOnly ? null : (
-              <Link href={"/problems/" + encodeURIComponent(problem.slug) + (hasTimer ? "?retry=1" : "")} onClick={() => {
+            {reviewOnly || practiceClosed ? null : (
+              <Link href={"/problems/" + encodeURIComponent(problem.slug) + (hasTimer ? "?retry=1" : "")} onClick={(event) => {
+                requestPracticeFullscreen(event);
                 if (!hasTimer) {
                   setResult(null);
                   setAnswers(null);
@@ -383,16 +393,18 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
               }} className="text-sm font-semibold text-accent underline">Làm lại bài</Link>
             )}
           </div>
-          <SubmissionResult result={result} />
+          <SubmissionResult result={result} gym />
         </section>
       ) : reviewOnly ? null : (
         <>
           {gymWorkspace ? (
             <GymPracticeToolbar
-              backHref={isLexico ? gymPathBySkill.USE_OF_ENGLISH : problem.skillType === "READING" ? gymPathBySkill.READING : gymPathBySkill.LISTENING}
+              backHref={backHref ?? (isLexico ? gymPathBySkill.USE_OF_ENGLISH : gymPathBySkill[problem.skillType as keyof typeof gymPathBySkill] ?? "/gym")}
+              title={displayTitle ?? problem.title}
+              answeredCount={answeredCount}
+              total={problem.questions.length}
               signInHref={!isAuthenticated || sessionExpired || timed.status === "auth" ? authUrl("/auth/sign-in", reviewHref) : undefined}
               minutes={hasTimer ? problem.estimatedMinutes : null}
-              minutesOnly={isLexico}
               seconds={serverTimer ? timed.seconds : undefined}
               onGuestExpire={() => setGuestExpired(true)}
               timerKey={timerKey}
@@ -401,39 +413,26 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
               emptyCount={problem.questions.length - answeredCount}
               canSubmit={Boolean(problem.questions.length) && !timedBlocked && !expired}
               confirm={confirm && !expired && !timedBlocked}
-              onConfirm={() => setConfirm(true)}
+              onConfirm={() => answeredCount < problem.questions.length ? setConfirm(true) : handleSubmit()}
               onCancel={() => setConfirm(false)}
               onSubmit={handleSubmit}
             />
           ) : null}
-          {serverTimer && (timed.state?.kind === "ready" || timed.state?.kind === "changed" || (restartTimedPractice && timed.state?.kind === "submitted")) ? (
-            <div className="rounded-lg border border-line bg-panel p-4">
-              <p className="mb-2 text-sm text-ink-soft">
-                {timed.state.kind === "changed" ? "Nội dung đã thay đổi. Hãy tải lại trang trước khi bắt đầu lượt mới." : "Đồng hồ bắt đầu khi bạn mở lượt làm. Bài chốt theo những câu đã lưu trước hạn."}
-              </p>
-              {timed.state.kind === "changed" && !restartTimedPractice ? (
-                <Link href={"/problems/" + encodeURIComponent(problem.slug) + "?retry=1"} className="btn btn-primary">Tải lại bài</Link>
-              ) : (
-                <button type="button" className="btn btn-primary" disabled={timed.busy} onClick={startTimedPractice}>
-                  {timed.busy ? "Đang mở lượt…" : "Bắt đầu làm bài"}
-                </button>
-              )}
-            </div>
+          {serverTimer && !expired && !timedBlocked && timed.status === "offline" ? (
+            <p role="status" className="text-sm text-warning">Chưa lưu được. Hệ thống sẽ thử lại khi có kết nối.</p>
           ) : null}
-          {serverTimer && timed.state?.kind === "active" && !expired && timed.status !== "auth" && timed.status !== "error" ? (
-            <p role="status" className="text-xs text-ink-soft">
-              {timed.busy
-                ? timed.status === "offline" ? "Chưa nộp được. Hệ thống sẽ tự thử lại." : "Đang nộp bài…"
-                : timed.status === "saving" ? "Đang lưu câu trả lời…"
-                  : timed.status === "offline" ? "Chưa lưu được. Hệ thống sẽ thử lại khi có kết nối." : "Đã đồng bộ với máy chủ."}
-            </p>
+          {serverTimer && timedBlocked && timed.status === "idle" && timed.state?.kind !== "changed" ? (
+            <p role="status" className="text-sm text-ink-soft">Đang khôi phục lượt làm…</p>
+          ) : null}
+          {serverTimer && timed.state?.kind === "changed" && !restartTimedPractice ? (
+            <Link href={"/problems/" + encodeURIComponent(problem.slug) + "?retry=1"} onClick={requestPracticeFullscreen} className="btn btn-primary justify-self-start">Tải lại bài</Link>
           ) : null}
           {serverTimer && expired && timed.state?.kind !== "submitted" && timed.status !== "auth" && timed.status !== "error" ? (
             <p role="status" className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">
               {timed.status === "offline" ? "Hết giờ. Đang chờ kết nối để kiểm tra trạng thái nộp. Các câu chưa đến máy chủ trước hạn có thể không được tính." : "Hết giờ, đang nộp bài…"}
             </p>
           ) : null}
-          {serverTimer && timed.status === "offline" && !expired && !timed.state ? (
+          {serverTimer && timed.status === "offline" && !expired && timedBlocked ? (
             <p role="status" className="text-sm text-warning">Chưa kết nối được để tải lượt làm. Hệ thống sẽ tự thử lại.</p>
           ) : null}
           {serverTimer && timed.status === "auth" ? <p role="alert" className="text-sm text-warning">Hãy đăng nhập lại bằng tài khoản đã dùng để mở lượt làm.</p> : null}
@@ -441,33 +440,22 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
           {guestExpired ? <p role="status" className="rounded-lg bg-warning-soft px-3 py-2 text-sm text-warning">Hết giờ. Bạn có thể xem bản nháp trong thẻ này. Bài làm thử không được ghi vào lịch sử tài khoản.</p> : null}
           {gymWorkspace && error ? <p role="alert" className="rounded-lg border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
           {gymWorkspace && draftUnavailable ? <p role="alert" className="text-sm text-warning">Không thể giữ câu trả lời trong thẻ này. Hãy sao chép câu trả lời trước khi rời trang.</p> : null}
-          {gymWorkspace && draftKey && !draftUnavailable && !isAuthenticated ? <p className="text-xs text-ink-soft">Câu trả lời được giữ tạm trong thẻ này.</p> : null}
-          <div ref={questionsRegion} onFocusCapture={rememberQuestion} onClickCapture={rememberQuestion}>
+          {gymWorkspace && questionIds.length > 1 ? (
+            <nav aria-label="Chuyển đến câu hỏi" className="mx-auto flex w-full max-w-3xl flex-wrap gap-1.5">
+              {questionIds.map((id, index) => (
+                <button key={id} type="button" onClick={() => jumpToQuestion(id)}
+                  aria-label={"Câu " + (index + 1) + (answeredQuestions.has(id) ? ", đã trả lời" : ", chưa trả lời")}
+                  className={"min-h-11 min-w-11 rounded-md px-2 text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-accent " +
+                    (answeredQuestions.has(id) ? "bg-accent-soft text-accent-strong" : "bg-panel ring-1 ring-inset ring-line")}>
+                  {index + 1}
+                </button>
+              ))}
+            </nav>
+          ) : null}
+          {gymWorkspace && draftKey && !draftUnavailable && !isAuthenticated ? <p className="sr-only">Câu trả lời được giữ tạm trong thẻ này.</p> : null}
+          <div ref={questionsRegion} className={gymWorkspace && problem.skillType !== "READING" ? "mx-auto w-full max-w-3xl min-w-0" : undefined} onFocusCapture={rememberQuestion} onClickCapture={rememberQuestion}>
             <QuestionRenderer practice gymWorkspace={gymWorkspace} problem={problem} answers={answers} onChange={handleChange} disabled={isSubmitting || pending || timed.busy || expired || timedBlocked} />
           </div>
-          {!previewMode && !gymWorkspace ? (
-            <footer className="grid gap-3 border-t border-line py-4">
-              {error ? <p role="alert" className="rounded-xl border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
-              {draftUnavailable ? (
-                <p role="alert" className="text-sm text-warning">Không thể giữ câu trả lời trong thẻ này. Hãy sao chép câu trả lời trước khi rời trang.</p>
-              ) : draftKey ? (
-                <p className="text-xs text-ink-soft">{answeredCount ? "Đã giữ nháp trong thẻ này cho đến khi nộp bài." : "Câu trả lời được giữ tạm trong thẻ này."}</p>
-              ) : null}
-              <div className="flex flex-wrap items-center justify-end gap-3">
-                <span className="text-sm text-ink-soft tabular-nums">
-                  <span aria-hidden="true">{answeredCount}/{problem.questions.length}</span>
-                  <span className="sr-only">Đã trả lời {answeredCount} trên {problem.questions.length} câu</span>
-                </span>
-                {isAuthenticated && !sessionExpired ? (
-                  <button type="button" onClick={handleSubmit} disabled={isSubmitting || !problem.questions.length} className="btn btn-primary">
-                    {isSubmitting ? "Đang nộp…" : pending ? "Thử nộp lại" : "Nộp bài"}
-                  </button>
-                ) : (
-                  <Link href={authUrl("/auth/sign-in", reviewHref)} className="btn btn-primary">Đăng nhập để nộp bài</Link>
-                )}
-              </div>
-            </footer>
-          ) : null}
         </>
       )}
 

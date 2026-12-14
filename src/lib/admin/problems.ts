@@ -1,3 +1,4 @@
+import { gymLevelForPractice, gymSetIssue } from "@/lib/gym/publication";
 import { readingPublicationIssues } from "@/lib/questions/reading-task";
 import { catalogSchoolLevel, catalogTopicIssue, gymBankForSkill } from "@/lib/gym/catalog";
 import { practiceRetirementKind } from "@/lib/problems/practice-retirement";
@@ -93,6 +94,8 @@ export async function validateProblemCanPublish(
   }
 
   const errors = readingPublicationIssues(questions).map(issue => issue.message);
+  const gymIssue = gymSetIssue(gymLevelForPractice(problem.gymLevel, [], questions), questions);
+  if (gymIssue) errors.push(gymIssue);
   for (const question of questions) {
     const questionErrors = questionPublishErrors(question);
     errors.push(...questionErrors.map((message) => `${question.prompt.slice(0, 40) || question.id}: ${message}`));
@@ -242,6 +245,8 @@ export async function updateProblemWithQuestions(
     if (normalizedProblemPayload.contentStatus === "PUBLISHED") {
       const submittedById = new Map(normalizedQuestionPayloads.map((question) => [question.id, question]));
       const candidateQuestions = stored.questions.map((question) => submittedById.get(question.id) ?? question);
+      const gymIssue = gymSetIssue(gymLevelForPractice(stored.gymLevel, normalizedProblemPayload.topicTags, candidateQuestions), candidateQuestions);
+      if (gymIssue) return { ok: false, message: gymIssue };
       const groupIssue = readingPublicationIssues(candidateQuestions)[0];
       if (groupIssue) return { ok: false, message: groupIssue.message };
       if (candidateQuestions.length === 0) return { ok: false, message: "Không thể publish bài chưa có câu hỏi." };
@@ -311,6 +316,8 @@ async function updateProblemStatusesInTransaction(
       const topicsIssue = catalogTopicIssue(target.problemTopics?.map(({ topic }) => topic.name) ?? []);
       if (topicsIssue) return { ok: false as const, message: topicsIssue };
       if (!target.questions.length) return { ok: false as const, message: "Không thể publish bài chưa có câu hỏi." };
+      const gymIssue = gymSetIssue(gymLevelForPractice(target.gymLevel, target.problemTopics?.map(({ topic }) => topic.name) ?? [], target.questions), target.questions);
+      if (gymIssue) return { ok: false as const, message: gymIssue };
       const groupIssue = readingPublicationIssues(target.questions)[0];
       if (groupIssue) return { ok: false as const, message: groupIssue.message };
       for (const question of target.questions) {

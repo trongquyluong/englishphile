@@ -51,7 +51,7 @@ export function ReadingItems({ items, answers, onChange, disabled }: {
             const unavailable = new Set(task.useOnce
               ? group.flatMap(item => item.question.id === question.id ? [] : [answers[item.question.id]])
               : []);
-            return <label key={question.id} className="grid gap-2 text-sm font-semibold">
+            return <label key={question.id} data-practice-question={question.id} className="grid gap-2 text-sm font-semibold">
               <span>Câu {number}. {question.prompt}</span>
               <select
                 aria-describedby={bankId}
@@ -66,13 +66,13 @@ export function ReadingItems({ items, answers, onChange, disabled }: {
             </label>;
           }
           if (question.type === "OPEN_CLOZE" || question.type === "SHORT_ANSWER") {
-            return <label key={question.id} className="grid gap-2 text-sm font-semibold">
+            return <label key={question.id} data-practice-question={question.id} className="grid gap-2 text-sm font-semibold">
               <span>Câu {number}. {question.prompt}</span>
               <input className="field min-h-11" value={selected} disabled={disabled}
                 onChange={event => onChange(question.id, event.target.value)} />
             </label>;
           }
-          return <MultipleChoiceQuestion key={question.id} question={question} number={number} value={selected} onChange={onChange} disabled={disabled} />;
+          return <div key={question.id} data-practice-question={question.id}><MultipleChoiceQuestion question={question} number={number} value={selected} onChange={onChange} disabled={disabled} /></div>;
         })}
       </section>
     );

@@ -1,3 +1,4 @@
+import { gymPracticeProblemWhere } from "@/lib/gym/publication";
 import { Prisma, type Difficulty, type SkillType } from "@prisma/client";
 import { randomInt } from "crypto";
 import Link from "next/link";
@@ -97,7 +98,7 @@ export default async function RandomPracticePage({ searchParams }: PageProps) {
 
   const baseWhere: Prisma.QuestionWhereInput = {
       contentStatus: "PUBLISHED",
-      problem: { contentStatus: "PUBLISHED" },
+      problem: { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere },
       ...(selectedSkills.length ? { skillType: { in: selectedSkills } } : {}),
       ...(selectedDifficulties.length ? { difficulty: { in: selectedDifficulties } } : {}),
   };

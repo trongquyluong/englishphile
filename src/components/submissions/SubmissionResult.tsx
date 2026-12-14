@@ -3,13 +3,15 @@ import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscr
 import { ScoreSummary } from "@/components/submissions/ScoreSummary";
 import type { SubmissionResultPayload } from "@/lib/problem-types";
 
-export function SubmissionResult({ result }: { result: SubmissionResultPayload }) {
+export function SubmissionResult({ result, gym = false }: { result: SubmissionResultPayload; gym?: boolean }) {
   return (
     <section className="grid gap-4">
-      <ScoreSummary result={result} />
+      <ScoreSummary result={result} gym={gym} />
       <div className="grid gap-3">
         {result.answers.map((answer, index) => {
           const Icon = answer.isCorrect === true ? CheckCircle2 : answer.isCorrect === false ? XCircle : CircleHelp;
+          const status = answer.isCorrect === true ? "Đúng" : answer.isCorrect === false ? "Sai" : "Chờ chấm";
+          const review = gym ? answer.practiceReview ?? answer.readingReview : answer.readingReview;
           const color =
             answer.isCorrect === true ? "text-success" : answer.isCorrect === false ? "text-danger" : "text-warning";
 
@@ -19,11 +21,11 @@ export function SubmissionResult({ result }: { result: SubmissionResultPayload }
                 <Icon className={`mt-0.5 size-5 shrink-0 ${color}`} aria-hidden="true" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold">Câu {index + 1}</p>
-                  <p className="mt-1 text-sm leading-6 text-ink-soft">{answer.feedback}</p>
-                  {answer.readingReview ? (
+                  {gym ? <span className={answer.isCorrect === null ? "text-xs text-warning" : "sr-only"}>{status}</span> : <p className="mt-1 text-sm leading-6 text-ink-soft">{answer.feedback}</p>}
+                  {review ? (
                     <dl className="mt-2 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-                      <div className="flex gap-2"><dt>Lựa chọn của bạn</dt><dd className="font-semibold">{answer.readingReview.selected ?? "Bỏ trống"}</dd></div>
-                      <div className="flex gap-2 text-success"><dt>Đáp án đúng</dt><dd className="font-semibold">{answer.readingReview.correct}</dd></div>
+                      <div className="flex gap-2"><dt>Lựa chọn của bạn</dt><dd className="font-semibold">{review.selected ?? "Bỏ trống"}</dd></div>
+                      {review.correct ? <div className="flex gap-2 text-success"><dt>Đáp án đúng</dt><dd className="font-semibold">{review.correct}</dd></div> : null}
                     </dl>
                   ) : null}
                   {answer.listeningKey ? (

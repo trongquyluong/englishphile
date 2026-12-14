@@ -14,7 +14,7 @@ const validOptions = [
   { id: "A", text: "The students" },
   { id: "B", text: "was" },
   { id: "C", text: "ready" },
-  { id: "D", text: "today" },
+  { id: "D", text: "today." },
 ];
 
 function storedProblem(

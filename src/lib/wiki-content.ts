@@ -1,8 +1,8 @@
 export type WikiCategoryId = "use-of-english" | "reading" | "writing" | "listening" | "exam-strategy";
 
 export type WikiBlock =
-  | { type: "paragraph"; text: string; lang?: string; englishExamples?: boolean }
-  | { type: "subheading"; text: string }
+  | { type: "paragraph"; text: string; lang?: string; englishExamples?: boolean; preserveLines?: boolean }
+  | { type: "subheading"; text: string; lang?: string }
   | { type: "quote"; text: string; lang: string }
   | { type: "list"; ordered: boolean; items: string[]; lang?: string }
   | { type: "table"; headers: string[]; rows: string[][] }
@@ -42,7 +42,331 @@ export const wikiCategoryOrder: WikiCategoryId[] = [
 
 export const wikiArticles: WikiArticle[] = [
   {
+    "slug": "cach-lam-reading-thi-hsg-tieng-anh",
+    "title": "Cách làm Reading trong đề thi HSG tiếng Anh",
+    "seoTitle": "Cách làm Reading thi HSG tiếng Anh và Chuyên Anh",
+    "description": "Cách làm Reading thi HSG tiếng Anh cho THCS và THPT. Tìm dẫn chứng, loại bẫy suy luận, làm Matching Headings và Gapped Text, rồi thử 8 câu có lời giải.",
+    "category": "reading",
+    "level": "THCS và THPT",
+    "author": "Englishphile",
+    "readingTime": "10 phút",
+    publishedAt: process.env.READING_HSG_PUBLISHED_AT,
+    "sections": [
+      {
+        "id": "intro",
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": "Khi đề hỏi *Why did the school change its plan?*, tìm câu nói về lý do đổi kế hoạch. Câu có chữ *plan* có thể chỉ cho biết kế hoạch mới là gì. Đọc thêm một câu trước hoặc sau, rồi thử nói lại lý do bằng lời của em trước khi nhìn phương án."
+          },
+          {
+            "type": "paragraph",
+            "text": "Cách đó dùng được cho phần đọc hiểu trong đề HSG tiếng Anh và thi Chuyên Anh. Số đoạn, dạng câu và thang điểm tùy đề. Trước lúc làm, xem mỗi nhóm yêu cầu chọn phương án, điền từ hay ghép đoạn. Với phần điền, ghi nhớ giới hạn từ và quy định dùng lại lựa chọn nếu đề có nêu."
+          }
+        ]
+      },
+      {
+        "id": "doc-bai-theo-ba-luot",
+        "heading": "Đọc bài theo ba lượt",
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": true,
+            "items": [
+              "**Đọc lướt để biết mỗi đoạn làm việc gì.** Ghi hai đến năm từ bên lề, chẳng hạn “lý do đổi giờ” hoặc “số liệu bị lệch”. Đọc qua chỗ có *however* hoặc *yet*. Câu đầu có thể nêu ý mà phần còn lại của đoạn sẽ bác bỏ.",
+              "**Đọc đề và tìm vùng có dẫn chứng.** Tên riêng, mốc thời gian và thuật ngữ hiếm giúp xác định đoạn. Khi tìm từ khóa, nghĩ cả đến từ đồng nghĩa. *A drop in attendance* có thể khớp với *fewer people came*.",
+              "**Đọc sát rồi đối chiếu với lựa chọn.** Kiểm tra ai làm, làm lúc nào, ở phạm vi nào và chắc tới mức nào. Nếu phân vân giữa hai đáp án, gạch dưới cụm khiến một đáp án đi quá lời tác giả. Để câu hỏi bao quát lại sau nếu các câu chi tiết giúp em hiểu mạch bài."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "text": "Gặp từ lạ, thử đọc tiếp hết câu. Nếu động từ, chủ ngữ và quan hệ giữa các ý đã rõ, em có thể làm câu hỏi mà chưa cần biết nghĩa chính xác của từ ấy. Quay lại tra nghĩa bằng ngữ cảnh khi từ đó nằm trong vùng dẫn chứng."
+          }
+        ]
+      },
+      {
+        "id": "cach-xu-ly-tung-dang-reading",
+        "heading": "Cách xử lý từng dạng Reading",
+        "blocks": [
+          {
+            "type": "table",
+            "headers": [
+              "Dạng",
+              "Việc cần làm"
+            ],
+            "rows": [
+              [
+                "Main Idea / Title",
+                "Viết một câu tóm bài, nêu chủ đề và điều tác giả nói về chủ đề ấy. Đáp án đúng phải bao quát các đoạn chính, kể cả đoạn cuối."
+              ],
+              [
+                "Detail / EXCEPT",
+                "Tìm câu chứa dẫn chứng, kể cả khi đề diễn đạt lại. Với EXCEPT, đánh dấu từng lựa chọn đã có căn cứ rồi chọn mục còn lại theo yêu cầu của đề."
+              ],
+              [
+                "Inference / Author’s Attitude",
+                "Khoanh từ thể hiện mức độ hoặc thái độ như *may*, *surprisingly* và *only*. Chọn kết luận có thể rút ra từ bài mà không cần thêm giả định."
+              ],
+              [
+                "Vocabulary in Context / Reference",
+                "Thử thay từ bằng nghĩa của từng lựa chọn. Với *this*, *they* hoặc *such measures*, đọc cả câu trước và kiểm tra đối tượng hoặc ý được nhắc lại."
+              ],
+              [
+                "True / False / Not Given",
+                "Dùng True khi bài xác nhận, False khi có căn cứ bác bỏ và Not Given khi thiếu mẩu thông tin quyết định. Áp dụng ba nhãn này khi đề có đủ ba lựa chọn."
+              ],
+              [
+                "Matching Headings",
+                "Tóm chức năng của cả đoạn trước khi đọc danh sách tiêu đề. Một con số hoặc ví dụ xuất hiện trong đoạn chưa đủ để chọn heading."
+              ],
+              [
+                "Gapped Text",
+                "Đọc một câu trước và một câu sau ô trống. So đại từ, thì, từ nối và chủ đề ở cả hai mép. Làm các ô có dấu hiệu rõ trước, rồi rà lại cả đoạn sau khi ghép."
+              ]
+            ]
+          },
+          {
+            "type": "subheading",
+            "text": "Bẫy suy luận thường nằm ở một cụm từ"
+          },
+          {
+            "type": "quote",
+            "text": "The later bus helped some pupils stay for clubs, although the school did not record how many used it.",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "Bài xác nhận có một số học sinh ở lại sinh hoạt câu lạc bộ nhờ chuyến xe muộn. Chọn *helped some pupils*. Bỏ *helped most pupils* vì từ *most* đòi hỏi một tỷ lệ mà bài chưa cho. Nếu mệnh đề hỏi *At least twenty pupils used the later bus*, dữ kiện còn thiếu là số người đi xe."
+          },
+          {
+            "type": "subheading",
+            "text": "Ghép câu vào đoạn bằng hai dấu nối"
+          },
+          {
+            "type": "quote",
+            "text": "The market used to open at seven. [___] That change made it easier for office workers to shop on their way home.",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "Nếu có lựa chọn *In June, the traders switched to a late-afternoon opening time*, thử đặt nó vào ô. *Switched* tiếp nối giờ mở cửa cũ. *That change* ở câu sau trỏ được về giờ mới. Một lựa chọn nói chợ có thêm quầy cá cũng cùng chủ đề, nhưng thiếu mối nối giải thích vì sao người đi làm có thể ghé mua trên đường về."
+          }
+        ]
+      },
+      {
+        "id": "bai-luyen-reading-hsg",
+        "heading": "Bài luyện Reading HSG có 8 câu và lời giải",
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": "Đoạn đọc sau do Englishphile biên soạn. Có thể đặt 12 phút cho lượt đầu, sau đó chữa bài ngoài giờ. Với mỗi câu chọn, gạch chân phần văn bản làm căn cứ."
+          },
+          {
+            "type": "subheading",
+            "text": "What a Bike Trial Can Tell Us",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "**A.** When Brookdale lent bicycles from three public buildings, the council wanted to find out whether short car journeys could be replaced. Anyone with a library card could borrow a bike for up to two hours. In the first six weeks, the council counted each loan, but the booking form did not ask how the borrower would otherwise have travelled.",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "**B.** Borrowing rose by 43 percent from the first fortnight to the last. An early report described the trial as a success, yet a follow-up survey complicated that conclusion. Of the 120 borrowers who replied, just 18 said a bike ride had replaced a car journey. Others reported that they would have walked, taken a bus or stayed at home. The survey reached only those who chose to reply, so the team treated it as a clue to what the booking figures had missed.",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "**C.** The three sites were also busy at different times. Bikes outside the library were often back before noon, while borrowers at the clinic regularly asked for one in mid-afternoon. The original schedule sent a van to collect all the bikes at one o’clock. The team began leaving several at the clinic until four and moving spare library bikes there when demand was high. This change reduced the number of people turned away at the clinic.",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "**D.** The council decided to keep the library and clinic sites open for another term. The new booking form would ask borrowers about the journey they would otherwise have made. A rise in bike loans and a fall in car journeys describe two different outcomes. That distinction will matter when the council compares the trial sites with a nearby area without a loan station. The team has yet to estimate how much fuel the scheme saved.",
+            "lang": "en"
+          },
+          {
+            "type": "subheading",
+            "text": "Questions",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "Choose the best answer for questions 1–2 and 5–8. For 3–4, write **True**, **False** or **Not Given** based on the passage.",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "**1. Which heading best fits paragraph B?**",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "A. Reasons for opening more loan stations\nB. A delay in publishing the survey results\nC. How the council encouraged people to reply\nD. What the rise in borrowing could not prove",
+            "lang": "en",
+            "preserveLines": true
+          },
+          {
+            "type": "paragraph",
+            "text": "**2. What did borrowers need during the first six weeks?**",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "A. Proof that they normally travelled by car\nB. A booking for the following fortnight\nC. A library card\nD. A note from one of the three public buildings",
+            "lang": "en",
+            "preserveLines": true
+          },
+          {
+            "type": "paragraph",
+            "text": "**3. The council decided to close all three loan sites at the end of the trial.**",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "**4. The van used in the trial cost less to run than the one used by the council the previous year.**",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "**5. What can be inferred from paragraph B?**",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "A. The increase in bike loans alone is insufficient to measure how many car journeys were avoided.\nB. Most Brookdale residents would have used a car if they had been unable to borrow a bike.\nC. More people switched from cars than switched from buses.\nD. The survey responses account for every loan in the first six weeks.",
+            "lang": "en",
+            "preserveLines": true
+          },
+          {
+            "type": "paragraph",
+            "text": "**6. What does “that distinction” in paragraph D refer to?**",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "A. The difference between the library and the clinic\nB. The difference between two-hour and all-day bike loans\nC. The difference between more bike loans and fewer car journeys\nD. The difference between the original booking form and the new one",
+            "lang": "en",
+            "preserveLines": true
+          },
+          {
+            "type": "paragraph",
+            "text": "**7. The word “replaced” in paragraph A is closest in meaning to**",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "A. counted twice.\nB. made by another means instead.\nC. postponed until later.\nD. made easier to arrange by car.",
+            "lang": "en",
+            "preserveLines": true
+          },
+          {
+            "type": "paragraph",
+            "text": "**8. What is the main purpose of the passage?**",
+            "lang": "en"
+          },
+          {
+            "type": "paragraph",
+            "text": "A. To argue that every public building should lend bicycles\nB. To explain how to borrow bicycles from Brookdale’s libraries\nC. To calculate the fuel saved by a local bike scheme\nD. To show what a bike trial revealed and why more evidence was needed",
+            "lang": "en",
+            "preserveLines": true
+          },
+          {
+            "type": "disclosure",
+            "text": "Đáp án và lời giải",
+            "aliases": [
+              "dap-an-va-loi-giai"
+            ],
+            "blocks": [
+              {
+                "type": "table",
+                "headers": [
+                  "Câu",
+                  "Đáp án",
+                  "Dẫn chứng và cách loại bẫy"
+                ],
+                "rows": [
+                  [
+                    "1",
+                    "D",
+                    "Đoạn B nêu mức tăng 43%, rồi dùng khảo sát để chỉ ra điều số lượt mượn chưa cho biết. Việc người mượn tự chọn trả lời là một hạn chế của khảo sát, nên C lệch ý chính."
+                  ],
+                  [
+                    "2",
+                    "C",
+                    "Đoạn A ghi *Anyone with a library card could borrow a bike*. Mục tiêu giảm chuyến đi bằng ô tô là của hội đồng, nên A nhầm mục tiêu với điều kiện mượn."
+                  ],
+                  [
+                    "3",
+                    "False",
+                    "Đoạn D cho biết điểm thư viện và phòng khám sẽ mở thêm một kỳ. Hai điểm vẫn mở đã đủ để bác bỏ *all three*."
+                  ],
+                  [
+                    "4",
+                    "Not Given",
+                    "Đoạn C nói lịch xe tải thu xe đạp. Bài không đưa chi phí vận hành hoặc dữ liệu của chiếc xe năm trước."
+                  ],
+                  [
+                    "5",
+                    "A",
+                    "Trong nhóm trả lời khảo sát, nhiều chuyến xe đạp thay cho cách đi khác hoặc cho việc ở nhà. Bài cũng không cho số riêng của nhóm từng định đi xe buýt, nên chưa thể kết luận như C."
+                  ],
+                  [
+                    "6",
+                    "C",
+                    "Câu ngay trước *that distinction* nêu hai kết quả khác nhau: số lượt mượn tăng và số chuyến ô tô giảm."
+                  ],
+                  [
+                    "7",
+                    "B",
+                    "Hội đồng muốn biết người dân có thể thực hiện chuyến đi ngắn bằng phương tiện khác thay vì ô tô hay không."
+                  ],
+                  [
+                    "8",
+                    "D",
+                    "Các đoạn đi từ mục tiêu, phát hiện ban đầu và cách vận hành tới dữ liệu còn thiếu. Con số nhiên liệu vẫn chưa được ước tính, nên C quá hẹp và sai với đoạn cuối."
+                  ]
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "chia-thoi-gian-va-chua-bai",
+        "heading": "Chia thời gian và chữa bài",
+        "blocks": [
+          {
+            "type": "paragraph",
+            "text": "Với một đoạn và tám câu như bài trên, thử dành khoảng 2 phút đọc lướt, 8 phút làm và 2 phút kiểm tra. Khi luyện nguyên đề, điều chỉnh theo số điểm, độ dài và dạng bài. Nếu một câu đã đọc lại hai lần mà vẫn chưa tìm ra dẫn chứng, đánh dấu rồi chuyển tiếp. Lúc quay lại, tìm đúng mẩu thông tin còn thiếu thay vì đọc lại từ đầu."
+          },
+          {
+            "type": "paragraph",
+            "text": "Sau khi chấm, ghi hai dòng cho mỗi câu sai. Dòng đầu chép cụm từ đáng lẽ em phải chú ý. Dòng sau gọi tên lỗi, chẳng hạn “nhầm điều kiện với mục tiêu” ở câu 2 hoặc “tự suy ra chi phí” ở câu 4. Làm lại câu sai vào buổi sau, che lời giải và tự nói vì sao phương án gần đúng bị loại."
+          }
+        ]
+      },
+      {
+        "id": "luyen-tiep",
+        "heading": "Luyện tiếp trên Englishphile",
+        "blocks": [
+          {
+            "type": "list",
+            "ordered": false,
+            "items": [
+              "Chọn bài theo cấp trong [Gym Reading](/gym/reading) và thử áp dụng cách ghi dẫn chứng sau mỗi lượt.",
+              "Với câu hỏi yêu cầu điền từ vào đoạn, xem thêm [cách làm Open Cloze và Guided Cloze](/wiki/cach-lam-cloze-test-open-cloze-guided-cloze).",
+              "Khi đã quen làm từng đoạn, thử phân bổ thời gian trong [một đề thi HSG hoặc Chuyên Anh](/contests)."
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
     "slug": "cach-lam-word-formation",
+    updatedAt: process.env.WORD_FORMATION_UPDATED_AT,
     "category": "use-of-english",
     "title": "Cách làm Word Formation trong đề thi Chuyên Anh và HSG",
     "seoTitle": "Cách làm Word Formation thi Chuyên Anh và HSG",
@@ -57,11 +381,11 @@ export const wikiArticles: WikiArticle[] = [
         "blocks": [
           {
             "type": "paragraph",
-            "text": "**Word Formation** là dạng điền từ tạo từ một từ gốc cho sẵn. Để chọn đúng đáp án, hãy xác định từ loại mà chỗ trống cần, kiểm tra nghĩa theo cả câu rồi mới chọn tiền tố, hậu tố và chính tả. Ví dụ, `RELY` có thể thành `reliable` hoặc `unreliable`. Cả hai đều là tính từ, nên chỉ nhìn vào vị trí chỗ trống sẽ chưa đủ."
+            "text": "Ở **Word Formation**, em điền dạng đúng của từ gốc cho sẵn. Để chọn đúng đáp án, hãy xác định từ loại mà chỗ trống cần, kiểm tra nghĩa theo cả câu rồi mới chọn tiền tố, hậu tố và chính tả. Ví dụ, `RELY` có thể thành `reliable` hoặc `unreliable`. Cả hai đều là tính từ, nên chỉ nhìn vào vị trí chỗ trống sẽ chưa đủ."
           },
           {
             "type": "paragraph",
-            "text": "Trong đề luyện Chuyên Anh và HSG, bạn có thể gặp câu riêng lẻ, đoạn văn có từ gốc cạnh từng chỗ trống, hoặc đoạn có hộp từ gốc dùng chung. Cambridge B2 First cũng có một phần Word Formation dạng đoạn văn. Hãy đọc chỉ dẫn của từng đề để biết số từ được điền, cách dùng từ trong hộp và liệu mỗi từ có được dùng lại hay không."
+            "text": "Trong đề luyện Chuyên Anh và HSG, em có thể gặp câu riêng lẻ, đoạn văn có từ gốc cạnh từng chỗ trống, hoặc đoạn có hộp từ gốc dùng chung. Cambridge B2 First cũng có một phần Word Formation dạng đoạn văn. Hãy đọc chỉ dẫn của từng đề để biết số từ được điền, cách dùng từ trong hộp và liệu mỗi từ có được dùng lại hay không."
           }
         ]
       },
@@ -168,7 +492,7 @@ export const wikiArticles: WikiArticle[] = [
           {
             "type": "paragraph",
             englishExamples: true,
-            "text": "**Ví dụ 3.** *Two prolonged closures forced a temporary ________ of staff across the network. (DISTRIBUTE)*"
+            "text": "**Ví dụ 3.** *Staff had already been assigned to branches for the term. When two branches closed, the network had to arrange a temporary ________ of staff among the remaining sites. (DISTRIBUTE)*"
           },
           {
             "type": "paragraph",
@@ -237,12 +561,12 @@ export const wikiArticles: WikiArticle[] = [
             "items": [
               "**Câu lẻ.** Gạch cụm quanh ô, rồi đọc hết câu để tìm tín hiệu đổi nghĩa. Làm trước các câu đã chắc từ loại và họ từ.",
               "**Đoạn văn có từ gốc cạnh từng ô.** Đọc lướt cả đoạn để biết chủ đề, đối tượng được nhắc và hướng lập luận. Sau khi điền, đọc lại hai câu liền nhau để kiểm tra đại từ, ý đối lập và số nhiều.",
-              "**Đoạn văn có hộp từ.** Ghi từ loại dự kiến bên cạnh từng ô trước. Ghép các ô có từ đi cùng rõ nhất, rồi dùng những lựa chọn còn lại để kiểm tra ô khó. Đánh dấu từ đã dùng nếu chỉ dẫn nói mỗi từ dùng một lần. Nếu có từ dư, giải thích được tại sao nó không hợp với ô bạn chọn."
+              "**Đoạn văn có hộp từ.** Ghi từ loại dự kiến bên cạnh từng ô trước. Ghép các ô có từ đi cùng rõ nhất, rồi dùng những lựa chọn còn lại để kiểm tra ô khó. Đánh dấu từ đã dùng nếu chỉ dẫn nói mỗi từ dùng một lần. Nếu có từ dư, giải thích được tại sao nó không hợp với ô em chọn."
             ]
           },
           {
             "type": "paragraph",
-            "text": "Trước khi nộp, rà theo thứ tự **từ loại → nghĩa → chính tả → số nhiều và giới hạn số từ**. Khi chữa bài, ghi cả lý do mình sai. Ví dụ `inconclusive` ghi “sau `remain` cần tính từ, kết quả chưa đủ căn cứ để kết luận”. Lần sau gặp họ `CONCLUDE`, bạn sẽ biết lúc nào dùng `conclusion`, `conclusive` hay `inconclusive`."
+            "text": "Trước khi nộp, rà theo thứ tự **từ loại → nghĩa → chính tả → số nhiều và giới hạn số từ**. Khi chữa bài, ghi cả lý do em sai. Ví dụ `inconclusive` ghi “sau `remain` cần tính từ, kết quả chưa đủ căn cứ để kết luận”. Lần sau gặp họ `CONCLUDE`, em sẽ biết lúc nào dùng `conclusion`, `conclusive` hay `inconclusive`."
           }
         ]
       },
@@ -422,6 +746,7 @@ export const wikiArticles: WikiArticle[] = [
   },
   {
     slug: "cach-lam-cloze-test-open-cloze-guided-cloze",
+    updatedAt: process.env.CLOZE_WIKI_UPDATED_AT,
     category: "use-of-english",
     level: "Chuyên / HSG",
     title: "Cách làm Cloze Test thi HSG và chuyên Anh: Open Cloze, Guided Cloze",
@@ -434,7 +759,7 @@ export const wikiArticles: WikiArticle[] = [
         blocks: [
           {
             type: "paragraph",
-            text: "**Guided Cloze** cho sẵn lựa chọn. Hãy so từng đáp án với cụm từ, cấu trúc và nghĩa của đoạn. **Open Cloze** để trống đáp án. Hãy đoán chức năng của từ còn thiếu trước khi điền. Cả hai dạng đều cần đọc qua cả đoạn để nắm chủ đề và mối quan hệ giữa các ý."
+            text: "Ở Open Cloze, em tự điền từ theo giới hạn của đề. Đoán chức năng của từ còn thiếu trước khi điền. Guided Cloze cho sẵn lựa chọn. So từng đáp án với cụm từ, cấu trúc và nghĩa của đoạn. Cả hai dạng đều cần đọc qua cả đoạn để nắm chủ đề và mối quan hệ giữa các ý."
           }
         ],
         aliases: [
@@ -712,6 +1037,7 @@ export const wikiArticles: WikiArticle[] = [
             ordered: false,
             items: [
               "[Luyện Use of English trong Gym](/gym/use-of-english)",
+              "[cách tìm dẫn chứng khi làm Reading HSG](/wiki/cach-lam-reading-thi-hsg-tieng-anh)",
               "[Xem cách viết Letter thi HSG tiếng Anh THCS](/wiki/cach-viet-letter-hsg-thcs)"
             ]
           },
@@ -731,6 +1057,7 @@ export const wikiArticles: WikiArticle[] = [
   },
   {
     slug: "cach-viet-letter-hsg-thcs",
+    updatedAt: process.env.LETTER_WIKI_UPDATED_AT,
     category: "writing",
     level: "HSG THCS",
     title: "Cách viết Letter thi HSG tiếng Anh THCS: dàn ý và bài mẫu",
@@ -748,7 +1075,7 @@ export const wikiArticles: WikiArticle[] = [
         ]
       },
       {
-        heading: "Đọc đề Letter trong một phút",
+        heading: "Đọc đề trước khi lập dàn ý",
         id: "doc-de-letter-trong-mot-phut",
         blocks: [
           {
@@ -961,7 +1288,7 @@ export const wikiArticles: WikiArticle[] = [
             type: "list",
             ordered: false,
             items: [
-              "[Luyện Writing trong Gym](/gym/writing) để làm thêm đề Letter và xem tiêu chí chấm.",
+              "[Luyện Letter / Email trong Gym](/gym/writing?level=THCS&format=letter) để làm thêm đề Letter và xem tiêu chí chấm.",
               "[Cách làm Open Cloze và Guided Cloze](/wiki/cach-lam-cloze-test-open-cloze-guided-cloze) để luyện thêm những cấu trúc ngắn thường sai khi viết, như giới từ và liên từ."
             ]
           },

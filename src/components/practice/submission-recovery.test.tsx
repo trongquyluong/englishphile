@@ -37,11 +37,15 @@ function render(kind: "random" | "single") {
   return kind === "random" ? PracticeClient({ questions: [question] }) : ProblemClient({ problem, history: [], isAuthenticated: true, ...{ questionSetVersion: "a".repeat(64) } });
 }
 function submit(tree: unknown) {
+  const toolbar = findElements(tree, element => typeof element.type === "function" && (element.type as { name?: string }).name === "GymPracticeToolbar")[0];
+  if (toolbar) return (toolbar.props[toolbar.props.pending ? "onSubmit" : "onConfirm"] as () => Promise<void>)();
   const button = findElements(tree, (element) => element.type === "button" && typeof element.props.onClick === "function" && element.props.disabled !== undefined).at(-1);
   expect(button).toBeDefined();
   return (button!.props.onClick as () => Promise<void>)();
 }
 function disabled(tree: unknown) {
+  const toolbar = findElements(tree, element => typeof element.type === "function" && (element.type as { name?: string }).name === "GymPracticeToolbar")[0];
+  if (toolbar) return toolbar.props.isSubmitting || !toolbar.props.canSubmit;
   return findElements(tree, (element) => element.type === "button" && element.props.disabled !== undefined).at(-1)?.props.disabled;
 }
 function enterAnswer(tree: unknown) {

@@ -384,7 +384,7 @@ describe("independent-practice submission route runtime", () => {
       where: expect.objectContaining({
         problemId: "problem-1",
         contentStatus: "PUBLISHED",
-        problem: { contentStatus: "PUBLISHED" },
+        problem: expect.objectContaining({ contentStatus: "PUBLISHED", gymRetirementReason: null }),
       }),
     }));
     expect(mocks.createSubmission).toHaveBeenCalledWith(

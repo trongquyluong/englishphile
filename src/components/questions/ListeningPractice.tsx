@@ -63,7 +63,7 @@ export function ListeningPractice({ questions, answers, onChange, disabled, inst
       {questions.map((question, index) => {
         const media = byQuestion.get(question.id);
         const group = media?.exerciseGroup;
-        return <div key={question.id} className="grid gap-2">
+        return <div key={question.id} data-practice-question={question.id} className="grid gap-2">
           {group && group !== byQuestion.get(questions[index - 1]?.id)?.exerciseGroup
             ? <h2 className="mt-2 text-base font-semibold text-accent-strong">{listeningExerciseDirections[group]}</h2>
             : null}

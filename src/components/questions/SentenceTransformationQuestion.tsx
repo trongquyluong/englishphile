@@ -1,8 +1,8 @@
 "use client";
 
-import { cn } from "@/lib/utils";
 import type { ClientQuestion } from "@/lib/problem-types";
 import { QuestionPrompt } from "@/components/questions/QuestionPrompt";
+import { transformationFrame, transformationGap } from "@/lib/questions/transformation-presentation";
 
 type Props = {
   question: ClientQuestion;
@@ -12,52 +12,34 @@ type Props = {
 };
 
 export function SentenceTransformationQuestion({ question, value, onChange, disabled }: Props) {
-  const { keyword, targetSentence } = question;
+  const { original, blank } = transformationFrame(question.prompt, question.targetSentence);
+  const answer = typeof value === "string" ? value : "";
+  const input = blank && question.transformation !== "GAP" ? transformationGap(answer, blank) : answer;
 
-  const placeholder = keyword || targetSentence
-    ? "Nhập câu viết lại hoàn chỉnh, dùng từ cho sẵn."
-    : "Nhập câu viết lại hoàn chỉnh, đảm bảo nghĩa tương đương.";
+  function change(text: string) {
+    const fullAnswer = blank && question.transformation !== "GAP" ? blank.prefix + text + blank.suffix : text;
+    onChange(question.id, text.trim() ? fullAnswer : "");
+  }
 
   return (
-    <label className="grid gap-3">
-      {/* Task label */}
-      <span className="text-xs font-semibold text-accent">Viết lại câu — giữ nghĩa, không thêm thông tin</span>
-
-      {/* Original sentence */}
-      <span className="text-sm font-semibold leading-6 whitespace-pre-line"><QuestionPrompt text={question.prompt} /></span>
-
-      {/* Keyword */}
-      {keyword ? (
-        <span className={cn(
-          "inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft/60 px-3 py-1.5 text-sm",
-        )}>
-          <span className="text-xs font-normal text-ink-soft">Từ bắt buộc</span>
-          <span className="font-bold text-foreground">{keyword}</span>
-        </span>
-      ) : null}
-
-      {/* Given beginning / target sentence */}
-      {targetSentence ? (
-        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft/60 px-3 py-1.5 text-sm">
-          <span className="text-xs font-normal text-ink-soft">Bắt đầu bằng</span>
-          <span className="font-normal italic text-foreground">{targetSentence}</span>
-        </span>
-      ) : null}
-
-      {/* Instruction when nothing given */}
-      {!keyword && !targetSentence ? (
-        <p className="text-xs leading-5 text-ink-soft">
-          Nếu đề không cho từ bắt buộc hoặc phần mở đầu, hãy nhập cả câu hoàn chỉnh sao cho nghĩa tương đương.
-        </p>
-      ) : null}
-
-      <textarea
-        value={typeof value === "string" ? value : ""}
-        disabled={disabled}
-        onChange={(event) => onChange(question.id, event.target.value)}
-        className="field min-h-28 p-3"
-        placeholder={placeholder}
-      />
-    </label>
+    <div className="grid gap-2">
+      <p lang="en" className="font-medium leading-7 whitespace-pre-line">
+        <QuestionPrompt text={original} />{question.keyword ? <> ({question.keyword})</> : null}
+      </p>
+      <div className="flex items-baseline gap-2" lang="en">
+        <span aria-hidden="true">→</span>
+        {blank ? (
+          <div className="min-w-0 flex-1 leading-[2.8]">
+            {blank.prefix}
+            <input aria-label="Phần câu còn thiếu" value={input} disabled={disabled} onChange={event => change(event.target.value)}
+              className="field min-h-11 w-full max-w-[22rem] align-middle sm:w-2/3" />
+            {blank.suffix}
+          </div>
+        ) : (
+          <textarea aria-label="Câu viết lại" value={input} disabled={disabled} onChange={event => change(event.target.value)}
+            className="field min-h-20 min-w-0 flex-1 p-3" />
+        )}
+      </div>
+    </div>
   );
 }

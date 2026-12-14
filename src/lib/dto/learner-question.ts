@@ -1,3 +1,4 @@
+import { isSentenceRewrite } from "@/lib/gym/catalog";
 import { projectReadingTask } from "@/lib/questions/reading-task";
 import type {
   ContentStatus,
@@ -41,6 +42,7 @@ export type LearnerQuestionDTO = {
   rootWord: string | null;
   keyword: string | null;
   targetSentence: string | null;
+  transformation?: "GAP" | "SENTENCE";
   lineNumber: number | null;
   orderIndex: number;
   problemTitle: string | null;
@@ -191,6 +193,7 @@ export function toLearnerQuestionDTO(
     question.type
   );
 
+  const transformation = isSentenceRewrite(question, question.skillType);
   let options = normalizeLearnerQuestionOptions(question.type, question.options);
   if (question.type === "LISTENING_MCQ" && (!listeningPresentation || listeningPresentation.state === "UNAVAILABLE")) {
     options = [];
@@ -206,7 +209,8 @@ export function toLearnerQuestionDTO(
     options,
     rootWord: question.rootWord,
     keyword: question.keyword,
-    targetSentence: question.targetSentence,
+    targetSentence: transformation && question.targetSentence && !/_{2,}/.test(question.targetSentence) ? null : question.targetSentence,
+    ...(transformation ? { transformation: metadata.transformationAnswerMode === "GAP" ? "GAP" as const : "SENTENCE" as const } : {}),
     lineNumber: question.lineNumber,
     orderIndex: question.orderIndex,
     problemTitle: question.problem?.title ?? null,
