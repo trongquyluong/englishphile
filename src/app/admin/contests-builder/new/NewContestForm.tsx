@@ -13,36 +13,36 @@ export function NewContestForm() {
   const [visibility, setVisibility] = useState<"PUBLIC" | "PRIVATE">("PUBLIC");
 
   return (
-    <form action={createContestAction} className="grid gap-5">
+    <form action={createContestAction} className="grid min-w-0 gap-5">
       {/* Title */}
-      <label className="grid gap-1.5 text-sm font-semibold">
+      <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
         Tiêu đề
-        <input name="title" required placeholder="VD: Đề thi HSG lớp 12 - Đợt 1" className="field" />
+        <input name="title" required placeholder="VD: Đề thi HSG lớp 12 - Đợt 1" className="field min-h-11 w-full min-w-0" />
       </label>
 
       {/* Description */}
-      <label className="grid gap-1.5 text-sm font-semibold">
+      <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
         Mô tả
-        <textarea name="description" rows={3} placeholder="Mô tả ngắn gọn nội dung contest..." className="field" />
+        <textarea name="description" rows={3} placeholder="Mô tả ngắn về đề thi" className="field min-h-11 w-full min-w-0" />
       </label>
 
       {/* Time window */}
       <div className="grid gap-4 md:grid-cols-2">
-        <label className="grid gap-1.5 text-sm font-semibold">
+        <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
           Thời gian bắt đầu
-          <input name="startsAt" type="datetime-local" className="field" />
+          <input name="startsAt" type="datetime-local" className="field min-h-11 w-full min-w-0" />
         </label>
-        <label className="grid gap-1.5 text-sm font-semibold">
+        <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
           Thời gian kết thúc
-          <input name="endsAt" type="datetime-local" className="field" />
+          <input name="endsAt" type="datetime-local" className="field min-h-11 w-full min-w-0" />
         </label>
       </div>
 
       {/* Visibility */}
-      <div className="grid gap-3">
-        <p className="text-sm font-semibold">Chế độ hiển thị</p>
-        <div className="flex gap-3">
-          <label className="flex items-center gap-2 rounded-xl bg-panel-muted px-4 py-3 cursor-pointer has-[:checked]:bg-accent-soft has-[:checked]:ring-2 has-[:checked]:ring-accent">
+      <fieldset className="grid min-w-0 gap-3">
+        <legend className="mb-2 text-sm font-semibold">Chế độ hiển thị</legend>
+        <div className="flex min-w-0 flex-wrap gap-2">
+          <label className="flex items-center gap-2 min-w-0 rounded-md border border-line bg-panel-muted px-3 py-3 cursor-pointer has-[:checked]:bg-accent-soft has-[:checked]:ring-2 has-[:checked]:ring-accent">
             <input
               type="radio"
               name="visibility"
@@ -56,7 +56,7 @@ export function NewContestForm() {
               <p className="text-xs text-ink-soft">Mọi người đều có thể tham gia</p>
             </div>
           </label>
-          <label className="flex items-center gap-2 rounded-xl bg-panel-muted px-4 py-3 cursor-pointer has-[:checked]:bg-accent-soft has-[:checked]:ring-2 has-[:checked]:ring-accent">
+          <label className="flex items-center gap-2 min-w-0 rounded-md border border-line bg-panel-muted px-3 py-3 cursor-pointer has-[:checked]:bg-accent-soft has-[:checked]:ring-2 has-[:checked]:ring-accent">
             <input
               type="radio"
               name="visibility"
@@ -71,25 +71,25 @@ export function NewContestForm() {
             </div>
           </label>
         </div>
-      </div>
+      </fieldset>
 
       {/* Access code (shown when private is selected) */}
       {visibility === "PRIVATE" && (
-        <label className="grid gap-1.5 text-sm font-semibold">
+        <label className="grid min-w-0 gap-1.5 text-sm font-semibold">
           Mã truy cập
-          <input name="accessCode" placeholder="VD: HSG2024" className="field" />
+          <input name="accessCode" placeholder="VD: HSG2024" className="field min-h-11 w-full min-w-0" />
           <span className="font-normal text-ink-soft text-xs">Mã này cần được chia sẻ riêng với người tham gia</span>
         </label>
       )}
 
       {/* Duration */}
-      <div className="grid gap-3">
-        <p className="text-sm font-semibold">Thời lượng</p>
-        <div className="flex gap-3">
+      <fieldset className="grid min-w-0 gap-3">
+        <legend className="mb-2 text-sm font-semibold">Thời lượng</legend>
+        <div className="flex min-w-0 flex-wrap gap-2">
           {durationOptions.map((option) => (
             <label
               key={option.value}
-              className="flex items-center gap-2 rounded-xl bg-panel-muted px-4 py-3 cursor-pointer has-[:checked]:bg-accent-soft has-[:checked]:ring-2 has-[:checked]:ring-accent"
+              className="flex items-center gap-2 min-w-0 rounded-md border border-line bg-panel-muted px-3 py-3 cursor-pointer has-[:checked]:bg-accent-soft has-[:checked]:ring-2 has-[:checked]:ring-accent"
             >
               <input
                 type="radio"
@@ -102,11 +102,11 @@ export function NewContestForm() {
             </label>
           ))}
         </div>
-      </div>
+      </fieldset>
 
-      <div className="flex gap-3 pt-2">
+      <div className="flex flex-wrap gap-3 pt-2">
         <button type="submit" className="btn btn-primary">
-          Tiếp tục tạo contest
+          Tạo đề và thêm phần thi
         </button>
       </div>
     </form>
