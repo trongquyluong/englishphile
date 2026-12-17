@@ -52,7 +52,7 @@ export default async function WrongQuestionsPage() {
   return (
     <div className="grid gap-5">
       <div>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Câu đã làm sai</h1>
+        <h1 className="page-title">Câu đã làm sai</h1>
         <p className="mt-2 text-sm text-ink-soft">Xem lại các câu trả lời sai trong bài luyện của bạn.</p>
       </div>
 

@@ -78,6 +78,10 @@ const nextConfig: NextConfig = {
         source, has: [{ type: "query" as const, key }], headers: privatePageHeaders,
       })),
       { source: "/auth/:path*", headers: sensitiveAuthHeaders },
+      {
+        source: "/auth/sign-in",
+        headers: [...privatePageHeaders, { key: "Referrer-Policy", value: "strict-origin" }],
+      },
       { source: "/api/auth/:path*", headers: sensitiveAuthHeaders },
       { source: "/admin/analytics", headers: [
         ...sensitiveAuthHeaders.filter(header => header.key !== "Cache-Control"),

@@ -44,14 +44,14 @@ export default async function RecommendationsPage() {
 
   return (
     <div className="grid gap-6">
-      <section className="surface rounded-2xl p-6">
+      <section className="page-intro">
         <div className="flex items-start gap-4">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-strong">
             <Sparkles className="size-5" aria-hidden="true" />
           </span>
           <div>
             <p className="text-sm font-semibold text-accent">Bài nên luyện hôm nay</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Gợi ý cá nhân hóa</h1>
+            <h1 className="page-title">Gợi ý cá nhân hóa</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">
               Các gợi ý dựa trên bài kiểm tra đầu vào, kỹ năng yếu, chủ đề yếu và những câu bạn từng làm sai.
             </p>
@@ -59,7 +59,7 @@ export default async function RecommendationsPage() {
         </div>
       </section>
 
-      <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <section aria-label="Bài luyện được gợi ý" className="ruled-list bg-panel">
         {mergedProblems.map((problem) => (
           <Link key={problem.id} href={`/problems/${problem.slug}`} className="surface surface-hover rounded-2xl p-5">
             <div className="flex items-start justify-between gap-3">
@@ -93,7 +93,7 @@ export default async function RecommendationsPage() {
         ) : null}
       </section>
 
-      <section className="surface rounded-2xl p-5">
+      <section className="index-filter">
         <div className="flex items-center gap-2">
           <TriangleAlert className="size-5 text-warning" aria-hidden="true" />
           <h2 className="text-lg font-semibold">Ôn lỗi sai gần đây</h2>

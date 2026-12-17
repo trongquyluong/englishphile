@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageIntro } from "@/components/ui/PageIntro";
 import { ArrowRight } from "lucide-react";
 import { skillDescriptions, skillLabels, skillOrder } from "@/lib/labels";
 import { gymPathBySkill } from "@/lib/gym/catalog";
@@ -33,32 +34,24 @@ export default async function SkillsPage() {
 
   return (
     <div className="grid gap-5">
-      <div>
-        <p className="text-sm font-semibold text-accent">Khu luyện kỹ năng</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Luyện theo kỹ năng</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">
-          Chọn kỹ năng, chủ đề và độ khó để tìm bài luyện tập phù hợp.
-        </p>
-      </div>
+      <PageIntro title="Luyện theo kỹ năng" description="Chọn dạng bài để xem lời giới thiệu, độ khó và bài luyện trong Gym." />
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="ruled-list bg-panel" aria-label="Các kỹ năng luyện tập">
         {skillOrder.filter((skill) => listeningEnabled || skill !== "LISTENING").map((skill) => (
-          <article key={skill} className="surface surface-hover rounded-lg p-5">
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="text-lg font-semibold">{skillLabels[skill]}</h2>
-              <span className="tabular rounded-md bg-panel-muted px-2 py-1 text-xs font-semibold">
+          <article key={skill} className="grid min-w-0 items-center gap-x-6 gap-y-2 px-4 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:px-5">
+            <div className="min-w-0">
+              <h2 className="font-serif text-xl font-semibold">{skillLabels[skill]}</h2>
+              <span className="text-sm tabular-nums text-ink-soft">
                 {listeningEnabled ? `${countBySkill.get(skill) ?? 0} bài` : "Số lượng bài tạm thời chưa khả dụng"}
               </span>
+              <p className="mt-2 text-sm leading-6 text-ink-soft">{skillDescriptions[skill]}</p>
+              <p className="mt-1 text-sm text-ink-soft">Độ khó gợi ý: {recommendedDifficulty[skill]}</p>
             </div>
-            <p className="mt-3 text-sm leading-6 text-ink-soft">{skillDescriptions[skill]}</p>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft">
-              Độ khó gợi ý: {recommendedDifficulty[skill]}
-            </p>
             <Link
               href={Object.hasOwn(gymPathBySkill, skill) ? gymPathBySkill[skill as keyof typeof gymPathBySkill] : `/problems?skill=${skill}`}
-              className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background"
+              className="btn btn-secondary w-fit"
             >
-              Lọc kho bài
+              Xem bài luyện
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </article>

@@ -39,7 +39,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
   // Current contest contents cannot prove what an earlier attempt contained.
   if (!isListeningLearnerEnabled()) {
     return (
-      <section className="surface rounded-2xl p-6">
+      <section className="page-intro bg-paper px-4 sm:px-6">
         <h1 className="text-xl font-semibold">Kết quả hiện chưa khả dụng</h1>
         <p className="mt-2 text-sm text-ink-soft">Vui lòng quay lại sau để xem kết quả đã lưu.</p>
         <Link href="/contests" className="btn btn-sm btn-primary mt-4">Quay lại Contests</Link>
@@ -70,23 +70,23 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
 
   return (
     <div className="grid gap-6">
-      <section className="surface rounded-2xl p-6">
+      <section className="page-intro bg-paper px-4 sm:px-6">
         <p className="text-sm font-semibold text-accent">Kết quả contest</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{contest.title}</h1>
-        <div className="mt-5 grid gap-3 sm:grid-cols-4">
-          <div className="rounded-xl bg-panel-muted p-4">
+        <h1 className="page-title">{contest.title}</h1>
+        <div className="grid grid-cols-2 gap-4 border-t border-line pt-3 lg:grid-cols-4">
+          <div className="min-w-0 border-b border-line px-1 py-3">
             <p className="text-sm text-ink-soft">Điểm</p>
-            <p className="tabular-nums mt-1 text-2xl font-semibold">{attempt.score === null || attempt.total === null ? "—" : `${formatMockPoints(attempt.score, 1)} / ${formatMockPoints(attempt.total, 1)}`}</p>
+            <p className="tabular-nums mt-1 font-serif text-4xl font-semibold text-accent-strong">{attempt.score === null || attempt.total === null ? "—" : `${formatMockPoints(attempt.score, 1)} / ${formatMockPoints(attempt.total, 1)}`}</p>
           </div>
-          <div className="rounded-xl bg-panel-muted p-4">
+          <div className="min-w-0 border-b border-line px-1 py-3">
             <p className="text-sm text-ink-soft">Trạng thái</p>
             <p className="mt-1 font-semibold">{contestAttemptStatusLabels[attempt.status]}</p>
           </div>
-          <div className="rounded-xl bg-panel-muted p-4">
+          <div className="min-w-0 border-b border-line px-1 py-3">
             <p className="text-sm text-ink-soft">Thời gian</p>
             <p className="tabular-nums mt-1 font-semibold">{attempt.timeSpentSeconds ? `${Math.round(attempt.timeSpentSeconds / 60)} phút` : "—"}</p>
           </div>
-          <div className="rounded-xl bg-panel-muted p-4">
+          <div className="min-w-0 border-b border-line px-1 py-3">
             <p className="text-sm text-ink-soft">Nộp lúc</p>
             <p className="mt-1 font-semibold">{attempt.submittedAt?.toLocaleString("vi-VN") ?? "Chưa nộp"}</p>
           </div>
@@ -104,36 +104,36 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
         </section>
       ) : null}
 
-      <section className="surface rounded-2xl p-5">
-        <h2 className="text-lg font-semibold">Điểm theo phần</h2>
+      <section className="min-w-0 border-t border-line pt-5">
+        <h2 className="section-title">Điểm theo phần</h2>
         <div className="mt-4 grid gap-2">
           {result?.sectionBreakdown.map((section) => (
-            <div key={section.section} className="grid gap-2 rounded-xl bg-panel p-3 text-sm shadow-[var(--shadow-border)] sm:grid-cols-[1fr_auto_auto] sm:items-center">
+            <div key={section.section} className="grid gap-2 border-b border-line bg-panel p-3 text-sm sm:grid-cols-[1fr_auto_auto] sm:items-center">
               <span className="font-semibold">{section.section}</span>
               <span className="tabular-nums text-ink-soft">{section.score}/{section.total}</span>
               <span className="text-ink-soft">{section.needsReview ? `${section.needsReview} câu chưa tính điểm` : "Đã chấm tự động"}</span>
             </div>
           ))}
-          {!result?.sectionBreakdown.length ? <p className="rounded-xl bg-panel-muted p-4 text-sm text-ink-soft">Chưa có điểm theo phần.</p> : null}
+          {!result?.sectionBreakdown.length ? <p className="min-w-0 border-b border-line px-1 py-3 text-sm text-ink-soft">Chưa có điểm theo phần.</p> : null}
         </div>
       </section>
 
-      <section className="surface rounded-2xl p-5">
-        <h2 className="text-lg font-semibold">Review câu trả lời</h2>
+      <section className="min-w-0 border-t border-line pt-5">
+        <h2 className="section-title">Xem lại câu trả lời</h2>
         <div className="mt-4 grid gap-2">
           {result?.problems.map((problem) => {
             const correct = problem.results.filter((item) => item.isCorrect === true).length;
             const wrong = problem.results.filter((item) => item.isCorrect === false).length;
             const needsReview = problem.results.filter((item) => item.isCorrect === null).length;
             return (
-              <div key={problem.problemId} className="rounded-xl bg-panel p-4 text-sm shadow-[var(--shadow-border)]">
+              <div key={problem.problemId} className="min-w-0 border-y border-line bg-panel p-4 text-sm">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                   <p className="font-semibold">{problem.title}</p>
                   <p className="text-ink-soft">{problem.section} · đúng {correct} · sai {wrong} · chưa tính điểm {needsReview}</p>
                 </div>
                 <div className="mt-3 grid gap-2">
                   {problem.results.map((item, index) => (
-                    <div key={item.questionId} className="rounded-lg bg-panel-muted p-3">
+                    <div key={item.questionId} className="border-t border-line px-1 py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-semibold">Câu {index + 1}</p>
                         <span className="rounded-md bg-panel px-2 py-1 text-xs font-semibold shadow-[var(--shadow-border)]">
@@ -152,7 +152,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
               </div>
             );
           })}
-          {!result?.problems.length ? <p className="rounded-xl bg-panel-muted p-4 text-sm text-ink-soft">Chưa có dữ liệu problem.</p> : null}
+          {!result?.problems.length ? <p className="min-w-0 border-b border-line px-1 py-3 text-sm text-ink-soft">Chưa có dữ liệu bài luyện.</p> : null}
 
           {/* Section-based questions (standalone) */}
           {result?.sectionResults.map((section) => {
@@ -160,14 +160,14 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
             const wrong = section.results.filter((item) => item.isCorrect === false).length;
             const needsReview = section.results.filter((item) => item.isCorrect === null).length;
             return (
-              <div key={section.sectionId} className="rounded-xl bg-panel p-4 text-sm shadow-[var(--shadow-border)]">
+              <div key={section.sectionId} className="min-w-0 border-y border-line bg-panel p-4 text-sm">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                   <p className="font-semibold">{section.sectionTitle}</p>
                   <p className="text-ink-soft">đúng {correct} · sai {wrong} · chưa tính điểm {needsReview}</p>
                 </div>
                 <div className="mt-3 grid gap-2">
                   {section.results.map((item, index) => (
-                    <div key={item.questionId} className="rounded-lg bg-panel-muted p-3">
+                    <div key={item.questionId} className="border-t border-line px-1 py-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="font-semibold">Câu {index + 1}</p>
                         <span className="rounded-md bg-panel px-2 py-1 text-xs font-semibold shadow-[var(--shadow-border)]">
@@ -187,7 +187,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
             );
           })}
           {result?.sectionResults.length && !result.problems.length ? (
-            <p className="rounded-xl bg-panel-muted p-4 text-sm text-ink-soft">Chưa có dữ liệu.</p>
+            <p className="min-w-0 border-b border-line px-1 py-3 text-sm text-ink-soft">Chưa có dữ liệu.</p>
           ) : null}
         </div>
       </section>

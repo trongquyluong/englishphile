@@ -118,7 +118,8 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
         </div>
       </div>
 
-      <div id={selectionId} tabIndex={-1} className="scroll-mt-24 rounded-lg border border-line bg-paper px-3 py-2">
+      <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.55fr)]">
+      <aside aria-label="Bộ từ tự chọn" id={selectionId} tabIndex={-1} className="order-1 scroll-mt-24 index-filter lg:order-2 lg:sticky lg:top-[calc(var(--nav-height)+1rem)]">
         <div className="flex flex-wrap items-center justify-between gap-x-2">
           <p className="text-sm font-semibold" role="status">Đã chọn {selected.length}/{sessionSize} mục</p>
           {selected.length ? <button type="button" className="btn btn-ghost min-h-11" onClick={onClear}>Bỏ chọn tất cả</button> : null}
@@ -139,9 +140,8 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
             <button key={mode} type="button" disabled={!selected.length} className={`btn ${index ? "btn-secondary" : "btn-primary"} rounded-lg`} onClick={() => onBegin(mode)}>{label}</button>
           ))}
         </div>
-      </div>
-
-      <div>
+      </aside>
+      <div className="order-2 min-w-0 lg:order-1">
         <p className="mb-2 text-sm text-ink-soft" role="status">
           {busy ? "Đang tải thêm từ và cụm…" : `${results.length.toLocaleString("vi-VN")} kết quả`}
         </p>
@@ -152,14 +152,14 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
           </div>
         ) : null}
         {!busy && !results.length ? <p className="py-3 text-sm">Không tìm thấy mục phù hợp. Thử bỏ bớt bộ lọc.</p> : null}
-        <ul className="divide-y divide-line">
+        <ul className="ruled-list bg-panel">
           {results.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map(({ item }) => {
             const active = selectedIds.has(item.id);
             return (
               <li key={item.id}>
-                <button type="button" disabled={!active && selected.length >= sessionSize} className="flex min-h-[44px] w-full items-center justify-between gap-3 px-2 py-2.5 text-left enabled:hover:bg-panel-muted disabled:opacity-70" onClick={() => onSelect(item)} aria-pressed={active}>
+                <button type="button" disabled={!active && selected.length >= sessionSize} className="flex min-h-[44px] w-full items-center justify-between gap-3 px-3 py-3.5 text-left enabled:hover:bg-panel-muted disabled:opacity-70" onClick={() => onSelect(item)} aria-pressed={active}>
                   <span className="min-w-0">
-                    <span className="block break-words font-semibold" lang="en">{item.term}</span>
+                    <span className="block wrap-anywhere font-serif text-xl leading-tight font-semibold" lang="en">{item.term}</span>
                     <span className="block break-words text-sm text-ink-soft" lang={meaningLanguage(item)}>{item.meaning}</span>
                     <span className="block text-xs text-ink-soft">
                       {item.level ?? "Chưa gắn mức"} · {kindLabels[item.kind]}{item.topic ? ` · ${item.topic}` : ""}
@@ -180,6 +180,7 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
             <button type="button" className="btn btn-secondary rounded-lg" disabled={currentPage + 1 >= pageCount} onClick={() => setPage(currentPage + 1)}>Trang sau</button>
           </div>
         ) : null}
+      </div>
       </div>
       <p className="text-sm leading-6 text-ink-soft">
         <a className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-2" href="/vocabulary/sources.html">Nguồn dữ liệu và giấy phép</a>

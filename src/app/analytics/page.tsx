@@ -51,44 +51,44 @@ export default async function StudentAnalyticsPage() {
 
   return (
     <div className="grid gap-6">
-      <header className="surface rounded-lg p-5">
+      <header className="page-intro">
         <div className="flex items-center gap-2">
           <BarChart3 className="size-5 text-accent" aria-hidden="true" />
           <p className="text-sm font-semibold text-accent">Thống kê</p>
         </div>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight">Tiến độ luyện tập cá nhân</h1>
+        <h1 className="page-title">Tiến độ luyện tập cá nhân</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">
-          Theo dõi level diagnostic, độ chính xác, dạng bài yếu, topic cần ôn và gợi ý luyện tập dựa trên dữ liệu thật.
+          Xem mức đầu vào, độ chính xác theo dạng bài và chủ đề cần luyện thêm.
         </p>
       </header>
 
-      <section className="grid gap-4 md:grid-cols-3 xl:grid-cols-6">
-        <MetricCard label="Level diagnostic" value={latestDiagnostic?.estimatedLevel ?? "—"} />
+      <section className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        <MetricCard label="Mức đầu vào" value={latestDiagnostic?.estimatedLevel ?? "—"} />
         <MetricCard label="Độ tin cậy" value={latestDiagnostic?.scoring?.confidenceLabel ?? "—"} />
-        <MetricCard label="Problem đã làm" value={overview.attemptedProblems} />
-        <MetricCard label="Problem đã đúng" value={overview.solvedProblems} />
+        <MetricCard label="Bài đã làm" value={overview.attemptedProblems} />
+        <MetricCard label="Bài đã đúng" value={overview.solvedProblems} />
         <MetricCard label="Độ chính xác" value={percent(overview.answerStats.accuracy)} />
-        <MetricCard label="Cần chấm tay" value={overview.questionsNeedingReview} />
+        <MetricCard label="Chưa tính điểm" value={overview.questionsNeedingReview} />
       </section>
 
       {latestDiagnostic ? (
-        <section className="surface rounded-lg p-5">
+        <section className="min-w-0 border-t border-line pt-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
-              <h2 className="text-lg font-semibold">So với diagnostic gần nhất</h2>
+              <h2 className="text-lg font-semibold">So với bài kiểm tra đầu vào</h2>
               <p className="mt-1 text-sm text-ink-soft">
-                {latestDiagnostic.scoring?.confidenceReason ?? "Diagnostic đã được dùng để khởi tạo hồ sơ kỹ năng."}
+                {latestDiagnostic.scoring?.confidenceReason ?? "Hồ sơ kỹ năng dựa trên kết quả kiểm tra đầu vào."}
               </p>
             </div>
             <Link href={`/diagnostic/result?attempt=${latestDiagnostic.id}`} className="inline-flex min-h-10 items-center rounded-lg bg-panel-muted px-3 text-sm font-semibold">
-              Xem kết quả diagnostic
+              Xem kết quả đầu vào
             </Link>
           </div>
         </section>
       ) : null}
 
       <section className="grid gap-5 lg:grid-cols-2">
-        <div className="surface rounded-lg p-5">
+        <div className="min-w-0 border-t border-line pt-4">
           <h2 className="text-lg font-semibold">Dạng bài yếu nhất</h2>
           <div className="mt-4 grid gap-3">
             {weakestSkills.length ? (
@@ -110,7 +110,7 @@ export default async function StudentAnalyticsPage() {
           </div>
         </div>
 
-        <div className="surface rounded-lg p-5">
+        <div className="min-w-0 border-t border-line pt-4">
           <h2 className="text-lg font-semibold">Dạng bài mạnh nhất</h2>
           <div className="mt-4 grid gap-3">
             {strongestSkills.length ? (
@@ -125,37 +125,37 @@ export default async function StudentAnalyticsPage() {
                 </Link>
               ))
             ) : (
-              <p className="rounded-md bg-panel-muted p-4 text-sm text-ink-soft">Cần thêm submission để xác định điểm mạnh.</p>
+              <p className="rounded-md bg-panel-muted p-4 text-sm text-ink-soft">Cần thêm lượt nộp để xác định điểm mạnh.</p>
             )}
           </div>
         </div>
       </section>
 
-      <section className="surface overflow-hidden rounded-lg">
-        <div className="p-5">
-          <h2 className="text-lg font-semibold">Theo dạng bài</h2>
-          <p className="mt-1 text-sm text-ink-soft">Chỉ tính câu đã chấm tự động hoặc đã được chấm tay.</p>
+      <section className="ruled-list min-w-0 bg-panel" aria-labelledby="analytics-by-skill">
+        <div className="px-4 py-4">
+          <h2 id="analytics-by-skill" className="section-title">Theo dạng bài</h2>
+          <p className="mt-1 text-sm text-ink-soft">Độ chính xác dựa trên các câu đã được tính điểm.</p>
         </div>
-        <div className="grid grid-cols-[minmax(180px,1fr)_120px_120px_140px_140px] bg-panel-muted px-4 py-3 text-xs font-semibold uppercase text-ink-soft">
-          <span>Dạng bài</span>
-          <span>Attempted</span>
-          <span>Correct</span>
-          <span>Accuracy</span>
-          <span>Trạng thái</span>
-        </div>
-        {skillStats.map((skill) => (
-          <Link key={skill.skillType} href={`/analytics/skills/${skill.skillType}`} className="grid grid-cols-[minmax(180px,1fr)_120px_120px_140px_140px] items-center border-t border-line px-4 py-3 text-sm hover:bg-panel-muted">
-            <span className="font-semibold">{skill.label}</span>
-            <span className="tabular-nums">{skill.attempted}</span>
-            <span className="tabular-nums">{skill.correct.toFixed(1)}</span>
-            <span>{percent(skill.accuracy)}</span>
-            <StatusPill label={skill.statusLabel} />
-          </Link>
-        ))}
+        <ul className="ruled-list">
+          {skillStats.map((skill) => (
+            <li key={skill.skillType}>
+              <Link href={`/analytics/skills/${skill.skillType}`}
+                className="grid min-w-0 gap-x-4 gap-y-2 px-4 py-3 text-sm hover:bg-panel-muted md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:items-center">
+                <span className="font-semibold wrap-anywhere">{skill.label}</span>
+                <span className="grid min-w-0 grid-cols-2 gap-x-3 gap-y-2 text-sm sm:grid-cols-4 sm:items-center">
+                  <span className="tabular-nums"><span className="block text-xs text-ink-soft">Đã làm</span>{skill.attempted}</span>
+                  <span className="tabular-nums"><span className="block text-xs text-ink-soft">Đúng</span>{skill.correct.toFixed(1)}</span>
+                  <span className="tabular-nums"><span className="block text-xs text-ink-soft">Độ chính xác</span>{percent(skill.accuracy)}</span>
+                  <span><StatusPill label={skill.statusLabel} /></span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      <section className="surface rounded-lg p-5">
-        <h2 className="text-lg font-semibold">Theo topic</h2>
+      <section className="min-w-0 border-t border-line pt-4">
+        <h2 className="text-lg font-semibold">Theo chủ đề</h2>
         <div className="mt-4 grid gap-3">
           {topicStats.slice(0, 10).map((topic) => (
             <div key={topic.topicId} className="grid gap-2 rounded-md bg-panel p-3 shadow-[inset_0_0_0_1px_var(--line)]">
@@ -169,11 +169,11 @@ export default async function StudentAnalyticsPage() {
               </p>
             </div>
           ))}
-          {!topicStats.length ? <p className="rounded-md bg-panel-muted p-4 text-sm text-ink-soft">Chưa có dữ liệu topic.</p> : null}
+          {!topicStats.length ? <p className="rounded-md bg-panel-muted p-4 text-sm text-ink-soft">Chưa có kết quả theo chủ đề.</p> : null}
         </div>
       </section>
 
-      <section className="surface rounded-lg p-5">
+      <section className="min-w-0 border-t border-line pt-4">
         <h2 className="text-lg font-semibold">Lỗi sai gần đây</h2>
         <div className="mt-4 grid gap-3">
           {wrongQuestions.map((question) => (
@@ -199,7 +199,7 @@ export default async function StudentAnalyticsPage() {
         </div>
       </section>
 
-      <section className="surface rounded-lg p-5">
+      <section className="min-w-0 border-t border-line pt-4">
         <div className="flex items-center gap-2">
           <Target className="size-5 text-accent" aria-hidden="true" />
           <h2 className="text-lg font-semibold">Gợi ý luyện tập</h2>

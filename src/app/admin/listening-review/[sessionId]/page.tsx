@@ -50,7 +50,7 @@ export default async function ListeningReviewSessionPage({ params, searchParams 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-accent">Quản trị · Listening</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Phiên duyệt bằng chứng</h1>
+          <h1 className="page-title">Phiên duyệt bằng chứng</h1>
           <p className="mt-2 break-all font-mono text-xs text-ink-soft">{sessionId}</p>
         </div>
         <Link href="/admin/listening-review" className="inline-flex min-h-10 items-center rounded-lg bg-panel-muted px-3 text-sm font-semibold">Về danh sách phiên</Link>

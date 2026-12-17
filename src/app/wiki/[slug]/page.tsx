@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ContentsLinks } from "@/components/wiki/ContentsLinks";
 import { renderInlineText } from "@/components/wiki/InlineText";
 import { publicMetadata, siteOrigin } from "@/lib/site-indexing";
 import {
   formatWikiDate, getRelatedWikiArticles, getWikiArticle, getWikiArticles,
-  wikiCategoryLabels, type WikiBlock, type WikiSection,
+  wikiCategoryLabels, type WikiBlock,
 } from "@/lib/wiki-content";
 
 function Block({ block }: { block: WikiBlock }) {
@@ -27,7 +28,7 @@ function Block({ block }: { block: WikiBlock }) {
       </List>;
     }
     case "table":
-      return <div className="overflow-x-auto rounded-lg border border-line focus-visible:outline-2 focus-visible:outline-accent" tabIndex={0} role="region" aria-label="Bảng trong bài viết">
+      return <div className="table-scroll border-y border-line focus-visible:outline-2 focus-visible:outline-accent" tabIndex={0} role="region" aria-label="Bảng trong bài viết">
         <table className="w-full min-w-[23rem] text-left text-sm leading-6">
           <thead className="bg-panel-muted"><tr>{block.headers.map((header, i) => <th key={i} scope="col" className="px-3 py-2.5 font-semibold text-foreground">{header}</th>)}</tr></thead>
           <tbody>{block.rows.map(([first, ...cells], i) => <tr key={i} className="border-t border-line">
@@ -39,20 +40,12 @@ function Block({ block }: { block: WikiBlock }) {
     case "disclosure":
       return <div>
         {block.aliases?.map((id) => <span key={id} id={id} className="block scroll-mt-24" />)}
-        <details className="rounded-lg border border-line bg-panel px-4 py-3">
-        <summary className="cursor-pointer font-semibold text-accent-strong">{block.text}</summary>
+        <details className="border-y border-line bg-panel px-4 py-3">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold text-accent-strong">{block.text}</summary>
         <div className="mt-3 grid gap-3">{block.blocks.map((item, i) => <Block key={i} block={item} />)}</div>
         </details>
       </div>;
   }
-}
-
-function TocLinks({ sections }: { sections: WikiSection[] }) {
-  return <ol className="mt-3 grid gap-2 text-sm leading-5 text-ink-soft">
-    {sections.filter((section) => section.heading).map((section) => <li key={section.id}>
-      <a href={"#" + section.id} className="inline-block py-0.5 underline-offset-4 hover:text-accent-strong hover:underline">{section.heading}</a>
-    </li>)}
-  </ol>;
 }
 
 type PageProps = { params: Promise<{ slug: string }> };
@@ -63,7 +56,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const article = getWikiArticle((await params).slug);
-  return article ? publicMetadata("/wiki/" + article.slug, article.seoTitle, article.description, { type: "article" }) : {};
+  return article ? publicMetadata("/wiki/" + article.slug, article.seoTitle, article.description, { type: "article", shareCard: "wiki" }) : {};
 }
 
 export default async function WikiArticlePage({ params }: PageProps) {
@@ -71,6 +64,15 @@ export default async function WikiArticlePage({ params }: PageProps) {
   if (!article) notFound();
 
   const path = "/wiki/" + article.slug;
+  const toc = article.sections.flatMap(({ id, heading }) => heading ? [{ id, heading }] : []);
+  const skills = {
+    "use-of-english": ["/gym/use-of-english", "Use of English"],
+    reading: ["/gym/reading", "Reading"],
+    writing: ["/gym/writing", "Writing"],
+    listening: ["/gym/listening", "Listening"],
+    "exam-strategy": ["/contests", "Contests"],
+  };
+  const [practiceHref, practiceLabel] = skills[article.category];
   const breadcrumbs = [
     { name: "Trang chủ", item: "/" },
     { name: "Wiki", item: "/wiki" },
@@ -98,9 +100,9 @@ export default async function WikiArticlePage({ params }: PageProps) {
     ],
   };
 
-  return <div className="mx-auto max-w-6xl">
+  return <div className="mx-auto w-full min-w-0 max-w-6xl">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replaceAll("<", "\\u003c") }} />
-    <nav aria-label="Đường dẫn" className="mb-7 text-sm text-ink-soft">
+    <nav aria-label="Đường dẫn" className="mb-5 border-b border-line pb-3 text-sm text-ink-soft">
       <ol className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         {breadcrumbs.map(({ item, name }, index) => <li key={item} className="flex items-baseline gap-2">
           {index > 0 ? <span aria-hidden="true">›</span> : null}
@@ -117,12 +119,12 @@ export default async function WikiArticlePage({ params }: PageProps) {
         )}
       </nav>
 
-      <article className="mx-auto w-full min-w-0 max-w-[70ch] pb-10">
-        <header className="border-b border-line pb-6">
+      <article className="reading-column mx-auto w-full pb-10">
+        <header className="border-b border-line bg-paper px-4 py-5 sm:px-6 sm:py-7">
           <Link href={"/wiki?category=" + article.category} className="text-sm font-semibold text-accent-strong hover:underline">{wikiCategoryLabels[article.category]}</Link>
-          <h1 className="mt-3 text-balance font-serif text-[clamp(2rem,5vw,3.25rem)] leading-tight tracking-tight">{article.title}</h1>
+          <h1 className="page-title mt-3">{article.title}</h1>
           <p className="mt-4 text-pretty leading-7 text-ink-soft">{article.description}</p>
-          <p className="mt-4 text-sm text-ink-soft">
+          <p className="mt-4 text-sm tabular-nums text-ink-soft">
             {article.readingTime} đọc{article.level ? " · " + article.level : ""}
             {article.author ? " · " + article.author : ""}
             {article.publishedAt ? " · Đăng " + formatWikiDate(article.publishedAt) : ""}
@@ -130,28 +132,32 @@ export default async function WikiArticlePage({ params }: PageProps) {
           </p>
         </header>
 
-        <details className="mt-5 rounded-lg border border-line px-4 py-3 lg:hidden">
-          <summary className="cursor-pointer text-sm font-semibold">Mục lục</summary>
-          <nav aria-label="Mục lục bài viết"><TocLinks sections={article.sections} /></nav>
+        <details className="mt-5 border-y border-line px-2 py-2 lg:hidden">
+          <summary className="min-h-11 cursor-pointer content-center px-2 text-sm font-semibold">Mục lục</summary>
+          <nav aria-label="Mục lục bài viết"><ContentsLinks items={toc} /></nav>
         </details>
 
-        <div className="mt-6 grid gap-8 text-[0.975rem] leading-8 text-ink-soft">
-          {article.sections.map((section) => <section key={section.id} id={section.id} className="grid min-w-0 scroll-mt-24 gap-3">
+        <div className="mt-7 grid gap-8 text-base leading-[1.7] text-foreground sm:gap-10">
+          {article.sections.map((section) => <section key={section.id} id={section.id} className="wiki-heading grid min-w-0 gap-4">
             {section.aliases?.map((id) => <span key={id} id={id} className="block h-0 scroll-mt-24" />)}
-            {section.heading ? <h2 className="text-balance font-serif text-2xl font-semibold leading-snug text-foreground">{section.heading}</h2> : null}
+            {section.heading ? <h2 className="section-title border-t border-line pt-4">{section.heading}</h2> : null}
             {section.blocks.map((block, index) => <Block key={index} block={block} />)}
           </section>)}
         </div>
 
+        <aside className="mt-8 border-y border-line bg-paper p-4 sm:px-6">
+          <h2 className="section-title">Luyện sau khi đọc</h2>
+          <Link href={practiceHref} className="mt-1 inline-flex min-h-11 items-center font-semibold text-accent-strong underline underline-offset-4">Mở {practiceLabel} và xem bài khả dụng</Link>
+        </aside>
         <nav aria-label="Bài viết liên quan" className="mt-9 border-t border-line pt-5">
           <h2 className="mb-2 font-semibold">Đọc tiếp</h2>
           {getRelatedWikiArticles(article.slug).map((related) => <Link key={related.slug} href={"/wiki/" + related.slug} className="inline-block py-2 text-sm text-accent-strong underline underline-offset-4">{related.title}</Link>)}
         </nav>
       </article>
 
-      <nav aria-label="Mục lục bài viết" className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] self-start overflow-auto border-l border-line pl-4 lg:block">
+      <nav aria-label="Mục lục bài viết" className="index-filter sticky top-[calc(var(--nav-height)+1rem)] hidden max-h-[calc(100dvh-6rem)] overflow-auto lg:block">
         <p className="font-semibold">Mục lục</p>
-        <TocLinks sections={article.sections} />
+        <ContentsLinks items={toc} />
       </nav>
     </div>
   </div>;

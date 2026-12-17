@@ -46,7 +46,7 @@ export default async function ContentQaPage({ searchParams }: PageProps) {
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Kiểm tra chất lượng</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Content QA</h1>
+        <h1 className="page-title">Kiểm tra chất lượng</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">
           Kiểm tra lỗi cấu trúc trước khi publish. Bulk publish chỉ áp dụng cho problem không có lỗi nghiêm trọng.
         </p>
@@ -55,7 +55,7 @@ export default async function ContentQaPage({ searchParams }: PageProps) {
       {message ? <p className="rounded-md bg-accent-soft px-3 py-2 text-sm font-medium text-accent-strong">{message}</p> : null}
       {error ? <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
-      <form className="surface grid gap-3 rounded-lg p-4 md:grid-cols-[1fr_auto] md:items-end">
+      <form className="form-sheet grid min-w-0 gap-3 p-4 md:grid-cols-[1fr_auto] md:items-end">
         <label className="grid gap-2 text-sm">
           <span className="font-semibold">Gói dữ liệu</span>
           <select name="contentPackId" defaultValue={contentPackId ?? ""} className="min-h-10 rounded-md bg-panel px-3 shadow-[inset_0_0_0_1px_var(--control-line)]">
@@ -95,7 +95,7 @@ export default async function ContentQaPage({ searchParams }: PageProps) {
         </div>
       ) : null}
 
-      <form action={contentQaBulkAction} className="surface overflow-hidden rounded-lg">
+      <form action={contentQaBulkAction} className="ruled-list min-w-0 bg-panel">
         <div className="flex flex-col gap-3 border-b border-line px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-2">
             <ShieldAlert className="size-5 text-accent" aria-hidden="true" />

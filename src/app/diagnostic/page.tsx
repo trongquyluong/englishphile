@@ -82,14 +82,13 @@ export default async function DiagnosticPage({ searchParams }: PageProps) {
       ) : null}
 
       {/* Hero — light mint panel with primary CTA */}
-      <section className="surface-mint rounded-[2rem] p-6 sm:p-10">
-        <p className="text-sm font-semibold text-accent">Kiểm tra trình độ</p>
+      <section className="page-intro bg-paper px-4 sm:px-6">
 
-        <h1 className="mt-3 text-balance text-4xl font-semibold tracking-tight md:text-5xl">
+        <h1 className="page-title">
           Bài kiểm tra đầu vào
         </h1>
 
-        <p className="mt-4 max-w-2xl text-base leading-8 text-ink-soft">
+        <p className="page-description">
           Bài kiểm tra đầu vào sử dụng các câu hỏi phù hợp hiện có. Kết quả giúp ước lượng trình độ ban đầu và gợi ý bài
           luyện phù hợp trong Gym.
         </p>
@@ -130,22 +129,22 @@ export default async function DiagnosticPage({ searchParams }: PageProps) {
       </section>
 
       {/* Why take the test */}
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="ruled-list bg-panel">
         {introCards.map(({ title, description, icon: Icon }) => (
-          <LearnerCard key={title}>
+          <article key={title} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 px-4 py-4">
             <Icon className="size-5 text-accent" aria-hidden="true" />
-            <h2 className="mt-4 font-semibold">{title}</h2>
-            <p className="mt-2 text-sm leading-6 text-ink-soft">{description}</p>
-          </LearnerCard>
+            <h2 className="font-serif text-xl font-semibold">{title}</h2>
+            <p className="col-start-2 text-sm leading-6 text-ink-soft">{description}</p>
+          </article>
         ))}
       </div>
 
       {/* What the test covers */}
       <LearnerCard>
-        <h2 className="text-lg font-semibold">Nội dung bài kiểm tra</h2>
-        <div className="mt-4 grid gap-3 md:grid-cols-2">
+        <h2 className="section-title">Nội dung bài kiểm tra</h2>
+        <div className="ruled-list mt-4">
           {testSections.map((section) => (
-            <div key={section.title} className="rounded-2xl bg-panel-muted p-4">
+            <div key={section.title} className="py-3">
               <h3 className="font-semibold">{section.title}</h3>
               <p className="mt-1 text-sm leading-6 text-ink-soft">{section.description}</p>
             </div>

@@ -143,6 +143,13 @@ describe("Vercel Web Analytics filtering and sensitive auth headers", () => {
     const rules = await nextConfig.headers!();
     const authRule = rules.find((rule) => rule.source === "/auth/:path*");
     const apiRule = rules.find((rule) => rule.source === "/api/auth/:path*");
+    const signInRule = rules.find((rule) => rule.source === "/auth/sign-in");
+    expect(rules.indexOf(signInRule!)).toBeGreaterThan(rules.indexOf(authRule!));
+    expect(signInRule?.headers).toEqual(expect.arrayContaining([
+      { key: "Cache-Control", value: "no-store, max-age=0" },
+      { key: "Referrer-Policy", value: "strict-origin" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+    ]));
     for (const rule of [authRule, apiRule]) {
       expect(rule).toBeDefined();
       expect(rule?.headers).toEqual(

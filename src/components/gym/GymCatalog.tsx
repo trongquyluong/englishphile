@@ -8,6 +8,7 @@ import {
   catalogGroups, catalogHref, schoolLevels,
   type CatalogFilter, type CatalogPage, type CatalogSelection, type PracticeFormat, type ListeningGenre, type SchoolLevel,
 } from "@/lib/gym/catalog";
+import { PageIntro } from "@/components/ui/PageIntro";
 import { PracticeEntryLink } from "./PracticeEntryLink";
 import { GymRowAction } from "./GymRowAction";
 
@@ -50,11 +51,9 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
 
   return (
     <div data-seasonal-page className="mx-auto grid w-full min-w-0 max-w-6xl gap-5">
-      <header className="border-b border-line pb-5">
-        <Link href="/gym" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-medium text-accent-strong hover:underline">Gym</Link>
-        <h1 className="break-words font-serif text-4xl tracking-tight sm:text-5xl">{title}</h1>
-        <p className="mt-2 text-sm text-ink-soft">{quantity.format(counts.THCS + counts.THPT)} bài khả dụng</p>
-        <nav aria-label="Cấp học" className="mt-4 flex flex-wrap gap-2">
+      <PageIntro title={title} description={<span className="tabular-nums">{quantity.format(counts.THCS + counts.THPT)} bài khả dụng</span>}
+        before={<Link href="/gym" prefetch={false} className="min-h-11 content-center text-sm font-semibold text-accent-strong hover:underline">Về Gym</Link>}>
+        <nav aria-label="Cấp học" className="flex flex-wrap gap-2">
           {(Object.keys(schoolLevels) as SchoolLevel[]).map(level => (
             <Link key={level} prefetch={false} scroll={false} href={catalogHref(base, { ...selection, level, page: selected?.filters.level === level ? selected.page : 1 })}
               aria-current={selected?.filters.level === level ? "true" : undefined}
@@ -64,11 +63,11 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
           ))}
         </nav>
         {shortcut ? <div className="mt-2">{shortcut}</div> : null}
-      </header>
+      </PageIntro>
 
       {selected && selection ? (
-        <>
-          <section aria-label="Bộ lọc bài luyện" className="grid min-w-0 gap-4 rounded-lg border border-line bg-panel p-3 sm:p-4">
+        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(13rem,0.3fr)_minmax(0,1fr)] lg:gap-7">
+          <section aria-label="Bộ lọc bài luyện" className="index-filter grid gap-4">
             {groups.map(({ key, label, values }) => {
               const choices = Object.entries(values).filter(([value]) =>
                 selection[key].includes(value) || focusedFilter === key + ":" + value ||
@@ -114,13 +113,13 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
               ) : null}
             </div>
             {selected.rows.length ? (
-              <ul className="divide-y divide-line rounded-lg border border-line bg-panel">
+              <ul className="ruled-list bg-panel">
                 {selected.rows.map(row => (
-                  <li key={row.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(9rem,auto)] sm:px-5">
-                    <h2 className="min-w-0 break-words text-sm font-semibold">
+                  <li key={row.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 px-3 py-4 sm:grid-cols-[minmax(0,1fr)_minmax(3.75rem,auto)_minmax(9rem,auto)] sm:px-5">
+                    <h2 className="min-w-0 wrap-anywhere text-base font-semibold leading-snug">
                       <PracticeEntryLink href={row.href} className="hover:underline">{row.title}</PracticeEntryLink>
                     </h2>
-                    <span className="justify-self-end rounded-full border border-line px-2.5 py-1 text-xs font-medium tabular-nums text-ink-soft" aria-label={row.score ? "Kết quả: " + row.score : "Chưa có điểm"}>
+                    <span className="justify-self-end pr-1 text-right text-sm font-semibold tabular-nums text-ink-soft" aria-label={row.score ? "Kết quả: " + row.score : "Chưa có điểm"}>
                       {row.score ?? "–"}
                     </span>
                     <div className="col-span-2 flex flex-wrap items-center gap-x-3 sm:col-span-1 sm:justify-end">
@@ -132,15 +131,15 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
                   </li>
                 ))}
               </ul>
-            ) : <p className="rounded-lg border border-line bg-panel p-5 text-sm text-ink-soft">Chưa có bài phù hợp.</p>}
+            ) : <p className="empty-note text-sm">Chưa có bài phù hợp. Thử đổi cấp học hoặc bỏ bớt bộ lọc.</p>}
             {selected.pages > 1 ? <nav aria-label="Trang bài luyện" className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">
               {selected.page > 1 ? <Link prefetch={false} href={catalogHref(base, { ...selected.filters, page: selected.page - 1 })} className="btn btn-secondary">Trang trước</Link> : <span />}
               <span>Trang {selected.page}/{selected.pages}</span>
               {selected.page < selected.pages ? <Link prefetch={false} href={catalogHref(base, { ...selected.filters, page: selected.page + 1 })} className="btn btn-secondary">Trang sau</Link> : <span />}
             </nav> : null}
           </section>
-        </>
-      ) : <p className="rounded-lg border border-line bg-panel p-5 text-sm text-ink-soft">Vui lòng chọn cấp học</p>}
+        </div>
+      ) : <p className="empty-note text-sm">Vui lòng chọn cấp học để xem bài luyện và bộ lọc.</p>}
     </div>
   );
 }

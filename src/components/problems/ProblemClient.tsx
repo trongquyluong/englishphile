@@ -370,7 +370,7 @@ export function ProblemClient({ problem, displayTitle, backHref, history, isAuth
     : "/problems/" + encodeURIComponent(problem.slug);
 
   return (
-    <div data-gym-workspace={gymWorkspace || undefined} className="grid min-w-0 gap-5">
+    <div data-gym-workspace={gymWorkspace || undefined} className="grid min-w-0 gap-6 pb-6">
       {previewMode ? (
         <p className="rounded-xl bg-warning-soft px-4 py-3 text-sm font-semibold text-warning">
           Chế độ xem trước dành cho quản trị — không lưu kết quả.
@@ -380,7 +380,7 @@ export function ProblemClient({ problem, displayTitle, backHref, history, isAuth
       {result ? (
         <section aria-labelledby="practice-result" className="grid min-w-0 gap-4">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 ref={resultHeading} id="practice-result" tabIndex={-1} className="scroll-mt-24 font-serif text-2xl font-semibold focus:outline focus:outline-accent">
+            <h2 ref={resultHeading} id="practice-result" tabIndex={-1} className="section-title scroll-mt-4 focus:outline focus:outline-accent">
               Kết quả và lời giải
             </h2>
             {reviewOnly || practiceClosed ? null : (
@@ -419,7 +419,7 @@ export function ProblemClient({ problem, displayTitle, backHref, history, isAuth
             />
           ) : null}
           {serverTimer && !expired && !timedBlocked && timed.status === "offline" ? (
-            <p role="status" className="text-sm text-warning">Chưa lưu được. Hệ thống sẽ thử lại khi có kết nối.</p>
+            <p role="status" className="border-l-2 border-warning bg-warning-soft px-3 py-2 text-sm text-warning">Chưa lưu được. Hệ thống sẽ thử lại khi có kết nối.</p>
           ) : null}
           {serverTimer && timedBlocked && timed.status === "idle" && timed.state?.kind !== "changed" ? (
             <p role="status" className="text-sm text-ink-soft">Đang khôi phục lượt làm…</p>
@@ -441,12 +441,13 @@ export function ProblemClient({ problem, displayTitle, backHref, history, isAuth
           {gymWorkspace && error ? <p role="alert" className="rounded-lg border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
           {gymWorkspace && draftUnavailable ? <p role="alert" className="text-sm text-warning">Không thể giữ câu trả lời trong thẻ này. Hãy sao chép câu trả lời trước khi rời trang.</p> : null}
           {gymWorkspace && questionIds.length > 1 ? (
-            <nav aria-label="Chuyển đến câu hỏi" className="mx-auto flex w-full max-w-3xl flex-wrap gap-1.5">
+            <nav aria-label="Chuyển đến câu hỏi" className="mx-auto flex w-full max-w-3xl flex-wrap items-center gap-1.5 border-b border-line pb-3">
+              <span className="mr-2 text-sm font-medium text-ink-soft">Câu hỏi</span>
               {questionIds.map((id, index) => (
                 <button key={id} type="button" onClick={() => jumpToQuestion(id)}
                   aria-label={"Câu " + (index + 1) + (answeredQuestions.has(id) ? ", đã trả lời" : ", chưa trả lời")}
                   className={"min-h-11 min-w-11 rounded-md px-2 text-sm font-semibold tabular-nums focus-visible:outline-2 focus-visible:outline-accent " +
-                    (answeredQuestions.has(id) ? "bg-accent-soft text-accent-strong" : "bg-panel ring-1 ring-inset ring-line")}>
+                    (answeredQuestions.has(id) ? "bg-accent text-on-accent" : "bg-panel ring-1 ring-inset ring-control-line")}>
                   {index + 1}
                 </button>
               ))}

@@ -81,7 +81,7 @@ export default async function ContestBuilderEditPage({ params, searchParams }: P
 
       <div>
         <p className="text-sm font-semibold text-accent">Quản trị / Contest Builder</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Chỉnh sửa: {contest.title}</h1>
+        <h1 className="page-title">Chỉnh sửa: {contest.title}</h1>
         <p className="mt-1 text-sm text-ink-soft">{contest.slug}</p>
       </div>
 

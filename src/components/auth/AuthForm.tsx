@@ -44,12 +44,9 @@ export function AuthForm({ mode, action, error, notice, next }: AuthFormProps) {
   const fixedNotice = notice ? FIXED_NOTICES[notice] : undefined;
 
   return (
-    <section className="mx-auto grid w-full max-w-md gap-5">
+    <section className="mx-auto grid w-full min-w-0 max-w-lg gap-5">
       <div>
-        <p className="text-sm font-semibold text-accent">
-          {isSignUp ? "Tạo hồ sơ luyện thi" : "Quay lại luyện tập"}
-        </p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight">
+        <h1 className="mt-2 page-title">
           {isSignUp ? "Đăng ký Englishphile" : "Đăng nhập"}
         </h1>
         <p className="mt-3 text-sm leading-6 text-ink-soft">
@@ -59,7 +56,7 @@ export function AuthForm({ mode, action, error, notice, next }: AuthFormProps) {
         </p>
       </div>
 
-      <form action={action} className="rounded-2xl border border-line bg-paper grid gap-4 p-6">
+      <form action={action} className="form-sheet grid gap-4 p-4 sm:p-7">
         {destination ? <input type="hidden" name="next" value={destination} /> : null}
         {fixedNotice ? (
           <div

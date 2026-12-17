@@ -246,7 +246,7 @@ export default async function AdminBetaChecklistPage() {
           </span>
           <div>
             <p className="text-sm font-semibold text-accent">Public beta</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Checklist trước khi mở beta</h1>
+            <h1 className="page-title">Kiểm tra trước khi mở beta</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft text-pretty">
               Trang này kiểm tra các điều kiện vận hành cơ bản trước khi cho người học thật sử dụng: admin, nội dung published, diagnostic, backup, pháp lý và contest.
             </p>

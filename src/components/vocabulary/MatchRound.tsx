@@ -41,11 +41,11 @@ export function MatchRound({ group, onReview, onNext }: MatchRoundProps) {
     onReview(chosen, missed.includes(chosen.id) ? "again" : "recognized");
   }
 
-  const button = "flex min-h-14 w-full items-center justify-between gap-1 rounded-lg border px-2.5 py-2 text-left text-sm leading-5 break-words sm:px-4 sm:py-3";
+  const button = "flex min-h-14 w-full items-center justify-between gap-1 rounded-md border px-2.5 py-2 text-left text-sm leading-5 break-words sm:px-4 sm:py-3";
 
   return (
     <section className="rounded-xl border border-line bg-panel p-4 sm:p-7">
-      <h2 ref={heading} tabIndex={-1} className="w-fit scroll-mt-28 font-serif text-3xl tracking-tight outline-none">Ghép từ với nghĩa</h2>
+      <h2 ref={heading} tabIndex={-1} className="section-title w-fit scroll-mt-28 focus-visible:outline-accent">Ghép từ với nghĩa</h2>
       <p className="mt-2 text-sm leading-6 text-ink-soft">Chọn một từ hoặc cụm, rồi chọn nghĩa tương ứng.</p>
       <div className="mt-5 grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-2 sm:grid-cols-2 sm:gap-4">
         <fieldset ref={terms} className="min-w-0 space-y-2">

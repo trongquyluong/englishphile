@@ -90,15 +90,15 @@ export function SignUpEmailForm({ next, initialError }: SignUpEmailFormProps) {
 
   if (sent) {
     return (
-      <section className="mx-auto grid w-full max-w-md gap-5">
-        <div className="rounded-2xl border border-line bg-paper grid gap-4 p-6">
+      <section className="mx-auto grid w-full min-w-0 max-w-lg gap-5">
+        <div className="form-sheet grid gap-4 p-4 sm:p-7">
           <div className="flex items-center gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-strong">
               <MailCheck className="size-5" aria-hidden="true" />
             </span>
             <div>
               <p className="text-sm font-semibold text-accent">Bước 1 / 2</p>
-              <h1 className="font-serif text-2xl font-semibold tracking-tight">Kiểm tra hộp thư</h1>
+              <h1 className="font-serif text-2xl leading-tight font-semibold">Kiểm tra hộp thư</h1>
             </div>
           </div>
 
@@ -168,16 +168,16 @@ export function SignUpEmailForm({ next, initialError }: SignUpEmailFormProps) {
   }
 
   return (
-    <section className="mx-auto grid w-full max-w-md gap-5">
+    <section className="mx-auto grid w-full min-w-0 max-w-lg gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Tạo hồ sơ luyện thi</p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight">Đăng ký Englishphile</h1>
+        <h1 className="mt-2 page-title">Đăng ký Englishphile</h1>
         <p className="mt-3 text-sm leading-6 text-ink-soft">
           Nhập email của bạn để nhận liên kết xác minh. Sau khi mở liên kết trong hộp thư, bạn sẽ tự đặt mật khẩu và hoàn tất hồ sơ học viên.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="rounded-2xl border border-line bg-paper grid gap-4 p-6" noValidate>
+      <form onSubmit={handleSubmit} className="form-sheet grid gap-4 p-4 sm:p-7" noValidate>
         {error ? (
           <div
             role="alert"

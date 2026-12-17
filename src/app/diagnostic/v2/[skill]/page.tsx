@@ -26,11 +26,11 @@ export default async function Page({ params }: { params: Promise<{ skill: string
   const user = await requireUser(`/diagnostic/v2/${slug}`);
   if (!pilotLearnerAllowed(user.id)) notFound();
   const view = await learnerView(user.id, skill);
-  return <main className="mx-auto grid w-full max-w-4xl gap-5">
+  return <div className="mx-auto grid w-full max-w-4xl gap-5">
     <Link href="/diagnostic/v2" className="justify-self-start text-sm font-semibold text-accent underline">Về kết quả bốn kỹ năng</Link>
     <header className="surface-mint grid gap-2 rounded-3xl p-6 sm:p-8">
       <p className="text-sm font-semibold text-accent">Pilot V2 · {minutes[skill]}</p>
-      <h1 className="font-serif text-3xl font-semibold">{skillTitle(skill)}</h1>
+      <h1 className="page-title">{skillTitle(skill)}</h1>
       <p className="text-sm leading-6 text-ink-soft">{instructions[skill]}</p>
       {view ? <div className="mt-2 grid gap-1 border-t border-line pt-3">
         <p className="font-semibold">{resultLabel(view.status, view.outcome)}</p>
@@ -43,5 +43,5 @@ export default async function Page({ params }: { params: Promise<{ skill: string
       {skill === "SPEAKING" && (view.status === "IN_PROGRESS" || view.status === "RECORD_AGAIN") ? <Warmup skill={skill} /> : null}
       <LearnerControls key={`${view.id}:${view.stage?.number ?? view.status}`} view={view} />
     </>}
-  </main>;
+  </div>;
 }

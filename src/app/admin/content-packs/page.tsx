@@ -42,13 +42,13 @@ export default async function ContentPacksPage() {
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Gói dữ liệu</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Content packs</h1>
+        <h1 className="page-title">Gói nội dung</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">
           Theo dõi các gói JSON/CSV đã import, nguồn manifest, trạng thái QA và các problem liên quan.
         </p>
       </div>
 
-      <section className="surface overflow-hidden rounded-lg">
+      <section className="ruled-list min-w-0 bg-panel">
         <div className="hidden border-b border-line px-5 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft lg:grid lg:grid-cols-[minmax(260px,1fr)_120px_120px_120px_120px_130px_150px_160px]">
           <span>Pack</span>
           <span>Status</span>

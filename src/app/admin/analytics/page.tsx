@@ -300,7 +300,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
         <div>
           <Link prefetch={false} href="/admin" className="text-sm font-semibold text-accent-strong">← Quản trị</Link>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Thống kê</h1>
+          <h1 className="page-title">Thống kê</h1>
           <p className="mt-1 text-sm leading-6 text-ink-soft">
             {displayDate(period.startDate)} – {displayDate(period.lastDate)} · ngày đã kết thúc theo giờ Việt Nam ({REPORT_TIME_ZONE}).
           </p>

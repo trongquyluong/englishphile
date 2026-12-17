@@ -19,7 +19,7 @@ export default async function AdminNotificationsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent">Quản trị</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Thông báo</h1>
+          <h1 className="page-title">Thông báo</h1>
           <p className="mt-2 text-sm text-ink-soft">
             Soạn bản nháp, hẹn giờ đăng hoặc ẩn thông báo cập nhật hiển thị ở chuông thông báo trên web.
           </p>

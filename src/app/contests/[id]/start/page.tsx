@@ -137,7 +137,7 @@ export function ProblemSection({
   const isSentenceTransformation = contestProblem.problem.questions.some((q) => q.type === "SENTENCE_TRANSFORMATION");
 
   return (
-    <section className="surface rounded-3xl p-6">
+    <section className="min-w-0 border-y border-line bg-panel px-4 py-5 sm:px-6 sm:py-7">
       <p className="text-xs font-semibold text-accent">{contestProblem.section}</p>
       <h2 className="mt-2 text-xl font-semibold text-balance">
         {problemIndex + 1}. {contestProblem.problem.title}
@@ -253,7 +253,7 @@ export function BuilderSection({
   );
 
   return (
-    <section className="surface rounded-3xl p-6">
+    <section className="min-w-0 border-y border-line bg-panel px-4 py-5 sm:px-6 sm:py-7">
       {/* Section header */}
       <div className="flex items-center gap-2">
         <p className="text-xs font-semibold text-accent">{section.title}</p>
@@ -380,9 +380,9 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
 
   return (
     <div className="grid gap-6">
-      <header className="surface rounded-3xl p-6">
+      <header className="page-intro">
         <p className="text-sm font-semibold text-accent">Contest</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{contest.title}</h1>
+        <h1 className="page-title">{contest.title}</h1>
         <div className="mt-3 flex flex-wrap gap-2 text-sm text-ink-soft">
           <span className="inline-flex items-center gap-1 rounded-full bg-panel-muted px-2.5 py-1">
             <Clock className="size-4" aria-hidden="true" />
@@ -434,7 +434,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
 
           {examContent}
 
-          <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-panel/95 p-3 shadow-[0_18px_60px_-32px_rgba(23,33,27,0.45)] backdrop-blur">
+          <div className="exam-action-bar">
             <p className="text-sm text-ink-soft">Chế độ xem trước — nút nộp bài bị ẩn.</p>
             <Link href={`/admin/contests-builder/${contest.id}/edit`} className="inline-flex min-h-11 items-center rounded-lg bg-foreground px-5 text-sm font-semibold text-background">
               Quay lại builder

@@ -6,6 +6,7 @@ import { ChevronDown, LogOut, Menu, UserRound } from "lucide-react";
 import { signOutAction } from "@/app/auth/actions";
 import { authUrl, returnPath } from "@/lib/auth/return-destination";
 import { BrandMark } from "@/components/layout/BrandMark";
+import { adminGroups } from "@/components/admin/AdminNavigation";
 import { NavLinks } from "@/components/layout/NavLinks";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { roleLabels } from "@/lib/labels";
@@ -39,21 +40,7 @@ const userLinks = [
   { href: "/profile", label: "Hồ sơ" },
 ];
 
-const adminLinks = [
-  { href: "/admin", label: "Admin Dashboard" },
-  { href: "/admin/import", label: "Import" },
-  { href: "/admin/content-packs", label: "Content Packs" },
-  { href: "/admin/content-qa", label: "Content QA" },
-  { href: "/admin/review", label: "Review" },
-  { href: "/admin/problems", label: "Problems" },
-  { href: "/admin/sources", label: "Sources" },
-  { href: "/admin/topics", label: "Topic" },
-  { href: "/admin/diagnostic", label: "Diagnostic Bank" },
-  { href: "/admin/contests-builder", label: "Contest Builder" },
-  { href: "/admin/notifications", label: "Thông báo" },
-  { href: "/admin/wiki", label: "Wiki" },
-  { href: "/admin/beta-checklist", label: "Beta Checklist" },
-];
+const adminLinks = adminGroups.flatMap(({ links }) => links);
 
 const summaryPillClass =
   "flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-ink-soft transition-colors hover:bg-panel-muted hover:text-foreground";
@@ -159,11 +146,11 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
     : userLinks.filter((link) => link.href !== "/diagnostic");
 
   return (
-    <header data-shell-header className="sticky top-0 z-40 border-b border-line bg-panel">
-      <div className="mx-auto flex min-h-16 w-full max-w-[90rem] items-center gap-3 px-4 sm:px-6 lg:px-8">
+    <header data-shell-header className="sticky top-0 z-40 border-b border-line bg-paper">
+      <div className="mx-auto flex min-h-(--nav-height) w-full max-w-7xl items-center gap-3 px-(--page-gutter)">
         <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg pr-2 font-semibold">
           <BrandMark />
-          <span className="text-base tracking-tight max-[360px]:sr-only">Englishphile</span>
+          <span className="font-serif text-xl leading-tight tracking-tight max-[360px]:sr-only">Englishphile</span>
         </Link>
 
         <nav className="hidden shrink-0 flex-nowrap items-center gap-0.5 whitespace-nowrap [&>a]:px-2 min-[1440px]:flex" aria-label="Điều hướng chính">
@@ -188,12 +175,12 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
           ) : null}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           <NotificationBell isAuthenticated={Boolean(user)} />
           <ThemeSwitch />
           <div className="min-[1440px]:hidden">
             <Dropdown
-              trigger={<><Menu className="size-5 shrink-0" aria-hidden="true" /><span className="max-[360px]:sr-only">Menu</span></>}
+              trigger={<><Menu className="size-5 shrink-0" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Menu</span></>}
               ariaLabel="Menu chính"
               className="w-[min(15rem,calc(100vw-2rem))]"
               alignRight

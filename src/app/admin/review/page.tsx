@@ -92,13 +92,13 @@ export default async function AdminReviewPage({ searchParams }: PageProps) {
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Duyệt nội dung</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Review queue</h1>
+        <h1 className="page-title">Hàng chờ duyệt</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">
           Các bài ở trạng thái Bản nháp hoặc Cần duyệt được kiểm tra tại đây trước khi xuất bản cho học viên.
         </p>
       </div>
 
-      <form className="surface grid gap-3 rounded-lg p-4 md:grid-cols-3 lg:grid-cols-6">
+      <form className="form-sheet grid min-w-0 gap-3 p-4 md:grid-cols-3 lg:grid-cols-6">
         <input
           name="q"
           defaultValue={q}
@@ -158,7 +158,7 @@ export default async function AdminReviewPage({ searchParams }: PageProps) {
         </button>
       </form>
 
-      <section className="surface overflow-hidden rounded-lg">
+      <section className="ruled-list min-w-0 bg-panel">
         <div className="hidden border-b border-line px-5 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft lg:grid lg:grid-cols-[130px_minmax(240px,1fr)_150px_110px_170px_90px_1fr]">
           <span>Status</span>
           <span>Problem title</span>

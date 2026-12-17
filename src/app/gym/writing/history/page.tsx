@@ -22,14 +22,14 @@ export default async function GymWritingHistoryPage() {
 
   return (
     <section className="mx-auto grid w-full max-w-3xl gap-5">
-      <header>
+      <header className="page-intro">
         <Link href="/gym/writing" prefetch={false} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-strong hover:underline">
           Quay lại kho luyện viết
         </Link>
-        <h1 className="font-serif text-3xl tracking-tight sm:text-4xl">Bài viết đã lưu</h1>
+        <h1 className="page-title">Bài viết đã lưu</h1>
       </header>
       {entries.length ? (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-panel">
+        <ul className="ruled-list bg-panel">
           {entries.map(({ id, prompt, createdAt }) => (
             <li key={id}>
               <Link href={writingReviewHref(prompt.slug, id)} prefetch={false}
@@ -42,7 +42,7 @@ export default async function GymWritingHistoryPage() {
             </li>
           ))}
         </ul>
-      ) : <p className="rounded-lg border border-line bg-panel p-5 text-sm text-ink-soft">Bạn chưa có bài viết đã lưu.</p>}
+      ) : <p className="empty-note text-sm">Bạn chưa có bài viết đã lưu.</p>}
     </section>
   );
 }

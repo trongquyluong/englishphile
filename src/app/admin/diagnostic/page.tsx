@@ -71,7 +71,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-sm font-semibold text-accent">Quản trị diagnostic</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Diagnostic Bank</h1>
+            <h1 className="page-title">Kho câu hỏi đầu vào</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">
               Theo dõi độ phủ của bài kiểm tra đầu vào và đánh dấu problem đã publish làm nguồn diagnostic. Eligibility là tùy chọn, không ảnh hưởng QA.
             </p>
@@ -155,7 +155,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
         </div>
       </section>
 
-      <form className="surface grid gap-3 rounded-2xl p-4 md:grid-cols-4">
+      <form className="form-sheet grid min-w-0 gap-3 p-4 md:grid-cols-4">
         <label className="grid gap-1.5 text-sm font-medium">
           Skill
           <select name="skill" defaultValue={skill ?? ""} className="min-h-10 rounded-lg bg-panel px-3 shadow-[inset_0_0_0_1px_var(--control-line)]">
@@ -177,7 +177,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
         <button className="min-h-10 self-end rounded-lg bg-panel-muted px-3 text-sm font-semibold">Lọc problem</button>
       </form>
 
-      <form action={updateDiagnosticEligibilityAction} className="surface overflow-hidden rounded-2xl">
+      <form action={updateDiagnosticEligibilityAction} className="ruled-list min-w-0 bg-panel">
         <div className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="text-lg font-semibold">Published problems</h2>

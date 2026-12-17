@@ -51,7 +51,7 @@ export function ReadingQuestion({ questions, answers, onChange, disabled, instru
                 tabIndex={0}
                 aria-label="Đoạn văn đọc hiểu"
                 lang="en"
-                className="min-w-0 scroll-mt-24 rounded-xl border border-line bg-paper p-4 font-serif text-[17px] leading-[1.7] wrap-break-word focus-visible:outline focus-visible:outline-accent sm:p-6 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto"
+                className="min-w-0 scroll-mt-24 border-y border-line bg-paper p-4 font-serif text-lg leading-[1.65] wrap-break-word focus-visible:outline focus-visible:outline-accent sm:p-6 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
               >
                 <div className="mx-auto max-w-[68ch] whitespace-pre-line">{passage}</div>
               </article>

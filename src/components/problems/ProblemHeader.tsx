@@ -9,8 +9,8 @@ export function ProblemHeader({ problem, questionCount = problem.questions.lengt
   const level = listening?.state === "READY" ? listening.practiceLevel : undefined;
 
   return (
-    <header className="grid gap-2">
-      <h1 lang={level ? "en" : undefined} className="break-words font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+    <header className="page-intro">
+      <h1 lang={level ? "en" : undefined} className="page-title">
         {displayTitle ?? formatProblemDisplayTitle(problem)}
       </h1>
       {compact && level ? <p className="text-xs font-medium text-ink-soft">{listeningPracticeLevels[level]}</p> : null}

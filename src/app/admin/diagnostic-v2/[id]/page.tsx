@@ -17,7 +17,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!work) notFound();
   return <div className="grid gap-5">
     <Link href="/admin/diagnostic-v2" className="justify-self-start text-sm font-semibold text-accent underline">Về hàng chờ</Link>
-    <h1 className="font-serif text-3xl font-semibold">Bài {skillLabels[work.form.skill]} · {id.slice(-8)}</h1>
+    <h1 className="page-title">Bài {skillLabels[work.form.skill]} · {id.slice(-8)}</h1>
     {work.form.tasks.map((task, index) => <section key={task.id} className="surface grid gap-2 rounded-xl p-4">
       <h2 className="font-semibold">Nhiệm vụ {index + 1} · <span lang="en">{task.title}</span></h2>
       <p lang="en">{task.prompt}</p>

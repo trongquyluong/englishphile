@@ -150,8 +150,9 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
   if (run && run.index < total) {
     const step = run.steps[run.index];
     return (
-      <div data-seasonal-page className="mx-auto grid w-full max-w-3xl gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div data-seasonal-page className="mx-auto grid w-full min-w-0 max-w-3xl gap-4">
+        <h1 className="sr-only">{modeLabels[run.mode]}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line">
           <button type="button" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft" onClick={returnToDeck}>
             <ArrowLeft className="size-4" aria-hidden="true" /> Về bộ từ
           </button>
@@ -171,13 +172,13 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
 
   if (run) {
     return (
-      <section data-seasonal-page className="mx-auto w-full max-w-2xl rounded-xl border border-line bg-panel p-5 sm:p-9" aria-labelledby="vocab-finished">
+      <section data-seasonal-page className="mx-auto w-full max-w-2xl border-y border-line bg-paper p-5 sm:p-9" aria-labelledby="vocab-finished">
         <p className="text-sm font-semibold text-accent">{modeLabels[run.mode]} · {run.itemCount} mục</p>
-        <h2 id="vocab-finished" ref={summaryHeading} tabIndex={-1} className="mt-2 font-serif text-4xl tracking-tight outline-none">Xong buổi học</h2>
+        <h1 id="vocab-finished" ref={summaryHeading} tabIndex={-1} className="mt-2 font-serif text-4xl tracking-tight outline-none">Xong buổi học</h1>
         <dl className="my-6 grid gap-2 border-y border-line py-4 text-sm sm:grid-cols-3">
-          <div><dt>Lượt đã luyện</dt><dd className="mt-1 text-2xl font-semibold">{run.stats.reviewed}</dd></div>
-          {run.mode === "recall" || run.mode === "review" ? <div><dt>Tự gõ đúng</dt><dd className="mt-1 text-2xl font-semibold">{run.stats.recalled}</dd></div> : null}
-          <div><dt>Mục cần ôn lại</dt><dd className="mt-1 text-2xl font-semibold">{run.missed.length}</dd></div>
+          <div><dt>Lượt đã luyện</dt><dd className="mt-1 font-serif text-3xl font-semibold tabular-nums">{run.stats.reviewed}</dd></div>
+          {run.mode === "recall" || run.mode === "review" ? <div><dt>Tự gõ đúng</dt><dd className="mt-1 font-serif text-3xl font-semibold tabular-nums">{run.stats.recalled}</dd></div> : null}
+          <div><dt>Mục cần ôn lại</dt><dd className="mt-1 font-serif text-3xl font-semibold tabular-nums">{run.missed.length}</dd></div>
         </dl>
         <p className="text-sm leading-6 text-ink-soft">Lịch ôn đã cập nhật trên trình duyệt này.</p>
         <div className="mt-5 flex flex-wrap gap-2">
@@ -197,8 +198,11 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
 
   return (
     <div data-seasonal-page className="mx-auto w-full max-w-5xl space-y-6">
-      <header className="border-b border-line pb-5">
-        <h1 className="font-serif text-4xl leading-tight tracking-tight sm:text-5xl">Từ vựng B1–C2</h1>
+      <header className="page-intro">
+        <div>
+          <h1 className="page-title">Từ vựng B1–C2</h1>
+          <p className="page-description">Ôn từ đến hạn, học từ mới hoặc chọn bộ từ để luyện.</p>
+        </div>
       </header>
       <div role="tablist" aria-label="Cách học từ vựng" className="flex gap-4 border-b border-line" onKeyDown={(event) => {
         if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -220,9 +224,9 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
 
       <section role="tabpanel" id={tabId + "-study-panel"} aria-labelledby={tabId + "-study"} hidden={tab !== "study"} className="space-y-4">
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:gap-6">
-          <section aria-labelledby={`${tabId}-today`} className="seasonal-paper min-w-0 rounded-xl border border-line bg-paper p-4 sm:p-7">
+          <section aria-labelledby={`${tabId}-today`} className="seasonal-paper min-w-0 border-y border-line bg-paper p-4 sm:p-7">
             <p className="text-sm font-medium text-accent-strong">{level} · {kindFilterLabels[kind]}</p>
-            <h2 id={`${tabId}-today`} className="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">Buổi học hôm nay</h2>
+            <h2 id={`${tabId}-today`} className="section-title mt-2">Buổi học hôm nay</h2>
             {loading ? <p className="mt-5 text-sm text-ink-soft" role="status">Đang tải bộ từ…</p> : (
               <>
                 {loadError ? (
@@ -244,7 +248,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
               </>
             )}
           </section>
-          <div className="min-w-0 rounded-xl border border-line bg-panel px-4 sm:px-5">
+          <div className="index-filter px-4 pt-0 sm:px-5">
             <button type="button" aria-expanded={optionsOpen} aria-controls={optionsId}
               className="flex min-h-[44px] w-full items-center justify-between gap-2 py-2 text-left text-sm font-semibold md:hidden"
               onClick={() => setOptionsOpen(!optionsOpen)}>
@@ -289,7 +293,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
           <Link2 className="size-4" aria-hidden="true" /> Chia sẻ bộ từ
         </button>
       </section>
-      <section role="tabpanel" id={tabId + "-custom-panel"} aria-labelledby={tabId + "-custom"} hidden={tab !== "custom"} className="rounded-xl border border-line bg-panel p-4 sm:p-6">
+      <section role="tabpanel" id={tabId + "-custom-panel"} aria-labelledby={tabId + "-custom"} hidden={tab !== "custom"} className="min-w-0">
         {tab === "custom" ? <VocabularyPicker curated={items} initialLevel={level} initialKind={kind}
           selected={picked} onSelect={togglePick} onClear={() => setPicked([])} onBegin={(selectionMode) => startRun(selectionMode, picked)} /> : null}
       </section>
