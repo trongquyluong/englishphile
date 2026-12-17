@@ -56,7 +56,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const article = getWikiArticle((await params).slug);
-  return article ? publicMetadata("/wiki/" + article.slug, article.seoTitle, article.description, { type: "article" }) : {};
+  return article ? publicMetadata("/wiki/" + article.slug, article.seoTitle, article.description, { type: "article", shareCard: "wiki" }) : {};
 }
 
 export default async function WikiArticlePage({ params }: PageProps) {

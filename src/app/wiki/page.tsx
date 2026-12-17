@@ -9,7 +9,7 @@ type PageProps = { searchParams: Promise<Record<string, string | string[] | unde
 export async function generateMetadata({ searchParams }: PageProps) {
   return publicMetadata("/wiki", "Wiki Englishphile",
     "Tra cứu cách làm bài tiếng Anh theo dạng, đọc ví dụ có lời giải và luyện tiếp trong Gym.",
-    { filtered: hasFilters(await searchParams, ["category", "q"]) });
+    { filtered: hasFilters(await searchParams, ["category", "q"]), shareCard: "wiki" });
 }
 
 export default async function WikiPage({ searchParams }: PageProps) {

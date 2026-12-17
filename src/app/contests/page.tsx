@@ -25,7 +25,7 @@ export async function generateMetadata({ searchParams }: PageProps) {
   const title = level ? "Contests " + contestEducation[level].label : "Contests";
   return publicMetadata(contestLevelHref(level, "all"), title,
     "Làm đề thi cũ và contest tiếng Anh theo thời gian trên Englishphile.",
-    { filtered: hasFilters(query, ["tab", "province"]) || (query.level !== undefined && !level) });
+    { filtered: hasFilters(query, ["tab", "province"]) || (query.level !== undefined && !level), shareCard: "contests" });
 }
 
 const listingSelect = {

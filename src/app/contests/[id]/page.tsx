@@ -25,7 +25,7 @@ export async function generateMetadata({ params, searchParams }: PageProps) {
     return { robots: privateRobots };
   }
   return publicMetadata("/contests/" + encodeURIComponent(contest.slug), contest.title,
-    contest.description ?? "Làm đề tiếng Anh trên Englishphile.", { filtered: (await searchParams).error !== undefined });
+    contest.description ?? "Làm đề tiếng Anh trên Englishphile.", { filtered: (await searchParams).error !== undefined, shareCard: "contests" });
 }
 
 export default async function ContestDetailPage({ params, searchParams }: PageProps) {
