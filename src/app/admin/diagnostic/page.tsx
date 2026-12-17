@@ -217,7 +217,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
               <input type="checkbox" name="problemId" value={problem.id} className="mt-1 accent-[var(--accent)] lg:mt-0" />
               <div>
                 <p className="font-semibold">{problem.title}</p>
-                <p className="mt-1 text-xs text-ink-soft">{problem.sourceCollection?.name ?? "Manual"} · {problem._count.questions} cÃ¢u</p>
+                <p className="mt-1 text-xs text-ink-soft">{problem.sourceCollection?.name ?? "Manual"} · {problem._count.questions} câu</p>
               </div>
               <SkillBadge skill={problem.skillType} />
               <DifficultyBadge difficulty={problem.difficulty} />
