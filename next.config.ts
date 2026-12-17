@@ -42,10 +42,15 @@ const nextConfig: NextConfig = {
     "/api/admin/listening-review/evidence/**": canonicalListeningPackFiles,
   },
   async headers() {
-    const sensitiveAuthHeaders = [
+    // Keep an origin-only referrer on pages with native form submissions.
+    // An explicit no-referrer policy can make the browser send Origin: null.
+    const privatePageHeaders = [
       { key: "Cache-Control", value: "no-store, max-age=0" },
-      { key: "Referrer-Policy", value: "no-referrer" },
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
+    ];
+    const sensitiveAuthHeaders = [
+      ...privatePageHeaders,
+      { key: "Referrer-Policy", value: "no-referrer" },
     ];
     return [
       {
@@ -65,12 +70,12 @@ const nextConfig: NextConfig = {
         "/analytics/:path*", "/wrong-questions/:path*", "/recommendations/:path*",
         "/diagnostic/:path*", "/practice/:path*", "/admin/:path*", "/api/admin/:path*",
         "/gym/writing/history", "/contests/:slug/start", "/contests/:slug/result", "/contests/:slug/mock",
-      ].map(source => ({ source, headers: sensitiveAuthHeaders })),
+      ].map(source => ({ source, headers: privatePageHeaders })),
       ...[
         { source: "/problems/:slug", key: "submission" },
         { source: "/gym/writing/grader", key: "writingSubmission" },
       ].map(({ source, key }) => ({
-        source, has: [{ type: "query" as const, key }], headers: sensitiveAuthHeaders,
+        source, has: [{ type: "query" as const, key }], headers: privatePageHeaders,
       })),
       { source: "/auth/:path*", headers: sensitiveAuthHeaders },
       { source: "/api/auth/:path*", headers: sensitiveAuthHeaders },
