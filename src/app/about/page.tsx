@@ -1,13 +1,12 @@
-import type { Metadata } from "next";
+import { supportEmail } from "@/lib/public-contact";
+import { publicMetadata } from "@/lib/site-indexing";
 import { FounderPortrait } from "@/components/about/FounderPortrait";
 
-export const metadata: Metadata = {
-  title: "Về Englishphile",
-  description:
+export const metadata = publicMetadata(
+  "/about",
+  "Về Englishphile",
     "Câu chuyện Englishphile: bắt đầu từ một blog ôn chuyên Anh năm 2022, nay mở rộng thành website ôn thi chuyên Anh với bài luyện và cách chữa lỗi có hệ thống.",
-};
-
-const CONTACT_EMAIL = "trongquy.forwork@gmail.com";
+);
 
 const milestones = [
   {
@@ -143,7 +142,7 @@ export default function AboutPage() {
       <section id="lien-he" className="scroll-mt-24 pt-8 sm:pt-12">
         <h2 className="font-serif text-3xl tracking-tight">Liên hệ</h2>
         <p className="mt-3 max-w-[58ch] leading-7 text-ink-soft">Gửi email nếu bạn gặp lỗi, muốn góp ý nội dung hoặc cần hỏi về dữ liệu tài khoản.</p>
-        <p className="mt-3 break-all font-medium text-accent-strong">{CONTACT_EMAIL}</p>
+        <a href={"mailto:" + supportEmail} className="mt-3 block break-all font-medium text-accent-strong">{supportEmail}</a>
       </section>
     </article>
   );

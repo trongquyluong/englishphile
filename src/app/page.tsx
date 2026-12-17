@@ -5,13 +5,28 @@ import { ArrowRight, ArrowUpRight, BookOpen, Headphones, PenLine, WholeWord } fr
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import { publicMetadata, siteOrigin } from "@/lib/site-indexing";
 import { getWikiArticles } from "@/lib/wiki-content";
 
 const description = "Ôn Chuyên Anh và HSG cho THCS, THPT. Luyện từng dạng trong Gym, làm đề theo giờ và đọc cách giải trong Wiki.";
 
+const homeTitle = "Englishphile – Luyện thi Chuyên Anh và HSG";
+const homeMetadata = publicMetadata("/", homeTitle, description);
+const shareOrigin = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL
+  ? "https://" + process.env.VERCEL_URL
+  : siteOrigin;
+const shareImage = {
+  url: shareOrigin + "/images/home/share.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Minh họa học tập của Englishphile",
+};
+
 export const metadata: Metadata = {
-  title: { absolute: "Englishphile – Luyện thi Chuyên Anh và HSG" },
-  description,
+  ...homeMetadata,
+  title: { absolute: homeTitle },
+  openGraph: { ...homeMetadata.openGraph, title: homeTitle, images: [shareImage] },
+  twitter: { card: "summary_large_image", title: homeTitle, description, images: [shareImage] },
 };
 
 const skills = [

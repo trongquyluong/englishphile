@@ -328,6 +328,7 @@ model User {
 model UserProfile {
   id           String   @id @default(cuid())
   userId       String   @unique
+  leaderboardName String?
   targetExam   String?
   schoolTarget String?
   school       String?

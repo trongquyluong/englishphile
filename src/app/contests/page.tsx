@@ -1,5 +1,4 @@
 import Link from "next/link";
-import type { Metadata } from "next";
 import { Prisma, QuestionType } from "@prisma/client";
 import { ContestCard } from "@/components/contests/ContestCard";
 import { hasTimedMock, openingContestSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
@@ -10,18 +9,23 @@ import { contestListingState, contestTabs } from "@/lib/contest-listing";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { contestEducation, contestLevelHref, contestEducationWhere, parseContestLevel } from "@/lib/contest-education";
+import { hasFilters, publicMetadata } from "@/lib/site-indexing";
 import { getContestCardAttempts, getMockCardAttempts } from "@/lib/contest-card-attempts";
-
-export const metadata: Metadata = {
-  title: "Contests",
-  description: "Làm đề thi cũ và contest tiếng Anh theo thời gian trên Englishphile.",
-};
 
 export const dynamic = "force-dynamic";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export async function generateMetadata({ searchParams }: PageProps) {
+  const query = await searchParams;
+  const level = parseContestLevel(query.level);
+  const title = level ? "Contests " + contestEducation[level].label : "Contests";
+  return publicMetadata(contestLevelHref(level, "all"), title,
+    "Làm đề thi cũ và contest tiếng Anh theo thời gian trên Englishphile.",
+    { filtered: hasFilters(query, ["tab", "province"]) || (query.level !== undefined && !level) });
+}
 
 const listingSelect = {
   id: true, slug: true, title: true, contestType: true, status: true, visibility: true,

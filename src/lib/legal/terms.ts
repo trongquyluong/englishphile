@@ -12,7 +12,7 @@ export const termsDocument: LegalDocument = {
       "blocks": [
         {
           "type": "paragraph",
-          "text": "Dùng thông tin phù hợp khi đăng ký, giữ kín thông tin đăng nhập và bảo vệ tài khoản trên máy dùng chung. Khi nghi ngờ có người dùng tài khoản của mình, hãy đổi thông tin đăng nhập qua luồng chính thức và liên hệ Englishphile. Việc tạo hoặc sử dụng tài khoản của học sinh cần tuân theo các yêu cầu áp dụng với độ tuổi và vai trò của người đại diện. Xem cách Englishphile xử lý dữ liệu ở [Chính sách quyền riêng tư](/privacy)."
+          "text": "Dùng thông tin phù hợp khi đăng ký, giữ kín thông tin đăng nhập và bảo vệ tài khoản trên máy dùng chung. Khi nghi ngờ có người dùng tài khoản của mình, hãy đổi thông tin đăng nhập qua luồng chính thức và liên hệ Englishphile. Việc tạo hoặc sử dụng tài khoản của học sinh cần tuân theo các yêu cầu áp dụng với độ tuổi và vai trò của người đại diện. Bạn có thể chọn hoặc gỡ biệt danh trên bảng xếp hạng trong hồ sơ. Xem dữ liệu nào hiển thị công khai trong [Chính sách quyền riêng tư](/privacy) và [cách gửi yêu cầu về dữ liệu](/privacy#quyen-du-lieu)."
         }
       ]
     },
@@ -26,7 +26,7 @@ export const termsDocument: LegalDocument = {
         },
         {
           "type": "paragraph",
-          "text": "Điểm, nhận xét và mức xếp lớp trên Englishphile dùng để ôn tập. Bài tự luận có thể cần chấm sau. Khi bạn yêu cầu nhận xét Writing tự động, dịch vụ bên thứ ba xử lý đề bài, bài viết và tiêu chí chấm để tạo phản hồi. Nhận xét có thể sai hoặc thiếu, vì vậy nên đối chiếu lại với yêu cầu đề và tiêu chí chấm. Englishphile cung cấp bản luyện độc lập với kết quả thi chính thức. Khi đề đã lược phần, điều chỉnh khóa hoặc áp dụng thang luyện riêng, phạm vi và thang điểm hiển thị trong đề hoặc màn kết quả."
+          "text": "Điểm, nhận xét và mức xếp lớp trên Englishphile dùng để ôn tập. Bài tự luận có thể hiển thị trạng thái chưa chấm. Khi bạn yêu cầu nhận xét Writing tự động, dịch vụ bên thứ ba xử lý đề bài, bài viết và tiêu chí chấm để tạo phản hồi. Nhận xét có thể sai hoặc thiếu, vì vậy nên đối chiếu lại với yêu cầu đề và tiêu chí chấm. Englishphile cung cấp bản luyện độc lập với kết quả thi chính thức. Khi đề đã lược phần, điều chỉnh khóa hoặc áp dụng thang luyện riêng, phạm vi và thang điểm hiển thị trong đề hoặc màn kết quả."
         }
       ]
     },

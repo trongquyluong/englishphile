@@ -1,14 +1,15 @@
-import type { Metadata } from "next";
+import { hasFilters, publicMetadata } from "@/lib/site-indexing";
 import { VocabularyStudy } from "@/components/vocabulary/VocabularyStudy";
 import { studyVocabulary } from "@/lib/vocabulary/content";
 import { isKind, isLevel } from "@/lib/vocabulary/model";
 
-export const metadata: Metadata = {
-  title: "Học từ vựng B1–C2",
-  description: "Học từ đơn, collocations, phrasal verbs và cụm cố định miễn phí với thẻ từ, ghép nghĩa và tự gõ trong ngữ cảnh.",
-};
-
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export async function generateMetadata({ searchParams }: PageProps) {
+  return publicMetadata("/vocabulary", "Học từ vựng B1–C2",
+    "Học từ đơn, collocations, phrasal verbs và cụm cố định miễn phí với thẻ từ, ghép nghĩa và tự gõ trong ngữ cảnh.",
+    { filtered: hasFilters(await searchParams, ["level", "kind"]) });
+}
 
 export default async function VocabularyPage({ searchParams }: PageProps) {
   const { level, kind } = await searchParams;

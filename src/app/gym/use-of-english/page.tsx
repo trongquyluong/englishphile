@@ -5,6 +5,12 @@ import { catalogHref, catalogSelection, lexicoSkills, type CatalogParams } from 
 import { getProblemCatalog } from "@/lib/gym/catalog.server";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
+import { gymCatalogMetadata } from "@/lib/gym/catalog-metadata";
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<CatalogParams> }) {
+  return gymCatalogMetadata("/gym/use-of-english", "Luyện từ vựng và ngữ pháp", "Luyện từ vựng, ngữ pháp và các dạng bài Use of English trong Gym Englishphile.", await searchParams);
+}
+
 export default async function GymUseOfEnglishPage({ searchParams }: { searchParams?: Promise<CatalogParams> } = {}) {
   const listeningEnabled = isListeningLearnerEnabled();
   const filters = catalogSelection((await searchParams) ?? {});

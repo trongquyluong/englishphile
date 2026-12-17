@@ -56,6 +56,12 @@ export function AppShell({ children, user, canAdmin, showUnverifiedEmailReminder
           <Link href="/terms" className="inline-flex min-h-11 items-center font-medium transition-colors duration-150 hover:text-foreground">
             Điều khoản
           </Link>
+          <Link href="/contact" className="inline-flex min-h-11 items-center font-medium transition-colors duration-150 hover:text-foreground">
+            Liên hệ
+          </Link>
+          <Link href="/contact#du-lieu-ca-nhan" className="inline-flex min-h-11 items-center font-medium transition-colors duration-150 hover:text-foreground">
+            Yêu cầu về dữ liệu
+          </Link>
         </nav>
       </footer>
     </div>
