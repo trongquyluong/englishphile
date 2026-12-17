@@ -35,7 +35,7 @@ describe("Public rollout", () => {
       const metadata = publicMetadata(path, article.seoTitle, article.description, { type: "article" });
       expect(metadata.alternates?.canonical).toBe("https://englishphile.vn" + path);
       expect(metadata.openGraph?.title).toBe(article.seoTitle + " | Englishphile");
-      expect(urls).toContain(metadata.alternates?.canonical);
+      expect(urls.filter(url => url === metadata.alternates?.canonical)).toHaveLength(1);
     }
     expect(urls).toContain("https://englishphile.vn/gym/listening");
     expect(urls).toContain("https://englishphile.vn/gym/reading");

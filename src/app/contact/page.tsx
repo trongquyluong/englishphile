@@ -20,10 +20,18 @@ export default function ContactPage() {
       <section className="grid gap-3 md:grid-cols-3">
         <div className="surface rounded-2xl p-5">
           <Mail className="size-5 text-accent" aria-hidden="true" />
-          <h2 className="mt-3 font-semibold">Email hỗ trợ</h2>
-          <a href={"mailto:" + supportEmail} className="mt-2 block break-all text-sm font-semibold text-accent-strong">
-            {supportEmail}
-          </a>
+          <h2 className="mt-3 font-semibold">Kênh liên hệ</h2>
+          <div className="mt-2 space-y-2 text-sm">
+            <div>
+              <p className="text-ink-soft">Email hỗ trợ</p>
+              <a href={"mailto:" + supportEmail} className="break-words font-semibold text-accent-strong underline-offset-4 hover:underline">
+                {supportEmail}
+              </a>
+            </div>
+            <a href="https://www.facebook.com/engcrease/" className="inline-block font-semibold text-accent-strong underline-offset-4 hover:underline">
+              Facebook Engcrease
+            </a>
+          </div>
         </div>
         <div className="surface rounded-2xl p-5">
           <MessageCircle className="size-5 text-accent" aria-hidden="true" />

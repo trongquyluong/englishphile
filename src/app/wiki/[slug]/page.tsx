@@ -18,8 +18,12 @@ function Block({ block }: { block: WikiBlock }) {
       return <blockquote lang={block.lang} className="whitespace-pre-line rounded-r-lg border-l-4 border-accent bg-accent-soft/40 px-4 py-4 text-foreground sm:px-6">{renderInlineText(block.text)}</blockquote>;
     case "list": {
       const List = block.ordered ? "ol" : "ul";
-      return <List lang={block.lang} className={(block.ordered ? "list-decimal" : "list-disc") + " grid gap-2 pl-6 marker:text-accent"}>
-        {block.items.map((item) => <li key={item}>{renderInlineText(item)}</li>)}
+      return <List
+        start={block.ordered ? block.start : undefined}
+        lang={block.lang}
+        className={(block.ordered ? "list-decimal" : "list-disc") + " grid gap-2 pl-6 marker:text-accent"}
+      >
+        {block.items.map((item) => <li key={item} className={block.preserveLines ? "whitespace-pre-line" : undefined}>{renderInlineText(item)}</li>)}
       </List>;
     }
     case "table":
