@@ -337,7 +337,7 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
             {pack.importBatches.map((batch) => (
               <div key={batch.id} className="px-5 py-4 text-sm">
                 <p className="font-semibold">{batch.importType} · {batch.status}</p>
-                <p className="mt-1 text-ink-soft">{batch.sourceCollection?.name ?? "Nhiá»u nguá»“n"} · {batch.user.displayName} · {batch.createdAt.toLocaleString("vi-VN")}</p>
+                <p className="mt-1 text-ink-soft">{batch.sourceCollection?.name ?? "Nhiều nguồn"} · {batch.user.displayName} · {batch.createdAt.toLocaleString("vi-VN")}</p>
               </div>
             ))}
             {!pack.importBatches.length ? <p className="p-5 text-sm text-ink-soft">Chưa có import batch.</p> : null}
