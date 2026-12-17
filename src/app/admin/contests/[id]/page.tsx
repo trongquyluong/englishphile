@@ -59,7 +59,7 @@ export default async function AdminContestDetailPage({ params, searchParams }: P
           {contest.problems.map((item) => (
             <Link key={item.id} href={`/admin/problems/${item.problemId}`} className="rounded-xl bg-panel p-3 text-sm shadow-[var(--shadow-border)]">
               <span className="font-semibold">{item.problem.title}</span>
-              <span className="text-ink-soft"> Â· {item.section}</span>
+              <span className="text-ink-soft"> · {item.section}</span>
             </Link>
           ))}
         </div>
@@ -71,7 +71,7 @@ export default async function AdminContestDetailPage({ params, searchParams }: P
           {contest.attempts.map((attempt) => (
             <div key={attempt.id} className="rounded-xl bg-panel p-3 text-sm shadow-[var(--shadow-border)]">
               <span className="font-semibold">{attempt.user.displayName}</span>
-              <span className="text-ink-soft"> Â· {attempt.score ?? "â€”"}/{attempt.total ?? "â€”"} Â· {attempt.createdAt.toLocaleString("vi-VN")}</span>
+              <span className="text-ink-soft"> · {attempt.score ?? "â€”"}/{attempt.total ?? "â€”"} · {attempt.createdAt.toLocaleString("vi-VN")}</span>
             </div>
           ))}
           {!contest.attempts.length ? <p className="rounded-xl bg-panel-muted p-4 text-sm text-ink-soft">Chưa có lượt làm.</p> : null}

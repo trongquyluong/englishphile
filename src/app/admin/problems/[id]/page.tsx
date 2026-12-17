@@ -118,7 +118,7 @@ export default async function AdminProblemDetailPage({ params, searchParams }: P
             </div>
             <div>
               <dt className="font-semibold">Import batch</dt>
-              <dd className="mt-1 text-ink-soft">{problem.importedBatch ? `${problem.importedBatch.importType} Â· ${problem.importedBatch.createdAt.toLocaleString("vi-VN")}` : "â€”"}</dd>
+              <dd className="mt-1 text-ink-soft">{problem.importedBatch ? `${problem.importedBatch.importType} · ${problem.importedBatch.createdAt.toLocaleString("vi-VN")}` : "â€”"}</dd>
             </div>
           </dl>
           <div className="mt-4">

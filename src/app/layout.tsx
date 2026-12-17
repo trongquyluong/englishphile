@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Lexend } from "next/font/google";
+import localFont from "next/font/local";
 import { SafeAnalytics } from "@/components/analytics/SafeAnalytics";
 import { AppShell } from "@/components/layout/AppShell";
 import { isAuthEmailFlowsEnabled } from "@/lib/auth/policy";
@@ -18,6 +19,15 @@ const lexend = Lexend({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+const editorialSerif = localFont({
+  src: "./fonts/englishphile-serif.woff2",
+  variable: "--font-editorial",
+  weight: "400 700",
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
+  fallback: ["Times New Roman", "serif"],
 });
 
 export const metadata: Metadata = {
@@ -51,7 +61,7 @@ export default async function RootLayout({
     <html
       lang="vi"
       suppressHydrationWarning
-      className={`${lexend.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${lexend.variable} ${geistMono.variable} ${editorialSerif.variable} h-full antialiased`}
     >
       <head><script dangerouslySetInnerHTML={{ __html: initializeThemeScript }} /></head>
       <body className="min-h-full">

@@ -149,7 +149,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
           {diagnosticBlueprint.map((section) => (
             <div key={section.id} className="rounded-xl bg-panel-muted p-3 text-sm">
               <p className="font-semibold">{section.title}</p>
-              <p className="mt-1 text-ink-soft">{section.items.map((item) => `${item.label}: ${item.targetCount}`).join(" Â· ")}</p>
+              <p className="mt-1 text-ink-soft">{section.items.map((item) => `${item.label}: ${item.targetCount}`).join(" · ")}</p>
             </div>
           ))}
         </div>
@@ -217,7 +217,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
               <input type="checkbox" name="problemId" value={problem.id} className="mt-1 accent-[var(--accent)] lg:mt-0" />
               <div>
                 <p className="font-semibold">{problem.title}</p>
-                <p className="mt-1 text-xs text-ink-soft">{problem.sourceCollection?.name ?? "Manual"} Â· {problem._count.questions} cÃ¢u</p>
+                <p className="mt-1 text-xs text-ink-soft">{problem.sourceCollection?.name ?? "Manual"} · {problem._count.questions} cÃ¢u</p>
               </div>
               <SkillBadge skill={problem.skillType} />
               <DifficultyBadge difficulty={problem.difficulty} />

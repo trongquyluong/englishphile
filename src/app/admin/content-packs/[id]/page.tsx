@@ -304,7 +304,7 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
             {topTopics.length ? (
               topTopics.map(([topic, count]) => (
                 <span key={topic} className="rounded-md bg-panel-muted px-2 py-1 text-xs font-semibold text-ink-soft">
-                  {topic} Â· {count}
+                  {topic} · {count}
                 </span>
               ))
             ) : (
@@ -336,8 +336,8 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
           <div className="divide-y divide-line">
             {pack.importBatches.map((batch) => (
               <div key={batch.id} className="px-5 py-4 text-sm">
-                <p className="font-semibold">{batch.importType} Â· {batch.status}</p>
-                <p className="mt-1 text-ink-soft">{batch.sourceCollection?.name ?? "Nhiá»u nguá»“n"} Â· {batch.user.displayName} Â· {batch.createdAt.toLocaleString("vi-VN")}</p>
+                <p className="font-semibold">{batch.importType} · {batch.status}</p>
+                <p className="mt-1 text-ink-soft">{batch.sourceCollection?.name ?? "Nhiá»u nguá»“n"} · {batch.user.displayName} · {batch.createdAt.toLocaleString("vi-VN")}</p>
               </div>
             ))}
             {!pack.importBatches.length ? <p className="p-5 text-sm text-ink-soft">Chưa có import batch.</p> : null}

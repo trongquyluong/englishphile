@@ -62,7 +62,7 @@ export default async function ContentQaPage({ searchParams }: PageProps) {
             <option value="">Tất cả problem</option>
             {packs.map((pack) => (
               <option key={pack.id} value={pack.id}>
-                {pack.name}{pack.version ? ` Â· ${pack.version}` : ""}
+                {pack.name}{pack.version ? ` · ${pack.version}` : ""}
               </option>
             ))}
           </select>
@@ -139,7 +139,7 @@ export default async function ContentQaPage({ searchParams }: PageProps) {
                       </span>
                       {issue.code ? <span className="mr-2 rounded bg-panel-muted px-1.5 py-0.5 font-semibold text-ink-soft">{issue.code}</span> : null}
                       <span className="font-semibold">{issue.path}</span>
-                      <span className="text-ink-soft"> Â· {issue.message}</span>
+                      <span className="text-ink-soft"> · {issue.message}</span>
                     </div>
                   ))}
                   {problem.issues.length > 4 ? <p className="text-xs text-ink-soft">Còn {problem.issues.length - 4} issue khác.</p> : null}

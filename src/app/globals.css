@@ -91,7 +91,7 @@ body:has([data-mock-room="active"]) #main-content {
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --font-sans: var(--font-lexend);
-  --font-serif: Georgia, "Times New Roman", serif;
+  --font-serif: var(--font-editorial);
   --font-mono: var(--font-geist-mono);
 }
 

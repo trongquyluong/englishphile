@@ -141,7 +141,7 @@ export default async function AdminReviewPage({ searchParams }: PageProps) {
           <option value="">Tất cả import batch</option>
           {batches.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.importType} Â· {item.createdAt.toLocaleString("vi-VN")}
+              {item.importType} · {item.createdAt.toLocaleString("vi-VN")}
             </option>
           ))}
         </select>
@@ -149,7 +149,7 @@ export default async function AdminReviewPage({ searchParams }: PageProps) {
           <option value="">Tất cả gói dữ liệu</option>
           {contentPacks.map((item) => (
             <option key={item.id} value={item.id}>
-              {item.name}{item.version ? ` Â· ${item.version}` : ""}
+              {item.name}{item.version ? ` · ${item.version}` : ""}
             </option>
           ))}
         </select>
@@ -177,7 +177,7 @@ export default async function AdminReviewPage({ searchParams }: PageProps) {
                   {problem.title}
                 </Link>
                 <p className="mt-1 text-xs text-ink-soft">
-                  {problem.importedBatch ? `Import ${problem.importedBatch.importType} Â· ${problem.importedBatch.createdAt.toLocaleDateString("vi-VN")}` : "Manual / seed"}
+                  {problem.importedBatch ? `Import ${problem.importedBatch.importType} · ${problem.importedBatch.createdAt.toLocaleDateString("vi-VN")}` : "Manual / seed"}
                 </p>
               </div>
               <SkillBadge skill={problem.skillType} />
