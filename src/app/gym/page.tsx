@@ -362,13 +362,15 @@ export default async function GymPage() {
             <div className="px-1 py-3">
               <dt className="text-sm text-ink-soft">Câu đang sai</dt>
               <dd className="tabular-nums mt-1 text-2xl font-semibold">{wrongCount}</dd>
-              <Link
-                href="/wrong-questions"
-                className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors duration-150 hover:text-accent-strong"
-              >
-                Ôn lại câu sai
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
+              <dd>
+                <Link
+                  href="/wrong-questions"
+                  className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors duration-150 hover:text-accent-strong"
+                >
+                  Ôn lại câu sai
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </dd>
             </div>
             <div className="px-1 py-3">
               <dt className="text-sm text-ink-soft">Lượt nộp gần đây</dt>

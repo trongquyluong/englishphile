@@ -222,7 +222,6 @@ export default async function DashboardPage() {
       <Sidebar showDiagnosticLink={showV2 || !diagnosticCompleted} />
       <div className="grid gap-6">
         <section className="page-intro">
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-ink-soft">Luyện tập cá nhân hóa</p>
           <h1 className="page-title">Chào {user.displayName}</h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-foreground/90">
             {diagnosticCompleted
@@ -257,17 +256,17 @@ export default async function DashboardPage() {
             </div>
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl bg-panel-muted p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft">Mức luyện tập</p>
+                <p className="text-sm font-medium text-ink-soft">Mức luyện tập</p>
                 <p className="mt-2 text-xl font-semibold">{finishedDiagnostic.estimatedLevel ?? "—"}</p>
               </div>
               <div className="rounded-xl bg-panel-muted p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft">Điểm</p>
+                <p className="text-sm font-medium text-ink-soft">Điểm</p>
                 <p className="tabular-nums mt-2 text-xl font-semibold">
                   {finishedDiagnostic.score ?? "—"}/{finishedDiagnostic.total ?? "—"}
                 </p>
               </div>
               <div className="rounded-xl bg-panel-muted p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft">Ngày làm</p>
+                <p className="text-sm font-medium text-ink-soft">Ngày làm</p>
                 <p className="mt-2 text-sm font-semibold">
                   {finishedDiagnostic.completedAt?.toLocaleDateString("vi-VN") ?? "—"}
                 </p>

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function ListeningReviewPage() {
   await requirePilotReviewer();
   return (
-    <main className="grid gap-5">
+    <div className="grid gap-5">
       <Link href="/admin/diagnostic-v2" className="text-accent underline">Về hàng chờ chấm V2</Link>
       <h1 className="page-title">Duyệt cụm đề Nghe</h1>
       <p className="text-sm text-ink-soft">Các cụm đang chờ duyệt nội dung, âm thanh và quyền sử dụng. Kết quả xếp lớp hiện giữ giới hạn của đề đã khóa.</p>
@@ -26,6 +26,6 @@ export default async function ListeningReviewPage() {
           <p lang="en" className="text-sm text-ink-soft">{question.rationale}</p>
         </details>)}
       </article>)}
-    </main>
+    </div>
   );
 }

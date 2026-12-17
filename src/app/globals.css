@@ -333,10 +333,7 @@ li {
   --season-pine: light-dark(#315849, #9bd1b8);
   --season-gold: light-dark(#8b5619, #f0c98c);
   --season-line: color-mix(in srgb, var(--season-berry) 26%, var(--line));
-  background:
-    radial-gradient(ellipse at 0% 0%, color-mix(in srgb, var(--season-berry) 9%, transparent), transparent 52%),
-    radial-gradient(ellipse at 100% 100%, color-mix(in srgb, var(--season-pine) 9%, transparent), transparent 55%),
-    var(--season-paper);
+  background: var(--season-paper);
 }
 
 [data-christmas-shell]:has([data-seasonal-page]) :is([data-shell-footer], [data-seasonal-page] > section, [data-seasonal-page] > header) {
