@@ -27,7 +27,7 @@ Each column is one component study. Alternatives were assessed for first action,
 | 9 | Worked example as primary hero | Compact split by level | Term and example row | Paired chart and score |
 | 10 | Art in oversize side rail | Single featured exam with archive below | Word list and active item | Summary sidebar + questions |
 
-## Evidence
+## Baseline
 
 The baseline is upstream commit `f0be7ad`, fast-forwarded in the attached worktree from `aac0131`. Existing local modifications in the original checkout were left in place. Route coverage and verification results follow after implementation.
 
@@ -51,4 +51,41 @@ The inventory includes the App Router pages and their shared layouts. Dynamic ID
 | Admin exams and assessments | `/admin/contests`, `/admin/contests/new`, `/admin/contests/[id]`, `/admin/contests/[id]/edit`, `/admin/contests-builder`, `/admin/contests-builder/new`, `/admin/contests-builder/import`, `/admin/contests-builder/[id]/edit`, `/admin/diagnostic`, `/admin/diagnostic-v2`, `/admin/diagnostic-v2/[id]`, `/admin/diagnostic-v2/listening`, `/admin/listening-review`, `/admin/listening-review/[sessionId]` | Shared labelling and workspace navigation, scan-friendly controls and forms. Pilot and reviewer views retain their role and feature guards and existing specialized editors. |
 | Compatibility redirects | `/reading`, `/listening`, `/writing`, `/use-of-english`, `/gym/vocabulary`, `/theory` | Existing destinations and redirects. The destination routes carry the redesigned templates. |
 
-The test matrix and screenshots will be linked below once Preview checks finish.
+## Browser evidence
+
+Before screenshots use the upstream baseline at f0be7ad. [Verified Vercel Preview](https://englishphile-agk9b5f77-trongquyluongs-projects.vercel.app) at beceb0a. Vercel sign-in is required for direct Preview access. After screenshots use the protected Vercel Preview and its isolated fixture data. Wiki and Vocabulary display repository content. Practice, submissions, and admin checks use fixtures in the isolated database, which expires on December 31, 2026.
+
+| Family | Before and after at 390 and 1440 px | Additional evidence |
+| --- | --- | --- |
+| Public and auth | [Home](images/frontend-redesign/home.webp) | Library hero, native sign-in, 404, support, legal pages, and status. |
+| Gym | [Catalog](images/frontend-redesign/gym.webp), [exercise](images/frontend-redesign/practice.webp), [Listening](images/frontend-redesign/listening.webp) | [Submitted result](images/frontend-redesign/gym-result.webp) and [saved Writing](images/frontend-redesign/writing-history.webp). Selected and submitted a set. Played audio and sought forward at both widths. |
+| Contests | [Timed attempt](images/frontend-redesign/contest.webp) | [Result](images/frontend-redesign/contest-result.webp), [Mock Desk](images/frontend-redesign/mock-desk.webp), and [automatic submission](images/frontend-redesign/expiry.webp). Reloaded a draft, verified its answer, submitted, and checked results and leaderboard. Flagged and resumed a question in the separate Mock Desk. A one-minute fixture submitted automatically with its saved answer. |
+| Vocabulary | [Flashcard](images/frontend-redesign/vocabulary.webp) | Guided practice, keyboard flip, search and selection in the custom picker at both widths. |
+| Wiki | [Article and native answers](images/frontend-redesign/wiki.webp) | [Dark theme](images/frontend-redesign/dark-wiki.webp). Followed a contents anchor and opened an answer with JavaScript disabled. |
+| Learner account | [Saved Writing](images/frontend-redesign/writing-history.webp), [analytics in dark mode](images/frontend-redesign/analytics.webp) | Dashboard, profile, analytics, recommendations, wrong questions and notifications. Each learner saw their own Writing entry. |
+| Admin | [Problem list](images/frontend-redesign/admin.webp) | Admin dashboard, problem edit, import and route sweep. Learner navigation omitted the admin menu. The admin page and notifications API denied learner access. |
+
+## Pre-publish audit
+
+| Check | Evidence |
+| --- | --- |
+| A01 Source and copy | Reviewed authored copy and visual hierarchy against AGENTS.md. The homepage question comes from the Phrasal Verbs Wiki article. Counts use existing catalog and progress data. |
+| A02 Design tokens | Shared color, surface, focus, spacing and control tokens use the existing pre-paint theme bootstrap and tested light and dark surfaces. |
+| A03 Responsive and Vietnamese | 104 Chromium checks across 13 routes at 320, 390, 768, and 1440 px in both themes. The sample had zero document overflow and visible mobile text controls of at least 16 px. A separate route sweep surfaced the narrow analytics grid. The replacement rows passed all eight viewport and theme combinations on the final Preview. |
+| A04 Geometry | Checked sticky controls and Wiki anchors. The library art reserves a square. Measured computed theme on cold pages, toggled light mode and verified that it persisted across reload, and inspected Vietnamese diacritics in the screenshots. |
+| A05 States and forms | Checked loading, empty Wiki search, native sign-in, learner/admin denial, save, resume, and submission through the interface. |
+| A06 Motion | Flashcard feedback is 160 ms and the timer warning is text. Tested the reduced-motion setting. Physical-device frame-rate profiling remains unverified. |
+| A07 Flow regression | Gym, both Contest modes, Listening, Vocabulary, Wiki, Writing history and admin interactions above. The mobile sweep covered 65 Preview URLs. 61 returned 200 and four returned expected 404s for the unknown path or gated tools. |
+| Accessibility | 16 axe scans on eight routes in both themes reported zero violations after correcting Gym definition-list markup. The skip link took keyboard focus on every sampled route. Screen-reader speech and physical touch remain unverified. |
+| Performance | One unthrottled 390 px Chromium run on Preview observed LCP of 692 ms on Home, 292 ms on the Wiki article, and 288 ms on Contest detail. Observed CLS was 0 on all three. These are lab samples. Field p75 LCP, INP and CLS remain unverified. |
+| SEO | Checked public canonical metadata and Preview no-index controls. Home, Wiki and public Contest detail emitted Open Graph and Twitter card metadata. All three 1200×630 images loaded from Preview. Crop behavior in external messaging apps and production indexing remain unverified. |
+| Engineering | Lint, typecheck, production build and diff checks passed. The full suite passed 2,793 tests with 41 opt-in tests skipped. A final targeted run after the share-card change passed 39 tests. The local build generated 80/80 pages with a loopback PostgreSQL address; Preview health reported a connected isolated database. |
+
+### Gated or unverified journeys
+
+- /diagnostic/v2, /diagnostic/v2/[skill], /admin/diagnostic-v2, /admin/diagnostic-v2/[id], and /admin/diagnostic-v2/listening retain their pilot and reviewer gates. The assigned pilot and recording flows remained outside the fixture.
+- /admin/listening-review and /admin/listening-review/[sessionId] require the private evidence feature. The route sweep confirmed that it was disabled on Preview.
+- /auth/sign-up, /auth/verify-email, /auth/forgot-password, and /auth/reset-password were rendered. Email delivery and real-token submission remain unverified.
+- /gym/writing/grader and /contests/[id]/mock/review/[attempt] use the existing provider and review policies. The saved Writing list, both attempt interfaces and classic Contest review were exercised. Provider grading and mock Writing feedback remain unverified.
+- /diagnostic/start and /diagnostic/result need a broader eligible question bank. The fixture supports the diagnostic landing and its preparation message.
+- /admin/analytics rendered in the route sweep. External provider reporting was outside the fixture.
