@@ -145,9 +145,9 @@ export default async function DashboardPage() {
 
     return (
       <div className="grid gap-6">
-        <section className="surface rounded-2xl p-6">
+        <section className="page-intro">
           <p className="text-sm font-semibold text-accent">Quản trị</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Chào {user.displayName}</h1>
+          <h1 className="page-title">Chào {user.displayName}</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">
             Khu vực quản trị tập trung vào import gói dữ liệu, QA, review nội dung và contests.
           </p>
@@ -201,7 +201,7 @@ export default async function DashboardPage() {
           ))}
         </section>
 
-        <section className="surface rounded-2xl p-5">
+        <section className="min-w-0 border-t border-line pt-4">
           <h2 className="text-lg font-semibold">Import gần đây</h2>
           <div className="mt-4 grid gap-2">
             {recentImports.map((batch) => (
@@ -221,10 +221,10 @@ export default async function DashboardPage() {
     <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
       <Sidebar showDiagnosticLink={showV2 || !diagnosticCompleted} />
       <div className="grid gap-6">
-        <section className="relative overflow-hidden rounded-2xl bg-forest-panel p-4 text-on-forest shadow-[var(--shadow-float)] sm:p-6">
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-on-forest/80">Luyện tập cá nhân hóa</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-balance md:text-4xl">Chào {user.displayName}</h1>
-          <p className="mt-3 max-w-3xl text-sm leading-7 text-on-forest/90">
+        <section className="page-intro">
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-ink-soft">Luyện tập cá nhân hóa</p>
+          <h1 className="page-title">Chào {user.displayName}</h1>
+          <p className="mt-3 max-w-3xl text-sm leading-7 text-foreground/90">
             {diagnosticCompleted
               ? "Vào Gym để luyện kỹ năng theo gợi ý, ôn lại câu sai và thử Contests khi muốn kiểm tra sức bền."
               : "Bắt đầu bằng bài kiểm tra đầu vào, nhận gợi ý theo điểm yếu, vào Gym để luyện kỹ năng và thử Contests khi muốn kiểm tra sức bền."}
@@ -241,7 +241,7 @@ export default async function DashboardPage() {
             <Link href="/diagnostic?version=1" className="text-sm font-semibold text-accent underline">Mở bài đầu vào · Phiên bản cũ</Link>
           </section>
         ) : diagnosticCompleted && finishedDiagnostic ? (
-          <section className="surface rounded-2xl p-5">
+          <section className="min-w-0 border-t border-line pt-4">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <Link className="text-sm font-semibold text-accent underline" href={`/diagnostic/result?attempt=${finishedDiagnostic.id}`}>Kết quả đầu vào · Phiên bản cũ</Link>
@@ -275,7 +275,7 @@ export default async function DashboardPage() {
             </div>
           </section>
         ) : (
-          <section className="surface rounded-2xl p-5">
+          <section className="min-w-0 border-t border-line pt-4">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div>
                 <p className="text-sm font-semibold text-accent">Kiểm tra trình độ</p>
@@ -299,7 +299,7 @@ export default async function DashboardPage() {
           </section>
         )}
 
-        <section className="surface rounded-2xl p-5">
+        <section className="min-w-0 border-t border-line pt-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-lg font-semibold">Bài nên luyện hôm nay</h2>
@@ -356,7 +356,7 @@ export default async function DashboardPage() {
           ]}
         />
 
-        <section className="surface rounded-2xl p-5">
+        <section className="min-w-0 border-t border-line pt-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="text-lg font-semibold">Tiến độ gần đây</h2>

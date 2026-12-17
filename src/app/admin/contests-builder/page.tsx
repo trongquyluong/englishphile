@@ -19,7 +19,7 @@ export default async function AdminContestsBuilderPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent">Quản trị</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Contest Builder</h1>
+          <h1 className="page-title">Soạn đề Contests</h1>
           <p className="mt-2 text-sm text-ink-soft">Tạo contest với section và câu hỏi tuỳ chỉnh, hỗ trợ Listening audio.</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -40,7 +40,7 @@ export default async function AdminContestsBuilderPage() {
       </div>
       </div>
 
-      <section className="surface overflow-hidden rounded-2xl">
+      <section className="ruled-list min-w-0 bg-panel">
         <div className="hidden border-b border-line px-5 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft lg:grid lg:grid-cols-[minmax(280px,1fr)_120px_100px_100px_100px_120px]">
           <span>Contest</span>
           <span>Loại</span>

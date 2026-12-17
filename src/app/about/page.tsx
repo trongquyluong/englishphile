@@ -75,7 +75,7 @@ export default function AboutPage() {
       <header className="grid items-start gap-8 border-b border-line pb-10 pt-4 sm:pb-14 sm:pt-8 md:grid-cols-[minmax(0,1fr)_minmax(13rem,0.43fr)] md:gap-14">
         <div className="max-w-[62ch]">
           <p className="text-sm font-medium text-accent-strong">Người sáng lập Englishphile</p>
-          <h1 className="mt-2 text-balance font-serif text-[clamp(2.5rem,6vw,4.4rem)] leading-[1.08] tracking-tight">Lương Trọng Quý</h1>
+          <h1 className="page-title">Lương Trọng Quý</h1>
           <p className="mt-6 text-pretty leading-8 text-ink-soft">
             Tớ bắt đầu Englishphile năm 2022, khi viết blog để chia sẻ kiến thức và kinh nghiệm ôn chuyên Anh. Qua những mùa thi thử và các buổi ôn thi, tớ muốn dành một nơi để các bạn có thể làm bài, nhìn lại lỗi sai và biết mình cần luyện gì tiếp theo.
           </p>
@@ -89,7 +89,7 @@ export default function AboutPage() {
       </header>
 
       <section id="cau-chuyen" className="scroll-mt-24 border-b border-line py-8 sm:py-12">
-        <h2 className="font-serif text-3xl tracking-tight">Câu chuyện Englishphile</h2>
+        <h2 className="section-title">Câu chuyện Englishphile</h2>
         <ol className="mt-5 max-w-[65ch] divide-y divide-line border-y border-line">
           {milestones.map(({ period, detail }) => (
             <li key={period} className="grid gap-x-5 gap-y-1 py-4 sm:grid-cols-[7rem_minmax(0,1fr)]">
@@ -101,7 +101,7 @@ export default function AboutPage() {
       </section>
 
       <section id="nguoi-sang-lap" className="scroll-mt-24 border-b border-line py-8 sm:py-12">
-        <h2 className="font-serif text-3xl tracking-tight">Người sáng lập</h2>
+        <h2 className="section-title">Người sáng lập</h2>
         <div className="mt-6 grid gap-7 sm:grid-cols-2 sm:gap-8">
           <div>
             <h3 className="font-semibold">Thành tích nổi bật</h3>
@@ -126,7 +126,7 @@ export default function AboutPage() {
       </section>
 
       <section className="border-b border-line py-8 sm:py-12">
-        <h2 className="font-serif text-3xl tracking-tight">Hoạt động khác</h2>
+        <h2 className="section-title">Hoạt động khác</h2>
         <div className="mt-5 grid gap-6 sm:grid-cols-2">
           {(["awards", "activities"] as const).map((group) => (
             <div key={group}>
@@ -140,7 +140,7 @@ export default function AboutPage() {
       </section>
 
       <section id="lien-he" className="scroll-mt-24 pt-8 sm:pt-12">
-        <h2 className="font-serif text-3xl tracking-tight">Liên hệ</h2>
+        <h2 className="section-title">Liên hệ</h2>
         <p className="mt-3 max-w-[58ch] leading-7 text-ink-soft">Gửi email nếu bạn gặp lỗi, muốn góp ý nội dung hoặc cần hỏi về dữ liệu tài khoản.</p>
         <a href={"mailto:" + supportEmail} className="mt-3 block break-all font-medium text-accent-strong">{supportEmail}</a>
       </section>

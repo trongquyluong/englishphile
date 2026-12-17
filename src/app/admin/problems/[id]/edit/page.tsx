@@ -56,7 +56,7 @@ export default async function AdminProblemEditPage({ params, searchParams }: Pag
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent">Chỉnh sửa</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{problem.title}</h1>
+          <h1 className="page-title">{problem.title}</h1>
           <div className="mt-3">
             <ContentStatusBadge status={problem.contentStatus} />
           </div>

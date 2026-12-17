@@ -15,11 +15,20 @@ export function Flashcard({ step, onGrade }: { step: PracticeStep; onGrade: (out
 
   useEffect(() => { heading.current?.focus(); }, []);
 
-  const face = "rounded-2xl border border-line px-5 py-5 sm:px-8 sm:py-7";
+  const face = "border-y border-line px-4 py-5 sm:px-7 sm:py-7";
   const topic = item.topic ? ` · ${item.topic}` : "";
 
   return (
-    <article className="space-y-3">
+    <article className="space-y-3" aria-label="Thẻ từ vựng" onKeyDown={(event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat || event.nativeEvent.isComposing) return;
+      if (event.key === " " && !(event.target instanceof HTMLButtonElement)) {
+        event.preventDefault();
+        setFlipped((value) => !value);
+      } else if (flipped && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
+        event.preventDefault();
+        onGrade(event.key === "ArrowLeft" ? "again" : "recognized");
+      }
+    }}>
       <div id="vocabulary-card-faces" className={styles.scene}>
         <div className={styles.card} data-flipped={flipped}>
           <section className={`${styles.face} ${face} bg-paper`} aria-hidden={flipped} inert={flipped}>
@@ -27,18 +36,18 @@ export function Flashcard({ step, onGrade }: { step: PracticeStep; onGrade: (out
               <span>{item.level ?? "Chưa gắn mức"} · {kindLabels[item.kind]}{topic}</span>
               <span>Mặt trước</span>
             </p>
-            <h2 ref={heading} tabIndex={-1} className="mt-3 break-words font-serif text-4xl tracking-tight outline-none sm:text-5xl" lang="en">{item.term}</h2>
+            <h2 ref={heading} tabIndex={-1} className="mt-4 wrap-anywhere font-serif text-4xl font-semibold tracking-tight focus-visible:outline-accent sm:text-5xl" lang="en">{item.term}</h2>
           </section>
-          <section className={`${styles.face} ${styles.back} ${face} bg-accent-soft`} aria-hidden={!flipped} inert={!flipped}>
+          <section className={`${styles.face} ${styles.back} ${face} bg-panel`} aria-hidden={!flipped} inert={!flipped}>
             <p className="flex flex-wrap items-center justify-between gap-1 text-sm font-medium text-ink-soft">
               <span>{language === "en" ? "Định nghĩa tiếng Anh" : "Nghĩa tiếng Việt"}</span>
               <span>Mặt sau</span>
             </p>
-            <h2 lang={language} className="mt-3 break-words font-serif text-3xl leading-tight sm:text-4xl">{flipped ? item.meaning : null}</h2>
-            {flipped && example ? (
+            <h2 lang={language} className="mt-3 break-words font-serif text-3xl leading-tight sm:text-4xl">{item.meaning}</h2>
+            {example ? (
               <p lang="en" className="mt-5 max-w-[62ch] border-t border-line pt-4 text-base leading-7 sm:text-lg">{example}</p>
             ) : null}
-            {flipped && item.note ? <p className="mt-4 text-sm leading-6 text-ink-soft">{item.note}</p> : null}
+            {item.note ? <p className="mt-4 text-sm leading-6 text-ink-soft">{item.note}</p> : null}
           </section>
         </div>
       </div>

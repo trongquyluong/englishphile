@@ -23,7 +23,7 @@ export default async function NewContestBuilderPage({ searchParams }: PageProps)
 
       <div>
         <p className="text-sm font-semibold text-accent">Quản trị / Contest Builder</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Tạo contest mới</h1>
+        <h1 className="page-title">Tạo contest mới</h1>
         <p className="mt-2 text-sm text-ink-soft">Điền thông tin cơ bản, sau đó thêm phần thi và nhập câu hỏi ở bước tiếp theo.</p>
       </div>
 

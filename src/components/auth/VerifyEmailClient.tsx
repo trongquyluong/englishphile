@@ -212,7 +212,7 @@ export function VerifyEmailClient({ enabled = true }: { enabled?: boolean }) {
     return (
       <section className="mx-auto w-full max-w-md rounded-2xl border border-line bg-paper p-6">
         <p className="text-sm font-semibold text-accent">Xác minh email</p>
-        <h1 className="mt-2 font-serif text-2xl font-semibold tracking-tight">Đang kiểm tra liên kết...</h1>
+        <h1 className="mt-2 font-serif text-2xl leading-tight font-semibold">Đang kiểm tra liên kết...</h1>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
           Vui lòng đợi trong giây lát. Hệ thống không tự kích hoạt tài khoản cho đến khi bạn bấm xác nhận.
         </p>
@@ -235,13 +235,13 @@ export function VerifyEmailClient({ enabled = true }: { enabled?: boolean }) {
           : "Liên kết có thể bị thiếu ký tự, đã bị thay thế hoặc không đúng mục đích xác minh email.";
 
     return (
-      <section className="mx-auto grid w-full max-w-md gap-5">
-        <div className="rounded-2xl border border-line bg-paper grid gap-4 p-6">
+      <section className="mx-auto grid w-full min-w-0 max-w-lg gap-5">
+        <div className="form-sheet grid gap-4 p-4 sm:p-7">
           <div className="flex items-center gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-danger-soft text-danger">
               <ShieldAlert className="size-5" aria-hidden="true" />
             </span>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight">{title}</h1>
+            <h1 className="font-serif text-2xl leading-tight font-semibold">{title}</h1>
           </div>
           <p className="text-sm leading-6 text-ink-soft">{description}</p>
           <div className="grid gap-2.5 pt-1">
@@ -267,13 +267,13 @@ export function VerifyEmailClient({ enabled = true }: { enabled?: boolean }) {
 
   if (state.status === "existing-done") {
     return (
-      <section className="mx-auto grid w-full max-w-md gap-5">
-        <div className="rounded-2xl border border-line bg-paper grid gap-4 p-6">
+      <section className="mx-auto grid w-full min-w-0 max-w-lg gap-5">
+        <div className="form-sheet grid gap-4 p-4 sm:p-7">
           <div className="flex items-center gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-strong">
               <CheckCircle2 className="size-5" aria-hidden="true" />
             </span>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight">Email đã được xác minh</h1>
+            <h1 className="font-serif text-2xl leading-tight font-semibold">Email đã được xác minh</h1>
           </div>
           <p className="text-sm leading-6 text-ink-soft">
             Địa chỉ email của tài khoản bạn đã được xác minh thành công. Từ bây giờ bạn có thể dùng chức năng tự đặt lại mật khẩu khi cần.
@@ -293,15 +293,15 @@ export function VerifyEmailClient({ enabled = true }: { enabled?: boolean }) {
 
   if (state.status === "existing") {
     return (
-      <section className="mx-auto grid w-full max-w-md gap-5">
-        <div className="rounded-2xl border border-line bg-paper grid gap-4 p-6">
+      <section className="mx-auto grid w-full min-w-0 max-w-lg gap-5">
+        <div className="form-sheet grid gap-4 p-4 sm:p-7">
           <div className="flex items-center gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-strong">
               <ShieldCheck className="size-5" aria-hidden="true" />
             </span>
             <div>
               <p className="text-sm font-semibold text-accent">Xác nhận quyền sở hữu hộp thư</p>
-              <h1 className="font-serif text-2xl font-semibold tracking-tight">Xác minh email tài khoản</h1>
+              <h1 className="font-serif text-2xl leading-tight font-semibold">Xác minh email tài khoản</h1>
             </div>
           </div>
 
@@ -330,16 +330,16 @@ export function VerifyEmailClient({ enabled = true }: { enabled?: boolean }) {
 
   // state.status === "signup"
   return (
-    <section className="mx-auto grid w-full max-w-md gap-5">
+    <section className="mx-auto grid w-full min-w-0 max-w-lg gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Bước 2 / 2 · Hộp thư đã hợp lệ</p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight">Hoàn tất hồ sơ học viên</h1>
+        <h1 className="mt-2 page-title">Hoàn tất hồ sơ học viên</h1>
         <p className="mt-3 text-sm leading-6 text-ink-soft">
           Tự đặt mật khẩu và thông tin hồ sơ cho địa chỉ <span className="font-mono font-medium text-foreground">{state.maskedEmail}</span>. Tài khoản chỉ được tạo sau khi bạn bấm xác nhận.
         </p>
       </div>
 
-      <form onSubmit={handleCompleteSignup} className="rounded-2xl border border-line bg-paper grid gap-4 p-6" noValidate>
+      <form onSubmit={handleCompleteSignup} className="form-sheet grid gap-4 p-4 sm:p-7" noValidate>
         {error ? (
           <div
             role="alert"

@@ -211,7 +211,7 @@ export function AdminNotificationsManager({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start">
-      <section className="surface rounded-2xl p-5">
+      <section className="form-sheet p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
             {editingId ? <Pencil className="size-4 text-accent" aria-hidden="true" /> : <Plus className="size-4 text-accent" aria-hidden="true" />}
@@ -312,7 +312,7 @@ export function AdminNotificationsManager({
         </form>
       </section>
 
-      <section className="surface rounded-2xl p-5">
+      <section className="form-sheet p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-lg font-semibold">
             <Bell className="size-4 text-accent" aria-hidden="true" />

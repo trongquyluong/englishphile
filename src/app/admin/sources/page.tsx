@@ -36,11 +36,11 @@ export default async function AdminSourcesPage({ searchParams }: PageProps) {
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Admin</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Nguồn tài liệu</h1>
+        <h1 className="page-title">Nguồn tài liệu</h1>
         <p className="mt-2 text-sm text-ink-soft">Quản lý source collections được seed hoặc tạo từ import.</p>
       </div>
 
-      <form className="surface flex flex-col gap-3 rounded-lg p-4 sm:flex-row">
+      <form className="form-sheet flex min-w-0 flex-col gap-3 p-4 sm:flex-row">
         <input
           name="q"
           defaultValue={q}
@@ -52,7 +52,7 @@ export default async function AdminSourcesPage({ searchParams }: PageProps) {
         </button>
       </form>
 
-      <section className="surface overflow-hidden rounded-lg">
+      <section className="ruled-list min-w-0 bg-panel">
         <div className="divide-y divide-line">
           {sources.map((source) => {
             const questionCount = source.problems.reduce((sum, problem) => sum + problem._count.questions, 0);

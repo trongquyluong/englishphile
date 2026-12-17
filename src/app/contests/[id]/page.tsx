@@ -75,37 +75,37 @@ export default async function ContestDetailPage({ params, searchParams }: PagePr
 
   return (
     <div className="grid gap-6">
-      <section className="rounded-2xl border border-line bg-paper p-6 sm:p-8">
+      <section className="page-intro bg-paper px-4 sm:px-6">
         <p className="text-sm font-semibold text-accent">{contestTypeLabels[contest.contestType]}</p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{contest.title}</h1>
-        <p className="mt-3 max-w-3xl text-sm leading-6 text-ink-soft text-pretty">{contest.description ?? "Contest luyện tập từ nội dung đã xuất bản."}</p>
-        <div className="mt-5 flex flex-wrap gap-2.5 text-sm text-ink-soft">
+        <h1 className="page-title">{contest.title}</h1>
+        <p className="page-description">{contest.description ?? "Contest luyện tập từ nội dung đã xuất bản."}</p>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-3 text-sm tabular-nums text-ink-soft">
           {playable.problemCount > 0 ? (
-            <span className="rounded-lg bg-panel px-2.5 py-1 font-medium text-foreground shadow-[inset_0_0_0_1px_var(--line)]">
+            <span className="font-medium text-foreground">
               {playable.problemCount} bài
             </span>
           ) : null}
           {playable.sectionCount > 0 ? (
-            <span className="rounded-lg bg-panel px-2.5 py-1 font-medium text-foreground shadow-[inset_0_0_0_1px_var(--line)]">
+            <span className="font-medium text-foreground">
               {playable.sectionCount} phần thi
             </span>
           ) : null}
-          <span className="rounded-lg bg-panel px-2.5 py-1 font-medium text-foreground shadow-[inset_0_0_0_1px_var(--line)]">
+          <span className="font-medium text-foreground">
             {totalQuestions} câu
           </span>
-          <span className="inline-flex items-center gap-1 rounded-lg bg-panel px-2.5 py-1 font-medium text-foreground shadow-[inset_0_0_0_1px_var(--line)]">
+          <span className="inline-flex items-center gap-1 font-medium text-foreground">
             <Clock className="size-4 text-accent" aria-hidden="true" />
             {contest.durationMinutes ? `${contest.durationMinutes} phút` : "Không giới hạn"}
           </span>
-          <span className="rounded-lg bg-panel-muted px-2.5 py-1 font-medium text-accent-strong">{contestStatusLabels[contest.status]}</span>
+          <span className="text-ink-soft font-medium text-accent-strong">{contestStatusLabels[contest.status]}</span>
           {isPrivate && (
-            <span className="flex items-center gap-1 rounded-lg bg-panel-muted px-2.5 py-1">
+            <span className="flex items-center gap-1 text-ink-soft">
               <Lock className="size-3.5" aria-hidden="true" />
               Riêng tư
             </span>
           )}
-          {contest.startsAt && <span className="rounded-lg bg-panel-muted px-2.5 py-1">Mở: {contest.startsAt.toLocaleString("vi-VN")}</span>}
-          {contest.endsAt && <span className="rounded-lg bg-panel-muted px-2.5 py-1">Kết thúc: {contest.endsAt.toLocaleString("vi-VN")}</span>}
+          {contest.startsAt && <span className="text-ink-soft">Mở: {contest.startsAt.toLocaleString("vi-VN")}</span>}
+          {contest.endsAt && <span className="text-ink-soft">Kết thúc: {contest.endsAt.toLocaleString("vi-VN")}</span>}
         </div>
       </section>
 
@@ -132,28 +132,28 @@ export default async function ContestDetailPage({ params, searchParams }: PagePr
           </form>
         </section>
       ) : (
-        <section className="grid gap-5 lg:grid-cols-[1fr_340px]">
-          <div className="surface rounded-2xl p-5">
+        <section className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(17rem,0.47fr)]">
+          <div className="min-w-0">
             <div className="flex items-center gap-2">
               <ListChecks className="size-5 text-accent" aria-hidden="true" />
-              <h2 className="text-lg font-semibold">Sections</h2>
+              <h2 className="section-title">Các phần thi</h2>
             </div>
-            <div className="mt-4 grid gap-2">
+            <div className="ruled-list mt-3 bg-panel">
               {sectionSummaries.map((section) => (
-                <div key={section.key} className="rounded-xl bg-panel-muted p-3 text-sm">
+                <div key={section.key} className="px-4 py-3 text-sm">
                   <span className="font-semibold">{section.title}</span>
                   <span className="text-ink-soft"> · {section.detail}</span>
                 </div>
               ))}
               {sectionSummaries.length === 0 && (
-                <p className="rounded-xl bg-panel-muted p-3 text-sm text-ink-soft">Contest chưa có phần thi.</p>
+                <p className="px-4 py-3 text-sm text-ink-soft">Contest chưa có phần thi.</p>
               )}
             </div>
           </div>
 
-          <aside id="contest-start" tabIndex={-1} className="surface rounded-2xl p-5">
+          <aside id="contest-start" tabIndex={-1} className="index-filter p-5">
             <Trophy className="size-6 text-accent" aria-hidden="true" />
-            <h2 className="mt-3 text-lg font-semibold">Sẵn sàng làm bài?</h2>
+            <h2 className="section-title mt-2">Lượt làm của bạn</h2>
             <p className="mt-2 text-sm leading-6 text-ink-soft">{contest.rules ?? "Hãy nộp bài khi hoàn thành. Câu chưa chấm sẽ được ghi rõ trong kết quả."}</p>
             {error ? <p className="mt-3 rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{error}</p> : null}
             <p className="mt-3 rounded-lg bg-panel-muted px-3 py-2 text-sm text-ink-soft">{availability.reason}</p>
@@ -172,8 +172,8 @@ export default async function ContestDetailPage({ params, searchParams }: PagePr
               ) : null}
               {!activeAttempt ? <form action={startContestAction}>
                 <input type="hidden" name="contestId" value={contest.id} />
-                <button disabled={!availability.canStart || totalQuestions === 0} className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-panel-muted px-4 text-sm font-semibold transition-transform duration-150 ease-out active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-55">
-                  {latestSubmitted ? "Bắt đầu lượt mới" : "Bắt đầu contest"}
+                <button disabled={!availability.canStart || totalQuestions === 0} className="btn btn-primary w-full">
+                  {latestSubmitted ? "Bắt đầu lượt mới" : "Bắt đầu làm đề"}
                 </button>
               </form> : null}
               <Link href={`/contests/${contest.slug}/leaderboard`} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-panel-muted px-4 text-sm font-semibold">

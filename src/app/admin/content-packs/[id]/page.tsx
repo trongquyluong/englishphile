@@ -144,7 +144,7 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent">Gói dữ liệu</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{pack.name}</h1>
+          <h1 className="page-title">{pack.name}</h1>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">
             {pack.description ?? "Gói dữ liệu được tạo từ upload hoặc CLI import."}
           </p>
@@ -329,7 +329,7 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
             )}
           </div>
         </div>
-        <div className="surface overflow-hidden rounded-lg">
+        <div className="ruled-list min-w-0 bg-panel">
           <div className="border-b border-line px-5 py-4">
             <h2 className="text-lg font-semibold">Import history</h2>
           </div>
@@ -356,7 +356,7 @@ export default async function ContentPackDetailPage({ params, searchParams }: Pa
         )}
       </section>
 
-      <section className="surface overflow-hidden rounded-lg">
+      <section className="ruled-list min-w-0 bg-panel">
         <div className="border-b border-line px-5 py-4">
           <h2 className="text-lg font-semibold">Problems trong gói</h2>
         </div>

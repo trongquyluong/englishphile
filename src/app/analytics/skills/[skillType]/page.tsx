@@ -42,9 +42,9 @@ export default async function SkillAnalyticsPage({ params }: PageProps) {
         Quay lại thống kê
       </Link>
 
-      <header className="surface rounded-lg p-5">
+      <header className="study-panel p-4 sm:p-6">
         <SkillBadge skill={analytics.skill.skillType} />
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight">Thống kê {analytics.skill.label}</h1>
+        <h1 className="page-title">Thống kê {analytics.skill.label}</h1>
         <p className="mt-2 text-sm text-ink-soft">Tập trung vào độ chính xác, lỗi sai và topic liên quan trong một dạng bài.</p>
       </header>
 
@@ -55,7 +55,7 @@ export default async function SkillAnalyticsPage({ params }: PageProps) {
         <MetricCard label="Trạng thái" value={analytics.skill.statusLabel} />
       </section>
 
-      <section className="surface rounded-lg p-5">
+      <section className="study-panel p-4 sm:p-6">
         <h2 className="text-lg font-semibold">Diagnostic profile</h2>
         <p className="mt-2 text-sm text-ink-soft">
           {profile
@@ -64,7 +64,7 @@ export default async function SkillAnalyticsPage({ params }: PageProps) {
         </p>
       </section>
 
-      <section className="surface rounded-lg p-5">
+      <section className="study-panel p-4 sm:p-6">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">Tổng quan kỹ năng</h2>
           <StatusPill label={analytics.skill.statusLabel} />
@@ -78,7 +78,7 @@ export default async function SkillAnalyticsPage({ params }: PageProps) {
       </section>
 
       <section className="grid gap-5 lg:grid-cols-2">
-        <div className="surface rounded-lg p-5">
+        <div className="study-panel p-4 sm:p-6">
           <h2 className="text-lg font-semibold">Topic liên quan</h2>
           <div className="mt-4 grid gap-3">
             {analytics.relatedTopics.map((topic) => (
@@ -94,7 +94,7 @@ export default async function SkillAnalyticsPage({ params }: PageProps) {
           </div>
         </div>
 
-        <div className="surface rounded-lg p-5">
+        <div className="study-panel p-4 sm:p-6">
           <h2 className="text-lg font-semibold">Gợi ý luyện tập</h2>
           <div className="mt-4 grid gap-3">
             {analytics.recommendedProblems.map((problem) => (
@@ -116,7 +116,7 @@ export default async function SkillAnalyticsPage({ params }: PageProps) {
         </div>
       </section>
 
-      <section className="surface rounded-lg p-5">
+      <section className="study-panel p-4 sm:p-6">
         <h2 className="text-lg font-semibold">Lỗi sai trong skill này</h2>
         <div className="mt-4 grid gap-3">
           {analytics.wrongQuestions.map((answer) => (
@@ -132,7 +132,7 @@ export default async function SkillAnalyticsPage({ params }: PageProps) {
         </div>
       </section>
 
-      <section className="surface rounded-lg p-5">
+      <section className="study-panel p-4 sm:p-6">
         <h2 className="text-lg font-semibold">Submission gần đây</h2>
         <div className="mt-4 grid gap-2">
           {analytics.recentSubmissions.map((submission) => (

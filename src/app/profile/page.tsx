@@ -12,7 +12,7 @@ type PageProps = {
 };
 
 function fieldClass() {
-  return "min-h-11 rounded-lg bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--line-strong)] focus-visible:outline-2";
+  return "field min-h-11 w-full min-w-0";
 }
 
 export default async function ProfilePage({ searchParams }: PageProps) {
@@ -24,14 +24,14 @@ export default async function ProfilePage({ searchParams }: PageProps) {
 
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
-      <header className="surface rounded-2xl p-6">
+      <header className="page-intro">
         <div className="flex items-center gap-3">
           <span className="flex size-11 items-center justify-center rounded-xl bg-foreground text-background">
             <UserRound className="size-5" aria-hidden="true" />
           </span>
           <div>
             <p className="text-sm font-semibold text-accent">Tài khoản</p>
-            <h1 className="mt-1 text-3xl font-semibold tracking-tight text-balance">Hồ sơ học viên</h1>
+            <h1 className="page-title">Hồ sơ học viên</h1>
           </div>
         </div>
         <p className="mt-3 text-sm leading-6 text-ink-soft">
@@ -39,8 +39,8 @@ export default async function ProfilePage({ searchParams }: PageProps) {
         </p>
       </header>
 
-      {message ? <p className="rounded-lg bg-accent-soft px-3 py-2 text-sm font-semibold text-accent-strong">{message}</p> : null}
-      {error ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{error}</p> : null}
+      {message ? <p role="status" className="rounded-lg bg-accent-soft px-3 py-2 text-sm font-semibold text-accent-strong">{message}</p> : null}
+      {error ? <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{error}</p> : null}
 
       <ExistingEmailVerifyCard
         emailVerifiedAtIso={user.emailVerifiedAt ? user.emailVerifiedAt.toISOString() : null}
@@ -48,7 +48,8 @@ export default async function ProfilePage({ searchParams }: PageProps) {
         emailFlowsEnabled={isAuthEmailFlowsEnabled()}
       />
 
-      <form action={updateProfileAction} className="surface grid gap-4 rounded-2xl p-5">
+      <form action={updateProfileAction} className="form-sheet grid gap-5 p-4 sm:p-6">
+        <h2 className="section-title">Thông tin hồ sơ</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="grid gap-1.5 text-sm font-semibold">
             Tên người dùng

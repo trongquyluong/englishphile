@@ -95,7 +95,7 @@ export function ListeningPracticePlayer({ asset, onFailure }: { asset: ReadyList
 
   const current = formatPracticeClock(Math.floor(time));
   const total = formatPracticeClock(Math.ceil(duration || asset.durationMs / 1_000));
-  return <div className="grid min-w-0 gap-2 rounded-xl border border-line bg-panel px-3 py-2.5 sm:px-4" role="group" aria-label="Trình phát bài nghe">
+  return <div className="grid min-w-0 gap-3 border-y border-line bg-paper px-3 py-3 sm:px-5" role="group" aria-label="Trình phát bài nghe">
     <audio
       ref={media} className={native ? "w-full" : "hidden"} controls={native}
       src={asset.src} preload="metadata" aria-label="Âm thanh bài nghe" aria-describedby={infoId}
@@ -146,7 +146,7 @@ export function ListeningPracticePlayer({ asset, onFailure }: { asset: ReadyList
             event.preventDefault();
             seek((media.current?.currentTime ?? 0) + (event.key === "ArrowLeft" ? -5 : 5));
           }} />
-        <span className="whitespace-nowrap text-xs tabular-nums text-ink-soft">{current} / {total}</span>
+        <span className="whitespace-nowrap text-sm tabular-nums text-ink-soft">{current} / {total}</span>
       </div>
     </div>
     <p id={infoId} className="text-xs leading-5 text-ink-soft">Nguồn âm thanh: {asset.attributionText}</p>

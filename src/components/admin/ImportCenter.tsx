@@ -422,8 +422,8 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
       </div>
 
       {(activeTab === "json" || activeTab === "csv") && (
-        <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="surface rounded-lg p-5">
+        <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(14rem,0.55fr)]">
+          <div className="form-sheet p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p className="text-sm font-semibold text-accent">Chế độ nâng cao</p>
@@ -482,7 +482,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
           </div>
 
           <aside className="grid h-fit gap-4">
-            <div className="surface rounded-lg p-5">
+            <div className="form-sheet p-4 sm:p-5">
               <h3 className="text-lg font-semibold">Tóm tắt dry-run</h3>
               {plan ? (
                 <div className="mt-4 grid gap-2">
@@ -499,7 +499,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
             </div>
 
             {plan ? (
-              <div className="surface rounded-lg p-5">
+              <div className="form-sheet p-4 sm:p-5">
                 <h3 className="text-lg font-semibold">Lỗi và cảnh báo</h3>
                 <div className="mt-4 grid max-h-96 gap-2 overflow-auto">
                   {plan.issues.length ? (
@@ -515,7 +515,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
           </aside>
 
           {plan ? (
-            <div className="surface overflow-hidden rounded-lg lg:col-span-2">
+            <div className="ruled-list min-w-0 bg-panel lg:col-span-2">
               <div className="border-b border-line px-5 py-4">
                 <h3 className="text-lg font-semibold">Xem trước</h3>
               </div>
@@ -526,8 +526,8 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
       )}
 
       {activeTab === "files" && (
-        <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="surface rounded-lg p-5">
+        <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(14rem,0.55fr)]">
+          <div className="form-sheet p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p className="text-sm font-semibold text-accent">Upload-first import</p>
@@ -634,7 +634,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
           </div>
 
           <aside className="grid h-fit gap-4">
-            <div className="surface rounded-lg p-5">
+            <div className="form-sheet p-4 sm:p-5">
               <h3 className="text-lg font-semibold">Tóm tắt gói dữ liệu</h3>
               {filePlan ? (
                 <div className="mt-4 grid gap-2">
@@ -655,7 +655,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
             </div>
 
             {fileImportResult ? (
-              <div className="surface rounded-lg p-5">
+              <div className="form-sheet p-4 sm:p-5">
                 <h3 className="text-lg font-semibold">Sau import</h3>
                 <div className="mt-4 grid gap-2">
                   <Link href={`/admin/content-packs/${fileImportResult.contentPack.id}`} className="rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background">
@@ -678,7 +678,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
           {filePlan ? (
             <div className="grid gap-4 lg:col-span-2">
               {filePlan.ignoredFiles.length ? (
-                <div className="surface rounded-lg p-5">
+                <div className="form-sheet p-4 sm:p-5">
                   <h3 className="text-lg font-semibold">File được bỏ qua</h3>
                   <p className="mt-2 text-sm leading-6 text-ink-soft">
                     Các file này không import vì đã có split files 01-10. Muốn dùng all-in-one, chỉ chọn riêng file đó.
@@ -694,7 +694,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
               ) : null}
 
               {fileImportResult ? (
-                <div className="surface overflow-hidden rounded-lg">
+                <div className="ruled-list min-w-0 bg-panel">
                   <div className="border-b border-line px-5 py-4">
                     <h3 className="text-lg font-semibold">Kết quả import</h3>
                   </div>
@@ -712,7 +712,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
               ) : null}
 
               {filePlan.files.map((file) => (
-                <article key={file.identity.entryId} className="surface overflow-hidden rounded-lg">
+                <article key={file.identity.entryId} className="ruled-list min-w-0 bg-panel">
                   <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <h3 className="font-semibold">{file.fileName}</h3>
@@ -752,7 +752,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
       )}
 
       {activeTab === "history" && (
-        <section className="surface overflow-hidden rounded-lg">
+        <section className="ruled-list min-w-0 bg-panel">
           <div className="border-b border-line px-5 py-4">
             <h2 className="text-xl font-semibold">Lịch sử import</h2>
           </div>
@@ -781,12 +781,12 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
 
       {activeTab === "templates" && (
         <section className="grid gap-4">
-          <div className="surface rounded-lg p-5">
+          <div className="form-sheet p-4 sm:p-5">
             <h2 className="text-xl font-semibold">Tải template mẫu</h2>
             <p className="mt-2 text-sm text-ink-soft">Các mẫu dưới đây dùng nội dung ngắn tự viết. Có thể copy trực tiếp vào ô import.</p>
           </div>
           {templates.map((template) => (
-            <article key={template.title} className="surface rounded-lg p-5">
+            <article key={template.title} className="form-sheet p-4 sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <h3 className="text-lg font-semibold">{template.title}</h3>

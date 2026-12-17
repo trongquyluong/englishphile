@@ -292,9 +292,9 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
         showContentToggle={Boolean(canManageContent)}
       />
       <section className="grid min-w-0 gap-4">
-        <header className="rounded-2xl border border-line bg-paper px-5 py-6 sm:px-6">
+        <header className="page-intro">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-semibold text-accent">Kho luyện tập</p>
+            <Link href="/gym" className="text-sm font-semibold text-accent-strong hover:underline">Về Gym</Link>
             <p className="text-xs font-medium text-ink-soft tabular-nums">
               {items.length > 0
                 ? hasMorePages
@@ -303,7 +303,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
                 : "0 bài phù hợp"}
             </p>
           </div>
-          <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight">Duyệt bài theo kỹ năng</h1>
+          <h1 className="page-title">Kho bài luyện</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">
             Lọc Reading, Writing{listeningEnabled ? ", Listening" : ""} hoặc Use of English theo dạng bài, trình độ B2–HSG và trạng thái luyện tập.
           </p>

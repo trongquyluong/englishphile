@@ -104,12 +104,12 @@ export function NotificationsCenter({ initialFeed }: { initialFeed: Notification
 
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-5">
-      <section className="rounded-2xl border border-line bg-paper p-6 sm:p-8">
+      <section className="page-intro">
         <p className="flex items-center gap-2 text-sm font-semibold text-accent">
           <Bell className="size-4" aria-hidden="true" />
           Thông báo
         </p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+        <h1 className="page-title">
           Lịch contest và cập nhật mới
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">
@@ -157,7 +157,7 @@ export function NotificationsCenter({ initialFeed }: { initialFeed: Notification
         ) : null}
       </section>
 
-      <section className="surface rounded-2xl p-3 sm:p-4">
+      <section className="ruled-list bg-panel px-3 py-2 sm:px-5">
         {visibleItems.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-ink-soft" role="status">
             {filter === "unread" ? "Bạn đã đọc hết các thông báo hiện có." : "Chưa có thông báo công khai nào."}

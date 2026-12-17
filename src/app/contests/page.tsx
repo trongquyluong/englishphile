@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Prisma, QuestionType } from "@prisma/client";
+import { PageIntro } from "@/components/ui/PageIntro";
 import { ContestCard } from "@/components/contests/ContestCard";
 import { hasTimedMock, openingContestSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
 import { admissionExamSlugs } from "@/lib/timed-mock/admission-editions";
@@ -110,7 +111,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
 
   return (
     <div data-seasonal-page className="grid gap-5">
-      <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">Contests</h1>
+      <PageIntro title="Contests" description="Làm đề Chuyên Anh và HSG theo thời gian của từng đề.">
       <nav aria-label="Chọn cấp học" className="flex flex-wrap gap-2">
         {!level ? <p className="w-full text-sm font-medium text-ink-soft">Vui lòng lựa chọn cấp học</p> : null}
         {Object.entries(contestEducation).map(([id, option]) => (
@@ -121,9 +122,13 @@ export default async function ContestsPage({ searchParams }: PageProps) {
           </Link>
         ))}
       </nav>
+      </PageIntro>
 
       <section aria-labelledby="hosted-contests" className="grid gap-4">
-        <h2 id="hosted-contests" className="sr-only">{level ? `Contest ${contestEducation[level].label}` : "Danh sách contest"}</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="hosted-contests" className="section-title">{level ? "Danh sách đề " + contestEducation[level].label : "Danh sách đề"}</h2>
+          {level ? <span className="text-sm tabular-nums text-ink-soft">{visible.length} đề</span> : null}
+        </div>
         {level && !listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ; một số kết quả đang tạm ẩn.</p> : null}
         <nav className="flex flex-wrap gap-2" aria-label="Lọc contest theo trạng thái">
           {contestTabs.map(tab => level ? (
@@ -134,7 +139,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
             </Link>
           ) : <button key={tab.id} type="button" disabled className="btn btn-sm btn-ghost bg-panel-muted text-ink-soft">{tab.label}</button>)}
         </nav>
-        <div className="grid min-w-0 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div className="ruled-list bg-panel">
           {visible.map(contest => {
             const href = `/contests/${encodeURIComponent(contest.slug)}`;
             const mockHref = `${href}/mock`;
@@ -155,7 +160,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
                 href: `${mockHref}?attempt=${encodeURIComponent(attempt.openId)}`,
               } : undefined;
               const primary = open ?? (score?.note && result ? result : start);
-              return <ContestCard key={contest.id} title={contest.title} score={score} primary={primary}
+              return <ContestCard key={contest.id} title={contest.title} detailsHref={href} durationMinutes={contest.durationMinutes} score={score} primary={primary}
                 secondary={primary === result ? start : result} />;
             }
 
@@ -180,13 +185,13 @@ export default async function ContestsPage({ searchParams }: PageProps) {
             const primary = open ?? (score?.note ? result : undefined) ?? start ?? result ?? {
               label: upcoming ? "Xem lịch" : "Xem đề", href,
             };
-            return <ContestCard key={contest.id} title={contest.title} privateContest={privateContest}
+            return <ContestCard key={contest.id} title={contest.title} detailsHref={href} durationMinutes={contest.durationMinutes} privateContest={privateContest}
               status={upcoming ? "Sắp diễn ra" : contest.state === "ended" ? "Đã kết thúc" : contest.state === "ongoing" ? "Đang diễn ra" : undefined}
               score={score} primary={primary} secondary={primary === result ? start : result} />;
           })}
           {level && !visible.length ? (
-            <div className="surface rounded-2xl p-5 md:col-span-2 xl:col-span-3">
-              <h3 className="font-semibold">Chưa có contest trong mục này</h3>
+            <div className="empty-note">
+              <h3 className="font-semibold">Chưa có đề trong mục này</h3>
               <Link href={activeTab === "all" ? "/gym" : contestLevelHref(level, "all")} className="btn btn-sm btn-secondary mt-3">
                 {activeTab === "all" ? "Vào Gym" : "Xem tất cả"}
               </Link>

@@ -46,7 +46,7 @@ export function PracticeCard({ step, onReview, onNext }: PracticeCardProps) {
     <article className="overflow-hidden rounded-xl border border-line bg-panel">
       <div className="border-b border-line bg-paper px-5 py-5 sm:px-8 sm:py-6">
         <p className="text-sm font-medium text-ink-soft">{item.level ?? "Chưa gắn mức"} · {kindLabels[item.kind]}{item.topic ? ` · ${item.topic}` : ""}</p>
-        <h2 ref={heading} tabIndex={-1} className="mt-2 w-fit scroll-mt-28 font-serif text-3xl tracking-tight outline-none sm:text-4xl">
+        <h2 ref={heading} tabIndex={-1} className="section-title mt-2 w-fit scroll-mt-28 focus-visible:outline-accent">
           {gap ? "Điền từ hoặc cụm còn thiếu" : "Gõ từ hoặc cụm theo nghĩa"}
         </h2>
       </div>

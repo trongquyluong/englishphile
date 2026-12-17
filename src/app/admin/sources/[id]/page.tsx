@@ -44,7 +44,7 @@ export default async function AdminSourceDetailPage({ params, searchParams }: Pa
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Nguồn tài liệu</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{source.name}</h1>
+        <h1 className="page-title">{source.name}</h1>
         <p className="mt-2 text-sm text-ink-soft">{source.description}</p>
       </div>
 
@@ -91,7 +91,7 @@ export default async function AdminSourceDetailPage({ params, searchParams }: Pa
         </form>
       </section>
 
-      <section className="surface overflow-hidden rounded-lg">
+      <section className="ruled-list min-w-0 bg-panel">
         <div className="border-b border-line px-5 py-4">
           <h2 className="text-lg font-semibold">Problems từ nguồn này</h2>
         </div>

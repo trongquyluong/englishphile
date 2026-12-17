@@ -13,7 +13,7 @@ export default async function AdminWikiPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent">Quản trị</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Wiki</h1>
+          <h1 className="page-title">Wiki</h1>
           <p className="mt-2 text-sm text-ink-soft">Trang quản trị nhẹ cho ghi chú hiện có. Editor đầy đủ có thể thêm sau.</p>
         </div>
         <Link href="/wiki" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-panel-muted px-3 text-sm font-semibold">

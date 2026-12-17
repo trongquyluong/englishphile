@@ -33,7 +33,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
 
   return <section aria-labelledby="mock-result-title" className="grid gap-4">
     <div className={styles.resultHero}>
-      <h2 id="mock-result-title" className="mb-3 text-lg font-semibold">Kết quả thi thử</h2>
+      <h2 id="mock-result-title" className="section-title mb-3">Kết quả thi thử</h2>
       {practice ? <p className="mb-3 text-sm text-ink-soft">
         {durationMinutes} phút · {mockQuestionCoverageLabel(practice)} · {mockListeningCoverageLabel(practice)}
       </p> : excludedListening ? <p className="mb-3 text-sm text-ink-soft">
@@ -44,7 +44,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
           <p className="text-sm text-ink-soft">{practiceScoring ? (final ? "Điểm luyện" : "Điểm luyện sơ bộ")
             : countsCorrectAnswers && final ? "Điểm luyện · Số câu đúng / số câu được chấm" : final ? "Tổng điểm" : "Điểm sơ bộ"}</p>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-3 tabular-nums">
-            <span className="text-4xl font-semibold tracking-tight text-accent-strong sm:text-6xl">{pointsText(result.total ?? earned)}</span>
+            <span className="font-serif text-5xl font-semibold tracking-tight text-accent-strong sm:text-6xl">{pointsText(result.total ?? earned)}</span>
             {final ? <>
               <span className="text-xl text-ink-soft">/ {pointsText(result.max)}</span>
               <span className="border-l border-line-strong pl-3 text-xl font-semibold text-accent">{number.format(result.total! / result.max * 100)}%</span>
@@ -78,7 +78,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
     </div> : null}
 
     <div className={styles.resultGrid}>
-      <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">
+      <section className="min-w-0 border-t border-line bg-panel p-4 sm:p-5">
         <h3 className="font-semibold">Điểm theo phần</h3>
         <ul className="mt-3 divide-y divide-line">
           {result.sections.map(section => <li key={section.category}>
@@ -93,13 +93,13 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
           </li>)}
         </ul>
       </section>
-      {writing.length ? <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">
+      {writing.length ? <section className="min-w-0 border-t border-line bg-panel p-4 sm:p-5">
         <h3 className="font-semibold">Chi tiết phần Viết</h3>
         <p className="mt-1 text-sm text-ink-soft">{scoreScale === 10 ? "Bài tự luận được AI chấm theo Rubric Englishphile." : "Hai bài viết được AI chấm theo barem thi thử."}</p>
         {writing.map(task => {
           const description = task.summary ?? (task.status === "graded" ? "Lượt này chưa có nhận xét chi tiết."
             : task.status === "blank" ? "Bỏ trống." : task.status === "selection" ? "Thiếu lựa chọn đề." : "Chờ chấm.");
-          return <article key={task.id} className="mt-3 rounded-lg border border-line p-3">
+          return <article key={task.id} className="mt-3 border-t border-line py-3">
             <h4 className="text-sm font-semibold">
               {task.title} · {task.points === null ? "Chưa có điểm" : `${writingPoints(task.points)} / ${writingPoints(task.max)}`}
             </h4>

@@ -140,7 +140,7 @@ export function ResetPasswordClient({ enabled = true }: { enabled?: boolean }) {
     return (
       <section className="mx-auto w-full max-w-md rounded-2xl border border-line bg-paper p-6">
         <p className="text-sm font-semibold text-accent">Đặt lại mật khẩu</p>
-        <h1 className="mt-2 font-serif text-2xl font-semibold tracking-tight">Đang kiểm tra liên kết...</h1>
+        <h1 className="mt-2 font-serif text-2xl leading-tight font-semibold">Đang kiểm tra liên kết...</h1>
         <p className="mt-2 text-sm leading-6 text-ink-soft">
           Vui lòng đợi trong giây lát.
         </p>
@@ -163,13 +163,13 @@ export function ResetPasswordClient({ enabled = true }: { enabled?: boolean }) {
           : "Liên kết có thể bị thiếu ký tự, đã bị vô hiệu hóa hoặc không đúng mục đích đặt lại mật khẩu.";
 
     return (
-      <section className="mx-auto grid w-full max-w-md gap-5">
-        <div className="rounded-2xl border border-line bg-paper grid gap-4 p-6">
+      <section className="mx-auto grid w-full min-w-0 max-w-lg gap-5">
+        <div className="form-sheet grid gap-4 p-4 sm:p-7">
           <div className="flex items-center gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-danger-soft text-danger">
               <ShieldAlert className="size-5" aria-hidden="true" />
             </span>
-            <h1 className="font-serif text-2xl font-semibold tracking-tight">{title}</h1>
+            <h1 className="font-serif text-2xl leading-tight font-semibold">{title}</h1>
           </div>
           <p className="text-sm leading-6 text-ink-soft">{description}</p>
           <div className="grid gap-2.5 pt-1">
@@ -189,16 +189,16 @@ export function ResetPasswordClient({ enabled = true }: { enabled?: boolean }) {
   }
 
   return (
-    <section className="mx-auto grid w-full max-w-md gap-5">
+    <section className="mx-auto grid w-full min-w-0 max-w-lg gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Bảo mật tài khoản</p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight">Đặt lại mật khẩu</h1>
+        <h1 className="mt-2 page-title">Đặt lại mật khẩu</h1>
         <p className="mt-3 text-sm leading-6 text-ink-soft">
           Tạo mật khẩu mới cho tài khoản <span className="font-mono font-medium text-foreground">{state.maskedEmail}</span>. Sau khi đổi mật khẩu, tất cả phiên đăng nhập cũ sẽ được thu hồi.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="rounded-2xl border border-line bg-paper grid gap-4 p-6" noValidate>
+      <form onSubmit={handleSubmit} className="form-sheet grid gap-4 p-4 sm:p-7" noValidate>
         {error ? (
           <div
             role="alert"

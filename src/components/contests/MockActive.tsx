@@ -115,8 +115,9 @@ export function MockActive({
     <header className={styles.toolbar}>
       <h1 className="sr-only">{title}</h1>
       <p className={`${styles.toolbarTitle} truncate text-sm font-semibold sm:text-base`}>{section.title}</p>
-      <div className={`${styles.utility} text-sm font-semibold tabular-nums`}>
-        <Clock3 size={16} aria-hidden /><span role="timer" aria-label="Thời gian còn lại">{clockText(seconds)}</span>
+      <div className={styles.utility}>
+        <Clock3 size={16} aria-hidden /><span role="timer" aria-label="Thời gian còn lại" className="exam-clock" data-warning={seconds < 300 || undefined}>{clockText(seconds)}</span>
+        {!isExpired && seconds < 300 ? <span className="text-xs font-medium text-warning">Còn dưới 5 phút</span> : null}
       </div>
       <p role="status" className={`text-xs sm:text-sm ${offline || isExpired ? "text-warning" : "text-ink-soft"}`}>{saveLabel}</p>
       <div className={styles.toolbarActions}>
@@ -145,7 +146,7 @@ export function MockActive({
             {marked ? "Đã đánh dấu" : "Đánh dấu xem lại"}
           </button>
         </div>
-        <h3 id="mock-active-question" ref={heading} tabIndex={-1} lang="en" className={styles.questionTitle + " whitespace-pre-line"}><MockPrompt text={question.prompt} /></h3>
+        <h2 id="mock-active-question" ref={heading} tabIndex={-1} lang="en" className={styles.questionTitle + " whitespace-pre-line"}><MockPrompt text={question.prompt} /></h2>
         <fieldset aria-labelledby="mock-active-question" disabled={busy || isExpired} className="mt-4 min-w-0">
           <MockQuestionInput question={question} value={answers[question.id]} onChange={answer => onEdit(question.id, answer)} />
         </fieldset>

@@ -10,9 +10,9 @@ const operator = "Lương Trọng Quý";
 export function LegalPage({ document }: { document: LegalDocument }) {
 
   return (
-    <article className="mx-auto max-w-3xl space-y-6 pb-8">
-      <header className="rounded-2xl border border-line bg-paper p-5 sm:p-8">
-        <h1 className="font-serif text-4xl tracking-tight">{document.title}</h1>
+    <article className="reading-column mx-auto w-full space-y-7 pb-8">
+      <header className="border-y border-line bg-paper p-4 sm:p-7">
+        <h1 className="page-title">{document.title}</h1>
         <p className="mt-3 text-sm text-ink-soft">
           Có hiệu lực từ <time dateTime={effectiveDate}>{formatWikiDate(effectiveDate)}</time>
         </p>
@@ -23,18 +23,18 @@ export function LegalPage({ document }: { document: LegalDocument }) {
           {" · "}<a href={"mailto:" + supportEmail} className="break-all text-accent-strong underline underline-offset-4">{supportEmail}</a>
         </p>
       </header>
-      <nav aria-label="Mục lục" className="rounded-xl border border-line bg-panel px-5 py-4 sm:px-8">
+      <nav aria-label="Mục lục" className="index-filter px-4 sm:px-7">
         <p className="font-semibold">Mục lục</p>
         <ul className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
           {document.sections.map(({ id, title }) => (
-            <li key={id}><a href={"#" + id} className="inline-block py-1 text-accent-strong underline-offset-4 hover:underline">{title}</a></li>
+            <li key={id}><a href={"#" + id} className="inline-flex min-h-11 items-center text-accent-strong underline-offset-4 hover:underline">{title}</a></li>
           ))}
         </ul>
       </nav>
-      <div className="space-y-7 px-1 sm:px-4">
+      <div className="space-y-8 px-1 sm:px-4">
         {document.sections.map(({ id, title, blocks }) => (
-          <section key={id} id={id} aria-labelledby={id + "-heading"} className="scroll-mt-28 space-y-3 leading-7 text-ink-soft">
-            <h2 id={id + "-heading"} className="font-serif text-2xl font-semibold text-foreground">{title}</h2>
+          <section key={id} id={id} aria-labelledby={id + "-heading"} className="wiki-heading space-y-4 leading-[1.7] text-foreground">
+            <h2 id={id + "-heading"} className="section-title border-t border-line pt-4">{title}</h2>
             {blocks.map((block, index) => {
               switch (block.type) {
                 case "paragraph":
@@ -44,7 +44,7 @@ export function LegalPage({ document }: { document: LegalDocument }) {
                     {block.items.map((text) => <li key={text}>{renderInlineText(text)}</li>)}
                   </ul>;
                 case "table":
-                  return <div key={index} role="region" aria-labelledby={id + "-heading"} tabIndex={0} className="overflow-x-auto rounded-lg border border-line">
+                  return <div key={index} role="region" aria-labelledby={id + "-heading"} tabIndex={0} className="table-scroll border-y border-line">
                     <table className="w-full min-w-[30rem] text-left text-sm leading-6">
                       <thead className="bg-panel-muted"><tr>{block.headers.map((text) => <th key={text} scope="col" className="p-3">{text}</th>)}</tr></thead>
                       <tbody>{block.rows.map(([first, ...cells]) => <tr key={first} className="border-t border-line align-top">

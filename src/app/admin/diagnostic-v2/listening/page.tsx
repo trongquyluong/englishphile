@@ -9,7 +9,7 @@ export default async function ListeningReviewPage() {
   return (
     <main className="grid gap-5">
       <Link href="/admin/diagnostic-v2" className="text-accent underline">Về hàng chờ chấm V2</Link>
-      <h1 className="font-serif text-3xl font-semibold">Duyệt cụm đề Nghe</h1>
+      <h1 className="page-title">Duyệt cụm đề Nghe</h1>
       <p className="text-sm text-ink-soft">Các cụm đang chờ duyệt nội dung, âm thanh và quyền sử dụng. Kết quả xếp lớp hiện giữ giới hạn của đề đã khóa.</p>
       {listeningCandidates.map(candidate => <article className="surface grid gap-3 rounded-2xl p-5" key={candidate.id}>
         <p className="text-sm font-medium text-accent">Chờ duyệt · {candidate.band}</p>

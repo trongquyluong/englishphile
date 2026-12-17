@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PracticeEntryLink } from "@/components/gym/PracticeEntryLink";
 import { publicMetadata } from "@/lib/site-indexing";
-import { ArrowRight, BarChart3, BookOpen, Dumbbell, Headphones, PenTool, Sparkles, Target } from "lucide-react";
+import { ArrowRight, BarChart3, BookOpen, Dumbbell, Headphones, PenTool, Target } from "lucide-react";
 import { ResultCards } from "@/components/diagnostic-v2/ResultCards";
 import { DifficultyBadge } from "@/components/ui/Badges";
 import { AccuracyBar, LearnerCard } from "@/components/ui/LearnerCard";
@@ -26,6 +26,7 @@ const gymCards = [
     title: "Reading",
     href: "/gym/reading",
     icon: BookOpen,
+    detail: "Luyện tìm ý chính, suy luận và đối chiếu chi tiết.",
   },
   {
     title: "Writing",
@@ -77,21 +78,22 @@ export default async function GymPage() {
   if (!listeningEnabled) {
     return (
       <div data-seasonal-page className="grid gap-6">
-        <section className="surface-mint rounded-3xl p-6">
-          <h1 className="text-3xl font-semibold">Gym</h1>
+        <section className="page-intro">
+          <h1 className="page-title">Gym</h1>
           <p className="mt-3 text-sm text-ink-soft">Gợi ý và tiến độ cá nhân tạm thời không khả dụng. Bạn vẫn có thể chọn kỹ năng để luyện tập.</p>
           <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary mt-4">Tạo buổi luyện theo mục tiêu</Link>
         </section>
         {resumeRetired}
         {pilotResults}
-        <section id="kho-gym" aria-label="Kho luyện tập Gym" className="grid scroll-mt-24 gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <section id="kho-gym" aria-label="Kho luyện tập Gym" className="ruled-list grid scroll-mt-4 gap-0">
           {gymCards.filter((card) => card.href !== "/gym/listening").map((card) => {
             const Icon = card.icon;
             return (
-              <Link key={card.href} href={card.href} className="surface surface-hover rounded-2xl p-4 sm:p-5">
+              <Link key={card.href} href={card.href} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-2 py-4 hover:bg-panel-muted sm:px-4">
                 <Icon className="size-5 text-accent" aria-hidden="true" />
-                <h2 className="mt-2 text-lg font-semibold">{card.title}</h2>
-                {card.detail ? <p className="mt-1 text-sm leading-6 text-ink-soft">{card.detail}</p> : null}
+                <div><h2 className="font-serif text-xl leading-tight font-semibold">{card.title}</h2>
+                {card.detail ? <p className="mt-1 text-sm leading-6 text-ink-soft">{card.detail}</p> : null}</div>
+              <ArrowRight className="size-4 text-accent" aria-hidden="true" />
               </Link>
             );
           })}
@@ -133,13 +135,12 @@ export default async function GymPage() {
   return (
     <div data-seasonal-page className="grid gap-6">
       <section
-        className={`rounded-2xl border border-line bg-paper p-6 sm:p-10 ${
+        className={`border-y border-line bg-paper p-5 sm:p-8 ${
           featuredRecommendation ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.85fr)] lg:items-center lg:gap-8" : ""
         }`}
       >
         <div>
-          <p className="text-sm font-semibold text-accent">Gym</p>
-          <h1 className="mt-3 max-w-4xl font-serif text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          <h1 className="page-title max-w-4xl">
             {featuredRecommendation
               ? "Hôm nay nên luyện gì?"
               : "Luyện kỹ năng theo trình độ hiện tại"}
@@ -182,9 +183,9 @@ export default async function GymPage() {
         {featuredRecommendation ? (
           <aside
             aria-label="Bài gợi ý"
-            className="rounded-2xl border border-line bg-panel p-5 shadow-[var(--shadow-border)] sm:p-6"
+            className="index-filter p-5 sm:p-6"
           >
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-accent">Bài gợi ý</p>
+            <p className="text-sm font-medium text-ink-soft">Bài gợi ý</p>
             <h2 className="mt-2 break-words font-serif text-xl font-semibold leading-snug tracking-tight text-foreground sm:text-2xl">
               {formatProblemDisplayTitle({
                 title: featuredRecommendation.title,
@@ -214,11 +215,10 @@ export default async function GymPage() {
       {pilotResults}
 
       {!pilotResults && !diagnosticCompleted ? (
-        <section className="surface rounded-3xl p-6">
+        <section className="border-y border-line px-2 py-5">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="text-sm font-semibold text-accent">Kiểm tra trình độ</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+                            <h2 className="mt-2 text-2xl font-semibold tracking-tight">
                 {diagnosticInProgress ? "Hoàn thành bài kiểm tra đầu vào" : "Bắt đầu bằng bài kiểm tra đầu vào"}
               </h2>
               <p className="mt-2 text-sm leading-6 text-ink-soft">
@@ -240,14 +240,15 @@ export default async function GymPage() {
         </section>
       ) : null}
 
-      <section id="kho-gym" aria-label="Kho luyện tập Gym" className="grid scroll-mt-24 gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <section id="kho-gym" aria-label="Kho luyện tập Gym" className="ruled-list grid scroll-mt-4 gap-0">
         {gymCards.filter((card) => card.href !== "/gym/listening" || isListeningLearnerEnabled()).map((card) => {
           const Icon = card.icon;
           return (
-            <Link key={card.href} href={card.href} className="surface surface-hover rounded-2xl p-4 sm:p-5">
+            <Link key={card.href} href={card.href} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-2 py-4 hover:bg-panel-muted sm:px-4">
               <Icon className="size-5 text-accent" aria-hidden="true" />
-              <h2 className="mt-2 text-lg font-semibold">{card.title}</h2>
-              {card.detail ? <p className="mt-1 text-sm leading-6 text-ink-soft">{card.detail}</p> : null}
+              <div><h2 className="font-serif text-xl leading-tight font-semibold">{card.title}</h2>
+              {card.detail ? <p className="mt-1 text-sm leading-6 text-ink-soft">{card.detail}</p> : null}</div>
+              <ArrowRight className="size-4 text-accent" aria-hidden="true" />
             </Link>
           );
         })}
@@ -283,7 +284,7 @@ export default async function GymPage() {
       <section className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
         <LearnerCard>
           <div className="flex items-center gap-2">
-            <Sparkles className="size-5 text-accent" aria-hidden="true" />
+
             <h2 className="text-lg font-semibold">
               {featuredRecommendation ? "Gợi ý khác hôm nay" : "Gợi ý hôm nay"}
             </h2>
@@ -348,17 +349,17 @@ export default async function GymPage() {
           </div>
         </LearnerCard>
 
-        <aside className="surface rounded-3xl p-6">
+        <aside className="index-filter">
           <div className="flex items-center gap-2">
             <BarChart3 className="size-5 text-accent" aria-hidden="true" />
             <h2 className="text-lg font-semibold">Tiến độ nhanh</h2>
           </div>
-          <dl className="mt-4 grid gap-3">
-            <div className="rounded-2xl bg-panel-muted p-4">
+          <dl className="ruled-list mt-4 grid">
+            <div className="px-1 py-3">
               <dt className="text-sm text-ink-soft">Kỹ năng cần chú ý</dt>
               <dd className="mt-1 font-semibold">{weakestSkill?.label ?? "Chưa đủ dữ liệu"}</dd>
             </div>
-            <div className="rounded-2xl bg-panel-muted p-4">
+            <div className="px-1 py-3">
               <dt className="text-sm text-ink-soft">Câu đang sai</dt>
               <dd className="tabular-nums mt-1 text-2xl font-semibold">{wrongCount}</dd>
               <Link
@@ -369,7 +370,7 @@ export default async function GymPage() {
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
-            <div className="rounded-2xl bg-panel-muted p-4">
+            <div className="px-1 py-3">
               <dt className="text-sm text-ink-soft">Lượt nộp gần đây</dt>
               <dd className="mt-2 grid gap-2">
                 {recentSubmissions.map((submission) => (

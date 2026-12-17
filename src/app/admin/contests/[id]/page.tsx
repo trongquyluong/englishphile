@@ -29,7 +29,7 @@ export default async function AdminContestDetailPage({ params, searchParams }: P
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent">Quản trị / Contest</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{contest.title}</h1>
+          <h1 className="page-title">{contest.title}</h1>
           <p className="mt-2 text-sm text-ink-soft">{contest.description ?? "Chưa có mô tả."}</p>
         </div>
         <Link href={`/admin/contests/${contest.id}/edit`} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-foreground px-3 text-sm font-semibold text-background">

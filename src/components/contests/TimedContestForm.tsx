@@ -167,9 +167,12 @@ export function TimedContestForm({ contestId, slug, attempt, version, deadline, 
         <legend className="sr-only">Câu hỏi trong đề</legend>
         {children}
       </fieldset>
-      <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-line bg-panel p-3">
+      <div className="exam-action-bar">
         <div className="mr-auto min-w-0 text-sm text-ink-soft">
-          <span role="timer" aria-label="Thời gian còn lại" className="font-semibold tabular-nums text-foreground">{formatPracticeClock(seconds)}</span>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span role="timer" aria-label="Thời gian còn lại" className="exam-clock" data-warning={seconds < 300 || undefined}>{formatPracticeClock(seconds)}</span>
+            {!expired && seconds < 300 ? <span className="font-medium text-warning">Còn dưới 5 phút</span> : null}
+          </div>
           <p role="status">
             {connection === "auth" ? "Hãy đăng nhập lại bằng tài khoản đã mở lượt làm." :
               connection === "changed" ? "Nội dung hoặc lượt làm đã thay đổi. Hãy tải lại để kiểm tra." :
@@ -179,7 +182,7 @@ export function TimedContestForm({ contestId, slug, attempt, version, deadline, 
               connection === "saving" ? "Đang lưu câu trả lời…" : "Đã đồng bộ với máy chủ."}
           </p>
         </div>
-        <Link href={href} className="btn btn-ghost">Rời contest</Link>
+        <Link href={href} className="btn btn-ghost">Rời bài</Link>
         {connection === "auth" ? <Link href={authUrl("/auth/sign-in", startHref)} className="btn btn-primary">Đăng nhập lại</Link>
           : connection === "changed" ? <button type="button" onClick={() => window.location.reload()} className="btn btn-primary">Tải lại</button>
           : <button ref={submitButton} type="submit" className="btn btn-primary" disabled={expired || !ready || submitting}>Nộp bài</button>}

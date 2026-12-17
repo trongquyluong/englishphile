@@ -402,7 +402,7 @@ export function ContestImportView({
           )}
 
           {/* Sections table */}
-          <div className="surface overflow-hidden rounded-2xl">
+          <div className="ruled-list min-w-0 bg-panel">
             <div className="border-b border-line px-4 py-3">
               <p className="text-sm font-semibold">
                 Phần thi ({state.data.sections.length}) ·{" "}

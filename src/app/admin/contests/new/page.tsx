@@ -30,7 +30,7 @@ export default async function NewContestPage({ searchParams }: PageProps) {
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Quản trị / Contests</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Tạo contest</h1>
+        <h1 className="page-title">Tạo contest</h1>
       </div>
       <ContestForm action={createContestAction} problems={problems} error={error} />
     </div>

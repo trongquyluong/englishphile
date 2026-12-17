@@ -72,15 +72,15 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
         Quay lại Gym Writing
       </Link>
 
-      <header className="grid gap-2">
+      <header className="page-intro">
         <p className="text-sm font-semibold text-accent">Gym / Writing</p>
-        <h1 className="font-serif text-3xl font-semibold tracking-tight text-balance md:text-4xl">{promptData?.title ?? "Làm đề Writing"}</h1>
+        <h1 className="page-title">{promptData?.title ?? "Làm đề Writing"}</h1>
         {promptData?.level ? <p className="text-sm text-ink-soft">{promptData.level} · {promptData.formatLabel}</p> : null}
       </header>
       </div>
 
       {!promptData ? (
-        <section className="surface rounded-3xl p-6">
+        <section className="border-y border-line bg-paper p-4 sm:p-6">
           <div className="flex items-start gap-4">
             <AlertTriangle className="size-5 shrink-0 text-warning" aria-hidden="true" />
             <div>

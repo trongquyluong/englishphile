@@ -50,7 +50,7 @@ export default async function AdminTopicDetailPage({ params, searchParams }: Pag
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Topic</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{topic.name}</h1>
+        <h1 className="page-title">{topic.name}</h1>
         <p className="mt-2 text-sm text-ink-soft">{topic.description ?? "Chưa có mô tả."}</p>
       </div>
 
@@ -94,7 +94,7 @@ export default async function AdminTopicDetailPage({ params, searchParams }: Pag
         </form>
       </section>
 
-      <section className="surface overflow-hidden rounded-lg">
+      <section className="ruled-list min-w-0 bg-panel">
         <div className="border-b border-line px-5 py-4">
           <h2 className="text-lg font-semibold">Problems gắn với topic</h2>
         </div>

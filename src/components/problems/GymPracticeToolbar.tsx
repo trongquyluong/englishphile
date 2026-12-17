@@ -52,8 +52,8 @@ export function GymPracticeToolbar({ backHref, title, answeredCount, total, sign
     requestAnimationFrame(() => submit.current?.focus());
   }
 
-  return <div className="sticky top-0 z-30 -mx-4 border-b border-line bg-panel sm:-mx-6 lg:-mx-8" data-gym-toolbar>
-    <div className="mx-auto grid max-w-7xl grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-1 px-2 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] sm:gap-x-3 sm:px-5">
+  return <div className="sticky top-0 z-30 -mx-(--page-gutter) border-y border-line bg-paper" data-gym-toolbar>
+    <div className="mx-auto grid max-w-7xl min-h-15 grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-1 px-2 sm:grid-cols-[auto_minmax(0,1fr)_auto_auto_auto] sm:gap-x-3 sm:px-5">
       <Link href={backHref} onClick={exitPracticeFullscreen} aria-label="Quay lại kho bài Gym" className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md px-1 text-sm font-semibold text-accent-strong hover:underline sm:px-2">
         <ArrowLeft className="size-4" aria-hidden="true" /> <span className="hidden min-[400px]:inline">Quay lại</span>
       </Link>

@@ -51,14 +51,14 @@ export default async function AdminProblemsPage({ searchParams }: PageProps) {
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Admin</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Quản lý kho bài</h1>
+        <h1 className="page-title">Quản lý kho bài</h1>
         <p className="mt-2 text-sm text-ink-soft">Quản lý metadata, lifecycle và batch actions cho problem bank.</p>
       </div>
 
       {message ? <p className="rounded-md bg-accent-soft px-3 py-2 text-sm font-medium text-accent-strong">{message}</p> : null}
       {error ? <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
-      <form className="surface grid gap-3 rounded-lg p-4 md:grid-cols-3 lg:grid-cols-6">
+      <form className="form-sheet grid min-w-0 gap-3 p-4 md:grid-cols-3 lg:grid-cols-6">
         <input
           name="q"
           defaultValue={q}
@@ -102,7 +102,7 @@ export default async function AdminProblemsPage({ searchParams }: PageProps) {
         </button>
       </form>
 
-      <form action={bulkProblemStatusAction} className="surface overflow-hidden rounded-lg">
+      <form action={bulkProblemStatusAction} className="ruled-list min-w-0 bg-panel">
         <div className="flex flex-col gap-3 border-b border-line px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-lg font-semibold">Danh sách problem</h2>

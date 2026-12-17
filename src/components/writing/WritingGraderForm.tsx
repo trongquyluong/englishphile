@@ -99,7 +99,7 @@ function CriterionCard({ label, score, maxScore, comment }: { label: string; sco
 export function GradeResultView({ result }: { result: WritingGradeResult }) {
   return (
     <div className="grid gap-4">
-      <section className="surface-mint rounded-3xl p-6 md:p-8">
+      <section className="border-y border-line bg-paper p-4 sm:p-6">
         <p className="text-sm font-semibold text-accent">Điểm ước lượng</p>
         <p className="tabular-nums mt-2 text-5xl font-semibold tracking-tight">
           {formatScore(result.totalScore)}
@@ -133,7 +133,7 @@ export function GradeResultView({ result }: { result: WritingGradeResult }) {
       ) : null}
 
       {result.overallComment ? (
-        <section className="surface rounded-3xl p-6">
+        <section className="study-panel min-w-0 p-4 sm:p-6">
           <h3 className="text-lg font-semibold">Nhận xét chung</h3>
           <p className="mt-2 text-sm leading-7 text-ink-soft text-pretty">{result.overallComment}</p>
         </section>
@@ -142,7 +142,7 @@ export function GradeResultView({ result }: { result: WritingGradeResult }) {
       {result.strengths.length || result.priorityIssues.length ? (
         <section className="grid gap-3 md:grid-cols-2">
           {result.strengths.length ? (
-            <div className="surface rounded-3xl p-6">
+            <div className="study-panel min-w-0 p-4 sm:p-6">
               <h3 className="text-lg font-semibold">Điểm mạnh</h3>
               <ul className="mt-3 grid gap-2.5">
                 {result.strengths.map((strength, index) => (
@@ -155,7 +155,7 @@ export function GradeResultView({ result }: { result: WritingGradeResult }) {
             </div>
           ) : null}
           {result.priorityIssues.length ? (
-            <div className="surface rounded-3xl p-6">
+            <div className="study-panel min-w-0 p-4 sm:p-6">
               <h3 className="text-lg font-semibold">Cần ưu tiên sửa</h3>
               <ul className="mt-3 grid gap-2.5">
                 {result.priorityIssues.map((issue, index) => (
@@ -171,7 +171,7 @@ export function GradeResultView({ result }: { result: WritingGradeResult }) {
       ) : null}
 
       {result.detailedFeedback.length ? (
-        <section className="surface rounded-3xl p-6">
+        <section className="study-panel min-w-0 p-4 sm:p-6">
           <h3 className="flex items-center gap-2 text-lg font-semibold">
             <Quote className="size-4 text-accent" aria-hidden="true" />
             Nhận xét theo trích dẫn
@@ -205,7 +205,7 @@ export function GradeResultView({ result }: { result: WritingGradeResult }) {
       ) : null}
 
       {result.suggestedRewrite?.thesis || result.suggestedRewrite?.paragraph ? (
-        <section className="surface rounded-3xl p-6">
+        <section className="study-panel min-w-0 p-4 sm:p-6">
           <h3 className="flex items-center gap-2 text-lg font-semibold">
             <Sparkles className="size-4 text-accent" aria-hidden="true" />
             Gợi ý viết lại
@@ -226,7 +226,7 @@ export function GradeResultView({ result }: { result: WritingGradeResult }) {
       ) : null}
 
       {result.nextPracticeTasks.length ? (
-        <section className="surface rounded-3xl p-6">
+        <section className="study-panel min-w-0 p-4 sm:p-6">
           <h3 className="flex items-center gap-2 text-lg font-semibold">
             <ListChecks className="size-4 text-accent" aria-hidden="true" />
             Bài luyện tiếp theo
@@ -497,7 +497,7 @@ export function WritingGraderForm({
         </div>
       ) : null}
 
-      <form id="gym-writing-form" onSubmit={handleSubmit} className="surface rounded-2xl p-4 sm:p-6 md:p-8">
+      <form id="gym-writing-form" onSubmit={handleSubmit} className="form-sheet p-4 sm:p-6 md:p-8">
         <fieldset disabled={formDisabled} className="grid min-w-0 gap-5">
           {/* Read-only prompt display */}
           <div className="rounded-2xl bg-panel-muted p-4">

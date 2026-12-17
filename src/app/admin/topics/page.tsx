@@ -32,11 +32,11 @@ export default async function AdminTopicsPage({ searchParams }: PageProps) {
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Admin</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Topic</h1>
+        <h1 className="page-title">Chủ đề</h1>
         <p className="mt-2 text-sm text-ink-soft">Topic được tái sử dụng khi import nếu trùng tên hoặc slug.</p>
       </div>
 
-      <form className="surface flex flex-col gap-3 rounded-lg p-4 sm:flex-row">
+      <form className="form-sheet flex min-w-0 flex-col gap-3 p-4 sm:flex-row">
         <input
           name="q"
           defaultValue={q}
@@ -48,7 +48,7 @@ export default async function AdminTopicsPage({ searchParams }: PageProps) {
         </button>
       </form>
 
-      <section className="surface overflow-hidden rounded-lg">
+      <section className="ruled-list min-w-0 bg-panel">
         <div className="divide-y divide-line">
           {topics.map((topic) => {
             const questionCount = topic.problemTopics.reduce((sum, item) => sum + item.problem._count.questions, 0);

@@ -68,15 +68,15 @@ export function ForgotPasswordForm() {
 
   if (submittedEmail) {
     return (
-      <section className="mx-auto grid w-full max-w-md gap-5">
-        <div className="rounded-2xl border border-line bg-paper grid gap-4 p-6">
+      <section className="mx-auto grid w-full min-w-0 max-w-lg gap-5">
+        <div className="form-sheet grid gap-4 p-4 sm:p-7">
           <div className="flex items-center gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-strong">
               <MailCheck className="size-5" aria-hidden="true" />
             </span>
             <div>
               <p className="text-sm font-semibold text-accent">Đặt lại mật khẩu</p>
-              <h1 className="font-serif text-2xl font-semibold tracking-tight">Kiểm tra hộp thư</h1>
+              <h1 className="font-serif text-2xl leading-tight font-semibold">Kiểm tra hộp thư</h1>
             </div>
           </div>
 
@@ -128,16 +128,16 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <section className="mx-auto grid w-full max-w-md gap-5">
+    <section className="mx-auto grid w-full min-w-0 max-w-lg gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Khôi phục tài khoản học viên</p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight">Quên mật khẩu</h1>
+        <h1 className="mt-2 page-title">Quên mật khẩu</h1>
         <p className="mt-3 text-sm leading-6 text-ink-soft">
           Nhập địa chỉ email đã xác minh của tài khoản học viên để nhận liên kết đặt lại mật khẩu.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="rounded-2xl border border-line bg-paper grid gap-4 p-6" noValidate>
+      <form onSubmit={handleSubmit} className="form-sheet grid gap-4 p-4 sm:p-7" noValidate>
         {error ? (
           <div role="alert" className="rounded-xl border-l-4 border-danger bg-danger-soft px-4 py-3 text-sm text-danger">
             {error}

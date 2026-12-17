@@ -53,10 +53,10 @@ export default async function RandomPracticePage({ searchParams }: PageProps) {
       <section className="mx-auto grid w-full max-w-3xl gap-5">
         <div>
           <p className="text-sm font-semibold text-accent">Luyện tập ngẫu nhiên</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Tạo phiên luyện ngẫu nhiên</h1>
+          <h1 className="page-title">Tạo phiên luyện ngẫu nhiên</h1>
           <p className="mt-2 text-sm text-ink-soft">Chọn kỹ năng, độ khó và số câu để bắt đầu.</p>
         </div>
-        <form className="surface grid gap-5 rounded-lg p-5">
+        <form className="form-sheet grid gap-5 p-4 sm:p-6">
           <input type="hidden" name="start" value="1" />
           <div>
             <p className="text-sm font-semibold">Kỹ năng</p>
@@ -162,7 +162,7 @@ export default async function RandomPracticePage({ searchParams }: PageProps) {
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Luyện tập ngẫu nhiên</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">{randomQuestions.length} câu ngẫu nhiên</h1>
+        <h1 className="page-title">{randomQuestions.length} câu ngẫu nhiên</h1>
         {!listeningEnabled ? <p className="mt-2 text-sm text-ink-soft">Một số câu có thể chưa được đưa vào phạm vi luyện tập{truncated ? "; kết quả có thể chưa đầy đủ" : ""}.</p> : null}
       </div>
       <PracticeClient questions={randomQuestions} />

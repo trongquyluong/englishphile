@@ -14,10 +14,10 @@ export default async function Page() {
   if (!pilotLearnerAllowed(user.id)) notFound();
   const legacy = await getLatestLearnerDiagnosticResult(user.id);
   return <div className="grid gap-6">
-    <header className="surface-mint rounded-3xl p-6 sm:p-10">
+    <header className="page-intro bg-paper px-4 sm:px-6">
       <p className="text-sm font-semibold text-accent">Thử nghiệm có giới hạn</p>
-      <h1 className="mt-2 font-serif text-4xl font-semibold">Xếp lớp tiếng Anh</h1>
-      <p className="mt-3 max-w-2xl leading-7 text-ink-soft">Làm từng kỹ năng để tìm bài luyện phù hợp. Kết quả là ước lượng trong phạm vi đã kiểm tra của từng kỹ năng. Bạn có thể lưu rồi quay lại khi thuận tiện.</p>
+      <h1 className="page-title">Xếp lớp tiếng Anh</h1>
+      <p className="page-description">Làm từng kỹ năng để tìm bài luyện phù hợp. Kết quả là ước lượng trong phạm vi đã kiểm tra của từng kỹ năng. Bạn có thể lưu rồi quay lại khi thuận tiện.</p>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">Use of English bổ trợ việc chọn bài luyện từ vựng và ngữ pháp trong Gym. Bốn kỹ năng được xếp riêng.</p>
     </header>
     <ResultCards userId={user.id} />

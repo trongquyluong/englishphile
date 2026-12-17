@@ -51,12 +51,12 @@ export default async function StudentAnalyticsPage() {
 
   return (
     <div className="grid gap-6">
-      <header className="surface rounded-lg p-5">
+      <header className="page-intro">
         <div className="flex items-center gap-2">
           <BarChart3 className="size-5 text-accent" aria-hidden="true" />
           <p className="text-sm font-semibold text-accent">Thống kê</p>
         </div>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight">Tiến độ luyện tập cá nhân</h1>
+        <h1 className="page-title">Tiến độ luyện tập cá nhân</h1>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">
           Theo dõi level diagnostic, độ chính xác, dạng bài yếu, topic cần ôn và gợi ý luyện tập dựa trên dữ liệu thật.
         </p>
@@ -72,7 +72,7 @@ export default async function StudentAnalyticsPage() {
       </section>
 
       {latestDiagnostic ? (
-        <section className="surface rounded-lg p-5">
+        <section className="min-w-0 border-t border-line pt-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <h2 className="text-lg font-semibold">So với diagnostic gần nhất</h2>
@@ -88,7 +88,7 @@ export default async function StudentAnalyticsPage() {
       ) : null}
 
       <section className="grid gap-5 lg:grid-cols-2">
-        <div className="surface rounded-lg p-5">
+        <div className="min-w-0 border-t border-line pt-4">
           <h2 className="text-lg font-semibold">Dạng bài yếu nhất</h2>
           <div className="mt-4 grid gap-3">
             {weakestSkills.length ? (
@@ -110,7 +110,7 @@ export default async function StudentAnalyticsPage() {
           </div>
         </div>
 
-        <div className="surface rounded-lg p-5">
+        <div className="min-w-0 border-t border-line pt-4">
           <h2 className="text-lg font-semibold">Dạng bài mạnh nhất</h2>
           <div className="mt-4 grid gap-3">
             {strongestSkills.length ? (
@@ -131,7 +131,7 @@ export default async function StudentAnalyticsPage() {
         </div>
       </section>
 
-      <section className="surface overflow-hidden rounded-lg">
+      <section className="ruled-list min-w-0 bg-panel">
         <div className="p-5">
           <h2 className="text-lg font-semibold">Theo dạng bài</h2>
           <p className="mt-1 text-sm text-ink-soft">Chỉ tính câu đã chấm tự động hoặc đã được chấm tay.</p>
@@ -154,7 +154,7 @@ export default async function StudentAnalyticsPage() {
         ))}
       </section>
 
-      <section className="surface rounded-lg p-5">
+      <section className="min-w-0 border-t border-line pt-4">
         <h2 className="text-lg font-semibold">Theo topic</h2>
         <div className="mt-4 grid gap-3">
           {topicStats.slice(0, 10).map((topic) => (
@@ -173,7 +173,7 @@ export default async function StudentAnalyticsPage() {
         </div>
       </section>
 
-      <section className="surface rounded-lg p-5">
+      <section className="min-w-0 border-t border-line pt-4">
         <h2 className="text-lg font-semibold">Lỗi sai gần đây</h2>
         <div className="mt-4 grid gap-3">
           {wrongQuestions.map((question) => (
@@ -199,7 +199,7 @@ export default async function StudentAnalyticsPage() {
         </div>
       </section>
 
-      <section className="surface rounded-lg p-5">
+      <section className="min-w-0 border-t border-line pt-4">
         <div className="flex items-center gap-2">
           <Target className="size-5 text-accent" aria-hidden="true" />
           <h2 className="text-lg font-semibold">Gợi ý luyện tập</h2>
