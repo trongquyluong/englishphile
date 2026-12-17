@@ -4,7 +4,7 @@ export type WikiBlock =
   | { type: "paragraph"; text: string; lang?: string; englishExamples?: boolean; preserveLines?: boolean }
   | { type: "subheading"; text: string; lang?: string }
   | { type: "quote"; text: string; lang: string }
-  | { type: "list"; ordered: boolean; items: string[]; lang?: string }
+  | { type: "list"; ordered: boolean; items: string[]; lang?: string; start?: number; preserveLines?: boolean }
   | { type: "table"; headers: string[]; rows: string[][] }
   | { type: "disclosure"; text: string; blocks: WikiBlock[]; aliases?: string[] };
 
@@ -41,6 +41,239 @@ export const wikiCategoryOrder: WikiCategoryId[] = [
 ];
 
 export const wikiArticles: WikiArticle[] = [
+  {
+    slug: "cach-lam-phrasal-verbs-thi-chuyen-anh-hsg",
+    title: "Phrasal verbs là gì? Cách làm bài cụm động từ thi Chuyên Anh và HSG",
+    seoTitle: "Phrasal verbs thi Chuyên Anh và HSG | Cách làm bài",
+    description: "Học cách chọn phrasal verbs trong đề Chuyên Anh và HSG. Nắm vị trí tân ngữ, ôn 16 cụm động từ và làm 15 câu có lời giải.",
+    category: "use-of-english",
+    level: "THCS và THPT",
+    author: "Englishphile",
+    readingTime: "9 phút",
+    publishedAt: process.env.PHRASAL_VERBS_PUBLISHED_AT,
+    sections: [
+      {
+        id: "intro",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Hai câu *They called off the debate* và *They put off the debate* đều đúng ngữ pháp. Nếu ban tổ chức thông báo cuộc tranh biện sẽ diễn ra vào thứ Sáu tuần sau, em cần chọn **put off** vì sự kiện được dời lịch. **Call off** có nghĩa là hủy. Đọc đúng chi tiết ấy thường giúp em loại được phương án nhiễu trước khi phải nhớ hết nghĩa của từng cụm."
+          }
+        ]
+      },
+      {
+        id: "phrasal-verbs-la-gi",
+        heading: "Phrasal verbs là gì?",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Phrasal verb là cụm gồm một động từ và một tiểu từ (*particle*) như *up*, *off*, *out* hoặc *down*. Chẳng hạn, *turn down* có thể có nghĩa là từ chối một lời đề nghị. Nhiều tài liệu ôn thi dùng tên *phrasal verbs* theo nghĩa rộng, gồm cả những cụm như *look after* và *put up with*. Khi làm bài, em cần biết **nghĩa trong câu, cụm có nhận tân ngữ hay không và tân ngữ đứng ở đâu**."
+          },
+          {
+            type: "table",
+            headers: ["Kiểu dùng", "Câu mẫu", "Vị trí tân ngữ"],
+            rows: [
+              ["Có tân ngữ, tách được", "*Please turn down the music.* / *Please turn the music down.*", "Với danh từ, cả hai vị trí đều dùng được ở nghĩa này. Với đại từ như *it* hoặc *them*, dùng *Please turn it down.*"],
+              ["Có tân ngữ, giữ nguyên cụm", "*Mai looks after the twins.* → *Mai looks after them.*", "Đặt danh từ hoặc đại từ sau *after*."],
+              ["Cụm ba từ thông dụng", "*I can put up with the noise.* → *I can put up with it.*", "Đặt tân ngữ sau *with*. Học theo mẫu của từng cụm."],
+              ["Không có tân ngữ ở nghĩa đang dùng", "*The printer broke down during the test.*", "*During the test* cho biết thời điểm máy hỏng. *Broke down* đã diễn đạt trọn ý."]
+            ]
+          },
+          {
+            type: "paragraph",
+            text: "Học vị trí tân ngữ **theo từng nghĩa**. *The plane took off* mang nghĩa máy bay cất cánh. Trong *She took her jacket off*, *take off* mang nghĩa cởi ra và có thể tách. Thay *her jacket* bằng *it* thì viết *She took it off*."
+          },
+          {
+            type: "paragraph",
+            text: "Với *look forward to*, **to** là giới từ. Sau cụm này dùng danh từ hoặc dạng *-ing*. Ví dụ *I’m looking forward to the final* và *I’m looking forward to seeing the final*."
+          }
+        ]
+      },
+      {
+        id: "ba-buoc-chon-dap-an",
+        heading: "Ba bước chọn đáp án trong đề thi",
+        blocks: [
+          {
+            type: "list",
+            ordered: true,
+            items: ["**Nói lại nghĩa cần điền.** Trong câu *Because the hall was flooded, the club moved the final to next month*, cụm *to next month* cho biết trận chung kết vẫn diễn ra vào dịp khác. Nghĩa cần tìm là “hoãn”, nên *put off* phù hợp.", "**Kiểm tra cả cụm và vị trí tân ngữ.** Nếu cần diễn đạt “tra từ đó”, *look it up* phù hợp vì *it* đứng trước *up*. Với “điều tra việc đó”, dùng *look into it*. Em có thể thay danh từ bằng *it* hoặc *them* để thử lại trật tự từ.", "**Đọc lại để kiểm thì và nghĩa trong cả câu.** Xem ai làm gì, câu có từ phủ định hoặc mốc thời gian nào cần giữ. Nếu đề cho từ khóa viết lại, giữ đúng từ khóa và đọc lại câu mới như một câu hoàn chỉnh."]
+          },
+          {
+            type: "table",
+            headers: ["Dạng bài", "Nên kiểm gì trước"],
+            rows: [
+              ["**Multiple Choice**", "Tìm một chi tiết giúp phân biệt hai cụm gần nghĩa. *Turn down an offer* là từ chối lời đề nghị. *Put off a decision* là lùi thời điểm ra quyết định."],
+              ["**Open Cloze**", "Đọc cả phía sau chỗ trống. Trong *run ___ of batteries*, cặp *of batteries* và ngữ cảnh hết sạch pin dẫn đến *out*."],
+              ["**Error Identification**", "Kiểm tra đại từ đứng đúng vị trí chưa. Trong *They put off it until Friday*, sửa *put off it* thành *put it off*."],
+              ["**Sentence Transformation**", "Xác định phần nghĩa phải giữ rồi mới chọn cụm. *She discovered why it failed* có thể viết lại với *found out why it failed*. Cả hai câu đều cần giữ thì quá khứ và phần *why it failed*."]
+            ]
+          }
+        ]
+      },
+      {
+        id: "16-cum-theo-ngu-canh",
+        heading: "16 cụm nên học theo ngữ cảnh",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Học cả cụm kèm một tân ngữ điển hình hoặc một câu ngắn. Khi hai cụm trông giống nhau, đặt chúng cạnh nhau để nhìn rõ chỗ khác về nghĩa."
+          },
+          {
+            type: "table",
+            headers: ["Cụm", "Nghĩa trong ví dụ", "Câu mẫu"],
+            rows: [
+              ["**put off**", "hoãn", "*The organisers put off the match until Sunday.*"],
+              ["**call off**", "hủy", "*The organisers called off the match because the pitch was unsafe.*"],
+              ["**turn down**", "từ chối", "*Ella turned down an offer of a summer job.*"],
+              ["**look up**", "tra cứu", "*If you need the exact meaning, look the term up.*"],
+              ["**look into**", "xem xét, điều tra", "*The school is looking into a complaint about the exam timetable.*"],
+              ["**look after**", "chăm sóc, trông nom", "*My cousin looks after the dog on Mondays.*"],
+              ["**look up to**", "kính trọng, ngưỡng mộ", "*The younger runners look up to their captain.*"],
+              ["**look forward to**", "mong chờ", "*I’m looking forward to hearing the finalists speak.*"],
+              ["**carry out**", "thực hiện", "*The students carried out a survey on travel habits.*"],
+              ["**break down**", "hỏng, ngừng hoạt động", "*Our bus broke down on the way to the museum.*"],
+              ["**run out of**", "dùng hết, cạn", "*The team ran out of tape before the final round.*"],
+              ["**come up with**", "nghĩ ra", "*They came up with a way to reuse the old stage lights.*"],
+              ["**catch up with**", "bắt kịp", "*I took an extra class to catch up with the rest of the group.*"],
+              ["**put up with**", "chịu đựng", "*The neighbours had to put up with the noise for two weeks.*"],
+              ["**make up for**", "bù đắp", "*The extra lesson made up for the time we lost.*"],
+              ["**account for**", "giải thích nguyên nhân hoặc lý do", "*A fault in the sensor accounted for the unusual readings.*"]
+            ]
+          },
+          {
+            type: "paragraph",
+            text: "Ở đề THPT, một cụm quen có thể xuất hiện với nghĩa khác. *Account for* trong *Online orders account for half of the shop’s sales* có nghĩa là “chiếm”. Hãy đọc cả chủ ngữ lẫn phần sau cụm động từ trước khi chọn nghĩa."
+          }
+        ]
+      },
+      {
+        id: "bai-tap",
+        heading: "Bài tập phrasal verbs có đáp án",
+        blocks: [
+          {
+            type: "subheading",
+            text: "A. Multiple Choice"
+          },
+          {
+            type: "paragraph",
+            text: "Chọn phương án phù hợp nhất."
+          },
+          {
+            type: "list",
+            ordered: true,
+            lang: "en",
+            preserveLines: true,
+            items: [
+              "The debate will still take place, but the hall is unavailable tonight, so the organisers have decided to ______ until next Friday.\nA. put off it · B. call it off · C. put it off · D. put it out",
+              "The club’s receipts do not match the amounts recorded. A teacher will ______ the discrepancy to find out where the money went.\nA. look into · B. look up · C. look after · D. look forward to",
+              "The label printer ______ halfway through the job. Its motor had overheated, so we had to finish by hand.\nA. took off · B. broke down · C. turned up · D. ran out",
+              "The committee voted unanimously against the proposal and told the students it had been ______.\nA. held up · B. put forward · C. drawn up · D. turned down",
+              "After comparing their schedules, the volunteers ______ a solution that allowed both groups to use the room.\nA. came up with · B. caught up with · C. put up with · D. looked up to",
+              "Before approving the filter design, technicians must ______ three tests under identical conditions and record the results.\nA. bring up · B. turn down · C. carry out · D. come across",
+              "The drilling made it hard to concentrate, but we had to ______ the noise until the builders finished.\nA. look forward to · B. put up with · C. come across · D. make up for",
+              "The tutors scheduled two extra sessions to ______ the teaching time lost when the centre closed.\nA. run out of · B. come down with · C. get away with · D. make up for"
+            ]
+          },
+          {
+            type: "subheading",
+            text: "B. Open Cloze"
+          },
+          {
+            type: "paragraph",
+            text: "Điền **một từ** vào mỗi chỗ trống."
+          },
+          {
+            type: "list",
+            ordered: true,
+            start: 9,
+            lang: "en",
+            items: [
+              "Nam looks ______ his younger cousins every Wednesday while their parents are at work.",
+              "The robotics club has run ______ of batteries. The drawer is completely empty.",
+              "We found a word we didn’t know, so we looked it ______ in a learner’s dictionary.",
+              "Everyone in the group is looking forward ______ seeing the finished film."
+            ]
+          },
+          {
+            type: "subheading",
+            text: "C. Sentence Transformation"
+          },
+          {
+            type: "paragraph",
+            text: "Điền phần còn thiếu sao cho câu sau giữ nguyên nghĩa. Dùng đúng từ trong ngoặc."
+          },
+          {
+            type: "list",
+            ordered: true,
+            start: 13,
+            lang: "en",
+            preserveLines: true,
+            items: [
+              "The coach postponed the final trial until Monday. **(OFF)**\n→ The coach ____________________ until Monday.",
+              "After being ill for a week, Mia worked to reach the same point in the course as her classmates. **(WITH)**\n→ After being ill for a week, Mia worked to ____________________ her classmates.",
+              "The lack of funding explains most of the delays. **(ACCOUNTS)**\n→ The lack of funding ____________________ most of the delays."
+            ]
+          }
+        ]
+      },
+      {
+        id: "dap-an-va-loi-giai",
+        heading: "Đáp án và lời giải",
+        blocks: [
+          {
+            type: "disclosure",
+            text: "Xem đáp án và lời giải 15 câu",
+            blocks: [
+              {
+                type: "list",
+                ordered: true,
+                items: [
+                  "**C — put it off.** *Still take place* và *until next Friday* cho biết cuộc tranh biện được dời lịch. Đại từ *it* đứng giữa *put* và *off*.",
+                  "**A — look into.** Thầy cô cần điều tra vì sao số tiền trên biên lai và sổ ghi khác nhau. *Look up* thường dùng khi tra một mục thông tin.",
+                  "**B — broke down.** Động cơ quá nóng làm máy ngừng hoạt động. *Break down* ở nghĩa này tự đứng sau chủ ngữ.",
+                  "**D — turned down.** *Voted unanimously against* cho biết đề xuất bị bác. *Held up* chỉ việc bị trì hoãn.",
+                  "**A — came up with.** Nhóm nghĩ ra một giải pháp sau khi đối chiếu lịch. Tân ngữ *a solution* đứng sau *with*.",
+                  "**C — carry out.** *Carry out tests* là thực hiện các phép thử. *Must* đi với động từ nguyên mẫu.",
+                  "**B — put up with.** Họ phải chịu tiếng khoan cho đến lúc thợ làm xong.",
+                  "**D — make up for.** Hai buổi thêm bù cho thời gian dạy đã mất. Cụm giữ đủ *up for* trước tân ngữ.",
+                  "**after.** *Look after someone* là trông nom người đó. *His younger cousins* đứng sau *after*.",
+                  "**out.** Cụm đầy đủ là *run out of batteries*. Chi tiết ngăn kéo trống cho biết pin đã hết.",
+                  "**up.** *Look up* là tra cứu. Đại từ *it* đứng giữa *looked* và *up*.",
+                  "**to.** *Look forward to* đi với *seeing*. Ở đây *to* là giới từ.",
+                  "**put off the final trial** hoặc **put the final trial off**. Cả hai vị trí đều được với tân ngữ danh từ. *Put* giữ nguyên hình thức ở quá khứ.",
+                  "**catch up with.** *Catch up with her classmates* diễn đạt việc bắt kịp tiến độ của các bạn. *Worked to* đi với dạng nguyên mẫu *catch*.",
+                  "**accounts for.** *Account for* mang nghĩa giải thích nguyên nhân trong câu này. Chủ ngữ *the lack of funding* hòa hợp với *accounts*."
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        id: "on-lai-theo-loi-da-mac",
+        heading: "Ôn lại theo lỗi đã mắc",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Sau mỗi lượt, ghi cạnh câu sai một lý do cụ thể, chẳng hạn “nhầm hoãn với hủy” hoặc “đặt *it* sau *off*”. Hôm sau, làm lại câu đó rồi đổi một chi tiết. Nếu đã viết được *The club put off the match*, thử đổi *the match* thành *it* và tự viết lại cả câu. Nếu sai vì chọn nhầm nghĩa, tự đặt hai câu có bối cảnh phân biệt được hai cụm."
+          },
+          {
+            type: "paragraph",
+            text: "[Luyện Use of English](/gym/use-of-english) · [Ôn cụm động từ trong kho Từ vựng](/vocabulary) · [Đọc thêm về Open Cloze và Guided Cloze](/wiki/cach-lam-cloze-test-open-cloze-guided-cloze)"
+          },
+          {
+            type: "subheading",
+            text: "Tham khảo"
+          },
+          {
+            type: "list",
+            ordered: false,
+            items: ["[Cambridge Grammar — Phrasal verbs and multi-word verbs](https://dictionary.cambridge.org/uk/grammar/british-grammar/phrasal-verbs)", "[British Council LearnEnglish — Word order in phrasal verbs](https://learnenglish.britishcouncil.org/free-resources/grammar/c1/word-order-phrasal-verbs)"]
+          }
+        ]
+      }
+    ]
+  },
   {
     "slug": "cach-lam-reading-thi-hsg-tieng-anh",
     "title": "Cách làm Reading trong đề thi HSG tiếng Anh",
