@@ -6,6 +6,12 @@ import { catalogSelection, type CatalogParams } from "@/lib/gym/catalog";
 import { getProblemCatalog } from "@/lib/gym/catalog.server";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
+import { gymCatalogMetadata } from "@/lib/gym/catalog-metadata";
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<CatalogParams> }) {
+  return gymCatalogMetadata("/gym/reading", "Luyện đọc hiểu", "Luyện đọc hiểu tiếng Anh theo cấp học và dạng đề, từ xác định ý chính đến suy luận.", await searchParams);
+}
+
 export default async function GymReadingPage({ searchParams }: { searchParams?: Promise<CatalogParams> } = {}) {
   const listeningEnabled = isListeningLearnerEnabled();
   const [params, user] = await Promise.all([searchParams, getCurrentUser()]);

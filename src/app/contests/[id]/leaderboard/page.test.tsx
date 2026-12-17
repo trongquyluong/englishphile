@@ -38,7 +38,15 @@ describe("ContestLeaderboardPage learner-only filter", () => {
         total: 20,
         timeSpentSeconds: 900,
         status: "SUBMITTED",
-        user: { username: "minhanh", fullName: "Minh Anh", displayName: "Minh Anh" },
+        user: { profile: { leaderboardName: "minh_anh" } },
+      },
+      {
+        id: "att-legacy",
+        score: 15,
+        total: 20,
+        timeSpentSeconds: 780,
+        status: "SUBMITTED",
+        user: { profile: null, username: "legacy_profile", fullName: "Private Full Name", displayName: "Private Display", email: "learner@example.test" },
       },
     ]);
 
@@ -51,12 +59,12 @@ describe("ContestLeaderboardPage learner-only filter", () => {
       role: "STUDENT",
       NOT: { email: { equals: "owner@example.test", mode: "insensitive" } },
     });
-    expect(query.include.user.select).toEqual({
-      username: true,
-      fullName: true,
-      displayName: true,
-    });
-    expect(html).toContain("minhanh");
+    expect(query.select.user).toEqual({ select: { profile: { select: { leaderboardName: true } } } });
+    expect(html).toContain("minh_anh");
+    expect(html).toContain("Học viên ẩn danh");
+    expect(html).toContain("15/20");
+    expect(html).toContain("13:00");
+    expect(html).not.toMatch(/legacy_profile|Private Full Name|Private Display|learner@example\.test/);
     expect(html).toContain("18/20");
     expect(html).not.toContain("owner@example.test");
   });

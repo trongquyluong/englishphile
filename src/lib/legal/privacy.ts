@@ -71,7 +71,7 @@ export const privacyDocument: LegalDocument = {
         },
         {
           "type": "paragraph",
-          "text": "Bài làm thuộc lịch sử tài khoản tương ứng. Ở Contest có bảng xếp hạng công khai, người khác có thể thấy tên đăng nhập, hoặc tên hồ sơ khi chưa có tên đăng nhập, cùng điểm và thời gian làm bài. Email không xuất hiện trên bảng xếp hạng."
+          "text": "Bài làm thuộc lịch sử tài khoản tương ứng. Bảng xếp hạng công khai hiển thị thứ hạng, điểm, thời gian và trạng thái nộp bài. Nếu bạn chọn biệt danh trên bảng xếp hạng trong hồ sơ, khách truy cập sẽ thấy biệt danh đó cả ở các lượt đã nộp. Nếu để trống hoặc xóa biệt danh, bảng hiện Học viên ẩn danh. Họ tên, tên người dùng, email và câu trả lời không được lấy từ hồ sơ để hiển thị ở đây."
         }
       ]
     },
@@ -137,7 +137,7 @@ export const privacyDocument: LegalDocument = {
         },
         {
           "type": "paragraph",
-          "text": "Khi gửi yêu cầu, hãy ghi email tài khoản và nội dung cần hỗ trợ. Nếu thay mặt trẻ, nêu quan hệ đại diện để được hướng dẫn xác minh. Chỉ cung cấp thông tin xác minh được yêu cầu qua kênh phù hợp. Englishphile xử lý yêu cầu theo thủ tục và thời hạn áp dụng. Nếu cần giữ lại một phần dữ liệu theo quy định, hoặc cần bổ sung thông tin để xử lý, Englishphile sẽ giải thích qua kênh liên hệ."
+          "text": "Nếu có thể, hãy gửi từ email đăng ký và nêu dữ liệu bạn muốn xem, sửa hoặc xóa. Nếu gửi thay, hãy ghi email tài khoản và quan hệ đại diện. Người điều hành sẽ xác nhận thông tin cần thiết trước khi cung cấp dữ liệu hoặc xử lý yêu cầu, rồi phản hồi qua kênh đã xác minh. Hãy chờ hướng dẫn trước khi gửi giấy tờ xác minh và giữ kín mật khẩu, mã xác minh. Bạn có thể tự sửa thông tin hồ sơ và xóa biệt danh công khai ở [Hồ sơ học viên](/profile)."
         }
       ]
     },

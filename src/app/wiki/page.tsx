@@ -1,17 +1,15 @@
 import Link from "next/link";
 import { ArrowUpRight, Search } from "lucide-react";
 import { christmasActive } from "@/lib/christmas";
-import { isIndexableDeployment, wikiMetadata } from "@/lib/site-indexing";
+import { hasFilters, publicMetadata } from "@/lib/site-indexing";
 import { formatWikiDate, getWikiArticles, normalizeWikiSearch, wikiCategoryLabels, wikiCategoryOrder } from "@/lib/wiki-content";
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ searchParams }: PageProps) {
-  const { category, q } = await searchParams;
-  return {
-    ...wikiMetadata("/wiki", "Wiki Englishphile", "Tra cứu cách làm bài tiếng Anh theo dạng, đọc ví dụ có lời giải và luyện tiếp trong Gym.", "website"),
-    ...(!isIndexableDeployment() || category || q ? { robots: { index: false, follow: true } } : {}),
-  };
+  return publicMetadata("/wiki", "Wiki Englishphile",
+    "Tra cứu cách làm bài tiếng Anh theo dạng, đọc ví dụ có lời giải và luyện tiếp trong Gym.",
+    { filtered: hasFilters(await searchParams, ["category", "q"]) });
 }
 
 export default async function WikiPage({ searchParams }: PageProps) {

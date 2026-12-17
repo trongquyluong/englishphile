@@ -1,14 +1,13 @@
 import Link from "next/link";
 import { renderInlineText } from "@/components/wiki/InlineText";
 import { formatWikiDate } from "@/lib/wiki-content";
+import { supportEmail } from "@/lib/public-contact";
 import type { LegalDocument } from "@/lib/legal/types";
 
 const effectiveDate = "2026-12-12";
 const operator = "Lương Trọng Quý";
-const publicContactEmail = "trongquy.forwork@gmail.com";
 
 export function LegalPage({ document }: { document: LegalDocument }) {
-  const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || publicContactEmail;
 
   return (
     <article className="mx-auto max-w-3xl space-y-6 pb-8">
@@ -21,7 +20,7 @@ export function LegalPage({ document }: { document: LegalDocument }) {
         <p className="mt-4 text-sm text-ink-soft">Người điều hành Englishphile là {operator}.</p>
         <p className="mt-4 text-sm leading-6">
           <Link href="/contact" className="font-semibold text-accent-strong underline underline-offset-4">Liên hệ Englishphile</Link>
-          {" · "}<a href={"mailto:" + contact} className="break-all text-accent-strong underline underline-offset-4">{contact}</a>
+          {" · "}<a href={"mailto:" + supportEmail} className="break-all text-accent-strong underline underline-offset-4">{supportEmail}</a>
         </p>
       </header>
       <nav aria-label="Mục lục" className="rounded-xl border border-line bg-panel px-5 py-4 sm:px-8">

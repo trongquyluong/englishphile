@@ -6,6 +6,22 @@ const canonicalListeningPackFiles = [
   "./content-packs/phase2-listening-pilot-001/02-listening-short-answer.json",
 ];
 
+// Next streams inline bootstrapping scripts, and both the theme and exercise
+// controls use inline code or styles. Measure the policy on Preview first.
+const previewContentSecurityPolicy = [
+  "default-src 'none'",
+  "base-uri 'none'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "media-src 'self' blob:",
+].join("; ");
+
 const nextConfig: NextConfig = {
   serverExternalPackages: ["exceljs"],
   outputFileTracingIncludes: {
@@ -32,8 +48,30 @@ const nextConfig: NextConfig = {
       { key: "X-Robots-Tag", value: "noindex, nofollow" },
     ];
     return [
-      { source: "/:path*", headers: [{ key: "Referrer-Policy", value: "strict-origin" }] },
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Referrer-Policy", value: "strict-origin" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "DENY" },
+          ...(process.env.VERCEL_ENV === "preview" ? [
+            { key: "Content-Security-Policy-Report-Only", value: previewContentSecurityPolicy },
+          ] : []),
+        ],
+      },
       ...(process.env.VERCEL_ENV !== "production" ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : []),
+      ...[
+        "/dashboard/:path*", "/profile/:path*", "/notifications/:path*",
+        "/analytics/:path*", "/wrong-questions/:path*", "/recommendations/:path*",
+        "/diagnostic/:path*", "/practice/:path*", "/admin/:path*", "/api/admin/:path*",
+        "/gym/writing/history", "/contests/:slug/start", "/contests/:slug/result", "/contests/:slug/mock",
+      ].map(source => ({ source, headers: sensitiveAuthHeaders })),
+      ...[
+        { source: "/problems/:slug", key: "submission" },
+        { source: "/gym/writing/grader", key: "writingSubmission" },
+      ].map(({ source, key }) => ({
+        source, has: [{ type: "query" as const, key }], headers: sensitiveAuthHeaders,
+      })),
       { source: "/auth/:path*", headers: sensitiveAuthHeaders },
       { source: "/api/auth/:path*", headers: sensitiveAuthHeaders },
       { source: "/admin/analytics", headers: [

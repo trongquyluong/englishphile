@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { hasTimedMock } from "@/lib/timed-mock/feature";
 import { Clock, ListChecks, Lock, Trophy } from "lucide-react";
@@ -7,6 +8,7 @@ import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
 import { contestContentChangedMessage, contestDeadline, expiredContestWithoutSnapshotMessage, findContestByIdOrSlug, getContestAvailability, getContestPlayableCounts, hasTimedContestSnapshot } from "@/lib/contests";
 import { validateContestAccessGrant } from "@/lib/security/access-grant";
 import { contestStatusLabels, contestTypeLabels } from "@/lib/labels";
+import { privateRobots, publicMetadata } from "@/lib/site-indexing";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = {
@@ -14,13 +16,25 @@ type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
+const getContest = cache(findContestByIdOrSlug);
+
+export async function generateMetadata({ params, searchParams }: PageProps) {
+  const contest = await getContest((await params).id);
+  if (!contest || contest.visibility !== "PUBLIC" || contest.status === "DRAFT" ||
+      contest.status === "ARCHIVED" || hasTimedMock(contest) || getContestPlayableCounts(contest).totalQuestions === 0) {
+    return { robots: privateRobots };
+  }
+  return publicMetadata("/contests/" + encodeURIComponent(contest.slug), contest.title,
+    contest.description ?? "Làm đề tiếng Anh trên Englishphile.", { filtered: (await searchParams).error !== undefined });
+}
+
 export default async function ContestDetailPage({ params, searchParams }: PageProps) {
   const user = await getCurrentUser();
   const { id } = await params;
   const query = await searchParams;
   const error = typeof query.error === "string" ? query.error : "";
   const now = new Date();
-  const contest = await findContestByIdOrSlug(id);
+  const contest = await getContest(id);
   if (!contest || contest.status === "DRAFT" || contest.status === "ARCHIVED") notFound();
   if (hasTimedMock(contest)) redirect(`/contests/${contest.slug}/mock`);
   const latestAttempt = user
@@ -163,7 +177,7 @@ export default async function ContestDetailPage({ params, searchParams }: PagePr
                 </button>
               </form> : null}
               <Link href={`/contests/${contest.slug}/leaderboard`} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-panel-muted px-4 text-sm font-semibold">
-                Leaderboard
+                Bảng xếp hạng
               </Link>
             </div>
           </aside>

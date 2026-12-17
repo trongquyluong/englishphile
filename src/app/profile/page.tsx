@@ -4,6 +4,7 @@ import { ExistingEmailVerifyCard } from "@/components/auth/ExistingEmailVerifyCa
 import { FormSubmitButton } from "@/components/ui/FormSubmitButton";
 import { isAuthEmailFlowsEnabled, maskEmail } from "@/lib/auth/policy";
 import { requireUser } from "@/lib/auth/session";
+import { leaderboardNamePattern } from "@/lib/leaderboard-name";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = {
@@ -29,12 +30,12 @@ export default async function ProfilePage({ searchParams }: PageProps) {
             <UserRound className="size-5" aria-hidden="true" />
           </span>
           <div>
-            <p className="text-sm font-semibold text-accent">Profile</p>
+            <p className="text-sm font-semibold text-accent">Tài khoản</p>
             <h1 className="mt-1 text-3xl font-semibold tracking-tight text-balance">Hồ sơ học viên</h1>
           </div>
         </div>
         <p className="mt-3 text-sm leading-6 text-ink-soft">
-          Thông tin này giúp Englishphile cá nhân hóa trải nghiệm luyện tập và hiển thị hồ sơ gọn gàng hơn.
+          Hồ sơ lưu thông tin tài khoản và mục tiêu luyện tập của bạn.
         </p>
       </header>
 
@@ -59,6 +60,18 @@ export default async function ProfilePage({ searchParams }: PageProps) {
           </label>
         </div>
 
+        <div className="grid gap-1.5">
+          <label htmlFor="leaderboard-name" className="text-sm font-semibold">Biệt danh trên bảng xếp hạng (không bắt buộc)</label>
+          <p id="leaderboard-name-hint" className="text-sm leading-6 text-ink-soft">
+            Biệt danh xuất hiện công khai bên cạnh kết quả thi, kể cả các lượt đã nộp.
+            Chọn 3–32 chữ cái thường a–z, chữ số hoặc dấu gạch dưới. Tránh dùng tên thật hoặc thông tin nhận diện.
+            Xóa biệt danh và lưu để hiện “Học viên ẩn danh”.
+          </p>
+          <input id="leaderboard-name" name="leaderboardName" pattern={leaderboardNamePattern}
+            maxLength={32} defaultValue={profile?.leaderboardName ?? ""} aria-describedby="leaderboard-name-hint"
+            autoComplete="off" spellCheck={false} className={fieldClass()} />
+        </div>
+
         <label className="grid gap-1.5 text-sm font-semibold">
           Họ và tên
           <input name="fullName" required defaultValue={user.fullName ?? user.displayName} className={fieldClass()} />
@@ -81,7 +94,7 @@ export default async function ProfilePage({ searchParams }: PageProps) {
         </label>
 
         <label className="grid gap-1.5 text-sm font-semibold">
-          Bio
+          Giới thiệu
           <textarea name="bio" defaultValue={profile?.bio ?? ""} className="min-h-28 rounded-lg bg-panel p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_var(--line-strong)] focus-visible:outline-2" />
         </label>
 

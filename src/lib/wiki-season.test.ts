@@ -3,7 +3,7 @@ import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { formatPracticeClock, secondsRemaining } from "@/components/problems/GymTimer";
 import { christmasActive } from "@/lib/christmas";
-import { wikiMetadata } from "@/lib/site-indexing";
+import { publicMetadata } from "@/lib/site-indexing";
 import { getWikiArticles, normalizeWikiSearch } from "@/lib/wiki-content";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -21,19 +21,32 @@ describe("Public rollout", () => {
 
   it("lists only canonical public URLs in production", () => {
     vi.stubEnv("VERCEL_ENV", "preview");
+    expect(publicMetadata("/", "Englishphile", "").robots).toEqual({ index: false, follow: false });
     expect(robots().rules).toEqual({ userAgent: "*", disallow: "/" });
     expect(sitemap()).toEqual([]);
     vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    expect(sitemap().map(({ url }) => url)).not.toContain("https://englishphile.vn/gym/listening");
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     const urls = sitemap().map(({ url }) => url);
     expect(robots().sitemap).toBe("https://englishphile.vn/sitemap.xml");
     for (const article of getWikiArticles()) {
       const path = "/wiki/" + article.slug;
-      const metadata = wikiMetadata(path, article.seoTitle, article.description, "article");
+      const metadata = publicMetadata(path, article.seoTitle, article.description, { type: "article" });
       expect(metadata.alternates?.canonical).toBe("https://englishphile.vn" + path);
       expect(metadata.openGraph?.title).toBe(article.seoTitle + " | Englishphile");
       expect(urls).toContain(metadata.alternates?.canonical);
     }
-    expect(urls.join(" ")).not.toMatch(/\/admin|\/problems|\?/);
+    expect(urls).toContain("https://englishphile.vn/gym/listening");
+    expect(urls).toContain("https://englishphile.vn/gym/reading");
+    expect(urls).toContain("https://englishphile.vn/contests");
+    expect(urls.filter(url => url.includes("?"))).toEqual([
+      "https://englishphile.vn/contests?level=thcs",
+      "https://englishphile.vn/contests?level=thpt",
+    ]);
+    expect(urls.join(" ")).not.toMatch(/\/admin|\/problems/);
+    expect(publicMetadata("/wiki", "Wiki", "").robots).toEqual({ index: true, follow: true });
+    expect(publicMetadata("/wiki", "Wiki", "", { filtered: true }).robots).toEqual({ index: false, follow: true });
     expect(normalizeWikiSearch("Cách viết Đề")).toBe("cach viet de");
   });
 });

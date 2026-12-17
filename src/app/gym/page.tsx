@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PracticeEntryLink } from "@/components/gym/PracticeEntryLink";
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/site-indexing";
 import { ArrowRight, BarChart3, BookOpen, Dumbbell, Headphones, PenTool, Sparkles, Target } from "lucide-react";
 import { ResultCards } from "@/components/diagnostic-v2/ResultCards";
 import { DifficultyBadge } from "@/components/ui/Badges";
@@ -19,10 +19,7 @@ import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 
-export const metadata: Metadata = {
-  title: "Gym",
-  description: "Gym là trung tâm luyện Reading, Writing, Listening và Use of English theo trình độ cá nhân.",
-};
+export const metadata = publicMetadata("/gym", "Gym", "Gym là trung tâm luyện Reading, Writing, Listening và Use of English theo trình độ cá nhân.");
 
 const gymCards = [
   {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { renderInlineText } from "@/components/wiki/InlineText";
-import { siteOrigin, wikiMetadata } from "@/lib/site-indexing";
+import { publicMetadata, siteOrigin } from "@/lib/site-indexing";
 import {
   formatWikiDate, getRelatedWikiArticles, getWikiArticle, getWikiArticles,
   wikiCategoryLabels, type WikiBlock, type WikiSection,
@@ -59,7 +59,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const article = getWikiArticle((await params).slug);
-  return article ? wikiMetadata("/wiki/" + article.slug, article.seoTitle, article.description, "article") : {};
+  return article ? publicMetadata("/wiki/" + article.slug, article.seoTitle, article.description, { type: "article" }) : {};
 }
 
 export default async function WikiArticlePage({ params }: PageProps) {

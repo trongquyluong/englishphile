@@ -15,6 +15,12 @@ import { writingReviewHref } from "@/lib/writing-review";
 
 type LatestRow = { id: string; promptSlug: string; createdAt: Date; resultJson: Prisma.JsonValue };
 
+import { gymCatalogMetadata } from "@/lib/gym/catalog-metadata";
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<CatalogParams> }) {
+  return gymCatalogMetadata("/gym/writing", "Luyện viết", "Luyện viết thư, viết luận và viết lại câu theo cấp học trong Gym Englishphile.", await searchParams);
+}
+
 export default async function GymWritingPage({ searchParams }: { searchParams?: Promise<CatalogParams> } = {}) {
   const base = "/gym/writing";
   const title = "Luyện viết";

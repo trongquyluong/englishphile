@@ -7,7 +7,7 @@ import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 import { initializeThemeScript } from "@/lib/theme-preference";
-import { isIndexableDeployment } from "@/lib/site-indexing";
+import { privateRobots, siteOrigin } from "@/lib/site-indexing";
 import "./globals.css";
 
 const lexend = Lexend({
@@ -20,20 +20,9 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-function getMetadataBase() {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
-  if (!appUrl) return undefined;
-
-  try {
-    return new URL(appUrl);
-  } catch {
-    return undefined;
-  }
-}
-
 export const metadata: Metadata = {
-  ...(!isIndexableDeployment() ? { robots: { index: false, follow: false } } : {}),
-  metadataBase: getMetadataBase(),
+  robots: privateRobots,
+  metadataBase: new URL(siteOrigin),
   title: {
     default: "Englishphile",
     template: "%s | Englishphile",
