@@ -133,7 +133,7 @@ export default async function AdminProblemsPage({ searchParams }: PageProps) {
                 </Link>
                 <p className="mt-1 text-xs text-ink-soft">{problem.slug}</p>
                 {problem.importedBatch ? (
-                  <p className="mt-1 text-xs text-ink-soft">Import {problem.importedBatch.importType} Â· {problem.importedBatch.createdAt.toLocaleDateString("vi-VN")}</p>
+                  <p className="mt-1 text-xs text-ink-soft">Import {problem.importedBatch.importType} · {problem.importedBatch.createdAt.toLocaleDateString("vi-VN")}</p>
                 ) : null}
               </div>
               <div className="col-start-2 flex min-w-0 flex-wrap items-center gap-1.5 xl:col-start-auto">

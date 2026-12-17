@@ -19,7 +19,7 @@ function getParam(params: Record<string, string | string[] | undefined>, key: st
 }
 
 function jsonText(value: unknown) {
-  return value === null || value === undefined ? "â€”" : JSON.stringify(value, null, 2);
+  return value === null || value === undefined ? "—" : JSON.stringify(value, null, 2);
 }
 
 function ActionButton({ problemId, intent, label, icon }: { problemId: string; intent: string; label: string; icon: ReactNode }) {
@@ -106,19 +106,19 @@ export default async function AdminProblemDetailPage({ params, searchParams }: P
             </div>
             <div>
               <dt className="font-semibold">Estimated minutes</dt>
-              <dd className="mt-1 text-ink-soft">{problem.estimatedMinutes ?? "â€”"}</dd>
+              <dd className="mt-1 text-ink-soft">{problem.estimatedMinutes ?? "—"}</dd>
             </div>
             <div>
               <dt className="font-semibold">Reviewed by</dt>
-              <dd className="mt-1 text-ink-soft">{problem.reviewedBy?.displayName ?? "â€”"}</dd>
+              <dd className="mt-1 text-ink-soft">{problem.reviewedBy?.displayName ?? "—"}</dd>
             </div>
             <div>
               <dt className="font-semibold">Published at</dt>
-              <dd className="mt-1 text-ink-soft">{problem.publishedAt?.toLocaleString("vi-VN") ?? "â€”"}</dd>
+              <dd className="mt-1 text-ink-soft">{problem.publishedAt?.toLocaleString("vi-VN") ?? "—"}</dd>
             </div>
             <div>
               <dt className="font-semibold">Import batch</dt>
-              <dd className="mt-1 text-ink-soft">{problem.importedBatch ? `${problem.importedBatch.importType} Â· ${problem.importedBatch.createdAt.toLocaleString("vi-VN")}` : "â€”"}</dd>
+              <dd className="mt-1 text-ink-soft">{problem.importedBatch ? `${problem.importedBatch.importType} · ${problem.importedBatch.createdAt.toLocaleString("vi-VN")}` : "—"}</dd>
             </div>
           </dl>
           <div className="mt-4">

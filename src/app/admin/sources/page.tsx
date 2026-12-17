@@ -70,7 +70,7 @@ export default async function AdminSourcesPage({ searchParams }: PageProps) {
                   {source.copyrightNote ? <p className="mt-1 text-xs text-ink-soft">{source.copyrightNote}</p> : null}
                 </div>
                 <span className="text-sm font-semibold">{source.sourceType}</span>
-                <span className="tabular-nums text-sm text-ink-soft">{source.problems.length} problems Â· {questionCount} questions</span>
+                <span className="tabular-nums text-sm text-ink-soft">{source.problems.length} problems · {questionCount} questions</span>
                 <div className="flex flex-wrap gap-1.5">
                   {contentStatusOrder.map((status) => (
                     <span key={status} className="inline-flex items-center gap-1">

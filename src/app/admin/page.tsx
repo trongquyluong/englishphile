@@ -185,7 +185,7 @@ export default async function AdminPage() {
             recentImports.map((batch) => (
               <Link key={batch.id} href="/admin/import" className="rounded-md bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                 <span className="font-semibold">{batch.importType}</span>
-                <span className="text-ink-soft"> Â· {batch.sourceCollection?.name ?? "Nhiá»u nguá»“n"} Â· {batch.createdAt.toLocaleString("vi-VN")}</span>
+                <span className="text-ink-soft"> · {batch.sourceCollection?.name ?? "Nhiều nguồn"} · {batch.createdAt.toLocaleString("vi-VN")}</span>
               </Link>
             ))
           ) : (
