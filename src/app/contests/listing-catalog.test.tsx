@@ -66,7 +66,10 @@ describe("Contests catalog on the server", () => {
     expect(html).toContain("Hiển thị 1 / 2 đề");
     expect(html).toContain("Năm học 2026 – 2027 · 1 đề");
     expect(html).toContain(">Chuyên</span>");
-    expect(html).toContain("Có Writing");
+    expect(html).toContain('value="writing" selected="">Có Writing</option>');
+    const row = html.match(/<article\b[^>]*>.*?<\/article>/)?.[0];
+    expect(row).toContain('<span>120 phút</span><span aria-hidden="true"> · </span><span>1 câu</span>');
+    expect(row).not.toMatch(/2026–2027|Có Writing|Lược Nghe/);
     expect(html).not.toContain("Thanh Hoá");
     expect(html).not.toContain("Trạng thái của tôi");
     expect(browserProps(tree)).toContain('"questionCount":1');
