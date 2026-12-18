@@ -9,6 +9,7 @@ import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 import { initializeThemeScript } from "@/lib/theme-preference";
 import { privateRobots, siteOrigin } from "@/lib/site-indexing";
+import { getUserVocabularySummary } from "@/lib/vocabulary/progress-service";
 import "./globals.css";
 
 const lexend = Lexend({
@@ -53,7 +54,10 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const user = await getCurrentUser();
-  const diagnosticCompleted = user ? await hasCompletedDiagnostic(user.id) : false;
+  const [diagnosticCompleted, vocabularySummary] = user ? await Promise.all([
+    hasCompletedDiagnostic(user.id),
+    getUserVocabularySummary(user.id).catch(() => null),
+  ]) : [false, null];
   const canAdmin = isContentAdminUser(user);
   const showUnverifiedEmailReminder = Boolean(user && user.emailVerifiedAt === null && !canAdmin && isAuthEmailFlowsEnabled());
 
@@ -66,7 +70,8 @@ export default async function RootLayout({
       <head><script dangerouslySetInnerHTML={{ __html: initializeThemeScript }} /></head>
       <body className="min-h-full">
         <AppShell
-          user={user ? { displayName: user.displayName, role: user.role } : null}
+          user={user ? { id: user.id, displayName: user.displayName, role: user.role } : null}
+          vocabularyDueCount={vocabularySummary?.dueCount ?? 0}
           canAdmin={canAdmin}
           showUnverifiedEmailReminder={showUnverifiedEmailReminder}
           showDiagnosticLink={!diagnosticCompleted || Boolean(user && pilotLearnerAllowed(user.id))}

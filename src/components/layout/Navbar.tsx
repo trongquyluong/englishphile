@@ -10,6 +10,7 @@ import { adminGroups } from "@/components/admin/AdminNavigation";
 import { NavLinks } from "@/components/layout/NavLinks";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { StreakPill } from "@/components/streak/StreakPill";
+import { useVocabularyDueCount } from "@/lib/vocabulary/use-vocabulary-due-count";
 import { roleLabels } from "@/lib/labels";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Role } from "@prisma/client";
@@ -17,9 +18,11 @@ import { ThemeSwitch } from "./ThemePreference";
 
 type NavbarProps = {
   user: {
+    id: string;
     displayName: string;
     role: Role;
   } | null;
+  vocabularyDueCount?: number;
   canAdmin: boolean;
   showDiagnosticLink?: boolean;
 };
@@ -131,7 +134,7 @@ function Dropdown({
   );
 }
 
-export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProps) {
+export function Navbar({ user, vocabularyDueCount = 0, canAdmin, showDiagnosticLink = true }: NavbarProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const destination = pathname === "/contests" ? returnPath(pathname, {
@@ -146,6 +149,10 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
     ? userLinks
     : userLinks.filter((link) => link.href !== "/diagnostic");
   const compactAccountLabel = canAdmin ? " min-[1440px]:sr-only" : "";
+  const dueCount = useVocabularyDueCount(user?.id, vocabularyDueCount, true);
+  const links = mainLinks.map((link) => link.href === "/vocabulary" && dueCount > 0
+    ? { ...link, badge: { text: dueCount > 99 ? "99+" : String(dueCount), description: `${dueCount.toLocaleString("vi-VN")} từ đến hạn ôn` } }
+    : link);
 
   return (
     <header data-shell-header className="sticky top-0 z-40 border-b border-line bg-paper">
@@ -156,7 +163,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
         </Link>
 
         <nav className="hidden shrink-0 flex-nowrap items-center gap-0.5 whitespace-nowrap [&>a]:px-2 min-[1440px]:flex" aria-label="Điều hướng chính">
-          <NavLinks links={mainLinks} />
+          <NavLinks links={links} />
           {user ? (
             <Dropdown trigger="Cá nhân" className="w-56">
               {visibleUserLinks.map((link) => (
@@ -178,7 +185,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
         </nav>
 
         <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 sm:gap-2 min-[1440px]:shrink">
-          {user && <StreakPill />}
+          {user && <StreakPill vocabularyDueCount={dueCount} />}
           <NotificationBell isAuthenticated={Boolean(user)} />
           <ThemeSwitch />
           <div className="min-[1440px]:hidden">
@@ -189,7 +196,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
               alignRight
             >
               <nav className="grid gap-1 border-t border-line pt-1" aria-label="Điều hướng chính">
-                <NavLinks links={mainLinks} />
+                <NavLinks links={links} />
               </nav>
               {user ? (
                 <>

@@ -49,9 +49,9 @@ async function cancelReader(reader: ReadableStreamDefaultReader<Uint8Array>) {
 }
 
 /** Read and UTF-8 decode a request body without buffering beyond maxBodyBytes. */
-export async function readBoundedPracticeRequestBody(request: Request): Promise<string> {
+export async function readBoundedPracticeRequestBody(request: Request, maxBodyBytes = PRACTICE_INPUT_LIMITS.maxBodyBytes): Promise<string> {
   const declaredLength = request.headers.get("content-length")?.trim();
-  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > PRACTICE_INPUT_LIMITS.maxBodyBytes) {
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxBodyBytes) {
     if (request.body) {
       try {
         await request.body.cancel();
@@ -72,7 +72,7 @@ export async function readBoundedPracticeRequestBody(request: Request): Promise<
       if (done) break;
       if (!(value instanceof Uint8Array)) return invalid();
       totalBytes += value.byteLength;
-      if (totalBytes > PRACTICE_INPUT_LIMITS.maxBodyBytes) {
+      if (totalBytes > maxBodyBytes) {
         await cancelReader(reader);
         return invalid();
       }

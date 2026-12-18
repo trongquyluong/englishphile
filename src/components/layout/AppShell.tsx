@@ -8,22 +8,24 @@ import { christmasActive } from "@/lib/christmas";
 type AppShellProps = {
   children: ReactNode;
   user: {
+    id: string;
     displayName: string;
     role: Role;
   } | null;
+  vocabularyDueCount?: number;
   canAdmin: boolean;
   showUnverifiedEmailReminder: boolean;
   showDiagnosticLink?: boolean;
 };
 
-export function AppShell({ children, user, canAdmin, showUnverifiedEmailReminder, showDiagnosticLink = true }: AppShellProps) {
+export function AppShell({ children, user, vocabularyDueCount, canAdmin, showUnverifiedEmailReminder, showDiagnosticLink = true }: AppShellProps) {
   return (
     <div data-christmas-shell={christmasActive() || undefined} className="flex min-h-dvh flex-col bg-background text-foreground">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:bg-panel focus:px-4 focus:py-3">
         Chuyển đến nội dung chính
       </a>
       <ThemePreferenceSync />
-      <div data-shell-navigation className="contents"><Navbar user={user} canAdmin={canAdmin} showDiagnosticLink={showDiagnosticLink} /></div>
+      <div data-shell-navigation className="contents"><Navbar user={user} vocabularyDueCount={vocabularyDueCount} canAdmin={canAdmin} showDiagnosticLink={showDiagnosticLink} /></div>
       {showUnverifiedEmailReminder ? (
         <div
           data-shell-verification

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-type NavLinkItem = { href: string; label: string };
+type NavLinkItem = { href: string; label: string; badge?: { text: string; description: string } };
 
 function isActivePath(pathname: string, href: string) {
   if (href === "/" || href === "/admin") return pathname === href;
@@ -32,6 +32,12 @@ export function NavLinks({ links, appearance = "bar" }: { links: NavLinkItem[]; 
             )}
           >
             {link.label}
+            {link.badge && (
+              <span className="ml-1.5 min-w-[1.125rem] rounded-full bg-accent px-1 text-center text-[10px] font-semibold leading-[1.125rem] text-on-accent tabular-nums">
+                <span aria-hidden="true">{link.badge.text}</span>
+                <span className="sr-only">, {link.badge.description}</span>
+              </span>
+            )}
           </Link>
         );
       })}

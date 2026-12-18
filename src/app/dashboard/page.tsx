@@ -15,6 +15,7 @@ import {
 import { DashboardStats } from "@/components/dashboard/DashboardStats";
 import { DailyChallengeCard } from "@/components/daily-challenge/DailyChallengeCard";
 import { StreakCard } from "@/components/streak/StreakCard";
+import { VocabularyDueReminder } from "@/components/vocabulary/VocabularyDueReminder";
 import { ResultCards } from "@/components/diagnostic-v2/ResultCards";
 import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -30,6 +31,7 @@ import {
 import { submissionHistorySummary, submissionStatusLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 import { getUserStreakSummary } from "@/lib/streak/service";
+import { getUserVocabularySummary } from "@/lib/vocabulary/progress-service";
 import { getDailyChallengeSummary } from "@/lib/daily-challenge/service";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
@@ -52,6 +54,7 @@ export default async function DashboardPage() {
   const canManageContent = isContentAdminUser(user);
   const showV2 = !canManageContent && pilotLearnerAllowed(user.id);
   const streak = getUserStreakSummary(user.id);
+  const vocabulary = getUserVocabularySummary(user.id).catch(() => null);
   const challenge = await getDailyChallengeSummary(user.id).catch(() => null);
 
   // Historic submissions and recommendation inputs have no immutable content
@@ -60,6 +63,7 @@ export default async function DashboardPage() {
     <HistoryUnavailable showNavigation />
     <div className="mt-6 grid min-w-0 gap-4">
       <DailyChallengeCard initial={challenge} key={challenge?.serverNow} />
+      <VocabularyDueReminder userId={user.id} initialCount={(await vocabulary)?.dueCount ?? 0} />
       <StreakCard summary={await streak} weeks={16} />
     </div>
     {showV2 ? <ResultCards userId={user.id} compact /> : null}
@@ -176,6 +180,7 @@ export default async function DashboardPage() {
         </section>
 
         <DailyChallengeCard initial={challenge} key={challenge?.serverNow} />
+        <VocabularyDueReminder userId={user.id} initialCount={(await vocabulary)?.dueCount ?? 0} />
         <StreakCard summary={await streak} weeks={16} />
 
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -244,6 +249,7 @@ export default async function DashboardPage() {
         </section>
 
         <DailyChallengeCard initial={challenge} key={challenge?.serverNow} />
+        <VocabularyDueReminder userId={user.id} initialCount={(await vocabulary)?.dueCount ?? 0} />
         <StreakCard summary={await streak} weeks={16} />
 
         {showV2 ? (

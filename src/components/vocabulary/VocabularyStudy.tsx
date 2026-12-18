@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { STREAK_ACTIVITY_EVENT } from "@/lib/streak/logic";
 import { ArrowLeft, ArrowRight, ChevronDown, Link2 } from "lucide-react";
 import { MatchRound } from "@/components/vocabulary/MatchRound";
@@ -13,6 +13,7 @@ import {
   type KindFilter, type Level, type MatchGroup, type Mode, type Outcome, type PracticeStep, type StudyItem,
 } from "@/lib/vocabulary/model";
 import { getProgressSnapshot, getServerProgressSnapshot, saveReview, subscribeProgress } from "@/lib/vocabulary/progress-store";
+import { createVocabularyProgressSync } from "@/lib/vocabulary/progress-sync";
 
 const modeLabels: Record<Mode, string> = {
   review: "Học & ôn",
@@ -36,11 +37,12 @@ type Run = {
 
 type BankState = { items: StudyItem[] } | { error: true } | null;
 
-export function VocabularyStudy({ items, initialLevel, initialKind, isAuthenticated }: {
+export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, reviewDue = false }: {
   items: readonly StudyItem[];
   initialLevel: Level;
   initialKind: KindFilter;
-  isAuthenticated: boolean;
+  ownerId?: string;
+  reviewDue?: boolean;
 }) {
   const [level, setLevel] = useState<Level>(initialLevel);
   const [kind, setKind] = useState<KindFilter>(initialKind);
@@ -48,6 +50,8 @@ export function VocabularyStudy({ items, initialLevel, initialKind, isAuthentica
   const [run, setRun] = useState<Run | null>(null);
   const [tab, setTab] = useState<"study" | "custom">("study");
   const [bank, setBank] = useState<BankState>(null);
+  const [referenceBank, setReferenceBank] = useState<BankState>(null);
+  const [settledOwner, setSettledOwner] = useState<string>();
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const tabId = useId();
@@ -55,15 +59,40 @@ export function VocabularyStudy({ items, initialLevel, initialKind, isAuthentica
   const [share, setShare] = useState<{ type: "copied" } | { type: "manual"; url: string } | null>(null);
   const summaryHeading = useRef<HTMLHeadingElement>(null);
   const activitySent = useRef(false);
-  const rawProgress = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
+  const handledDueLink = useRef(false);
+  const sync = useRef<ReturnType<typeof createVocabularyProgressSync> | null>(null);
+  const subscribe = useCallback((onChange: () => void) => subscribeProgress(onChange, ownerId), [ownerId]);
+  const snapshot = useCallback(() => getProgressSnapshot(ownerId), [ownerId]);
+  const rawProgress = useSyncExternalStore(subscribe, snapshot, getServerProgressSnapshot);
   const progress = useMemo(() => readProgress(rawProgress), [rawProgress]);
-  const deck = useMemo(() => {
-    const studyBank = bank && "items" in bank ? [...items, ...bank.items] : items;
-    return studyBank.filter((item) => item.level === level && (kind === "all" || item.kind === kind));
-  }, [bank, items, level, kind]);
+  const studyBank = useMemo(() => bank && "items" in bank ? [...items, ...bank.items] : items, [bank, items]);
+  const deck = useMemo(() => studyBank.filter((item) =>
+    item.level === level && (kind === "all" || item.kind === kind),
+  ), [studyBank, level, kind]);
   const { due, fresh, learned } = partitionStudyDeck(deck, progress, now);
   const loading = bank === null;
   const loadError = bank && "error" in bank;
+  const progressReady = !ownerId || settledOwner === ownerId;
+  const reviewCatalog = useMemo(() => {
+    const catalog = new Map(studyBank.map((item) => [item.id, item]));
+    if (referenceBank && "items" in referenceBank) {
+      for (const item of referenceBank.items) if (!catalog.has(item.id)) catalog.set(item.id, item);
+    }
+    return catalog;
+  }, [studyBank, referenceBank]);
+  const dueItems = useMemo(() => {
+    const due = [];
+    let hasUnloadedItems = false;
+    for (const [id, review] of Object.entries(progress)) {
+      if (review.dueAt > now) continue;
+      const item = reviewCatalog.get(id);
+      if (item) due.push(item);
+      else hasUnloadedItems = true;
+    }
+    return { due, hasUnloadedItems };
+  }, [reviewCatalog, progress, now]);
+  const loadReference = reviewDue && !loading && progressReady && dueItems.hasUnloadedItems && referenceBank === null;
+  const awaitingDue = loading || !progressReady || (loadReference && dueItems.due.length < sessionSize);
 
   useEffect(() => {
     let active = true;
@@ -73,6 +102,39 @@ export function VocabularyStudy({ items, initialLevel, initialKind, isAuthentica
     );
     return () => { active = false; };
   }, [loadAttempt]);
+
+  useEffect(() => {
+    if (!loadReference) return;
+    let active = true;
+    void loadLexicon("reference").then(
+      (data) => { if (active) setReferenceBank({ items: data }); },
+      () => { if (active) setReferenceBank({ error: true }); },
+    );
+    return () => { active = false; };
+  }, [loadReference]);
+
+  useEffect(() => {
+    if (!ownerId) return;
+    const client = createVocabularyProgressSync(ownerId);
+    sync.current = client;
+    let active = true;
+    const reconcile = () => {
+      void client.reconcile().finally(() => { if (active) setSettledOwner(ownerId); });
+    };
+    reconcile();
+    window.addEventListener("online", reconcile);
+    window.addEventListener("focus", reconcile);
+    window.addEventListener("pagehide", client.flushOnExit);
+    return () => {
+      active = false;
+      window.removeEventListener("online", reconcile);
+      window.removeEventListener("focus", reconcile);
+      window.removeEventListener("pagehide", client.flushOnExit);
+      client.flushOnExit();
+      client.dispose();
+      sync.current = null;
+    };
+  }, [ownerId]);
   const sharePath = `/vocabulary?level=${level}` + (kind === "all" ? "" : `&kind=${kind}`);
   const total = run?.mode === "match" ? run.groups.length : run?.steps.length ?? 0;
   const finished = run !== null && run.index >= total;
@@ -92,8 +154,9 @@ export function VocabularyStudy({ items, initialLevel, initialKind, isAuthentica
   }, [finished]);
 
   useEffect(() => {
-    if (!isAuthenticated || !finished || activitySent.current) return;
+    if (!ownerId || !finished || activitySent.current) return;
     activitySent.current = true;
+    void sync.current?.flush(true);
     void fetch("/api/streak/activity", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -104,17 +167,24 @@ export function VocabularyStudy({ items, initialLevel, initialKind, isAuthentica
     }).catch(() => {
       // The vocabulary progress already lives on this device.
     });
-  }, [finished, isAuthenticated]);
+  }, [finished, ownerId]);
 
-  function startRun(mode: Mode, selection: readonly StudyItem[]) {
+  const startRun = useCallback((mode: Mode, selection: readonly StudyItem[]) => {
     const steps = buildSession(selection, progress, mode, Date.now());
     if (steps.length) {
+      handledDueLink.current = true;
       activitySent.current = false;
       const itemCount = new Set(steps.map((step) => step.item.id)).size;
       setRun({ mode, steps, groups: mode === "match" ? buildMatchGroups(steps) : [], index: 0, itemCount,
         stats: { reviewed: 0, recalled: 0 }, missed: [] });
     }
-  }
+  }, [progress]);
+
+  useEffect(() => {
+    if (!reviewDue || awaitingDue || !dueItems.due.length || handledDueLink.current) return;
+    const timer = window.setTimeout(() => startRun("review", dueItems.due), 0);
+    return () => window.clearTimeout(timer);
+  }, [reviewDue, awaitingDue, dueItems.due, startRun]);
 
   function startRecommended(mode: Mode) {
     const { due, fresh } = partitionStudyDeck(deck, progress, Date.now());
@@ -123,6 +193,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind, isAuthentica
 
   function retryBank() {
     setBank(null);
+    if (referenceBank && "error" in referenceBank) setReferenceBank(null);
     setLoadAttempt((attempt) => attempt + 1);
   }
 
@@ -134,7 +205,8 @@ export function VocabularyStudy({ items, initialLevel, initialKind, isAuthentica
   }
 
   function review(item: StudyItem, outcome: Outcome) {
-    saveReview(item.id, outcome);
+    const entry = saveReview(item.id, outcome, ownerId);
+    sync.current?.enqueue(entry);
     setNow(Date.now());
     setRun((previous) => previous && ({
       ...previous,
@@ -242,6 +314,23 @@ export function VocabularyStudy({ items, initialLevel, initialKind, isAuthentica
       </div>
 
       <section role="tabpanel" id={tabId + "-study-panel"} aria-labelledby={tabId + "-study"} hidden={tab !== "study"} className="space-y-4">
+        {!loading && dueItems.due.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-line py-3">
+            <button type="button" className="btn btn-secondary min-h-11" onClick={() => startRun("review", dueItems.due)}>
+              Ôn {dueItems.due.length.toLocaleString("vi-VN")} từ đến hạn
+            </button>
+            <p className="text-sm text-ink-soft">Tối đa {sessionSize} từ mỗi lượt.</p>
+          </div>
+        )}
+        {reviewDue && awaitingDue && <p role="status" className="text-sm text-ink-soft">Đang chuẩn bị lượt ôn đến hạn…</p>}
+        {reviewDue && !awaitingDue && dueItems.due.length === 0 && (
+          dueItems.hasUnloadedItems && (loadError || (referenceBank && "error" in referenceBank)) ? (
+            <div className="flex flex-wrap items-center gap-3 text-sm text-ink-soft" role="status">
+              Chưa tải được các từ cần ôn.
+              <button type="button" className="btn btn-secondary min-h-11" onClick={retryBank}>Thử tải lại</button>
+            </div>
+          ) : <p className="text-sm text-ink-soft" role="status">Hiện chưa có từ nào đến hạn ôn.</p>
+        )}
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:gap-6">
           <section aria-labelledby={`${tabId}-today`} className="seasonal-paper min-w-0 border-y border-line bg-paper p-4 sm:p-7">
             <p className="text-sm font-medium text-accent-strong">{level} · {kindFilterLabels[kind]}</p>

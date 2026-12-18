@@ -4,9 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Flame, Snowflake } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { vocabularyReviewUrl } from "@/lib/vocabulary/sync";
 import { MIN_ACTIVITY_DAYS, STREAK_ACTIVITY_EVENT, type StreakSummary } from "@/lib/streak/logic";
 
-export function StreakPill() {
+export function StreakPill({ vocabularyDueCount = 0 }: { vocabularyDueCount?: number } = {}) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [summary, setSummary] = useState<StreakSummary | null>(null);
@@ -114,7 +115,10 @@ export function StreakPill() {
             </dl>
           )}
           <div className="flex flex-wrap gap-x-4 gap-y-1">
-            <Link href="/vocabulary" className="py-1 font-semibold text-accent-strong hover:underline" onClick={() => setOpen(false)}>Ôn từ vựng</Link>
+            <Link href={vocabularyDueCount > 0 ? vocabularyReviewUrl : "/vocabulary"}
+              className="py-1 font-semibold text-accent-strong hover:underline" onClick={() => setOpen(false)}>
+              {vocabularyDueCount > 0 ? `Ôn ${vocabularyDueCount.toLocaleString("vi-VN")} từ đến hạn` : "Ôn từ vựng"}
+            </Link>
             <Link href="/gym" className="py-1 font-semibold text-accent-strong hover:underline" onClick={() => setOpen(false)}>Vào Gym</Link>
           </div>
         </section>

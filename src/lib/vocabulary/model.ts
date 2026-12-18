@@ -52,10 +52,14 @@ export const sessionSize = 10;
 export const matchRoundSize = 4;
 
 export type Outcome = "again" | "recognized" | "recalled";
-export type Progress = Record<string, { stage: number; dueAt: number; attempts: number }>;
+export type ReviewProgress = { stage: number; dueAt: number; attempts: number };
+export type Progress = Record<string, ReviewProgress>;
+export const masteredVocabularyStage = 4;
 
 const day = 24 * 60 * 60 * 1000;
 const reviewIntervals = [1, 3, 7, 14];
+const maxAttempts = 2_147_483_647; // PostgreSQL Int
+const maxTimestamp = Date.UTC(9999, 11, 31, 23, 59, 59, 999);
 
 export function isLevel(value: unknown): value is Level {
   return vocabularyLevels.some((level) => level === value);
@@ -74,24 +78,41 @@ export function matchesAnswer(input: string, answers: string[]) {
   return normalized.length > 0 && answers.some((answer) => normalizeAnswer(answer) === normalized);
 }
 
+export function isVocabularyItemId(id: unknown): id is string {
+  return typeof id === "string" && /^[a-z][a-z0-9-]{2,80}$/.test(id) &&
+    id !== "constructor" && id !== "prototype";
+}
+
+export function isReviewProgress(value: unknown): value is ReviewProgress {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const { stage, dueAt, attempts } = value as Partial<Record<keyof ReviewProgress, unknown>>;
+  return typeof stage === "number" && Number.isInteger(stage) && stage >= 0 && stage <= reviewIntervals.length &&
+    typeof dueAt === "number" && Number.isSafeInteger(dueAt) && dueAt >= 0 && dueAt <= maxTimestamp &&
+    typeof attempts === "number" && Number.isSafeInteger(attempts) && attempts >= 1 && attempts <= maxAttempts;
+}
+
+export function sanitizeProgress(rows: unknown): Progress {
+  if (!rows || typeof rows !== "object" || Array.isArray(rows)) return {};
+  const entries: [string, ReviewProgress][] = [];
+  for (const [id, value] of Object.entries(rows)) {
+    if (isVocabularyItemId(id) && isReviewProgress(value)) {
+      const { stage, dueAt, attempts } = value;
+      entries.push([id, { stage, dueAt, attempts }]);
+    }
+  }
+  return Object.fromEntries(entries);
+}
+
 export function readProgress(raw: string): Progress {
   try {
-    const rows: unknown = JSON.parse(raw);
-    if (!rows || typeof rows !== "object" || Array.isArray(rows)) return {};
-    return Object.fromEntries(Object.entries(rows).filter(([id, row]) =>
-      /^[a-z][a-z0-9-]{2,80}$/.test(id) &&
-      row && typeof row === "object" &&
-      Number.isInteger(row.stage) && row.stage >= 0 && row.stage <= reviewIntervals.length &&
-      Number.isFinite(row.dueAt) && row.dueAt >= 0 &&
-      Number.isSafeInteger(row.attempts) && row.attempts >= 1
-    ));
+    return sanitizeProgress(JSON.parse(raw));
   } catch {
     return {};
   }
 }
 
 export function nextReview(previous: Progress[string] | undefined, outcome: Outcome, now: number): Progress[string] {
-  const attempts = (previous?.attempts ?? 0) + 1;
+  const attempts = Math.min((previous?.attempts ?? 0) + 1, maxAttempts);
   if (outcome === "again") {
     return { stage: 0, dueAt: now + 10 * 60 * 1000, attempts };
   }

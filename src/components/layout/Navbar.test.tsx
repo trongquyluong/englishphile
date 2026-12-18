@@ -27,6 +27,7 @@ describe("Navbar", () => {
     const html = renderToStaticMarkup(
       <Navbar
         user={{
+          id: "learner",
           displayName: "Học viên",
           role: "STUDENT",
         }}
@@ -59,6 +60,7 @@ describe("Navbar", () => {
     const studentHtml = renderToStaticMarkup(
       <Navbar
         user={{
+          id: "learner",
           displayName: longName,
           role: "STUDENT",
         }}
@@ -77,5 +79,14 @@ describe("Navbar", () => {
     expect(guestHtml).not.toContain(">Cá nhân<");
     expect(guestHtml).not.toContain('aria-label="Chuỗi học"');
     expect(guestHtml).not.toContain(">Quản trị<");
+  });
+
+  it("renders a capped vocabulary reminder only for signed-in accounts with due words", () => {
+    const user = { id: "learner", displayName: "Học viên", role: "STUDENT" } as const;
+    const signedIn = renderToStaticMarkup(<Navbar user={user} canAdmin={false} vocabularyDueCount={124} />);
+    expect(signedIn).toMatch(/href="\/vocabulary"[^>]*>Từ vựng[\s\S]*aria-hidden="true">99\+<\/span>/);
+    expect(signedIn).toContain("124 từ đến hạn ôn");
+    expect(renderToStaticMarkup(<Navbar user={user} canAdmin={false} />)).not.toContain("từ đến hạn ôn");
+    expect(renderToStaticMarkup(<Navbar user={null} canAdmin={false} vocabularyDueCount={124} />)).not.toContain("từ đến hạn ôn");
   });
 });

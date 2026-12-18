@@ -14,6 +14,9 @@ vi.mock("@/lib/analytics/student", () => ({
 }));
 vi.mock("@/lib/analytics/recommendations", () => ({ getRecommendedProblemsForStudent: mocks.query }));
 vi.mock("@/lib/analytics/skills", () => ({ getSkillAnalyticsForStudent: mocks.query }));
+vi.mock("@/lib/vocabulary/progress-service", () => ({
+  getUserVocabularySummary: async () => ({ dueCount: 4, totalTracked: 8, masteredCount: 2 }),
+}));
 vi.mock("@/lib/daily-challenge/service", () => ({
   getDailyChallengeSummary: async () => ({
     challengeDate: "2026-12-18",
@@ -60,6 +63,7 @@ describe("historical learner data without verified Listening provenance", () => 
     expect(html).toContain('href="/contests"');
     expect(html).toContain('href="/wiki"');
     expect(html).toContain('href="/problems/synthetic-daily?daily=1"');
+    expect(html).toContain('href="/vocabulary?review=due"');
     expect(mocks.query).not.toHaveBeenCalled();
   });
 
