@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Prisma, QuestionType } from "@prisma/client";
 import { PageIntro } from "@/components/ui/PageIntro";
-import { ContestCard } from "@/components/contests/ContestCard";
+import { ContestCatalogBrowser, type ContestCatalogRow } from "@/components/contests/ContestCatalogBrowser";
 import { hasTimedMock, openingContestSlug, timedMockEnabled } from "@/lib/timed-mock/feature";
 import { admissionExamSlugs } from "@/lib/timed-mock/admission-editions";
 import { getCurrentUser } from "@/lib/auth/session";
@@ -12,6 +12,10 @@ import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { contestEducation, contestLevelHref, contestEducationWhere, parseContestLevel } from "@/lib/contest-education";
 import { hasFilters, publicMetadata } from "@/lib/site-indexing";
 import { getContestCardAttempts, getMockCardAttempts } from "@/lib/contest-card-attempts";
+import {
+  contestCatalogFilterKeys, contestCatalogProgress, getContestCatalogTitle, parseContestCatalogFilters,
+} from "@/lib/contest-catalog-filter";
+import { getContestCatalogStructure } from "@/lib/contest-catalog-structure";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +29,7 @@ export async function generateMetadata({ searchParams }: PageProps) {
   const title = level ? "Contests " + contestEducation[level].label : "Contests";
   return publicMetadata(contestLevelHref(level, "all"), title,
     "Làm đề thi cũ và contest tiếng Anh theo thời gian trên Englishphile.",
-    { filtered: hasFilters(query, ["tab", "province"]) || (query.level !== undefined && !level), shareCard: "contests" });
+    { filtered: hasFilters(query, [...contestCatalogFilterKeys, "province"]) || (query.level !== undefined && !level), shareCard: "contests" });
 }
 
 const listingSelect = {
@@ -38,9 +42,16 @@ const listingSelect = {
   } },
 } satisfies Prisma.ContestSelect;
 
-function listContests(where: Prisma.ContestWhereInput, listeningEnabled: boolean) {
+type ListingContest = Prisma.ContestGetPayload<{ select: typeof listingSelect }>;
+
+function ordinaryPublicIds(contests: ListingContest[]) {
+  return contests.filter(contest => contest.visibility === "PUBLIC" && !hasTimedMock(contest) &&
+    (contest._count.problems > 0 || contest._count.sections > 0)).map(contest => contest.id);
+}
+
+async function listContests(where: Prisma.ContestWhereInput, listeningEnabled: boolean) {
   const orderBy = [{ startsAt: "desc" }, { createdAt: "desc" }, { id: "asc" }] satisfies Prisma.ContestOrderByWithRelationInput[];
-  if (listeningEnabled) return prisma.contest.findMany({ where, select: listingSelect, orderBy });
+  if (listeningEnabled) return { contests: await prisma.contest.findMany({ where, select: listingSelect, orderBy }), safeStructure: null };
 
   const listeningTypes = Object.values(QuestionType).filter(type => type.startsWith("LISTENING_"));
   return prisma.$transaction(async tx => {
@@ -72,7 +83,8 @@ function listContests(where: Prisma.ContestWhereInput, listeningEnabled: boolean
       orderBy,
       take: 51,
     });
-    return rows.slice(0, 50);
+    const contests = rows.slice(0, 50);
+    return { contests, safeStructure: await getContestCatalogStructure(tx, ordinaryPublicIds(contests), false) };
   }, { isolationLevel: "RepeatableRead" });
 }
 
@@ -82,122 +94,115 @@ export default async function ContestsPage({ searchParams }: PageProps) {
   const level = parseContestLevel(query.level);
   const now = new Date();
   const listeningEnabled = isListeningLearnerEnabled();
-  const contests = level ? await listContests({
+  const { contests, safeStructure } = level ? await listContests({
     visibility: { in: ["PUBLIC", "PRIVATE"] },
     status: { notIn: ["DRAFT", "ARCHIVED"] },
     slug: { not: openingContestSlug },
     ...contestEducationWhere(level),
-  }, listeningEnabled) : [];
+  }, listeningEnabled) : { contests: [], safeStructure: null };
   const archiveLevel = level === "thcs" ? "THCS" : "THPT";
   const mockSlugs = timedMockEnabled() ? contests.filter(hasTimedMock).map(contest => contest.slug) : [];
-  const playableMocks = mockSlugs.length
-    ? await (await import("@/lib/timed-mock/service")).getPlayableMockCatalog(mockSlugs, archiveLevel)
-    : new Map<string, boolean>();
+  const [playableMocks, ordinaryStructure] = await Promise.all([
+    mockSlugs.length ? import("@/lib/timed-mock/service").then(service => service.getPlayableMockCatalog(mockSlugs, archiveLevel)) : null,
+    safeStructure ?? getContestCatalogStructure(prisma, ordinaryPublicIds(contests), listeningEnabled),
+  ]);
   const visible = contests.flatMap(contest => {
-    const playableMock = playableMocks.has(contest.slug);
-    if (hasTimedMock(contest) && !playableMock) return [];
+    const mock = playableMocks?.get(contest.slug);
+    if (hasTimedMock(contest) && !mock) return [];
     const hasContent = contest._count.problems > 0 || contest._count.sections > 0;
-    const state = contestListingState(contest, now, hasContent, playableMock);
-    const pastAdmissionExam = activeTab === "ended" && playableMock && contest.status === "ENDED" &&
-      (playableMocks.get(contest.slug) || admissionExamSlugs.includes(contest.slug));
-    return activeTab === "all" || activeTab === state || pastAdmissionExam ? [{ ...contest, state }] : [];
+    const state = contestListingState(contest, now, hasContent, Boolean(mock));
+    const includeInEnded = Boolean(mock && contest.status === "ENDED" && (mock.registered || admissionExamSlugs.includes(contest.slug)));
+    return [{ ...contest, state, includeInEnded, mock }];
   });
   const [mockAttempts, ordinaryAttempts] = user && visible.length ? await Promise.all([
-    getMockCardAttempts(visible.filter(contest => playableMocks.has(contest.slug)).map(contest => contest.id), user.id, listeningEnabled),
+    getMockCardAttempts(visible.filter(contest => contest.mock).map(contest => contest.id), user.id, listeningEnabled),
     listeningEnabled
-      ? getContestCardAttempts(visible.filter(contest => !playableMocks.has(contest.slug)).map(contest => contest.id), user.id)
+      ? getContestCardAttempts(visible.filter(contest => !contest.mock).map(contest => contest.id), user.id)
       : null,
   ]) : [null, null];
+
+  const rows = visible.map((contest): ContestCatalogRow => {
+    const href = `/contests/${encodeURIComponent(contest.slug)}`;
+    const privateContest = contest.visibility === "PRIVATE";
+    const upcoming = contest.state === "upcoming";
+    const base = {
+      slug: contest.slug, title: contest.title, detailsHref: href, durationMinutes: contest.durationMinutes,
+      privateContest, state: contest.state, includeInEnded: contest.includeInEnded,
+      status: upcoming ? "Sắp diễn ra" : contest.state === "ended" ? "Đã kết thúc" : contest.state === "ongoing" ? "Đang diễn ra" : undefined,
+      ...getContestCatalogTitle(contest.title, contest.slug, contest.mock?.kind),
+    };
+
+    if (contest.mock) {
+      const mockHref = `${href}/mock`;
+      const attempt = mockAttempts?.get(contest.id);
+      const score = attempt?.score;
+      const result = attempt?.submittedId ? {
+        label: score && !score.note ? "Xem lại" : "Xem kết quả",
+        href: score && !score.note
+          ? `${mockHref}/review/${encodeURIComponent(attempt.submittedId)}`
+          : `${mockHref}?attempt=${encodeURIComponent(attempt.submittedId)}`,
+      } : undefined;
+      const start = result
+        ? { label: "Làm lại", href: `${mockHref}?mode=retry` }
+        : { label: "Vào làm", href: user ? mockHref : authUrl("/auth/sign-in", mockHref) };
+      const open = attempt?.openId ? {
+        label: attempt.expired ? "Xem lượt hết giờ" : "Tiếp tục",
+        href: `${mockHref}?attempt=${encodeURIComponent(attempt.openId)}`,
+      } : undefined;
+      const primary = open ?? (score?.note && result ? result : start);
+      return { ...base, structure: contest.mock.structure, progress: contestCatalogProgress(attempt, Boolean(mockAttempts)),
+        score, primary, secondary: primary === result ? start : result };
+    }
+
+    const attempt = ordinaryAttempts?.get(contest.id);
+    const score = attempt?.score;
+    const canStart = contest.state === "open" || contest.state === "ongoing";
+    const result = attempt?.submittedId ? {
+      label: canStart && !score?.note ? "Xem lại" : "Xem kết quả",
+      href: `${href}/result?attempt=${encodeURIComponent(attempt.submittedId)}`,
+    } : undefined;
+    const confirm = `${href}#contest-start`;
+    const start = canStart && !attempt?.openId ? {
+      label: result ? "Làm lại" : "Vào làm",
+      href: user ? confirm : authUrl("/auth/sign-in", confirm),
+    } : undefined;
+    const open = canStart && attempt?.openId ? {
+      label: attempt.expired ? "Mở lượt hết giờ" : "Tiếp tục",
+      href: privateContest ? confirm : `${href}/start?attempt=${encodeURIComponent(attempt.openId)}`,
+    } : undefined;
+    const primary = open ?? (score?.note ? result : undefined) ?? start ?? result ?? {
+      label: upcoming ? "Xem lịch" : "Xem đề", href,
+    };
+    return { ...base, structure: ordinaryStructure.get(contest.id), progress: contestCatalogProgress(attempt, Boolean(ordinaryAttempts)),
+      score, primary, secondary: primary === result ? start : result };
+  });
+  const progressAvailable = Boolean(user && (listeningEnabled || rows.some(row => row.progress !== null)));
+  const initialFilters = parseContestCatalogFilters(query, { progressAvailable, listeningEnabled });
 
   return (
     <div data-seasonal-page className="grid gap-5">
       <PageIntro title="Contests" description="Làm đề Chuyên Anh và HSG theo thời gian của từng đề.">
-      <nav aria-label="Chọn cấp học" className="flex flex-wrap gap-2">
-        {!level ? <p className="w-full text-sm font-medium text-ink-soft">Vui lòng lựa chọn cấp học</p> : null}
-        {Object.entries(contestEducation).map(([id, option]) => (
-          <Link key={id} href={contestLevelHref(parseContestLevel(id), activeTab)}
-            aria-current={level === id ? "page" : undefined}
-            className={`btn btn-sm ${level === id ? "btn-primary" : "btn-secondary"}`}>
-            {option.label}
-          </Link>
-        ))}
-      </nav>
+        <nav aria-label="Chọn cấp học" className="flex flex-wrap gap-2">
+          {!level ? <p className="w-full text-sm font-medium text-ink-soft">Vui lòng lựa chọn cấp học</p> : null}
+          {Object.entries(contestEducation).map(([id, option]) => level === id ? (
+            <span key={id} aria-current="page" className="btn btn-sm btn-primary">{option.label}</span>
+          ) : (
+            <Link key={id} href={contestLevelHref(parseContestLevel(id), activeTab)} className="btn btn-sm btn-secondary">{option.label}</Link>
+          ))}
+        </nav>
       </PageIntro>
 
       <section aria-labelledby="hosted-contests" className="grid gap-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="hosted-contests" className="section-title">{level ? "Danh sách đề " + contestEducation[level].label : "Danh sách đề"}</h2>
-          {level ? <span className="text-sm tabular-nums text-ink-soft">{visible.length} đề</span> : null}
-        </div>
+        <h2 id="hosted-contests" className="section-title">{level ? "Danh sách đề " + contestEducation[level].label : "Danh sách đề"}</h2>
         {level && !listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ; một số kết quả đang tạm ẩn.</p> : null}
-        <nav className="flex flex-wrap gap-2" aria-label="Lọc contest theo trạng thái">
-          {contestTabs.map(tab => level ? (
-            <Link key={tab.id} href={contestLevelHref(level, tab.id)}
-              aria-current={activeTab === tab.id ? "page" : undefined}
-              className={`btn btn-sm ${activeTab === tab.id ? "btn-primary" : "btn-ghost bg-panel-muted text-ink-soft"}`}>
-              {tab.label}
-            </Link>
-          ) : <button key={tab.id} type="button" disabled className="btn btn-sm btn-ghost bg-panel-muted text-ink-soft">{tab.label}</button>)}
-        </nav>
-        <div className="ruled-list bg-panel">
-          {visible.map(contest => {
-            const href = `/contests/${encodeURIComponent(contest.slug)}`;
-            const mockHref = `${href}/mock`;
-            if (playableMocks.has(contest.slug)) {
-              const attempt = mockAttempts?.get(contest.id);
-              const score = attempt?.score;
-              const result = attempt?.submittedId ? {
-                label: score && !score.note ? "Xem lại" : "Xem kết quả",
-                href: score && !score.note
-                  ? `${mockHref}/review/${encodeURIComponent(attempt.submittedId)}`
-                  : `${mockHref}?attempt=${encodeURIComponent(attempt.submittedId)}`,
-              } : undefined;
-              const start = result
-                ? { label: "Làm lại", href: `${mockHref}?mode=retry` }
-                : { label: "Vào làm", href: user ? mockHref : authUrl("/auth/sign-in", mockHref) };
-              const open = attempt?.openId ? {
-                label: attempt.expired ? "Xem lượt hết giờ" : "Tiếp tục",
-                href: `${mockHref}?attempt=${encodeURIComponent(attempt.openId)}`,
-              } : undefined;
-              const primary = open ?? (score?.note && result ? result : start);
-              return <ContestCard key={contest.id} title={contest.title} detailsHref={href} durationMinutes={contest.durationMinutes} score={score} primary={primary}
-                secondary={primary === result ? start : result} />;
-            }
-
-            const attempt = ordinaryAttempts?.get(contest.id);
-            const score = attempt?.score;
-            const privateContest = contest.visibility === "PRIVATE";
-            const upcoming = contest.state === "upcoming";
-            const canStart = contest.state === "open" || contest.state === "ongoing";
-            const result = attempt?.submittedId ? {
-              label: canStart && !score?.note ? "Xem lại" : "Xem kết quả",
-              href: `${href}/result?attempt=${encodeURIComponent(attempt.submittedId)}`,
-            } : undefined;
-            const confirm = `${href}#contest-start`;
-            const start = canStart && !attempt?.openId ? {
-              label: result ? "Làm lại" : "Vào làm",
-              href: user ? confirm : authUrl("/auth/sign-in", confirm),
-            } : undefined;
-            const open = canStart && attempt?.openId ? {
-              label: attempt.expired ? "Mở lượt hết giờ" : "Tiếp tục",
-              href: privateContest ? confirm : `${href}/start?attempt=${encodeURIComponent(attempt.openId)}`,
-            } : undefined;
-            const primary = open ?? (score?.note ? result : undefined) ?? start ?? result ?? {
-              label: upcoming ? "Xem lịch" : "Xem đề", href,
-            };
-            return <ContestCard key={contest.id} title={contest.title} detailsHref={href} durationMinutes={contest.durationMinutes} privateContest={privateContest}
-              status={upcoming ? "Sắp diễn ra" : contest.state === "ended" ? "Đã kết thúc" : contest.state === "ongoing" ? "Đang diễn ra" : undefined}
-              score={score} primary={primary} secondary={primary === result ? start : result} />;
-          })}
-          {level && !visible.length ? (
-            <div className="empty-note">
-              <h3 className="font-semibold">Chưa có đề trong mục này</h3>
-              <Link href={activeTab === "all" ? "/gym" : contestLevelHref(level, "all")} className="btn btn-sm btn-secondary mt-3">
-                {activeTab === "all" ? "Vào Gym" : "Xem tất cả"}
-              </Link>
-            </div>
-          ) : null}
-        </div>
+        {level ? (
+          <ContestCatalogBrowser key={level} level={level} entries={rows} initialFilters={initialFilters}
+            progressAvailable={progressAvailable} {...(listeningEnabled ? { listeningEnabled: true } : {})} />
+        ) : (
+          <nav className="flex flex-wrap gap-2" aria-label="Lọc contest theo trạng thái">
+            {contestTabs.map(tab => <button key={tab.id} type="button" disabled className="btn btn-sm btn-ghost bg-panel-muted text-ink-soft">{tab.label}</button>)}
+          </nav>
+        )}
       </section>
     </div>
   );

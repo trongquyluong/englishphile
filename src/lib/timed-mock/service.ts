@@ -4,9 +4,10 @@ import { isDeepStrictEqual } from "node:util";
 import { Prisma, type TimedMockAttempt } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import type { ContestStructure } from "@/lib/contest-catalog-filter";
 import { archiveSlug, type ArchiveRegistration } from "./archive-registration";
 import { mockEditionForSlug, openingContestSlug, timedMockEnabled } from "./feature";
-import { learnerPaper, mockOriginalPoints, mockPaperSchema, mockPaperSettings, mockPracticeCoverage, type MockAnswer, type MockAnswers, type MockPaper } from "./paper";
+import { learnerPaper, mockOriginalPoints, mockPaperSchema, mockPaperSettings, mockPracticeCoverage, mockScoredPoints, type MockAnswer, type MockAnswers, type MockPaper } from "./paper";
 import { scoreMock, validAnswer, writingTasks, type MockResult } from "./scoring";
 import { projectWritingCriteria, projectWritingFeedback } from "./writing-feedback";
 
@@ -57,7 +58,14 @@ function registeredPaper(slug: string, value: unknown, durationMinutes: number |
 
 const isPlayable = (paper: MockPaper) => paper.excludedListening || isListeningLearnerEnabled();
 
-export async function getPlayableMockCatalog(slugs: string[], level?: ArchiveRegistration["level"]) {
+type PlayableMockCatalogEntry = {
+  registered: boolean;
+  kind?: ArchiveRegistration["kind"];
+  structure: ContestStructure;
+};
+
+export async function getPlayableMockCatalog(slugs: string[], level?: ArchiveRegistration["level"]): Promise<Map<string, PlayableMockCatalogEntry>> {
+  const listeningEnabled = isListeningLearnerEnabled();
   const contests = await prisma.contest.findMany({
     where: { ...mockContestWhere, slug: { in: slugs } },
     select: { slug: true, durationMinutes: true, visibility: true, timedMockPaper: { select: { paper: true } } },
@@ -65,7 +73,17 @@ export async function getPlayableMockCatalog(slugs: string[], level?: ArchiveReg
   return new Map(contests.flatMap(contest => {
     const paper = registeredPaper(contest.slug, contest.timedMockPaper?.paper, contest.durationMinutes, contest.visibility);
     if (!paper || !isPlayable(paper) || (level && paper.registration && paper.registration.level !== level)) return [];
-    return [[contest.slug, Boolean(paper.registration)] as const];
+    const questions = paper.sections.flatMap(section => section.questions);
+    const hasWriting = questions.some(question => question.type === "writing");
+    const structure: ContestStructure = {
+      questionCount: questions.length, hasWriting, autoScored: !hasWriting && questions.every(question => mockScoredPoints(question) > 0),
+    };
+    if (listeningEnabled) {
+      structure.hasListening = !paper.excludedListening;
+      structure.excludedListening = paper.excludedListening || Boolean(paper.omittedListeningParts?.length) ||
+        Boolean(paper.registration?.omitted.some(section => section.category === "LISTENING"));
+    }
+    return [[contest.slug, { registered: Boolean(paper.registration), kind: paper.registration?.kind, structure }] as const];
   }));
 }
 

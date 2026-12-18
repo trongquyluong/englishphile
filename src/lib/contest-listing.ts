@@ -7,7 +7,8 @@ export const contestTabs = [
   { id: "ended", label: "Đã kết thúc" },
 ] as const;
 
-type ContestListingState = "open" | "ongoing" | "ended" | "upcoming" | "unavailable";
+export type ContestTab = (typeof contestTabs)[number]["id"];
+export type ContestListingState = "open" | "ongoing" | "ended" | "upcoming" | "unavailable";
 
 export function contestListingState(
   contest: ContestAvailabilitySnapshot,
