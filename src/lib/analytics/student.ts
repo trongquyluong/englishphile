@@ -1,4 +1,5 @@
 import type { SkillType } from "@prisma/client";
+import { cache } from "react";
 import { learnerFeedbackForCorrectness } from "@/lib/dto/submission";
 import { difficultyOrder, skillLabels, skillOrder } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
@@ -16,19 +17,25 @@ export type StudentTopicStat = ReturnType<typeof finalizeBucket> & {
   recommendedAction: string;
 };
 
+const manualGradeSelect = { correctness: true, score: true, maxScore: true } as const;
+
 export async function getStudentOverview(userId: string) {
-  const [statuses, submissions, answers] = await Promise.all([
-    prisma.userProblemStatus.findMany({ where: { userId } }),
+  const [statuses, submissions, answers, totalSubmissions] = await Promise.all([
+    prisma.userProblemStatus.findMany({ where: { userId }, select: { status: true } }),
     prisma.submission.findMany({
       where: { userId },
-      include: { problem: { select: { title: true, slug: true } } },
+      select: {
+        id: true, status: true, score: true, total: true, createdAt: true,
+        problem: { select: { title: true, slug: true } },
+      },
       orderBy: { createdAt: "desc" },
       take: 12,
     }),
     prisma.submissionAnswer.findMany({
       where: { submission: { userId } },
-      include: { manualGrade: true },
+      select: { isCorrect: true, createdAt: true, manualGrade: { select: manualGradeSelect } },
     }),
+    prisma.submission.count({ where: { userId } }),
   ]);
 
   const bucket = emptyBucket();
@@ -60,7 +67,7 @@ export async function getStudentOverview(userId: string) {
   return {
     attemptedProblems: statuses.length,
     solvedProblems: statuses.filter((status) => status.status === "SOLVED").length,
-    totalSubmissions: await prisma.submission.count({ where: { userId } }),
+    totalSubmissions,
     questionsNeedingReview: bucket.needsReview,
     answerStats: finalizeBucket(bucket),
     recentProgress,
@@ -71,10 +78,10 @@ export async function getStudentOverview(userId: string) {
   };
 }
 
-export async function getStudentSkillStats(userId: string): Promise<StudentSkillStat[]> {
+export const getStudentSkillStats = cache(async (userId: string): Promise<StudentSkillStat[]> => {
   const answers = await prisma.submissionAnswer.findMany({
     where: { submission: { userId } },
-    include: { manualGrade: true, question: true },
+    select: { isCorrect: true, manualGrade: { select: manualGradeSelect }, question: { select: { skillType: true } } },
   });
   const buckets = new Map<SkillType, ReturnType<typeof emptyBucket>>();
   skillOrder.forEach((skill) => buckets.set(skill, emptyBucket()));
@@ -90,14 +97,17 @@ export async function getStudentSkillStats(userId: string): Promise<StudentSkill
     label: skillDisplayName(skillType),
     ...finalizeBucket(buckets.get(skillType) ?? emptyBucket()),
   }));
-}
+});
 
 export async function getStudentTopicStats(userId: string): Promise<StudentTopicStat[]> {
   const answers = await prisma.submissionAnswer.findMany({
     where: { submission: { userId } },
-    include: {
-      manualGrade: true,
-      question: { include: { problem: { include: { problemTopics: { include: { topic: true } } } } } },
+    select: {
+      isCorrect: true,
+      manualGrade: { select: manualGradeSelect },
+      question: { select: { problem: { select: { problemTopics: {
+        select: { topic: { select: { id: true, name: true, slug: true } } },
+      } } } } },
     },
   });
   const buckets = new Map<string, ReturnType<typeof emptyBucket> & { topicName: string; topicSlug: string }>();

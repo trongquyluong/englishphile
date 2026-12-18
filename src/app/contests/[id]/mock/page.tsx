@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { MockRoom } from "@/components/contests/MockRoom";
 import { returnPath } from "@/lib/auth/return-destination";
 import { requireUser } from "@/lib/auth/session";
+import { getTimedMockPersonalBestForState } from "@/lib/mastery/service";
 import { changeMock, getMockLanding, latestMock, MockConflict } from "@/lib/timed-mock/service";
 
 type Props = {
@@ -23,5 +24,7 @@ export default async function MockPage({ params, searchParams }: Props) {
     throw error;
   });
   const initial = retry && state?.submittedAt ? null : state;
-  return <MockRoom key={initial?.id ?? (retry ? "retry" : "landing")} slug={slug} landing={landing} initial={initial} retry={retry} />;
+  const personalBest = await getTimedMockPersonalBestForState(user.id, slug, initial);
+  return <MockRoom key={initial?.id ?? (retry ? "retry" : "landing")} slug={slug} landing={landing}
+    initial={initial} initialPersonalBest={personalBest} retry={retry} />;
 }

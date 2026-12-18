@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight, BarChart3, Target } from "lucide-react";
 import { AccuracyBar, MetricCard, StatusPill } from "@/components/analytics/AnalyticsCards";
 import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
+import { MasteryPracticeSuggestions, SkillMasteryGrid } from "@/components/mastery/SkillMasteryGrid";
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { DifficultyBadge, SkillBadge, TopicTag } from "@/components/ui/Badges";
 import { requireUser } from "@/lib/auth/session";
@@ -10,6 +11,7 @@ import { getRecommendedProblemsForStudent } from "@/lib/analytics/recommendation
 import { getStudentOverview, getStudentSkillStats, getStudentTopicStats, getStudentWrongQuestionStats, percent } from "@/lib/analytics/student";
 import { getLatestLearnerDiagnosticResult } from "@/lib/diagnostic";
 import { prisma } from "@/lib/prisma";
+import { getUserMasterySummary } from "@/lib/mastery/service";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 function formatAnswer(value: unknown) {
@@ -23,22 +25,15 @@ export default async function StudentAnalyticsPage() {
   if (user.role !== "STUDENT") redirect("/dashboard");
   if (!isListeningLearnerEnabled()) return <HistoryUnavailable />;
 
-  const [overview, skillStats, topicStats, wrongQuestions, recommendations, latestDiagnostic] = await Promise.all([
+  const [overview, skillStats, topicStats, wrongQuestions, recommendations, latestDiagnostic, mastery] = await Promise.all([
     getStudentOverview(user.id),
     getStudentSkillStats(user.id),
     getStudentTopicStats(user.id),
     getStudentWrongQuestionStats(user.id, 6),
     getRecommendedProblemsForStudent(user.id, 6),
     getLatestLearnerDiagnosticResult(user.id),
+    getUserMasterySummary(user.id),
   ]);
-  const strongestSkills = [...skillStats]
-    .filter((stat) => stat.attempted >= 5 && stat.accuracy !== null)
-    .sort((a, b) => (b.accuracy ?? 0) - (a.accuracy ?? 0))
-    .slice(0, 3);
-  const weakestSkills = [...skillStats]
-    .filter((stat) => stat.attempted > 0)
-    .sort((a, b) => (a.accuracy ?? 1) - (b.accuracy ?? 1))
-    .slice(0, 3);
 
   const recentWrongIds = wrongQuestions.map((question) => question.problemId);
   const retryProblems = recentWrongIds.length
@@ -87,49 +82,10 @@ export default async function StudentAnalyticsPage() {
         </section>
       ) : null}
 
-      <section className="grid gap-5 lg:grid-cols-2">
-        <div className="min-w-0 border-t border-line pt-4">
-          <h2 className="text-lg font-semibold">Dạng bài yếu nhất</h2>
-          <div className="mt-4 grid gap-3">
-            {weakestSkills.length ? (
-              weakestSkills.map((skill) => (
-                <Link key={skill.skillType} href={`/analytics/skills/${skill.skillType}`} className="grid gap-2 rounded-md bg-panel p-3 shadow-[inset_0_0_0_1px_var(--line)]">
-                  <div className="flex items-center justify-between gap-3">
-                    <SkillBadge skill={skill.skillType} />
-                    <StatusPill label={skill.statusLabel} />
-                  </div>
-                  <AccuracyBar value={skill.accuracy} />
-                  <p className="text-sm text-ink-soft">
-                    {skill.attempted} câu · đúng {skill.correct.toFixed(1)} · {percent(skill.accuracy)}
-                  </p>
-                </Link>
-              ))
-            ) : (
-              <p className="rounded-md bg-panel-muted p-4 text-sm text-ink-soft">Chưa có đủ dữ liệu để xác định dạng bài yếu.</p>
-            )}
-          </div>
-        </div>
-
-        <div className="min-w-0 border-t border-line pt-4">
-          <h2 className="text-lg font-semibold">Dạng bài mạnh nhất</h2>
-          <div className="mt-4 grid gap-3">
-            {strongestSkills.length ? (
-              strongestSkills.map((skill) => (
-                <Link key={skill.skillType} href={`/analytics/skills/${skill.skillType}`} className="grid gap-2 rounded-md bg-panel p-3 shadow-[inset_0_0_0_1px_var(--line)]">
-                  <div className="flex items-center justify-between gap-3">
-                    <SkillBadge skill={skill.skillType} />
-                    <StatusPill label={skill.statusLabel} />
-                  </div>
-                  <AccuracyBar value={skill.accuracy} />
-                  <p className="text-sm text-ink-soft">{percent(skill.accuracy)} · tiếp tục duy trì nhịp luyện.</p>
-                </Link>
-              ))
-            ) : (
-              <p className="rounded-md bg-panel-muted p-4 text-sm text-ink-soft">Cần thêm lượt nộp để xác định điểm mạnh.</p>
-            )}
-          </div>
-        </div>
-      </section>
+      {mastery ? <>
+        <SkillMasteryGrid skills={mastery.skills} />
+        <MasteryPracticeSuggestions focusSkills={mastery.focusSkills} topics={mastery.topics} />
+      </> : null}
 
       <section className="ruled-list min-w-0 bg-panel" aria-labelledby="analytics-by-skill">
         <div className="px-4 py-4">

@@ -15,6 +15,8 @@ import {
 import { DashboardStats } from "@/components/dashboard/DashboardStats";
 import { DailyChallengeCard } from "@/components/daily-challenge/DailyChallengeCard";
 import { StreakCard } from "@/components/streak/StreakCard";
+import { PersonalBestsRow } from "@/components/mastery/PersonalBestsRow";
+import { SkillMasteryGrid } from "@/components/mastery/SkillMasteryGrid";
 import { VocabularyDueReminder } from "@/components/vocabulary/VocabularyDueReminder";
 import { ResultCards } from "@/components/diagnostic-v2/ResultCards";
 import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
@@ -31,6 +33,7 @@ import {
 import { submissionHistorySummary, submissionStatusLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 import { getUserStreakSummary } from "@/lib/streak/service";
+import { getUserMasterySummary } from "@/lib/mastery/service";
 import { getUserVocabularySummary } from "@/lib/vocabulary/progress-service";
 import { getDailyChallengeSummary } from "@/lib/daily-challenge/service";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
@@ -53,21 +56,33 @@ export default async function DashboardPage() {
   const user = await requireUser();
   const canManageContent = isContentAdminUser(user);
   const showV2 = !canManageContent && pilotLearnerAllowed(user.id);
-  const streak = getUserStreakSummary(user.id);
-  const vocabulary = getUserVocabularySummary(user.id).catch(() => null);
-  const challenge = await getDailyChallengeSummary(user.id).catch(() => null);
+  const retention = Promise.all([
+    getUserStreakSummary(user.id),
+    getUserVocabularySummary(user.id).catch(() => null),
+    getDailyChallengeSummary(user.id).catch(() => null),
+  ]);
 
   // Historic submissions and recommendation inputs have no immutable content
   // provenance. Do not expose them while Listening delivery is disabled.
-  if (!canManageContent && !isListeningLearnerEnabled()) return <>
-    <HistoryUnavailable showNavigation />
-    <div className="mt-6 grid min-w-0 gap-4">
-      <DailyChallengeCard initial={challenge} key={challenge?.serverNow} />
-      <VocabularyDueReminder userId={user.id} initialCount={(await vocabulary)?.dueCount ?? 0} />
-      <StreakCard summary={await streak} weeks={16} />
-    </div>
-    {showV2 ? <ResultCards userId={user.id} compact /> : null}
-  </>;
+  if (!canManageContent && !isListeningLearnerEnabled()) {
+    const [streak, vocabulary, challenge] = await retention;
+    return <>
+      <HistoryUnavailable showNavigation />
+      <div className="mt-6 grid min-w-0 gap-4">
+        <DailyChallengeCard initial={challenge} key={challenge?.serverNow} />
+        <VocabularyDueReminder userId={user.id} initialCount={vocabulary?.dueCount ?? 0} />
+        <StreakCard summary={streak} weeks={16} />
+        {streak || vocabulary ? <PersonalBestsRow bests={{
+          bestContestRatio: null,
+          longestStreak: streak?.longestStreak ?? 0,
+          totalActiveDays: streak?.totalActiveDays ?? 0,
+          weeklyGoalsHit: streak?.weeklyGoal.weeklyGoalsHit ?? 0,
+          masteredVocabulary: vocabulary?.masteredCount ?? 0,
+        }} /> : null}
+      </div>
+      {showV2 ? <ResultCards userId={user.id} compact /> : null}
+    </>;
+  }
 
   const [
     statuses,
@@ -78,11 +93,13 @@ export default async function DashboardPage() {
     diagnostic,
     finishedDiagnostic,
     profileRecommendations,
+    [streak, vocabulary, challenge],
+    mastery,
   ] = await Promise.all([
-    prisma.userProblemStatus.findMany({ where: { userId: user.id } }),
+    prisma.userProblemStatus.findMany({ where: { userId: user.id }, select: { attempts: true, status: true } }),
     prisma.submission.findMany({
       where: { userId: user.id },
-      include: { problem: true },
+      select: { id: true, status: true, mode: true, score: true, total: true, problem: { select: { title: true, slug: true } } },
       orderBy: { createdAt: "desc" },
       take: 5,
     }),
@@ -95,6 +112,8 @@ export default async function DashboardPage() {
     canManageContent ? Promise.resolve(null) : getLatestDiagnosticAttempt(user.id),
     canManageContent ? Promise.resolve(null) : getLatestFinishedDiagnosticAttempt(user.id),
     canManageContent ? Promise.resolve([]) : getActiveLearningRecommendations(user.id, 6),
+    retention,
+    canManageContent ? null : getUserMasterySummary(user.id),
   ]);
 
   const diagnosticCompleted = Boolean(finishedDiagnostic);
@@ -180,8 +199,8 @@ export default async function DashboardPage() {
         </section>
 
         <DailyChallengeCard initial={challenge} key={challenge?.serverNow} />
-        <VocabularyDueReminder userId={user.id} initialCount={(await vocabulary)?.dueCount ?? 0} />
-        <StreakCard summary={await streak} weeks={16} />
+        <VocabularyDueReminder userId={user.id} initialCount={vocabulary?.dueCount ?? 0} />
+        <StreakCard summary={streak} weeks={16} />
 
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {([
@@ -249,8 +268,17 @@ export default async function DashboardPage() {
         </section>
 
         <DailyChallengeCard initial={challenge} key={challenge?.serverNow} />
-        <VocabularyDueReminder userId={user.id} initialCount={(await vocabulary)?.dueCount ?? 0} />
-        <StreakCard summary={await streak} weeks={16} />
+        <VocabularyDueReminder userId={user.id} initialCount={vocabulary?.dueCount ?? 0} />
+        <StreakCard summary={streak} weeks={16} />
+        {mastery ? <>
+          <PersonalBestsRow bests={{
+            ...mastery.personalBests,
+            longestStreak: streak?.longestStreak ?? mastery.personalBests.longestStreak,
+            totalActiveDays: streak?.totalActiveDays ?? mastery.personalBests.totalActiveDays,
+            weeklyGoalsHit: streak?.weeklyGoal.weeklyGoalsHit ?? mastery.personalBests.weeklyGoalsHit,
+          }} />
+          <SkillMasteryGrid skills={mastery.skills} compact />
+        </> : null}
 
         {showV2 ? (
           <section className="grid gap-4">

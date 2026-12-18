@@ -5,6 +5,7 @@ import { authUrl } from "@/lib/auth/return-destination";
 import { useEffect, useRef, useState } from "react";
 import type { MockAnswer, MockAnswers } from "@/lib/timed-mock/paper";
 import type { MockState } from "@/lib/timed-mock/service";
+import type { ContestPersonalBest } from "@/lib/mastery/logic";
 import { formatMockPoints, mockListeningCoverageLabel, mockQuestionCoverageLabel, type MockPracticeCoverage } from "@/lib/timed-mock/paper";
 import { MockActive } from "./MockActive";
 import { MockResult } from "./MockResult";
@@ -22,7 +23,13 @@ type Landing = {
   sourceName: string | null;
   sections: Array<{ id: string; title: string }>;
 };
-type Props = { slug: string; landing: Landing; initial: MockState | null; retry?: boolean };
+type Props = {
+  slug: string;
+  landing: Landing;
+  initial: MockState | null;
+  initialPersonalBest?: ContestPersonalBest | null;
+  retry?: boolean;
+};
 type Operation = "start" | "save" | "read" | "submit" | "grade";
 
 function monotonicTime() {
@@ -41,8 +48,9 @@ function queuedSaveBatch(queue: MockAnswers): MockAnswers {
   return batch;
 }
 
-export function MockRoom({ slug, landing, initial, retry }: Props) {
+export function MockRoom({ slug, landing, initial, initialPersonalBest, retry }: Props) {
   const [state, setState] = useState(initial);
+  const [personalBest, setPersonalBest] = useState(initialPersonalBest);
   const [answers, setAnswers] = useState<MockAnswers>(initial?.answers ?? {});
 
   const [seconds, setSeconds] = useState(() => initial ? Math.max(0, Math.ceil((Date.parse(initial.deadline) - Date.parse(initial.serverTime)) / 1000)) : 0);
@@ -97,7 +105,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
         return false;
       }
       setOffline(false);
-      const data: { state?: MockState; error?: string } = await response.json();
+      const data: { state?: MockState; personalBest?: ContestPersonalBest; error?: string } = await response.json();
       if (!response.ok || !data.state) {
         if (response.status === 409) {
           conflict.current = true;
@@ -110,6 +118,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
       retrySaveAt.current = 0;
       latest.current = next;
       setState(next);
+      setPersonalBest(data.personalBest);
       const end = monotonicTime() + Date.parse(next.deadline) - Date.parse(next.serverTime);
       clockEnd.current = { id: next.id, end: clockEnd.current?.id === next.id ? Math.min(clockEnd.current.end, end) : end };
       setSeconds(Math.max(0, Math.ceil((clockEnd.current.end - monotonicTime()) / 1000)));
@@ -278,7 +287,7 @@ export function MockRoom({ slug, landing, initial, retry }: Props) {
           </p> : null}
         </header>
         {errorMessage}
-        {result && state ? <MockResult result={result} writing={state.writing} grading={state.grading} scoreScale={state.scoreScale} excludedListening={state.excludedListening} durationMinutes={state.durationMinutes} practice={state.practice} originalPoints={state.originalPoints ?? landing.originalPoints}
+        {result && state ? <MockResult result={result} personalBest={personalBest} writing={state.writing} grading={state.grading} scoreScale={state.scoreScale} excludedListening={state.excludedListening} durationMinutes={state.durationMinutes} practice={state.practice} originalPoints={state.originalPoints ?? landing.originalPoints}
           href={`/contests/${encodeURIComponent(slug)}/mock/review/${encodeURIComponent(state.id)}`}
           busy={busy} onGrade={() => void act("grade")} onRefresh={() => void send("read")} onStart={() => void act("start")} /> :
           <section className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:p-6">

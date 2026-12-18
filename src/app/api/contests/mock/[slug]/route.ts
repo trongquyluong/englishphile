@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getTimedMockPersonalBestForState } from "@/lib/mastery/service";
 import { getOriginErrorMessage, validateRequestOrigin } from "@/lib/security/request-origin";
 import { checkConfiguredRateLimit } from "@/lib/security/rate-limit";
 import { changeMock, MockConflict, startMock } from "@/lib/timed-mock/service";
@@ -64,7 +65,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     const state = input.operation === "start" ? await startMock(slug, user.id)
       : input.operation === "grade" ? await gradeMockWriting(slug, input.attempt, user.id)
       : await changeMock(slug, input.attempt, user.id, input);
-    return NextResponse.json({ state }, options);
+    const personalBest = await getTimedMockPersonalBestForState(user.id, slug, state);
+    return NextResponse.json({ state, ...(personalBest?.eligible ? { personalBest } : {}) }, options);
   } catch (error) {
     if (error instanceof MockConflict) return fail(error.message, error.status);
     return fail("Chưa thể xử lý bài thi. Hãy thử lại.", 503);

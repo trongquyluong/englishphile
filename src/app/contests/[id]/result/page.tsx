@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { hasTimedMock, openingContestSlug } from "@/lib/timed-mock/feature";
 import { redirect } from "next/navigation";
+import { ContestPersonalBestBadge } from "@/components/mastery/ContestPersonalBestBadge";
 import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscriptCard";
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { contestAttemptStatusLabels } from "@/lib/labels";
@@ -17,6 +18,7 @@ import {
 import { getContestListeningTranscriptReviews } from "@/lib/listening-transcript-review";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { prisma } from "@/lib/prisma";
+import { getContestPersonalBestForAttempt } from "@/lib/mastery/service";
 import { hasLegacyContestTotal } from "@/lib/contest-card-score";
 import { formatMockPoints } from "@/lib/timed-mock/paper";
 
@@ -62,11 +64,10 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
   if (!attempt) redirect(`/contests/${contest.slug}`);
   const result = toLearnerContestResult(attempt.answersJson);
   if (!isFinalizedContestAttemptForResult(attempt) || (!result && !hasLegacyContestTotal(attempt))) redirect(`/contests/${contest.slug}`);
-  const listeningTranscripts = result ? await getContestListeningTranscriptReviews({
-    attemptId: attempt.id,
-    contestId: contest.id,
-    userId: user.id,
-  }) : [];
+  const [listeningTranscripts, personalBest] = await Promise.all([
+    result ? getContestListeningTranscriptReviews({ attemptId: attempt.id, contestId: contest.id, userId: user.id }) : [],
+    result && attempt.status !== "NEEDS_REVIEW" ? getContestPersonalBestForAttempt(user.id, contest.id, attempt.id) : null,
+  ]);
 
   return (
     <div className="grid gap-6">
@@ -77,6 +78,9 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
           <div className="min-w-0 border-b border-line px-1 py-3">
             <p className="text-sm text-ink-soft">Điểm</p>
             <p className="tabular-nums mt-1 font-serif text-4xl font-semibold text-accent-strong">{attempt.score === null || attempt.total === null ? "—" : `${formatMockPoints(attempt.score, 1)} / ${formatMockPoints(attempt.total, 1)}`}</p>
+            {personalBest?.isNewRecord || personalBest?.isTiedBest ? (
+              <div className="mt-2"><ContestPersonalBestBadge record={personalBest} /></div>
+            ) : null}
           </div>
           <div className="min-w-0 border-b border-line px-1 py-3">
             <p className="text-sm text-ink-soft">Trạng thái</p>

@@ -1,5 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
+import { ContestPersonalBestBadge } from "@/components/mastery/ContestPersonalBestBadge";
+import type { ContestPersonalBest } from "@/lib/mastery/logic";
 import { categoryLabels, formatMockPoints, formatMockWritingPoints, mockListeningCoverageLabel, mockQuestionCoverageLabel, type MockPracticeCoverage } from "@/lib/timed-mock/paper";
 import type { MockResult as Result } from "@/lib/timed-mock/scoring";
 import type { MockState } from "@/lib/timed-mock/service";
@@ -8,8 +10,9 @@ import styles from "./mock-desk.module.css";
 
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 
-export function MockResult({ result, writing, grading, href, busy, onGrade, onRefresh, onStart, scoreScale, excludedListening, durationMinutes, practice, originalPoints }: {
+export function MockResult({ result, personalBest, writing, grading, href, busy, onGrade, onRefresh, onStart, scoreScale, excludedListening, durationMinutes, practice, originalPoints }: {
   result: Result;
+  personalBest?: ContestPersonalBest | null;
   writing: MockState["writing"];
   grading: boolean;
   href: string;
@@ -48,6 +51,7 @@ export function MockResult({ result, writing, grading, href, busy, onGrade, onRe
             {final ? <>
               <span className="text-xl text-ink-soft">/ {pointsText(result.max)}</span>
               <span className="border-l border-line-strong pl-3 text-xl font-semibold text-accent">{number.format(result.total! / result.max * 100)}%</span>
+              <ContestPersonalBestBadge record={personalBest} />
             </> : <span className="text-ink-soft">điểm</span>}
           </p>
           {originalPoints && originalPoints !== result.max / scoreScale
