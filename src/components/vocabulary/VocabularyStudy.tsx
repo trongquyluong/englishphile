@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { STREAK_ACTIVITY_EVENT } from "@/lib/streak/logic";
 import { ArrowLeft, ArrowRight, ChevronDown, Link2 } from "lucide-react";
 import { MatchRound } from "@/components/vocabulary/MatchRound";
 import { Flashcard } from "@/components/vocabulary/Flashcard";
@@ -35,10 +36,11 @@ type Run = {
 
 type BankState = { items: StudyItem[] } | { error: true } | null;
 
-export function VocabularyStudy({ items, initialLevel, initialKind }: {
+export function VocabularyStudy({ items, initialLevel, initialKind, isAuthenticated }: {
   items: readonly StudyItem[];
   initialLevel: Level;
   initialKind: KindFilter;
+  isAuthenticated: boolean;
 }) {
   const [level, setLevel] = useState<Level>(initialLevel);
   const [kind, setKind] = useState<KindFilter>(initialKind);
@@ -52,6 +54,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
   const [picked, setPicked] = useState<StudyItem[]>([]);
   const [share, setShare] = useState<{ type: "copied" } | { type: "manual"; url: string } | null>(null);
   const summaryHeading = useRef<HTMLHeadingElement>(null);
+  const activitySent = useRef(false);
   const rawProgress = useSyncExternalStore(subscribeProgress, getProgressSnapshot, getServerProgressSnapshot);
   const progress = useMemo(() => readProgress(rawProgress), [rawProgress]);
   const deck = useMemo(() => {
@@ -88,9 +91,25 @@ export function VocabularyStudy({ items, initialLevel, initialKind }: {
     if (finished) summaryHeading.current?.focus();
   }, [finished]);
 
+  useEffect(() => {
+    if (!isAuthenticated || !finished || activitySent.current) return;
+    activitySent.current = true;
+    void fetch("/api/streak/activity", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: "vocabulary" }),
+      keepalive: true,
+    }).then((response) => {
+      if (response.ok) window.dispatchEvent(new Event(STREAK_ACTIVITY_EVENT));
+    }).catch(() => {
+      // The vocabulary progress already lives on this device.
+    });
+  }, [finished, isAuthenticated]);
+
   function startRun(mode: Mode, selection: readonly StudyItem[]) {
     const steps = buildSession(selection, progress, mode, Date.now());
     if (steps.length) {
+      activitySent.current = false;
       const itemCount = new Set(steps.map((step) => step.item.id)).size;
       setRun({ mode, steps, groups: mode === "match" ? buildMatchGroups(steps) : [], index: 0, itemCount,
         stats: { reviewed: 0, recalled: 0 }, missed: [] });

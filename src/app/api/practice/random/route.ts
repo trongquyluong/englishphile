@@ -4,6 +4,7 @@ import { checkQuestionAnswer, getProblemStatusFromSubmission, getSubmissionStatu
 import { getCurrentUser } from "@/lib/auth/session";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
 import { prisma } from "@/lib/prisma";
+import { recordSubmissionActivity } from "@/lib/streak/service";
 import { learnerFeedbackForCorrectness, toRandomPracticeResultDTO } from "@/lib/dto/submission";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import { ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
@@ -68,6 +69,7 @@ export async function POST(request: Request) {
     throw error;
   }
 
+  const submittedAt = new Date();
   let results: Array<{ question: (typeof questions)[number]; studentAnswer: unknown } & ReturnType<typeof checkQuestionAnswer>>;
   try {
     results = await prisma.$transaction(async (tx) => {
@@ -120,6 +122,7 @@ export async function POST(request: Request) {
           score,
           total,
           answers: toJson(MINIMIZED_SUBMISSION_ANSWERS),
+          createdAt: submittedAt,
           submissionAnswers: {
             create: group.map((result) => ({
               questionId: result.question.id,
@@ -178,5 +181,6 @@ export async function POST(request: Request) {
     })),
   });
 
+  await recordSubmissionActivity(user.id, "gym", submittedAt);
   return NextResponse.json(response);
 }

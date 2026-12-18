@@ -10,6 +10,7 @@ import {
   writingGraderV2Enabled,
 } from "@/lib/ai/writing-grader";
 import { getCurrentUser } from "@/lib/auth/session";
+import { recordSubmissionActivity } from "@/lib/streak/service";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import {
@@ -226,6 +227,7 @@ export async function POST(request: Request) {
         },
         select: { createdAt: true },
       });
+      await recordSubmissionActivity(user.id, "writing", submission.createdAt);
       return NextResponse.json({
         saved: true, rubric, reviewTimestamp: submission.createdAt.getTime(),
       }, { headers: { "Cache-Control": "no-store" } });
@@ -371,6 +373,7 @@ export async function POST(request: Request) {
       } : result) as unknown as Prisma.InputJsonValue,
     });
     const reviewTimestamp = submission.createdAt.getTime();
+    await recordSubmissionActivity(user.id, "writing", submission.createdAt);
     const timestampValid = isWritingReviewTimestamp(reviewTimestamp);
     if (!timestampValid) {
       console.error("[writing-grade]", {

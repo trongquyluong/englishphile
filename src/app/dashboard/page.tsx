@@ -13,6 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { DashboardStats } from "@/components/dashboard/DashboardStats";
+import { StreakCard } from "@/components/streak/StreakCard";
 import { ResultCards } from "@/components/diagnostic-v2/ResultCards";
 import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -27,6 +28,7 @@ import {
 } from "@/lib/diagnostic";
 import { submissionHistorySummary, submissionStatusLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
+import { getUserStreakSummary } from "@/lib/streak/service";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 
@@ -47,11 +49,13 @@ export default async function DashboardPage() {
   const user = await requireUser();
   const canManageContent = isContentAdminUser(user);
   const showV2 = !canManageContent && pilotLearnerAllowed(user.id);
+  const streak = getUserStreakSummary(user.id);
 
   // Historic submissions and recommendation inputs have no immutable content
   // provenance. Do not expose them while Listening delivery is disabled.
   if (!canManageContent && !isListeningLearnerEnabled()) return <>
     <HistoryUnavailable showNavigation />
+    <div className="mt-6"><StreakCard summary={await streak} weeks={16} /></div>
     {showV2 ? <ResultCards userId={user.id} compact /> : null}
   </>;
 
@@ -165,6 +169,8 @@ export default async function DashboardPage() {
           </div>
         </section>
 
+        <StreakCard summary={await streak} weeks={16} />
+
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {([
             ["Cần duyệt", lifecycleCounts[0], "NEEDS_REVIEW" as const],
@@ -218,7 +224,7 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[240px_1fr]">
+    <div className="grid gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
       <Sidebar showDiagnosticLink={showV2 || !diagnosticCompleted} />
       <div className="grid gap-6">
         <section className="page-intro">
@@ -229,6 +235,8 @@ export default async function DashboardPage() {
               : "Bắt đầu bằng bài kiểm tra đầu vào, nhận gợi ý theo điểm yếu, vào Gym để luyện kỹ năng và thử Contests khi muốn kiểm tra sức bền."}
           </p>
         </section>
+
+        <StreakCard summary={await streak} weeks={16} />
 
         {showV2 ? (
           <section className="grid gap-4">

@@ -1,11 +1,13 @@
 import { UserRound } from "lucide-react";
 import { updateProfileAction } from "@/app/profile/actions";
 import { ExistingEmailVerifyCard } from "@/components/auth/ExistingEmailVerifyCard";
+import { StreakCard } from "@/components/streak/StreakCard";
 import { FormSubmitButton } from "@/components/ui/FormSubmitButton";
 import { isAuthEmailFlowsEnabled, maskEmail } from "@/lib/auth/policy";
 import { requireUser } from "@/lib/auth/session";
 import { leaderboardNamePattern } from "@/lib/leaderboard-name";
 import { prisma } from "@/lib/prisma";
+import { getUserStreakSummary } from "@/lib/streak/service";
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -20,7 +22,10 @@ export default async function ProfilePage({ searchParams }: PageProps) {
   const params = await searchParams;
   const message = typeof params.message === "string" ? params.message : undefined;
   const error = typeof params.error === "string" ? params.error : undefined;
-  const profile = await prisma.userProfile.findUnique({ where: { userId: user.id } });
+  const [profile, streak] = await Promise.all([
+    prisma.userProfile.findUnique({ where: { userId: user.id } }),
+    getUserStreakSummary(user.id, 52 * 7),
+  ]);
 
   return (
     <div className="mx-auto grid max-w-3xl gap-6">
@@ -47,6 +52,8 @@ export default async function ProfilePage({ searchParams }: PageProps) {
         maskedEmail={maskEmail(user.email)}
         emailFlowsEnabled={isAuthEmailFlowsEnabled()}
       />
+
+      <StreakCard summary={streak} weeks={52} />
 
       <form action={updateProfileAction} className="form-sheet grid gap-5 p-4 sm:p-6">
         <h2 className="section-title">Thông tin hồ sơ</h2>

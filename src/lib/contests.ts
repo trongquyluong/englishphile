@@ -7,6 +7,7 @@ import { checkQuestionAnswer } from "@/lib/answer-checking";
 import { toStoredContestAttemptResult } from "@/lib/dto/contest-attempt";
 import { generateSlug } from "@/lib/import/duplicates";
 import { prisma } from "@/lib/prisma";
+import { recordSubmissionActivity } from "@/lib/streak/service";
 import {
   evaluateLockedContestStart,
   getContestAvailabilityDecision,
@@ -577,8 +578,9 @@ export async function submitContestAttempt(
   answersBySection: Record<string, Record<string, unknown>> = {},
   timing?: TimedContestOperation,
 ) {
+  let result: ContestAttempt;
   try {
-    return await prisma.$transaction(async (tx) => {
+    result = await prisma.$transaction(async (tx) => {
       const locked = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT "id" FROM "Contest" WHERE "id" = ${contest.id} FOR UPDATE
       `;
@@ -678,6 +680,8 @@ export async function submitContestAttempt(
     if (error && typeof error === "object" && "code" in error && error.code === "P2034") throw new ContestSubmissionConflict();
     throw error;
   }
+  await recordSubmissionActivity(userId, "contest", result?.submittedAt);
+  return result;
 }
 
 export async function settleExpiredContests() {

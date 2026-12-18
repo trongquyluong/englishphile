@@ -43,6 +43,12 @@ body:has([data-mock-room="active"]) #main-content {
   --focus: var(--accent);
   --chart-track: light-dark(#e3e8ef, #34445d);
   --chart-fill: var(--accent);
+  --activity-empty: var(--panel-muted);
+  --activity-low: light-dark(#ead3af, #503d29);
+  --activity-medium: light-dark(#d3aa74, #795632);
+  --activity-high: light-dark(#a7713b, #b78145);
+  --activity-peak: light-dark(#75441c, #e3ac6f);
+  --activity-freeze: light-dark(#c6e5f6, #2a506d);
   --scrim: light-dark(rgb(22 35 56 / 52%), rgb(0 0 0 / 68%));
   --shadow-ink: light-dark(rgb(32 45 66 / 18%), rgb(0 0 0 / 36%));
 
@@ -62,6 +68,63 @@ body:has([data-mock-room="active"]) #main-content {
 }
 
 :root[data-theme="dark"] { color-scheme: dark; }
+
+.activity-calendar-scroll {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.activity-calendar-plot {
+  --activity-cell-size: 0.625rem;
+  --activity-cell-gap: 0.1875rem;
+}
+
+@media (min-width: 640px) {
+  .activity-calendar-plot[data-weeks="16"] {
+    --activity-cell-size: 0.875rem;
+    --activity-cell-gap: 0.25rem;
+  }
+}
+
+.activity-calendar-grid,
+.activity-calendar-days {
+  padding-block: 0.1875rem;
+}
+
+.activity-calendar-grid {
+  display: flex;
+  gap: var(--activity-cell-gap);
+  width: max-content;
+  padding-inline: 0.25rem;
+}
+
+.activity-calendar-column,
+.activity-calendar-days {
+  display: grid;
+  grid-template-rows: 1rem repeat(7, var(--activity-cell-size));
+  gap: var(--activity-cell-gap);
+}
+
+.activity-calendar-column { width: var(--activity-cell-size); }
+.activity-calendar-days span { line-height: var(--activity-cell-size); }
+
+.activity-calendar-cell {
+  display: inline-grid;
+  place-items: center;
+  width: var(--activity-cell-size, 0.625rem);
+  height: var(--activity-cell-size, 0.625rem);
+  border-radius: 0.125rem;
+  background: var(--activity-empty);
+}
+
+button.activity-calendar-cell { cursor: pointer; }
+button.activity-calendar-cell:hover { outline: 1px solid var(--control-line); }
+button.activity-calendar-cell:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--focus); outline-offset: 1px; }
+.activity-calendar-cell[data-level="1"] { background: var(--activity-low); }
+.activity-calendar-cell[data-level="2"] { background: var(--activity-medium); }
+.activity-calendar-cell[data-level="3"] { background: var(--activity-high); }
+.activity-calendar-cell[data-level="4"] { background: var(--activity-peak); }
+.activity-calendar-cell[data-level="freeze"] { background: var(--activity-freeze); color: var(--info); }
 
 @theme inline {
   --color-background: var(--background);

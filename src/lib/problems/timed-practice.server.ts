@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
 import { questionSetVersion } from "@/lib/question-set-version";
 import { persistProblemSubmission } from "@/lib/problems/persist-submission";
+import { recordSubmissionActivity } from "@/lib/streak/service";
 import { isTimedPractice, type PracticeAttemptOperation, type PracticeAttemptState } from "@/lib/problems/timed-practice";
 import { PracticeSubmissionInputError, PRACTICE_INPUT_LIMITS, requireAnswerKeysBelongToQuestions, requireSupportedQuestionAnswerShapes } from "@/lib/security/submission-input";
 
@@ -56,7 +57,8 @@ async function closeAttempt(tx: Transaction, row: TimedPracticeAttempt, at: Date
 }
 
 export async function updateTimedPractice(userId: string, problemId: string, input: PracticeAttemptOperation): Promise<PracticeAttemptState> {
-  return prisma.$transaction(async (tx) => {
+  let submittedAt: Date | undefined;
+  const result = await prisma.$transaction(async (tx): Promise<PracticeAttemptState> => {
     if (input.operation === "start") {
       const startKey = "timed-practice:" + userId + ":" + problemId;
       await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${startKey}, 0))::text`;
@@ -66,6 +68,7 @@ export async function updateTimedPractice(userId: string, problemId: string, inp
     const now = await readClock(tx);
     if (row && !row.closedAt && now >= row.deadline) {
       row = await closeAttempt(tx, row, row.deadline, row.answers as Record<string, unknown>);
+      if (row.submissionId) submittedAt = row.closedAt ?? undefined;
     }
 
     if (input.operation === "read") return row ? state(row, now) : { kind: "ready" };
@@ -106,13 +109,19 @@ export async function updateTimedPractice(userId: string, problemId: string, inp
     requireSupportedQuestionAnswerShapes(input.answers, questions);
     const answers = { ...row.answers as Record<string, unknown>, ...input.answers };
     if (Buffer.byteLength(JSON.stringify(answers), "utf8") > PRACTICE_INPUT_LIMITS.maxAnswersBytes) throw new PracticeSubmissionInputError();
-    if (input.operation === "submit") return state(await closeAttempt(tx, row, now, answers), now);
+    if (input.operation === "submit") {
+      const completed = await closeAttempt(tx, row, now, answers);
+      if (completed.submissionId) submittedAt = now;
+      return state(completed, now);
+    }
     row = await tx.timedPracticeAttempt.update({
       where: { id: row.id },
       data: { answers: answers as Prisma.InputJsonObject, revision: { increment: 1 } },
     });
     return state(row, now);
   }, { timeout: 12_000 });
+  await recordSubmissionActivity(userId, "gym", submittedAt);
+  return result;
 }
 
 export async function settleExpiredPractice() {

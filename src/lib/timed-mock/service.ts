@@ -3,6 +3,7 @@ import "server-only";
 import { isDeepStrictEqual } from "node:util";
 import { Prisma, type TimedMockAttempt } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { recordSubmissionActivity } from "@/lib/streak/service";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import type { ContestStructure } from "@/lib/contest-catalog-filter";
 import { archiveSlug, type ArchiveRegistration } from "./archive-registration";
@@ -166,7 +167,7 @@ export async function lockMockAttempt(tx: Transaction, id: string, userId?: stri
 }
 
 export async function startMock(slug: string, userId: string) {
-  return prisma.$transaction(async tx => {
+  const result = await prisma.$transaction(async tx => {
     const contest = await contestForMock(slug, tx);
     if (!contest) throw missing();
     const { paper } = contest;
@@ -185,6 +186,8 @@ export async function startMock(slug: string, userId: string) {
     });
     return projectAttempt(created, contest.title, now);
   });
+  if (result.submittedAt) await recordSubmissionActivity(userId, "contest", new Date(result.submittedAt));
+  return result;
 }
 
 type MockOperation =
@@ -194,7 +197,7 @@ type MockOperation =
 export async function changeMock(slug: string, attemptId: string, userId: string, input: MockOperation) {
   const contest = await contestForMock(slug);
   if (!contest) throw missing();
-  return prisma.$transaction(async tx => {
+  const result = await prisma.$transaction(async tx => {
     const row = await lockMockAttempt(tx, attemptId, userId, contest.id);
     const now = await mockClock(tx);
     if (row.submittedAt) return projectAttempt(row, contest.title, now);
@@ -219,6 +222,8 @@ export async function changeMock(slug: string, attemptId: string, userId: string
     });
     return projectAttempt(updated, contest.title, now);
   });
+  if (result.submittedAt) await recordSubmissionActivity(userId, "contest", new Date(result.submittedAt));
+  return result;
 }
 
 export async function latestMock(slug: string, userId: string) {
@@ -250,12 +255,15 @@ export async function getMockReview(slug: string, attemptId: string, userId: str
 
 export async function settleExpiredMocks() {
   if (!timedMockEnabled()) return 0;
-  return prisma.$transaction(async tx => {
+  const completed = await prisma.$transaction(async tx => {
     const now = await mockClock(tx);
     const rows = await tx.$queryRaw<TimedMockAttempt[]>`
       SELECT * FROM "TimedMockAttempt" WHERE "submittedAt" IS NULL AND "deadline" <= ${now}
       ORDER BY "deadline" FOR UPDATE SKIP LOCKED LIMIT 25`;
-    for (const row of rows) await complete(tx, row, now);
-    return rows.length;
+    const completed = [];
+    for (const row of rows) completed.push(await complete(tx, row, now));
+    return completed;
   });
+  await Promise.all(completed.map((row) => recordSubmissionActivity(row.userId, "contest", row.submittedAt)));
+  return completed.length;
 }

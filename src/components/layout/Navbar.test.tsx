@@ -47,6 +47,8 @@ describe("Navbar", () => {
     expect(buttons.some((button) => />Cá nhân<svg/.test(button))).toBe(true);
     expect(buttons.some((button) => />Quản trị<svg/.test(button))).toBe(true);
     expect(buttons.some((button) => /aria-label="Thông báo"/.test(button))).toBe(true);
+    expect(html).toMatch(/aria-label="Chuỗi học"[\s\S]*aria-label="Thông báo"/);
+    expect(html).toContain('class="max-w-28 truncate min-[1440px]:sr-only"');
     expect(html).toContain('href="/vocabulary"');
     expect(html).toContain(">Từ vựng<");
     expect(html).toMatch(/href="\/gym"[\s\S]*href="\/vocabulary"/);
@@ -73,6 +75,7 @@ describe("Navbar", () => {
     expect(guestHtml).toContain('aria-label="Giao diện tối"');
     expect(guestHtml).toMatch(/class="hidden items-center gap-2 whitespace-nowrap lg:flex"/);
     expect(guestHtml).not.toContain(">Cá nhân<");
+    expect(guestHtml).not.toContain('aria-label="Chuỗi học"');
     expect(guestHtml).not.toContain(">Quản trị<");
   });
 });

@@ -9,6 +9,7 @@ import { BrandMark } from "@/components/layout/BrandMark";
 import { adminGroups } from "@/components/admin/AdminNavigation";
 import { NavLinks } from "@/components/layout/NavLinks";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { StreakPill } from "@/components/streak/StreakPill";
 import { roleLabels } from "@/lib/labels";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Role } from "@prisma/client";
@@ -144,13 +145,14 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
   const visibleUserLinks = showDiagnosticLink
     ? userLinks
     : userLinks.filter((link) => link.href !== "/diagnostic");
+  const compactAccountLabel = canAdmin ? " min-[1440px]:sr-only" : "";
 
   return (
     <header data-shell-header className="sticky top-0 z-40 border-b border-line bg-paper">
       <div className="mx-auto flex min-h-(--nav-height) w-full max-w-7xl items-center gap-3 px-(--page-gutter)">
         <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg pr-2 font-semibold">
           <BrandMark />
-          <span className="font-serif text-xl leading-tight tracking-tight max-[360px]:sr-only">Englishphile</span>
+          <span className="font-serif text-xl leading-tight tracking-tight max-[480px]:text-base max-[380px]:sr-only">Englishphile</span>
         </Link>
 
         <nav className="hidden shrink-0 flex-nowrap items-center gap-0.5 whitespace-nowrap [&>a]:px-2 min-[1440px]:flex" aria-label="Điều hướng chính">
@@ -175,7 +177,8 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
           ) : null}
         </nav>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 sm:gap-2 min-[1440px]:shrink">
+          {user && <StreakPill />}
           <NotificationBell isAuthenticated={Boolean(user)} />
           <ThemeSwitch />
           <div className="min-[1440px]:hidden">
@@ -225,11 +228,11 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
             <>
               <Link
                 href="/dashboard"
-                className="hidden min-h-11 items-center gap-2 rounded-full px-2.5 text-sm text-ink-soft transition-[background-color,color] duration-150 hover:bg-panel-muted hover:text-foreground lg:flex"
+                className="hidden min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2.5 text-sm text-ink-soft transition-[background-color,color] duration-150 hover:bg-panel-muted hover:text-foreground lg:flex"
               >
-                <UserRound className="size-4" aria-hidden="true" />
-                <span className="max-w-28 truncate">{user.displayName}</span>
-                <span className="shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong">
+                <UserRound className="size-4 shrink-0" aria-hidden="true" />
+                <span className={`max-w-28 truncate${compactAccountLabel}`}>{user.displayName}</span>
+                <span className={`shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong${compactAccountLabel}`}>
                   {roleLabels[user.role]}
                 </span>
               </Link>
