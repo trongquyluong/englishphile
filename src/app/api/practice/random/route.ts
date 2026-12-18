@@ -4,7 +4,7 @@ import { checkQuestionAnswer, getProblemStatusFromSubmission, getSubmissionStatu
 import { getCurrentUser } from "@/lib/auth/session";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
 import { prisma } from "@/lib/prisma";
-import { recordSubmissionActivity } from "@/lib/streak/service";
+import { recordGymActivity, type DailyChallengeSubmission } from "@/lib/daily-challenge/service";
 import { learnerFeedbackForCorrectness, toRandomPracticeResultDTO } from "@/lib/dto/submission";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import { ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
@@ -71,8 +71,9 @@ export async function POST(request: Request) {
 
   const submittedAt = new Date();
   let results: Array<{ question: (typeof questions)[number]; studentAnswer: unknown } & ReturnType<typeof checkQuestionAnswer>>;
+  let completedSubmissions: DailyChallengeSubmission[];
   try {
-    results = await prisma.$transaction(async (tx) => {
+    ({ results, completedSubmissions } = await prisma.$transaction(async (tx) => {
     // Repeat eligibility and answer validation against the transaction's
     // snapshot so withdrawn or edited questions cannot be scored from stale data.
     const currentQuestions = await tx.question.findMany({
@@ -103,6 +104,7 @@ export async function POST(request: Request) {
       },
       select: { id: true, problemId: true },
     });
+    const completed: DailyChallengeSubmission[] = [];
     for (const [problemId, group] of groups) {
       const publishedIds = publishedQuestions.filter((question) => question.problemId === problemId).map((question) => question.id);
       const selectedIds = new Set(group.map((result) => result.question.id));
@@ -113,7 +115,7 @@ export async function POST(request: Request) {
       const status = getSubmissionStatus(group);
       const bestScore = total > 0 ? score / total : null;
 
-      await tx.submission.create({
+      const submission = await tx.submission.create({
         data: {
           userId: user.id,
           problemId,
@@ -133,6 +135,7 @@ export async function POST(request: Request) {
           },
         },
       });
+      if (completeProblem) completed.push({ id: submission.id, problemId, score, total });
 
       const existing = await tx.userProblemStatus.findUnique({
         where: { userId_problemId: { userId: user.id, problemId } },
@@ -156,8 +159,8 @@ export async function POST(request: Request) {
         },
       });
     }
-    return currentResults;
-    }, { isolationLevel: "Serializable" });
+    return { results: currentResults, completedSubmissions: completed };
+    }, { isolationLevel: "Serializable" }));
   } catch (error) {
     if (error instanceof ListeningLearnerUnavailableError) return NextResponse.json({ error: "Bài luyện không khả dụng." }, { status: 404 });
     if (error instanceof PracticeSubmissionInputError) {
@@ -181,6 +184,6 @@ export async function POST(request: Request) {
     })),
   });
 
-  await recordSubmissionActivity(user.id, "gym", submittedAt);
+  await recordGymActivity(user.id, submittedAt, completedSubmissions);
   return NextResponse.json(response);
 }

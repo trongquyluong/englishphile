@@ -13,6 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { DashboardStats } from "@/components/dashboard/DashboardStats";
+import { DailyChallengeCard } from "@/components/daily-challenge/DailyChallengeCard";
 import { StreakCard } from "@/components/streak/StreakCard";
 import { ResultCards } from "@/components/diagnostic-v2/ResultCards";
 import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
@@ -29,6 +30,7 @@ import {
 import { submissionHistorySummary, submissionStatusLabels } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
 import { getUserStreakSummary } from "@/lib/streak/service";
+import { getDailyChallengeSummary } from "@/lib/daily-challenge/service";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 
@@ -50,12 +52,16 @@ export default async function DashboardPage() {
   const canManageContent = isContentAdminUser(user);
   const showV2 = !canManageContent && pilotLearnerAllowed(user.id);
   const streak = getUserStreakSummary(user.id);
+  const challenge = await getDailyChallengeSummary(user.id).catch(() => null);
 
   // Historic submissions and recommendation inputs have no immutable content
   // provenance. Do not expose them while Listening delivery is disabled.
   if (!canManageContent && !isListeningLearnerEnabled()) return <>
     <HistoryUnavailable showNavigation />
-    <div className="mt-6"><StreakCard summary={await streak} weeks={16} /></div>
+    <div className="mt-6 grid min-w-0 gap-4">
+      <DailyChallengeCard initial={challenge} key={challenge?.serverNow} />
+      <StreakCard summary={await streak} weeks={16} />
+    </div>
     {showV2 ? <ResultCards userId={user.id} compact /> : null}
   </>;
 
@@ -169,6 +175,7 @@ export default async function DashboardPage() {
           </div>
         </section>
 
+        <DailyChallengeCard initial={challenge} key={challenge?.serverNow} />
         <StreakCard summary={await streak} weeks={16} />
 
         <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -236,6 +243,7 @@ export default async function DashboardPage() {
           </p>
         </section>
 
+        <DailyChallengeCard initial={challenge} key={challenge?.serverNow} />
         <StreakCard summary={await streak} weeks={16} />
 
         {showV2 ? (

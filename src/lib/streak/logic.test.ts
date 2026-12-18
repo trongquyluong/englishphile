@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { applyActiveDay, dateInVietnam, effectiveStreak, emptyStreak, isoWeekForDate, nextStreakMilestone, vietnamMidnight } from "./logic";
+import {
+  applyActiveDay, dateInVietnam, effectiveStreak, emptyStreak, evaluateWeeklyGoal, isWeeklyGoalDays,
+  isoWeekForDate, nextStreakMilestone, vietnamMidnight,
+} from "./logic";
 
 describe("Vietnam activity calendar", () => {
   it("changes date and ISO week at midnight in Vietnam", () => {
@@ -14,6 +17,57 @@ describe("Vietnam activity calendar", () => {
     expect(isoWeekForDate("2026-01-01")).toBe("2026-W01");
     expect(isoWeekForDate("2027-01-03")).toBe("2026-W53");
     expect(isoWeekForDate("2027-01-04")).toBe("2027-W01");
+  });
+});
+
+describe("weekly study goal", () => {
+  const state = { weeklyGoalDays: 5, weeklyGoalsHit: 2, lastWeeklyGoalAwardedWeek: "2026-W50" };
+  const activity = [
+    { activityDate: "2026-12-13", totalUnits: 1, freezeUsed: false },
+    { activityDate: "2026-12-14", totalUnits: 3, freezeUsed: false },
+    { activityDate: "2026-12-15", totalUnits: 0, freezeUsed: true },
+    { activityDate: "2026-12-16", totalUnits: 1, freezeUsed: false },
+    { activityDate: "2026-12-17", totalUnits: 1, freezeUsed: false },
+  ];
+
+  it("counts only the current Monday–Sunday week at the Vietnam boundary", () => {
+    const sunday = dateInVietnam(new Date("2026-12-20T16:59:59Z"));
+    const monday = dateInVietnam(new Date("2026-12-20T17:00:00Z"));
+    expect(evaluateWeeklyGoal(sunday, activity, state).weeklyGoal).toMatchObject({ week: "2026-W51", completedDays: 3 });
+    const next = evaluateWeeklyGoal(monday, activity, state).weeklyGoal;
+    expect(next).toMatchObject({ week: "2026-W52", completedDays: 0 });
+    expect(next.days[0]).toEqual({ activityDate: "2026-12-21", status: "empty" });
+    expect(next.days[6]).toEqual({ activityDate: "2026-12-27", status: "future" });
+  });
+
+  it("lists frozen, future and inactive days without adding them to progress", () => {
+    const { weeklyGoal } = evaluateWeeklyGoal("2026-12-18", activity, state);
+    expect(weeklyGoal.completedDays).toBe(3);
+    expect(weeklyGoal.days.map(({ status }) => status)).toEqual([
+      "active", "frozen", "active", "active", "empty", "future", "future",
+    ]);
+  });
+
+  it("awards exactly once when a goal changes midweek and can award again the following week", () => {
+    const today = "2026-12-17";
+    expect(evaluateWeeklyGoal(today, activity, state).awardWeek).toBeNull();
+    const first = evaluateWeeklyGoal(today, activity, state, 3);
+    expect(first).toMatchObject({ awardWeek: "2026-W51", weeklyGoal: { targetDays: 3, weeklyGoalsHit: 3, achievedThisWeek: true } });
+    const awarded = { ...state, weeklyGoalsHit: 3, lastWeeklyGoalAwardedWeek: first.awardWeek };
+    expect(evaluateWeeklyGoal(today, activity, awarded, 7)).toMatchObject({
+      awardWeek: null, weeklyGoal: { targetDays: 7, weeklyGoalsHit: 3, achievedThisWeek: false },
+    });
+    expect(evaluateWeeklyGoal(today, activity, awarded, 3)).toMatchObject({
+      awardWeek: null, weeklyGoal: { targetDays: 3, weeklyGoalsHit: 3, achievedThisWeek: true },
+    });
+    const newWeek = [21, 22, 23].map((day) => ({ activityDate: `2026-12-${day}`, totalUnits: 1, freezeUsed: false }));
+    expect(evaluateWeeklyGoal("2026-12-23", newWeek, awarded, 3)).toMatchObject({
+      awardWeek: "2026-W52", weeklyGoal: { weeklyGoalsHit: 4, achievedThisWeek: true },
+    });
+  });
+
+  it("accepts only integer targets from 3 to 7", () => {
+    expect([2, 3, 3.5, 7, 8, "5", null].map(isWeeklyGoalDays)).toEqual([false, true, false, true, false, false, false]);
   });
 });
 

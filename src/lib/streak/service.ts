@@ -1,12 +1,14 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
-  applyActiveDay, dateInVietnam, DEFAULT_ACTIVITY_DAYS, effectiveStreak, emptyActivityDay, emptyStreak,
-  MAX_ACTIVITY_DAYS, MIN_ACTIVITY_DAYS, nextStreakMilestone, refillWeeklyFreeze, shiftDate, vietnamMidnight,
-  type ActivityDay, type StreakState, type StreakSummary,
+  applyActiveDay, dateInVietnam, DEFAULT_ACTIVITY_DAYS, DEFAULT_WEEKLY_GOAL_DAYS, effectiveStreak,
+  emptyActivityDay, emptyStreak, evaluateWeeklyGoal, isWeeklyGoalDays, isoWeekForDate,
+  MAX_ACTIVITY_DAYS, MIN_ACTIVITY_DAYS, nextStreakMilestone, refillWeeklyFreeze, shiftDate, vietnamMidnight, weekStart,
+  type ActivityDay, type StreakState, type StreakSummary, type WeeklyGoalState,
 } from "./logic";
 
 type Transaction = Prisma.TransactionClient;
+type StoredStreak = StreakState & WeeklyGoalState;
 const activityCounters = {
   gym: "gymCount", vocabulary: "vocabSessions", contest: "contestCount", writing: "writingCount",
 } as const;
@@ -23,6 +25,7 @@ const daySelect = {
 const streakSelect = {
   currentStreak: true, longestStreak: true, totalActiveDays: true, lastActiveDate: true,
   freezeRemaining: true, freezeCap: true, lastFreezeGrantWeek: true,
+  weeklyGoalDays: true, weeklyGoalsHit: true, lastWeeklyGoalAwardedWeek: true,
 } satisfies Prisma.UserStreakSelect;
 
 function withStreakTransaction<T>(userId: string, run: (tx: Transaction) => Promise<T>): Promise<T> {
@@ -34,7 +37,7 @@ function withStreakTransaction<T>(userId: string, run: (tx: Transaction) => Prom
   }, { isolationLevel: "ReadCommitted", maxWait: 750, timeout: 4_000 });
 }
 
-async function loadOrBackfill(tx: Transaction, userId: string, today: string): Promise<StreakState> {
+async function loadOrBackfill(tx: Transaction, userId: string, today: string): Promise<StoredStreak> {
   const saved = await tx.userStreak.findUnique({ where: { userId }, select: streakSelect });
   if (saved) return saved;
 
@@ -65,11 +68,41 @@ async function loadOrBackfill(tx: Transaction, userId: string, today: string): P
     state = next.state;
     for (const frozen of next.frozenDates) days.set(frozen, { ...emptyActivityDay(frozen), freezeUsed: true });
   }
-  await tx.userStreak.create({ data: { userId, ...state } });
+  const streak = await tx.userStreak.create({
+    data: { userId, ...state, weeklyGoalDays: DEFAULT_WEEKLY_GOAL_DAYS }, select: streakSelect,
+  });
   if (days.size) {
     await tx.userDailyActivity.createMany({ data: [...days.values()].map((day) => ({ userId, ...day })) });
   }
-  return state;
+  return streak;
+}
+
+function currentWeekRows(tx: Transaction, userId: string, today: string) {
+  return tx.userDailyActivity.findMany({
+    where: { userId, activityDate: { gte: weekStart(today), lte: today } },
+    select: { activityDate: true, totalUnits: true, freezeUsed: true },
+  });
+}
+
+async function syncWeeklyGoal(
+  tx: Transaction,
+  userId: string,
+  state: WeeklyGoalState,
+  today: string,
+  rows: readonly Pick<ActivityDay, "activityDate" | "totalUnits" | "freezeUsed">[],
+  targetDays = state.weeklyGoalDays,
+) {
+  const { weeklyGoal, awardWeek } = evaluateWeeklyGoal(today, rows, state, targetDays);
+  if (awardWeek || targetDays !== state.weeklyGoalDays) {
+    await tx.userStreak.update({
+      where: { userId },
+      data: {
+        weeklyGoalDays: targetDays,
+        ...(awardWeek ? { weeklyGoalsHit: { increment: 1 }, lastWeeklyGoalAwardedWeek: awardWeek } : {}),
+      },
+    });
+  }
+  return weeklyGoal;
 }
 
 async function submittedCount(tx: Transaction, userId: string, source: SubmissionSource, date: string) {
@@ -108,8 +141,8 @@ async function applyLateDay(tx: Transaction, userId: string, state: StreakState,
 
 export async function recordDailyActivity(userId: string, source: ActivitySource, at = new Date()): Promise<void> {
   const date = dateInVietnam(at);
-  const today = dateInVietnam(new Date());
   await withStreakTransaction(userId, async (tx) => {
+    const today = dateInVietnam(new Date());
     const state = await loadOrBackfill(tx, userId, today);
     const where = { userId_activityDate: { userId, activityDate: date } };
     const saved = await tx.userDailyActivity.findUnique({ where, select: daySelect });
@@ -118,21 +151,25 @@ export async function recordDailyActivity(userId: string, source: ActivitySource
     // The submission table is authoritative. This covers replayed requests,
     // simultaneous submits, and the submission already included in first backfill.
     const count = source === "vocabulary" ? previous.vocabSessions + 1 : await submittedCount(tx, userId, source, date);
-    if (count <= previous[counter]) return;
-    const day = {
-      ...previous, [counter]: count, totalUnits: previous.totalUnits + count - previous[counter], freezeUsed: false,
-    };
-    await tx.userDailyActivity.upsert({ where, create: { userId, ...day }, update: day });
-    if (previous.totalUnits > 0) return;
-
-    const next = applyActiveDay(state, date);
-    const updated = next.state === state ? await applyLateDay(tx, userId, state, previous.freezeUsed) : next.state;
-    if (next.frozenDates.length) {
-      await tx.userDailyActivity.createMany({
-        data: next.frozenDates.map((activityDate) => ({ userId, activityDate, freezeUsed: true })),
-      });
+    if (count > previous[counter]) {
+      const day = {
+        ...previous, [counter]: count, totalUnits: previous.totalUnits + count - previous[counter], freezeUsed: false,
+      };
+      await tx.userDailyActivity.upsert({ where, create: { userId, ...day }, update: day });
+      if (previous.totalUnits === 0) {
+        const next = applyActiveDay(state, date);
+        const updated = next.state === state ? await applyLateDay(tx, userId, state, previous.freezeUsed) : next.state;
+        if (next.frozenDates.length) {
+          await tx.userDailyActivity.createMany({
+            data: next.frozenDates.map((activityDate) => ({ userId, activityDate, freezeUsed: true })),
+          });
+        }
+        await tx.userStreak.update({ where: { userId }, data: updated });
+      }
     }
-    await tx.userStreak.update({ where: { userId }, data: updated });
+    if (state.lastWeeklyGoalAwardedWeek !== isoWeekForDate(today)) {
+      await syncWeeklyGoal(tx, userId, state, today, await currentWeekRows(tx, userId, today));
+    }
   });
 }
 
@@ -148,11 +185,11 @@ export async function recordSubmissionActivity(userId: string, source: Submissio
 
 export async function getUserStreakSummary(userId: string, days = DEFAULT_ACTIVITY_DAYS): Promise<StreakSummary | null> {
   const windowDays = Number.isInteger(days) ? Math.min(MAX_ACTIVITY_DAYS, Math.max(MIN_ACTIVITY_DAYS, days)) : DEFAULT_ACTIVITY_DAYS;
-  const today = dateInVietnam(new Date());
-  const start = shiftDate(today, 1 - windowDays);
   try {
     return await withStreakTransaction(userId, async (tx) => {
-      const saved = await loadOrBackfill(tx, userId, today);
+      const today = dateInVietnam(new Date());
+      const start = shiftDate(today, 1 - windowDays);
+      const { weeklyGoalDays, weeklyGoalsHit, lastWeeklyGoalAwardedWeek, ...saved } = await loadOrBackfill(tx, userId, today);
       const refilled = refillWeeklyFreeze(saved, today);
       if (refilled !== saved) {
         const { freezeRemaining, lastFreezeGrantWeek } = refilled;
@@ -164,17 +201,32 @@ export async function getUserStreakSummary(userId: string, days = DEFAULT_ACTIVI
       });
       const byDate = new Map(rows.map((row) => [row.activityDate, row]));
       const frozen = new Set(frozenDates);
+      const activity = Array.from({ length: windowDays }, (_, index) => {
+        const date = shiftDate(start, index);
+        return byDate.get(date) ?? { ...emptyActivityDay(date), freezeUsed: frozen.has(date) };
+      });
+      const weeklyGoal = await syncWeeklyGoal(tx, userId, { weeklyGoalDays, weeklyGoalsHit, lastWeeklyGoalAwardedWeek }, today, activity);
       return {
         ...state, today,
         activeToday: state.lastActiveDate === today,
         nextMilestone: nextStreakMilestone(state.currentStreak),
-        days: Array.from({ length: windowDays }, (_, index) => {
-          const date = shiftDate(start, index);
-          return byDate.get(date) ?? { ...emptyActivityDay(date), freezeUsed: frozen.has(date) };
-        }),
+        days: activity,
+        weeklyGoal,
       };
     });
   } catch {
     return null;
   }
+}
+
+export async function updateWeeklyGoalDays(userId: string, days: number) {
+  if (!isWeeklyGoalDays(days)) throw new RangeError("Weekly goal must be between 3 and 7 days");
+  return withStreakTransaction(userId, async (tx) => {
+    const today = dateInVietnam(new Date());
+    const state = await loadOrBackfill(tx, userId, today);
+    const weekRows = await currentWeekRows(tx, userId, today);
+    const { frozenDates } = effectiveStreak(state, today);
+    const rows = [...weekRows, ...frozenDates.map((date) => ({ ...emptyActivityDay(date), freezeUsed: true }))];
+    return syncWeeklyGoal(tx, userId, state, today, rows, days);
+  });
 }

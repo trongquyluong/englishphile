@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Flame, Snowflake } from "lucide-react";
 import { ActivityHeatmap } from "@/components/streak/ActivityHeatmap";
+import { WeeklyGoalBar } from "@/components/streak/WeeklyGoalBar";
 import type { StreakSummary } from "@/lib/streak/logic";
 
 export function StreakCard({ summary, weeks }: { summary: StreakSummary | null; weeks: 16 | 52 }) {
@@ -43,6 +44,7 @@ export function StreakCard({ summary, weeks }: { summary: StreakSummary | null; 
               </span>
             </div>
           )}
+          {!showStats && <WeeklyGoalBar goal={summary.weeklyGoal} />}
           <ActivityHeatmap days={summary.days} weeks={weeks} />
           {summary.totalActiveDays === 0 && (
             <Link href="/gym" className="justify-self-start py-1 text-sm font-semibold text-accent-strong hover:underline">Bắt đầu luyện ở Gym</Link>

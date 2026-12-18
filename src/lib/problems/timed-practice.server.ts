@@ -8,7 +8,7 @@ import { prisma } from "@/lib/prisma";
 import { ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
 import { questionSetVersion } from "@/lib/question-set-version";
 import { persistProblemSubmission } from "@/lib/problems/persist-submission";
-import { recordSubmissionActivity } from "@/lib/streak/service";
+import { recordGymActivity, type DailyChallengeSubmission } from "@/lib/daily-challenge/service";
 import { isTimedPractice, type PracticeAttemptOperation, type PracticeAttemptState } from "@/lib/problems/timed-practice";
 import { PracticeSubmissionInputError, PRACTICE_INPUT_LIMITS, requireAnswerKeysBelongToQuestions, requireSupportedQuestionAnswerShapes } from "@/lib/security/submission-input";
 
@@ -44,20 +44,20 @@ async function closeAttempt(tx: Transaction, row: TimedPracticeAttempt, at: Date
       available = false;
     }
   }
-  if (available) {
-    await persistProblemSubmission(tx, {
+  const saved = available
+    ? await persistProblemSubmission(tx, {
       userId: row.userId, problemId: row.problemId, questions, answers,
       submissionId: "timed_practice_" + row.id, submittedAt: at,
-    });
-  }
-  return tx.timedPracticeAttempt.update({
+    }) : null;
+  const closed = await tx.timedPracticeAttempt.update({
     where: { id: row.id },
     data: { closedAt: at, submissionId: available ? "timed_practice_" + row.id : null, answers: {} },
   });
+  return { closed, submission: saved?.submission };
 }
 
 export async function updateTimedPractice(userId: string, problemId: string, input: PracticeAttemptOperation): Promise<PracticeAttemptState> {
-  let submittedAt: Date | undefined;
+  let submission: (DailyChallengeSubmission & { createdAt: Date }) | undefined;
   const result = await prisma.$transaction(async (tx): Promise<PracticeAttemptState> => {
     if (input.operation === "start") {
       const startKey = "timed-practice:" + userId + ":" + problemId;
@@ -67,8 +67,9 @@ export async function updateTimedPractice(userId: string, problemId: string, inp
       SELECT * FROM "TimedPracticeAttempt" WHERE "userId" = ${userId} AND "problemId" = ${problemId} FOR UPDATE`;
     const now = await readClock(tx);
     if (row && !row.closedAt && now >= row.deadline) {
-      row = await closeAttempt(tx, row, row.deadline, row.answers as Record<string, unknown>);
-      if (row.submissionId) submittedAt = row.closedAt ?? undefined;
+      const completed = await closeAttempt(tx, row, row.deadline, row.answers as Record<string, unknown>);
+      row = completed.closed;
+      submission = completed.submission;
     }
 
     if (input.operation === "read") return row ? state(row, now) : { kind: "ready" };
@@ -102,7 +103,7 @@ export async function updateTimedPractice(userId: string, problemId: string, inp
     const questions = await loadQuestions(tx, problemId);
     if (!questions.length || questionSetVersion(questions, getAuthSecret()) !== row.questionSetVersion) {
       const invalidated = await closeAttempt(tx, row, now, {});
-      return state(invalidated, now);
+      return state(invalidated.closed, now);
     }
     await requireLearnerProblemsAvailable(tx, [problemId]);
     requireAnswerKeysBelongToQuestions(input.answers, questions.map(({ id }) => id));
@@ -111,8 +112,8 @@ export async function updateTimedPractice(userId: string, problemId: string, inp
     if (Buffer.byteLength(JSON.stringify(answers), "utf8") > PRACTICE_INPUT_LIMITS.maxAnswersBytes) throw new PracticeSubmissionInputError();
     if (input.operation === "submit") {
       const completed = await closeAttempt(tx, row, now, answers);
-      if (completed.submissionId) submittedAt = now;
-      return state(completed, now);
+      submission = completed.submission;
+      return state(completed.closed, now);
     }
     row = await tx.timedPracticeAttempt.update({
       where: { id: row.id },
@@ -120,7 +121,19 @@ export async function updateTimedPractice(userId: string, problemId: string, inp
     });
     return state(row, now);
   }, { timeout: 12_000 });
-  await recordSubmissionActivity(userId, "gym", submittedAt);
+  if (submission) {
+    await recordGymActivity(userId, submission.createdAt, [submission]);
+  } else if (input.operation === "submit" && result.kind === "submitted") {
+    try {
+      const saved = await prisma.submission.findFirst({
+        where: { id: result.submissionId, userId, problemId },
+        select: { id: true, problemId: true, score: true, total: true, createdAt: true },
+      });
+      if (saved) await recordGymActivity(userId, saved.createdAt, [saved]);
+    } catch {
+      console.warn("TIMED_PRACTICE_ACTIVITY_UNAVAILABLE");
+    }
+  }
   return result;
 }
 

@@ -107,6 +107,10 @@ export function StreakPill() {
                 <dt className="text-ink-soft">Mốc tiếp theo</dt>
                 <dd className="font-semibold tabular-nums">{summary.nextMilestone ? `${summary.nextMilestone} ngày` : "Đã đạt 365 ngày"}</dd>
               </div>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-ink-soft">Tuần này</dt>
+                <dd className="font-semibold tabular-nums">{summary.weeklyGoal.completedDays}/{summary.weeklyGoal.targetDays} ngày</dd>
+              </div>
             </dl>
           )}
           <div className="flex flex-wrap gap-x-4 gap-y-1">

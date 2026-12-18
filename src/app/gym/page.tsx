@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { PracticeEntryLink } from "@/components/gym/PracticeEntryLink";
+import { DailyChallengeCard } from "@/components/daily-challenge/DailyChallengeCard";
 import { publicMetadata } from "@/lib/site-indexing";
 import { ArrowRight, BarChart3, BookOpen, Dumbbell, Headphones, PenTool, Target } from "lucide-react";
 import { ResultCards } from "@/components/diagnostic-v2/ResultCards";
 import { DifficultyBadge } from "@/components/ui/Badges";
 import { AccuracyBar, LearnerCard } from "@/components/ui/LearnerCard";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getDailyChallengeSummary } from "@/lib/daily-challenge/service";
 import { getRecommendedProblemsForStudent } from "@/lib/analytics/recommendations";
 import { getStudentSkillStats } from "@/lib/analytics/student";
 import {
@@ -50,6 +52,7 @@ const gymCards = [
 
 export default async function GymPage() {
   const user = await getCurrentUser();
+  const challenge = await getDailyChallengeSummary(user?.id).catch(() => null);
   const listeningEnabled = isListeningLearnerEnabled();
   const activeRetired = user ? await prisma.timedPracticeAttempt.findMany({
     where: {
@@ -83,6 +86,7 @@ export default async function GymPage() {
           <p className="mt-3 text-sm text-ink-soft">Gợi ý và tiến độ cá nhân tạm thời không khả dụng. Bạn vẫn có thể chọn kỹ năng để luyện tập.</p>
           <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary mt-4">Tạo buổi luyện theo mục tiêu</Link>
         </section>
+        <DailyChallengeCard initial={challenge} key={challenge?.serverNow} compact />
         {resumeRetired}
         {pilotResults}
         <section id="kho-gym" aria-label="Kho luyện tập Gym" className="ruled-list grid scroll-mt-4 gap-0">
@@ -211,6 +215,7 @@ export default async function GymPage() {
           </aside>
         ) : null}
       </section>
+      <DailyChallengeCard initial={challenge} key={challenge?.serverNow} compact />
       {resumeRetired}
       {pilotResults}
 

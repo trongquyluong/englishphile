@@ -5,7 +5,7 @@ import { checkQuestionAnswer, getSubmissionStatus } from "@/lib/answer-checking"
 import { getCurrentUser } from "@/lib/auth/session";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
 import { prisma } from "@/lib/prisma";
-import { recordSubmissionActivity } from "@/lib/streak/service";
+import { recordGymActivity, type DailyChallengeSubmission } from "@/lib/daily-challenge/service";
 import { isTimedPractice } from "@/lib/problems/timed-practice";
 import { persistProblemSubmission } from "@/lib/problems/persist-submission";
 import { listeningKeyForReview } from "@/lib/problems/listening-review";
@@ -113,7 +113,7 @@ export async function POST(request: Request) {
     let listeningTranscripts: ListeningTranscriptReviewDTO[] = [];
     try { listeningTranscripts = await getPracticeListeningTranscriptReviews({ submissionId, userId: user!.id }); } catch { console.error("LISTENING_TRANSCRIPT_REVIEW_FAILED"); }
     const problemPublished = saved.problem?.contentStatus === "PUBLISHED";
-    await recordSubmissionActivity(user!.id, "gym", saved.createdAt);
+    await recordGymActivity(user!.id, saved.createdAt, [saved]);
     return NextResponse.json(toSubmissionResultDTO({
       submissionId,
       status: saved.status,
@@ -162,7 +162,7 @@ export async function POST(request: Request) {
   }
 
   let outcome: {
-    submission: { id: string; createdAt: Date };
+    submission: DailyChallengeSubmission & { createdAt: Date };
     results: Array<{ question: (typeof questions)[number]; studentAnswer: unknown } & ReturnType<typeof checkQuestionAnswer>>;
     total: number;
     score: number;
@@ -262,7 +262,7 @@ export async function POST(request: Request) {
   }
 
   const { submission, results, total, score, status } = outcome;
-  await recordSubmissionActivity(user.id, "gym", submission.createdAt);
+  await recordGymActivity(user.id, submission.createdAt, [submission]);
 
   let listeningTranscripts: ListeningTranscriptReviewDTO[] = [];
   try {
