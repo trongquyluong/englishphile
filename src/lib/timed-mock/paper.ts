@@ -3,11 +3,9 @@ import { mockEditions } from "./feature";
 import { archiveRegistrationSchema, type ArchiveRegistration } from "./archive-registration";
 import { admissionExam } from "./admission-editions";
 import { describeMockWritingTask, writingTaskMetadata } from "./writing-task";
+import { formatMockPoints } from "./points";
 
-const pointFormat = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
-export function formatMockPoints(points: number, scale: number) {
-  return pointFormat.format(points / scale);
-}
+export { formatMockPoints } from "./points";
 
 const tenthsFormat = new Intl.NumberFormat("vi-VN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 export function formatMockWritingPoints(points: number, scale: number) {
