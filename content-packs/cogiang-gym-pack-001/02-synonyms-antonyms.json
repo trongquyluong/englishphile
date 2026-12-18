@@ -1,0 +1,1078 @@
+{
+  "sourceCollection": {
+    "name": "HSHK Ôn thi vào 10: Tiếng Anh — Synonyms & Antonyms 2022",
+    "description": "Bài tập chuyên đề từ đồng nghĩa (Closest Meaning) và từ trái nghĩa (Opposite Meaning) trình độ Chuyên Anh, chuyển hóa từ tệp gv_05_synonyms_antonyms.pdf kèm hiệu đính đáp án.",
+    "originalFileName": "gv_05_synonyms_antonyms.pdf",
+    "sourceType": "PDF",
+    "copyrightNote": "HSHK Ôn thi vào 10: Tiếng Anh (Bài tập chuyên đề Synonyms - Antonyms 2022); bản nhập chờ duyệt cho hệ thống Gym Englishphile."
+  },
+  "problems": [
+    {
+      "title": "HSHK 2022 — Synonyms (Closest Meaning)",
+      "slug": "gym-hshk-synonyms-2022",
+      "skillType": "MULTIPLE_CHOICE",
+      "questionType": "MCQ",
+      "difficulty": "CHUYEN",
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "statement": "Chọn từ hoặc cụm từ có nghĩa GẦN NHẤT (CLOSEST meaning) với phần được gạch chân trong mỗi câu.",
+      "instructions": "Đọc kỹ ngữ cảnh câu, chú ý sắc thái từ vựng nâng cao, collocations và idioms để chọn phương án đồng nghĩa chính xác nhất.",
+      "estimatedMinutes": 15,
+      "topics": [
+        "Synonyms",
+        "Vocabulary",
+        "Idioms"
+      ],
+      "questions": [
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "The researchers then <u>did</u> a second study with a much larger group of subjects.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "composed"
+            },
+            {
+              "label": "B",
+              "text": "collaborated"
+            },
+            {
+              "label": "C",
+              "text": "corrupted"
+            },
+            {
+              "label": "D",
+              "text": "conducted"
+            }
+          ],
+          "answer": {
+            "correctOption": "D",
+            "accepted": [
+              "D"
+            ],
+            "display": "D"
+          },
+          "explanation": "Cụm động từ \"do a study\" đồng nghĩa với \"conduct a study\" (tiến hành một nghiên cứu).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/collocations",
+            "questionNumber": 1
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "I think the time has now come when we'll simply have to <u>call it a day</u>.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "stop thinking"
+            },
+            {
+              "label": "B",
+              "text": "stop going"
+            },
+            {
+              "label": "C",
+              "text": "stop working"
+            },
+            {
+              "label": "D",
+              "text": "stop trying"
+            }
+          ],
+          "answer": {
+            "correctOption": "C",
+            "accepted": [
+              "C"
+            ],
+            "display": "C"
+          },
+          "explanation": "Thành ngữ \"call it a day\" nghĩa là ngừng làm việc (stop working), kết thúc công việc trong ngày.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/idioms",
+            "questionNumber": 2,
+            "originalSourceTag": "HSGTP2021",
+            "answerKeyCorrectedFrom": "B"
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "If you <u>lose</u> your key to the laboratory, you should inform security immediately.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "unlock"
+            },
+            {
+              "label": "B",
+              "text": "mislead"
+            },
+            {
+              "label": "C",
+              "text": "destroy"
+            },
+            {
+              "label": "D",
+              "text": "mislay"
+            }
+          ],
+          "answer": {
+            "correctOption": "D",
+            "accepted": [
+              "D"
+            ],
+            "display": "D"
+          },
+          "explanation": "Động từ \"lose\" (làm mất, để thất lạc đồ vật) đồng nghĩa gần nhất với \"mislay\" (để quên/làm thất lạc).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/vocabulary",
+            "questionNumber": 3
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "He <u>ate and drank</u> all the food on the table.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "consumed"
+            },
+            {
+              "label": "B",
+              "text": "divulged"
+            },
+            {
+              "label": "C",
+              "text": "retracted"
+            },
+            {
+              "label": "D",
+              "text": "conserved"
+            }
+          ],
+          "answer": {
+            "correctOption": "A",
+            "accepted": [
+              "A"
+            ],
+            "display": "A"
+          },
+          "explanation": "Động từ \"consume\" nghĩa là tiêu thụ, ăn uống, đồng nghĩa trực tiếp với cụm \"ate and drank\".",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/vocabulary",
+            "questionNumber": 4
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "There were so many riders on the crosstown bus that I was <u>shoved from one side to the other</u> on my way to work.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "maneuvered"
+            },
+            {
+              "label": "B",
+              "text": "crammed"
+            },
+            {
+              "label": "C",
+              "text": "jostled"
+            },
+            {
+              "label": "D",
+              "text": "abashed"
+            }
+          ],
+          "answer": {
+            "correctOption": "C",
+            "accepted": [
+              "C"
+            ],
+            "display": "C"
+          },
+          "explanation": "\"Jostle\" có nghĩa là xô đẩy qua lại trong đám đông, đồng nghĩa với \"shoved from one side to the other\".",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/vocabulary",
+            "questionNumber": 5
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "\"Look at that gymnast over there! Her joints must be really <u>easily bent without breaking</u>\", Anomy commented.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "elastic"
+            },
+            {
+              "label": "B",
+              "text": "pliable"
+            },
+            {
+              "label": "C",
+              "text": "flexible"
+            },
+            {
+              "label": "D",
+              "text": "slippery"
+            }
+          ],
+          "answer": {
+            "correctOption": "C",
+            "accepted": [
+              "C"
+            ],
+            "display": "C"
+          },
+          "explanation": "\"Flexible\" nghĩa là dẻo dai, dễ uốn cong mà không bị gãy (easily bent without breaking), rất phù hợp khi nói về khớp của vận động viên thể dục dụng cụ.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/vocabulary",
+            "questionNumber": 6
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "Students whose assignments are <u>copied</u> from another source will be severely penalized.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "plagiarized"
+            },
+            {
+              "label": "B",
+              "text": "repeated"
+            },
+            {
+              "label": "C",
+              "text": "cited"
+            },
+            {
+              "label": "D",
+              "text": "quoted"
+            }
+          ],
+          "answer": {
+            "correctOption": "A",
+            "accepted": [
+              "A"
+            ],
+            "display": "A"
+          },
+          "explanation": "Trong ngữ cảnh học thuật bị xử phạt vì sao chép từ nguồn khác, \"copied\" đồng nghĩa với \"plagiarized\" (đạo văn).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/vocabulary",
+            "questionNumber": 7,
+            "originalSourceTag": "HSGTPHN 2018"
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "He inherited a <u>lucrative</u> business from his father.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "lucid"
+            },
+            {
+              "label": "B",
+              "text": "losing"
+            },
+            {
+              "label": "C",
+              "text": "wealthy"
+            },
+            {
+              "label": "D",
+              "text": "profitable"
+            }
+          ],
+          "answer": {
+            "correctOption": "D",
+            "accepted": [
+              "D"
+            ],
+            "display": "D"
+          },
+          "explanation": "Tính từ \"lucrative\" nghĩa là sinh lời cao, béo bở, đồng nghĩa với \"profitable\" (có lãi).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/vocabulary",
+            "questionNumber": 8
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "The pilot miraculously survived the crash <u>unscathed</u>.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "unsurprised"
+            },
+            {
+              "label": "B",
+              "text": "unhurt"
+            },
+            {
+              "label": "C",
+              "text": "unhappy"
+            },
+            {
+              "label": "D",
+              "text": "undeterred"
+            }
+          ],
+          "answer": {
+            "correctOption": "B",
+            "accepted": [
+              "B"
+            ],
+            "display": "B"
+          },
+          "explanation": "\"Unscathed\" nghĩa là bình an vô sự, không bị thương tích nào, đồng nghĩa với \"unhurt\".",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/vocabulary",
+            "questionNumber": 9
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "Pounce de Leon searched in vain for a means of <u>rejuvenating</u> the aged.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "making weary again"
+            },
+            {
+              "label": "B",
+              "text": "making wealthy again"
+            },
+            {
+              "label": "C",
+              "text": "making young again"
+            },
+            {
+              "label": "D",
+              "text": "making merry again"
+            }
+          ],
+          "answer": {
+            "correctOption": "C",
+            "accepted": [
+              "C"
+            ],
+            "display": "C"
+          },
+          "explanation": "Động từ \"rejuvenate\" có nghĩa là làm trẻ lại, trẻ hóa, đồng nghĩa với \"making young again\".",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/vocabulary",
+            "questionNumber": 10
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "What makes American politics distinct from ours is the <u>grandiloquent</u> language, the sweep of the oratory and the belief that, when all else fails, you can rely on.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "bombastic"
+            },
+            {
+              "label": "B",
+              "text": "high-standard"
+            },
+            {
+              "label": "C",
+              "text": "prosaic"
+            },
+            {
+              "label": "D",
+              "text": "gratuitous"
+            }
+          ],
+          "answer": {
+            "correctOption": "A",
+            "accepted": [
+              "A"
+            ],
+            "display": "A"
+          },
+          "explanation": "\"Grandiloquent\" nghĩa là hoa mỹ, khoa trương, dùng từ đao to búa lớn, đồng nghĩa với \"bombastic\".",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/vocabulary",
+            "questionNumber": 11
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "For a decade, Brasilia has studied <u>centenarians</u>, looking for genes that contribute to longevity.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "people who live to be 100 or older"
+            },
+            {
+              "label": "B",
+              "text": "people who are vegetarians"
+            },
+            {
+              "label": "C",
+              "text": "people who want to be fruitarians"
+            },
+            {
+              "label": "D",
+              "text": "people who are extraordinary"
+            }
+          ],
+          "answer": {
+            "correctOption": "A",
+            "accepted": [
+              "A"
+            ],
+            "display": "A"
+          },
+          "explanation": "\"Centenarian\" là danh từ chỉ những người sống thọ từ 100 tuổi trở lên (people who live to be 100 or older).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/vocabulary",
+            "questionNumber": 12
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "I can see that he is completing his novel <u>with bells on</u>.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "carefully"
+            },
+            {
+              "label": "B",
+              "text": "sincerely"
+            },
+            {
+              "label": "C",
+              "text": "willingly"
+            },
+            {
+              "label": "D",
+              "text": "enthusiastically"
+            }
+          ],
+          "answer": {
+            "correctOption": "D",
+            "accepted": [
+              "D"
+            ],
+            "display": "D"
+          },
+          "explanation": "Thành ngữ \"with bells on\" diễn tả thái độ hào hứng, đầy nhiệt huyết, đồng nghĩa với \"enthusiastically\".",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/idioms",
+            "questionNumber": 13
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "She <u>kept her nose to the grindstone</u> all year and got the exam results she wanted.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "was apathetic"
+            },
+            {
+              "label": "B",
+              "text": "was high-spirited"
+            },
+            {
+              "label": "C",
+              "text": "was struggling"
+            },
+            {
+              "label": "D",
+              "text": "was assiduous"
+            }
+          ],
+          "answer": {
+            "correctOption": "D",
+            "accepted": [
+              "D"
+            ],
+            "display": "D"
+          },
+          "explanation": "Thành ngữ \"keep one's nose to the grindstone\" nghĩa là làm việc/học tập chăm chỉ không ngừng nghỉ, đồng nghĩa với \"be assiduous\" (chuyên cần, siêng năng).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/idioms",
+            "questionNumber": 14
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "We're a diverse society, so it's easier to teach our common academic standards in the classroom and <u>relegate</u> our diverse moralities to the privacy of the home.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "consign"
+            },
+            {
+              "label": "B",
+              "text": "revitalize"
+            },
+            {
+              "label": "C",
+              "text": "import"
+            },
+            {
+              "label": "D",
+              "text": "triumph"
+            }
+          ],
+          "answer": {
+            "correctOption": "A",
+            "accepted": [
+              "A"
+            ],
+            "display": "A"
+          },
+          "explanation": "Động từ \"relegate (something to)\" nghĩa là đẩy sang hoặc xếp vào một phạm vi riêng/vị trí phụ, đồng nghĩa với \"consign (something to)\".",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "synonyms/vocabulary",
+            "questionNumber": 15
+          }
+        }
+      ]
+    },
+    {
+      "title": "HSHK 2022 — Antonyms (Opposite Meaning)",
+      "slug": "gym-hshk-antonyms-2022",
+      "skillType": "MULTIPLE_CHOICE",
+      "questionType": "MCQ",
+      "difficulty": "CHUYEN",
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "statement": "Chọn từ hoặc cụm từ có nghĩa TRÁI NGƯỢC (OPPOSITE meaning) với phần được gạch chân trong mỗi câu.",
+      "instructions": "Xác định chính xác nghĩa của từ/cụm từ gạch chân trong ngữ cảnh câu rồi tìm phương án mang nghĩa đối lập rõ ràng nhất.",
+      "estimatedMinutes": 10,
+      "topics": [
+        "Antonyms",
+        "Vocabulary",
+        "Idioms"
+      ],
+      "questions": [
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "As a newspaper reporter, she always wanted to get information <u>at first hand</u>.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "slowly"
+            },
+            {
+              "label": "B",
+              "text": "easily"
+            },
+            {
+              "label": "C",
+              "text": "indirectly"
+            },
+            {
+              "label": "D",
+              "text": "directly"
+            }
+          ],
+          "answer": {
+            "correctOption": "C",
+            "accepted": [
+              "C"
+            ],
+            "display": "C"
+          },
+          "explanation": "Cụm \"at first hand\" nghĩa là trực tiếp (từ nguồn gốc ban đầu), nên trái nghĩa với \"indirectly\" (gián tiếp).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "antonyms/phrases",
+            "questionNumber": 1,
+            "answerKeyCorrectedFrom": "A"
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "That evening, our <u>impromptu</u> hosts took us to see women practicing the singing and dancing for which their Yi ethnic group is famous.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "bizarre"
+            },
+            {
+              "label": "B",
+              "text": "foolish"
+            },
+            {
+              "label": "C",
+              "text": "rehearsed"
+            },
+            {
+              "label": "D",
+              "text": "disarming"
+            }
+          ],
+          "answer": {
+            "correctOption": "C",
+            "accepted": [
+              "C"
+            ],
+            "display": "C"
+          },
+          "explanation": "\"Impromptu\" nghĩa là ngẫu hứng, không có sự chuẩn bị trước, nên trái nghĩa với \"rehearsed\" (được chuẩn bị, tập dượt trước).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "antonyms/vocabulary",
+            "questionNumber": 2
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "Many California mining towns <u>prospered</u> until the gold ran out and prospectors moved on to new areas, leaving boom towns to become ghost towns.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "declined"
+            },
+            {
+              "label": "B",
+              "text": "assembled"
+            },
+            {
+              "label": "C",
+              "text": "employed"
+            },
+            {
+              "label": "D",
+              "text": "thrived"
+            }
+          ],
+          "answer": {
+            "correctOption": "A",
+            "accepted": [
+              "A"
+            ],
+            "display": "A"
+          },
+          "explanation": "\"Prosper\" nghĩa là phát triển thịnh vượng, phồn thịnh, nên trái nghĩa với \"declined\" (suy thoái, đi xuống).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "antonyms/vocabulary",
+            "questionNumber": 3
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "After all his symptoms of illness had disappeared, the doctor <u>tapered him off</u> the medication.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "ended abruptly"
+            },
+            {
+              "label": "B",
+              "text": "ended slowly"
+            },
+            {
+              "label": "C",
+              "text": "rid him of"
+            },
+            {
+              "label": "D",
+              "text": "stopped gradually"
+            }
+          ],
+          "answer": {
+            "correctOption": "A",
+            "accepted": [
+              "A"
+            ],
+            "display": "A"
+          },
+          "explanation": "Cụm động từ \"taper someone off\" nghĩa là giảm liều từ từ rồi ngừng hẳn, nên trái nghĩa với \"ended abruptly\" (dừng đột ngột).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "antonyms/phrasal-verbs",
+            "questionNumber": 4
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "The newest styles <u>hark back to</u> clothes of the 1980s.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "are a carbon copy of"
+            },
+            {
+              "label": "B",
+              "text": "cost much more than"
+            },
+            {
+              "label": "C",
+              "text": "are chalk and cheese"
+            },
+            {
+              "label": "D",
+              "text": "is a reflection of"
+            }
+          ],
+          "answer": {
+            "correctOption": "C",
+            "accepted": [
+              "C"
+            ],
+            "display": "C"
+          },
+          "explanation": "\"Hark back to\" nghĩa là gợi nhớ, mang nét giống với phong cách xưa, trái nghĩa với thành ngữ \"be chalk and cheese\" (khác nhau hoàn toàn).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "antonyms/idioms",
+            "questionNumber": 5
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "Learning to forgive is an <u>integral</u> part of growing up.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "immobilized"
+            },
+            {
+              "label": "B",
+              "text": "imported"
+            },
+            {
+              "label": "C",
+              "text": "essential"
+            },
+            {
+              "label": "D",
+              "text": "trivial"
+            }
+          ],
+          "answer": {
+            "correctOption": "D",
+            "accepted": [
+              "D"
+            ],
+            "display": "D"
+          },
+          "explanation": "\"Integral\" nghĩa là thiết yếu, không thể tách rời, nên trái nghĩa với \"trivial\" (tầm thường, không quan trọng).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "antonyms/vocabulary",
+            "questionNumber": 6
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "This shouldn't be too <u>taxing</u> for you.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "demanding"
+            },
+            {
+              "label": "B",
+              "text": "relaxing"
+            },
+            {
+              "label": "C",
+              "text": "easy"
+            },
+            {
+              "label": "D",
+              "text": "comfortable"
+            }
+          ],
+          "answer": {
+            "correctOption": "C",
+            "accepted": [
+              "C"
+            ],
+            "display": "C"
+          },
+          "explanation": "\"Taxing\" nghĩa là đòi hỏi nhiều công sức, khó khăn và gây căng thẳng, nên trái nghĩa với \"easy\" (dễ dàng).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "antonyms/vocabulary",
+            "questionNumber": 7
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "Unlike the last time, the manager was very <u>congenial with</u> the worker's sharings of difficulties in life during yesterday's meeting.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "responsive to"
+            },
+            {
+              "label": "B",
+              "text": "indifferent to"
+            },
+            {
+              "label": "C",
+              "text": "familiar with"
+            },
+            {
+              "label": "D",
+              "text": "sympathetic with"
+            }
+          ],
+          "answer": {
+            "correctOption": "B",
+            "accepted": [
+              "B"
+            ],
+            "display": "B"
+          },
+          "explanation": "\"Congenial with\" trong ngữ cảnh này diễn tả sự cởi mở, thân thiện và đồng cảm, trái nghĩa với \"indifferent to\" (thờ ơ, lãnh đạm với).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "antonyms/vocabulary",
+            "questionNumber": 8
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "<u>Tenacious</u> in pursuit of his goals, he continued to apply for a position in this company until he was accepted.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "Persistent"
+            },
+            {
+              "label": "B",
+              "text": "Discouraged"
+            },
+            {
+              "label": "C",
+              "text": "Determined"
+            },
+            {
+              "label": "D",
+              "text": "Intimidated"
+            }
+          ],
+          "answer": {
+            "correctOption": "B",
+            "accepted": [
+              "B"
+            ],
+            "display": "B"
+          },
+          "explanation": "\"Tenacious\" nghĩa là kiên trì, bền bỉ không bỏ cuộc, nên trái nghĩa với \"Discouraged\" (nản lòng, nhụt chí).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "antonyms/vocabulary",
+            "questionNumber": 9
+          }
+        },
+        {
+          "type": "MCQ",
+          "skillType": "MULTIPLE_CHOICE",
+          "difficulty": "CHUYEN",
+          "prompt": "Half year end results were not great but we managed to <u>turn around</u> things by the end of the year.",
+          "passage": null,
+          "options": [
+            {
+              "label": "A",
+              "text": "scale the height"
+            },
+            {
+              "label": "B",
+              "text": "kick it up a notch"
+            },
+            {
+              "label": "C",
+              "text": "develop dramatically"
+            },
+            {
+              "label": "D",
+              "text": "worsen badly"
+            }
+          ],
+          "answer": {
+            "correctOption": "D",
+            "accepted": [
+              "D"
+            ],
+            "display": "D"
+          },
+          "explanation": "Cụm động từ \"turn around\" nghĩa là xoay chuyển tình thế theo hướng tích cực, trái nghĩa với \"worsen badly\" (trở nên tồi tệ hơn nghiêm trọng).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "focus": "antonyms/phrasal-verbs",
+            "questionNumber": 10
+          }
+        }
+      ]
+    }
+  ]
+}

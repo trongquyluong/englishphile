@@ -138,8 +138,13 @@ def read_decks():
 
 
 def write_counts(curated, lexico, levelled, reference):
+    supplementary = [
+        row
+        for name in ("idioms-hsg-thpt", "phrasal-verbs-glossary")
+        for row in json.loads((ROOT / f"src/lib/vocabulary/{name}.json").read_text(encoding="utf-8"))
+    ]
     lexico_ids = {row["id"] for row in lexico}
-    active_curated = [*lexico, *(row for row in curated if row["id"] not in lexico_ids)]
+    active_curated = [*lexico, *(row for row in [*curated, *supplementary] if row["id"] not in lexico_ids)]
     all_rows = [*active_curated, *levelled, *reference]
     if len({row["id"] for row in all_rows}) != len(all_rows):
         raise ValueError("Duplicate vocabulary IDs in active decks")

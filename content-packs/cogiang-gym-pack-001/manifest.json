@@ -1,0 +1,61 @@
+{
+  "packName": "Cô Giang Gym Pack 001 (Phrasal Verbs, Synonyms/Antonyms, Guided Cloze & Open Cloze)",
+  "version": "1.0.0",
+  "copyrightPolicy": "Tài liệu luyện tập biên tập và hiệu đính phục vụ nhập liệu nội bộ trên Englishphile ở trạng thái NEEDS_REVIEW.",
+  "importNote": "Bản cần duyệt. Chạy audit:content-packs, dry-run import, kiểm tra Preview trước khi xuất bản.",
+  "totalIndividualFiles": 5,
+  "totalProblems": 73,
+  "totalQuestions": 785,
+  "files": [
+    {
+      "file": "01-phrasal-verbs.json",
+      "sourceCollection": "Cô Giang · Practice Test on Phrasal Verbs",
+      "problems": 8,
+      "questions": 140,
+      "skills": [
+        "PHRASAL_VERBS"
+      ],
+      "sha256": "3143326609805119c58be56a33f8642a34508dd763f9c538c54059739b5e7063"
+    },
+    {
+      "file": "02-synonyms-antonyms.json",
+      "sourceCollection": "HSHK Ôn thi vào 10: Tiếng Anh — Synonyms & Antonyms 2022",
+      "problems": 2,
+      "questions": 25,
+      "skills": [
+        "MULTIPLE_CHOICE"
+      ],
+      "sha256": "946b82d914136428498ffb0fa1cae5437b9e6df7f2d0186f99c76791f788473a"
+    },
+    {
+      "file": "03-guided-cloze-25.json",
+      "sourceCollection": "Cô Giang Gym Pack 001 — Guided Cloze (18 Passages)",
+      "problems": 18,
+      "questions": 170,
+      "skills": [
+        "GUIDED_CLOZE"
+      ],
+      "sha256": "f0429baaa82189b966a3fd0077b2e42747bde18180a7f76dd33d13577a5bfcff"
+    },
+    {
+      "file": "04-open-cloze-ambrosia-part1.json",
+      "sourceCollection": "THPT Chuyên Ambrosia · Open Cloze (Phần 1: Bài 1–23)",
+      "problems": 23,
+      "questions": 230,
+      "skills": [
+        "OPEN_CLOZE"
+      ],
+      "sha256": "8a3aeaf79c05fc05ea15befe6c15f14a6ee0e30f1048aab1538bbe47094c167c"
+    },
+    {
+      "file": "05-open-cloze-ambrosia-part2.json",
+      "sourceCollection": "THPT Chuyên Ambrosia · Open Cloze (Phần 2: Bài 24–45)",
+      "problems": 22,
+      "questions": 220,
+      "skills": [
+        "OPEN_CLOZE"
+      ],
+      "sha256": "e2d61243647b10593d2bbb70618823be1e64f80904f14176f77148090dcd44ba"
+    }
+  ]
+}

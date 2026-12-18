@@ -1,0 +1,6016 @@
+[
+  {
+    "id": "gv-pv-account-for",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "account for",
+    "meaning": "giải thích lí do, nguyên nhân",
+    "note": "Không tách tiểu từ; thường dùng với reason, delay, difference hoặc số liệu.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "How do you ___ the sudden drop in ticket sales this month?",
+        "answers": [
+          "account for"
+        ]
+      },
+      {
+        "sentence": "Heavy fog ___ the two-hour delay at the airport yesterday.",
+        "answers": [
+          "accounted for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-abide-by",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "abide by",
+    "meaning": "tuân theo (luật lệ, quy định, thỏa thuận)",
+    "note": "Trang trọng, không tách; thường đi với the rules, the law, a decision.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "All participants must ___ the competition rules without exception.",
+        "answers": [
+          "abide by"
+        ]
+      },
+      {
+        "sentence": "The company ___ the court's final decision last year.",
+        "answers": [
+          "abided by"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-amount-to",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "amount to",
+    "meaning": "lên đến (tổng số), tương đương với",
+    "note": "Không tách; dùng với số tiền, con số hoặc ý nghĩa tương đương.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The repair costs could ___ more than five thousand dollars.",
+        "answers": [
+          "amount to"
+        ]
+      },
+      {
+        "sentence": "His silence effectively ___ an admission of guilt.",
+        "answers": [
+          "amounted to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-approve-of",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "approve of",
+    "meaning": "tán thành, đồng tình với",
+    "note": "Không tách; đi với danh từ hoặc V-ing (sửa lỗi chính tả 'appove of' trong bản gốc).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Her parents do not ___ her staying out past midnight.",
+        "answers": [
+          "approve of"
+        ]
+      },
+      {
+        "sentence": "The committee ___ the revised budget proposal yesterday.",
+        "answers": [
+          "approved of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-add-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "add sth to sth",
+    "meaning": "thêm cái gì vào cái gì",
+    "note": "Động từ ngoại động có tân ngữ ở giữa; thường dùng khi bổ sung chi tiết hoặc nguyên liệu.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Please ___ your name to the list before leaving.",
+        "answers": [
+          "add"
+        ]
+      },
+      {
+        "sentence": "She ___ a pinch of salt to the soup before serving.",
+        "answers": [
+          "added"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-base-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "base on",
+    "meaning": "dựa vào, căn cứ trên",
+    "note": "Thường dùng ở dạng bị động be based on + danh từ.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The film is ___ a true story from the nineteenth century.",
+        "answers": [
+          "based on"
+        ]
+      },
+      {
+        "sentence": "Researchers ___ their conclusions on three years of field data.",
+        "answers": [
+          "based"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-agree-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "agree with",
+    "meaning": "đồng ý với ai hoặc quan điểm nào",
+    "note": "Không tách; dùng với người (agree with someone) hoặc ý kiến (agree with an idea).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I completely ___ your point about cutting unnecessary meetings.",
+        "answers": [
+          "agree with"
+        ]
+      },
+      {
+        "sentence": "Most members ___ the chairperson during yesterday's vote.",
+        "answers": [
+          "agreed with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-believe-in",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "believe in",
+    "meaning": "tin tưởng vào sự tồn tại hoặc giá trị của",
+    "note": "Không tách; mang nghĩa tin vào năng lực của ai hoặc một nguyên tắc sống.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Good teachers ___ every student's ability to improve.",
+        "answers": [
+          "believe in"
+        ]
+      },
+      {
+        "sentence": "He has always ___ working hard rather than relying on luck.",
+        "answers": [
+          "believed in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-arrive-at",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "arrive at",
+    "meaning": "đến (địa điểm nhỏ như nhà ga, sân bay, trường học)",
+    "note": "Không tách; phân biệt với arrive in (dùng cho thành phố, quốc gia).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "We need to ___ the station at least twenty minutes early.",
+        "answers": [
+          "arrive at"
+        ]
+      },
+      {
+        "sentence": "The rescue team ___ the scene shortly after the call.",
+        "answers": [
+          "arrived at"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-borrow-from",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "borrow sth from",
+    "meaning": "mượn cái gì từ ai",
+    "note": "Dùng borrow + vật + from + người/nơi chốn (khác với lend).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "May I ___ a charger from you until this afternoon?",
+        "answers": [
+          "borrow"
+        ]
+      },
+      {
+        "sentence": "She ___ three reference books from the university library.",
+        "answers": [
+          "borrowed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-arrive-in",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "arrive in",
+    "meaning": "đến (thành phố, quốc gia hoặc khu vực lớn)",
+    "note": "Không tách; dùng trước tên thành phố, tỉnh hoặc đất nước.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The delegation will ___ Hanoi early tomorrow morning.",
+        "answers": [
+          "arrive in"
+        ]
+      },
+      {
+        "sentence": "They ___ London just as the evening rush hour began.",
+        "answers": [
+          "arrived in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-bring-back",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "bring back",
+    "meaning": "mang trở lại; gợi nhớ lại",
+    "note": "Có thể tách khi tân ngữ là danh từ; đại từ đứng giữa (bring it back).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Could you ___ my umbrella when you visit next week?",
+        "answers": [
+          "bring back"
+        ]
+      },
+      {
+        "sentence": "That old melody ___ fond memories of our school days.",
+        "answers": [
+          "brought back"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-ask-for",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "ask for",
+    "meaning": "xin, yêu cầu điều gì",
+    "note": "Không tách; đi trực tiếp với thứ mình muốn xin (help, advice, permission).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Don't hesitate to ___ help if the instructions seem unclear.",
+        "answers": [
+          "ask for"
+        ]
+      },
+      {
+        "sentence": "He ___ a short extension on the essay deadline yesterday.",
+        "answers": [
+          "asked for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-buy-for",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "buy sth for sb",
+    "meaning": "mua cái gì cho ai",
+    "note": "Cấu trúc buy + vật + for + người; có thể viết gọn buy + người + vật.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I want to ___ a new dictionary for my younger sister.",
+        "answers": [
+          "buy"
+        ]
+      },
+      {
+        "sentence": "They ___ a handmade scarf for their teacher on her birthday.",
+        "answers": [
+          "bought"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-be-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "be on",
+    "meaning": "đang chiếu (phim, chương trình); đang diễn ra",
+    "note": "Dùng với phim ảnh, chương trình truyền hình hoặc sự kiện đã lên lịch.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "What film will ___ at the local cinema this weekend?",
+        "answers": [
+          "be on"
+        ]
+      },
+      {
+        "sentence": "A documentary about marine life ___ Channel 4 last night.",
+        "answers": [
+          "was on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-change-into",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "change into",
+    "meaning": "đổi thành, biến thành; thay sang (quần áo)",
+    "note": "Có thể dùng có tân ngữ (change sth into sth) hoặc không tân ngữ (thay đồ).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "This old warehouse will ___ a community arts center next year.",
+        "answers": [
+          "change into"
+        ]
+      },
+      {
+        "sentence": "After the rain, she quickly ___ dry clothes.",
+        "answers": [
+          "changed into"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-bear-out",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "bear out",
+    "meaning": "xác nhận, chứng thực (lời khai, giả thuyết)",
+    "note": "Có thể tách; trang trọng, thường dùng với evidence, facts, claim.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Recent statistics ___ the claim that urban traffic is worsening.",
+        "answers": [
+          "bear out"
+        ]
+      },
+      {
+        "sentence": "Witness accounts ___ his version of what happened that night.",
+        "answers": [
+          "bore out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-call-for",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "call for",
+    "meaning": "ghé qua (để đón ai hoặc lấy gì); đòi hỏi, kêu gọi",
+    "note": "Không tách; mang nghĩa ghé đón/lấy hoặc yêu cầu một hành động cụ thể.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I'll ___ you at seven so we can walk to the theater together.",
+        "answers": [
+          "call for"
+        ]
+      },
+      {
+        "sentence": "The emergency ___ immediate action from the local council.",
+        "answers": [
+          "called for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-blow-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "blow out",
+    "meaning": "thổi tắt, dập tắt (nến, ngọn lửa)",
+    "note": "Có thể tách; thường dùng với candles, match, flame.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Make a wish before you ___ the birthday candles.",
+        "answers": [
+          "blow out"
+        ]
+      },
+      {
+        "sentence": "A sudden gust of wind ___ the campfire in seconds.",
+        "answers": [
+          "blew out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-call-in-on",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "call in on",
+    "meaning": "ghé thăm, ghé qua nhà ai trong chốc lát",
+    "note": "Cụm 3 từ không tách; tương đương drop in on.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "We should ___ Aunt Hoa on our way back from the market.",
+        "answers": [
+          "call in on"
+        ]
+      },
+      {
+        "sentence": "He ___ his former mentor while visiting Hue last summer.",
+        "answers": [
+          "called in on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-blow-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "blow up",
+    "meaning": "phá hủy bằng bom, nổ tung; bơm phồng",
+    "note": "Có thể tách khi mang nghĩa làm nổ tung một vật.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Engineers had to ___ the unstable bridge safely.",
+        "answers": [
+          "blow up"
+        ]
+      },
+      {
+        "sentence": "The old fuel tank ___ during the factory fire.",
+        "answers": [
+          "blew up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-call-off",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "call off",
+    "meaning": "hủy bỏ (cuộc họp, trận đấu, sự kiện)",
+    "note": "Có thể tách; đồng nghĩa với cancel (khác với put off là hoãn lại).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "They decided to ___ the outdoor concert due to the storm.",
+        "answers": [
+          "call off"
+        ]
+      },
+      {
+        "sentence": "The match was ___ after heavy rain flooded the pitch.",
+        "answers": [
+          "called off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-break-down",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "break down",
+    "meaning": "hư hỏng (máy móc, xe cộ); phá vỡ (cửa, rào cản)",
+    "note": "Nội động khi nói xe/máy hỏng; ngoại động có thể tách khi phá vỡ vật cản.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Our old van tends to ___ whenever we drive uphill.",
+        "answers": [
+          "break down"
+        ]
+      },
+      {
+        "sentence": "Firefighters ___ the locked door to reach the trapped child.",
+        "answers": [
+          "broke down"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-call-on",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "call on",
+    "meaning": "ghé thăm ai; kêu gọi ai phát biểu hoặc hành động",
+    "note": "Không tách; dùng với người (ghé thăm) hoặc tổ chức (kêu gọi).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "We plan to ___ our grandparents this Sunday afternoon.",
+        "answers": [
+          "call on"
+        ]
+      },
+      {
+        "sentence": "The teacher ___ Minh to explain the second grammar rule.",
+        "answers": [
+          "called on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-break-into",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "break into",
+    "meaning": "đột nhập vào, xông vào trái phép",
+    "note": "Không tách; thường dùng với house, car, office, system.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Thieves tried to ___ the jewelry store through the roof.",
+        "answers": [
+          "break into"
+        ]
+      },
+      {
+        "sentence": "Someone ___ their garage and stole two bicycles last night.",
+        "answers": [
+          "broke into"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-call-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "call up",
+    "meaning": "gọi điện thoại cho ai; gọi nhập ngũ",
+    "note": "Có thể tách; đại từ đứng giữa (call her up).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I'll ___ the clinic tomorrow morning to confirm the appointment.",
+        "answers": [
+          "call up"
+        ]
+      },
+      {
+        "sentence": "She ___ her old friend as soon as she landed in Da Nang.",
+        "answers": [
+          "called up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-break-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "break out",
+    "meaning": "bùng nổ, bùng phát (chiến tranh, hỏa hoạn, dịch bệnh)",
+    "note": "Nội động từ, không có tân ngữ theo sau.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Health officials fear a flu epidemic could ___ this winter.",
+        "answers": [
+          "break out"
+        ]
+      },
+      {
+        "sentence": "A fierce fire ___ in the warehouse shortly after midnight.",
+        "answers": [
+          "broke out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-carry-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "carry on",
+    "meaning": "tiếp tục làm việc gì",
+    "note": "Đi với V-ing hoặc with + danh từ; đồng nghĩa go on.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Despite the noise outside, the students ___ taking the test.",
+        "answers": [
+          "carried on"
+        ]
+      },
+      {
+        "sentence": "Please ___ with your presentation while I fix the projector.",
+        "answers": [
+          "carry on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-break-off",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "break off",
+    "meaning": "đột nhiên ngừng lại, cắt đứt (quan hệ, đàm phán)",
+    "note": "Có thể tách khi đi với talks, relations, an engagement.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Both sides threatened to ___ negotiations if no compromise was reached.",
+        "answers": [
+          "break off"
+        ]
+      },
+      {
+        "sentence": "She ___ mid-sentence when she noticed someone at the door.",
+        "answers": [
+          "broke off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-carry-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "carry out",
+    "meaning": "tiến hành, thực hiện, thi hành (kế hoạch, thí nghiệm)",
+    "note": "Có thể tách; thường đi với research, survey, instructions, plan.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Scientists need more funding to ___ the clinical trials.",
+        "answers": [
+          "carry out"
+        ]
+      },
+      {
+        "sentence": "The team ___ a detailed inspection of the bridge last week.",
+        "answers": [
+          "carried out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-break-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "break up",
+    "meaning": "kết thúc (khóa học, năm học); chia tay, giải tán",
+    "note": "Thường là nội động từ trong tiếng Anh-Anh khi nói trường học nghỉ hè/lễ.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Most local schools ___ for the summer holidays in late May.",
+        "answers": [
+          "break up"
+        ]
+      },
+      {
+        "sentence": "The crowd slowly ___ after the street performance ended.",
+        "answers": [
+          "broke up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-close-down",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "close down",
+    "meaning": "đóng cửa hẳn, ngừng kinh doanh vĩnh viễn",
+    "note": "Có thể dùng nội động hoặc ngoại động (cửa hàng, nhà máy).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Rising rents forced several small bookshops to ___.",
+        "answers": [
+          "close down"
+        ]
+      },
+      {
+        "sentence": "The textile factory ___ two years ago, leaving hundreds jobless.",
+        "answers": [
+          "closed down"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-bring-in",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "bring in",
+    "meaning": "đưa ra, ban hành (luật, thuế); mang lại (thu nhập)",
+    "note": "Có thể tách; đồng nghĩa với introduce (a law/policy).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Parliament plans to ___ stricter regulations on plastic waste.",
+        "answers": [
+          "bring in"
+        ]
+      },
+      {
+        "sentence": "The new tourism campaign ___ record revenue last season.",
+        "answers": [
+          "brought in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-come-about",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "come about",
+    "meaning": "xảy ra, phát sinh (thường dùng trong câu hỏi với how)",
+    "note": "Nội động từ, không chia bị động; đồng nghĩa với happen.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Can you explain how this misunderstanding could ___?",
+        "answers": [
+          "come about"
+        ]
+      },
+      {
+        "sentence": "Major scientific breakthroughs often ___ by unexpected accidents.",
+        "answers": [
+          "come about"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-bring-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "bring up",
+    "meaning": "nuôi nấng, dạy dỗ (con cái); đề cập một chủ đề",
+    "note": "Có thể tách; thường gặp dạng bị động be brought up.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "It takes patience and love to ___ three children well.",
+        "answers": [
+          "bring up"
+        ]
+      },
+      {
+        "sentence": "She was ___ by her grandparents in a quiet coastal village.",
+        "answers": [
+          "brought up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-come-across",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "come across",
+    "meaning": "tình cờ gặp ai hoặc thấy cái gì",
+    "note": "Không tách; không dùng ở dạng tiếp diễn hay bị động.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "You might ___ some rare stamps in that antique box.",
+        "answers": [
+          "come across"
+        ]
+      },
+      {
+        "sentence": "I ___ an old school photo while tidying the attic.",
+        "answers": [
+          "came across"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-burn-down",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "burn down",
+    "meaning": "thiêu hủy, cháy rụi hoàn toàn (tòa nhà, khu rừng)",
+    "note": "Dùng được cả nội động và ngoại động (burn a building down).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Dry weather increases the risk that wooden huts will ___.",
+        "answers": [
+          "burn down"
+        ]
+      },
+      {
+        "sentence": "The historic theater ___ in a devastating fire in 1920.",
+        "answers": [
+          "burned down",
+          "burnt down"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-come-off",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "come off",
+    "meaning": "thành công (kế hoạch, nỗ lực); bong ra",
+    "note": "Nội động từ; thường dùng với plan, gamble, experiment.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Their bold marketing strategy might actually ___ this quarter.",
+        "answers": [
+          "come off"
+        ]
+      },
+      {
+        "sentence": "The surprise party ___ even better than we had hoped.",
+        "answers": [
+          "came off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-burst-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "burst out",
+    "meaning": "bật ra (khóc, cười) đột ngột",
+    "note": "Thường đi với V-ing (burst out laughing/crying).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Try not to ___ laughing during the formal ceremony.",
+        "answers": [
+          "burst out"
+        ]
+      },
+      {
+        "sentence": "The whole audience ___ clapping as the curtain fell.",
+        "answers": [
+          "burst out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-come-along",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "come along",
+    "meaning": "đi cùng; nhanh lên; tiến triển",
+    "note": "Nội động từ; dùng để rủ ai đi cùng hoặc giục nhanh lên.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Feel free to ___ with us to the art exhibition tonight.",
+        "answers": [
+          "come along"
+        ]
+      },
+      {
+        "sentence": "Her English speaking skills have ___ remarkably this term.",
+        "answers": [
+          "come along"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-come-over",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "come over",
+    "meaning": "ghé nhà chơi; chợt ập đến (cảm giác)",
+    "note": "Tương đương come round khi nói ghé thăm nhà ai.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Why don't you ___ for dinner this Saturday evening?",
+        "answers": [
+          "come over"
+        ]
+      },
+      {
+        "sentence": "My cousins ___ last night to watch the final match.",
+        "answers": [
+          "came over"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-count-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "count on",
+    "meaning": "tin tưởng vào, dựa vào ai/điều gì",
+    "note": "Không tách; đồng nghĩa với rely on / depend on.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "You can always ___ Nam to finish his part on schedule.",
+        "answers": [
+          "count on"
+        ]
+      },
+      {
+        "sentence": "We ___ good weather for the charity run, and luckily it stayed dry.",
+        "answers": [
+          "counted on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-come-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "come up",
+    "meaning": "xảy ra bất ngờ, xuất hiện; được nêu ra để thảo luận",
+    "note": "Nội động từ; thường dùng với problem, issue, opportunity.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Let me know immediately if any urgent issues ___.",
+        "answers": [
+          "come up"
+        ]
+      },
+      {
+        "sentence": "The question of funding ___ several times during the meeting.",
+        "answers": [
+          "came up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-cut-down-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sức khỏe",
+    "term": "cut down on",
+    "meaning": "giảm bớt, cắt giảm (lượng tiêu thụ, chi tiêu)",
+    "note": "Cụm 3 từ không tách; tương đương cut back on.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Doctors recommend that adults ___ sugary drinks.",
+        "answers": [
+          "cut down on"
+        ]
+      },
+      {
+        "sentence": "Our household ___ electricity usage by switching to LED bulbs.",
+        "answers": [
+          "cut down on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-come-up-against",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "come up against",
+    "meaning": "gặp phải, đương đầu với (khó khăn, sự phản đối)",
+    "note": "Cụm 3 từ không tách; thường đi với difficulties, opposition, problems.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "New startups often ___ fierce competition in the first year.",
+        "answers": [
+          "come up against"
+        ]
+      },
+      {
+        "sentence": "The proposal ___ strong resistance from local residents.",
+        "answers": [
+          "came up against"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-cut-off",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "cut off",
+    "meaning": "cắt đứt, ngừng cung cấp (điện, nước, liên lạc)",
+    "note": "Có thể tách; thường dùng ở thể bị động be cut off.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The company will ___ the internet if the bill remains unpaid.",
+        "answers": [
+          "cut off"
+        ]
+      },
+      {
+        "sentence": "Several mountain villages were ___ by the landslide yesterday.",
+        "answers": [
+          "cut off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-come-up-to",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "come up to",
+    "meaning": "đạt được, đáp ứng được (kỳ vọng, tiêu chuẩn)",
+    "note": "Cụm 3 từ không tách; thường đi với expectations, standard.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The sequel didn't quite ___ the high standard of the original.",
+        "answers": [
+          "come up to"
+        ]
+      },
+      {
+        "sentence": "His performance in the final ___ everyone's expectations.",
+        "answers": [
+          "came up to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-pick-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "pick out",
+    "meaning": "chọn ra, lựa ra; nhận ra giữa đám đông",
+    "note": "Có thể tách; đồng nghĩa với select hoặc recognize.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Can you ___ the freshest mangoes from that basket?",
+        "answers": [
+          "pick out"
+        ]
+      },
+      {
+        "sentence": "She easily ___ her brother in the crowded school photo.",
+        "answers": [
+          "picked out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-check-in",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "check in",
+    "meaning": "làm thủ tục đăng kí (khách sạn, sân bay)",
+    "note": "Nội động từ; trái nghĩa với check out.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Passengers must ___ at least two hours before international flights.",
+        "answers": [
+          "check in"
+        ]
+      },
+      {
+        "sentence": "We ___ at the hotel just before sunset.",
+        "answers": [
+          "checked in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-pick-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "pick up",
+    "meaning": "đón ai bằng xe; nhặt lên; học lỏm nhanh",
+    "note": "Có thể tách; đại từ đứng giữa (pick him up).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Could you ___ your sister from the train station at six?",
+        "answers": [
+          "pick up"
+        ]
+      },
+      {
+        "sentence": "He ___ a few Vietnamese phrases during his trip to Hue.",
+        "answers": [
+          "picked up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-check-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "check out",
+    "meaning": "làm thủ tục trả phòng; kiểm tra xem xét",
+    "note": "Nội động khi trả phòng khách sạn; ngoại động khi kiểm tra (check sth out).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Guests are required to ___ before eleven o'clock.",
+        "answers": [
+          "check out"
+        ]
+      },
+      {
+        "sentence": "We ___ of the resort early to catch the morning ferry.",
+        "answers": [
+          "checked out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-pull-down",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "pull down",
+    "meaning": "phá hủy, phá sập (nhà cửa, công trình cũ)",
+    "note": "Có thể tách; đồng nghĩa với demolish / knock down.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The city plans to ___ the abandoned cinema next month.",
+        "answers": [
+          "pull down"
+        ]
+      },
+      {
+        "sentence": "Workers ___ the unsafe warehouse to build a public park.",
+        "answers": [
+          "pulled down"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-put-in-for",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "put in for",
+    "meaning": "đề nghị, xin (tăng lương, nghỉ phép, vị trí mới)",
+    "note": "Cụm 3 từ không tách; thường dùng trong môi trường công sở.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "She decided to ___ a transfer to the Da Nang branch.",
+        "answers": [
+          "put in for"
+        ]
+      },
+      {
+        "sentence": "Several staff members ___ a pay rise last quarter.",
+        "answers": [
+          "put in for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-pull-out",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "pull out",
+    "meaning": "lôi ra, rút ra; rút lui khỏi (thỏa thuận, cuộc đua)",
+    "note": "Có thể tách khi lôi vật gì ra; nội động khi rút lui (pull out of).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "A major sponsor threatened to ___ if the event was delayed.",
+        "answers": [
+          "pull out"
+        ]
+      },
+      {
+        "sentence": "He ___ a crumpled map from his jacket pocket.",
+        "answers": [
+          "pulled out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-check-up-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "check up",
+    "meaning": "kiểm tra, xác minh lại (tình trạng, thông tin)",
+    "note": "Tách từ dòng gộp 'pull out: lôi raCheck up:kiểm tra' trong bản gốc; thường đi với on.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The nurse came by to ___ on the recovering patient.",
+        "answers": [
+          "check up"
+        ]
+      },
+      {
+        "sentence": "My manager ___ on our progress before the client call.",
+        "answers": [
+          "checked up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-put-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "put on",
+    "meaning": "mặc, mang, đội; bật (thiết bị); tăng cân",
+    "note": "Có thể tách; trái nghĩa với take off (cởi đồ).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Don't forget to ___ a warm coat before going outside.",
+        "answers": [
+          "put on"
+        ]
+      },
+      {
+        "sentence": "He ___ three kilos during the Lunar New Year holiday.",
+        "answers": [
+          "put on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-put-into",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "put into",
+    "meaning": "đặt cái gì vào trong; dồn (công sức, thời gian) vào",
+    "note": "Thường dùng cấu trúc put + sth + into + sth.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "She always ___ a lot of effort into her class presentations.",
+        "answers": [
+          "puts"
+        ]
+      },
+      {
+        "sentence": "They ___ all their savings into opening a small bakery.",
+        "answers": [
+          "put"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-pay-back",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "pay back",
+    "meaning": "trả lại, hoàn lại (tiền vay); trả đũa",
+    "note": "Có thể tách; đại từ đứng giữa (pay you back).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I promise to ___ the money as soon as I get paid.",
+        "answers": [
+          "pay back"
+        ]
+      },
+      {
+        "sentence": "She ___ her student loan two years ahead of schedule.",
+        "answers": [
+          "paid back"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-come-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "come out",
+    "meaning": "lộ ra, xuất bản, ra mắt; phai/biến mất (vết bẩn)",
+    "note": "Nội động từ; nhiều nghĩa thông dụng trong đề thi THPT/Chuyên.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Her new novel is scheduled to ___ next spring.",
+        "answers": [
+          "come out"
+        ]
+      },
+      {
+        "sentence": "The truth finally ___ during the parliamentary inquiry.",
+        "answers": [
+          "came out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-run-into",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "run into",
+    "meaning": "tình cờ gặp ai; gặp phải (khó khăn); đâm vào",
+    "note": "Không tách; tương đương run across / come across khi gặp người.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "You never know who you might ___ at the airport.",
+        "answers": [
+          "run into"
+        ]
+      },
+      {
+        "sentence": "The construction project ___ unexpected budget problems.",
+        "answers": [
+          "ran into"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-put-aside",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "put aside",
+    "meaning": "để dành, dành dụm (tiền, thời gian); gác lại",
+    "note": "Có thể tách; tương đương put by khi nói tiết kiệm tiền.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Try to ___ a small portion of your allowance each month.",
+        "answers": [
+          "put aside"
+        ]
+      },
+      {
+        "sentence": "Both teams ___ their differences to finish the joint project.",
+        "answers": [
+          "put aside"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-run-out-of",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "run out of",
+    "meaning": "hết sạch, cạn kiệt (thời gian, tiền bạc, nguyên liệu)",
+    "note": "Cụm 3 từ không tách; dùng cho người/địa điểm làm chủ ngữ.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Hurry up or we will ___ time before the last question.",
+        "answers": [
+          "run out of"
+        ]
+      },
+      {
+        "sentence": "The café ___ milk halfway through the morning rush.",
+        "answers": [
+          "ran out of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-put-forward",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "put forward",
+    "meaning": "đề nghị, đề xuất, gợi ý (ý tưởng, kế hoạch)",
+    "note": "Có thể tách; thường đi với proposal, idea, theory, candidate.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Who would like to ___ a practical solution to this issue?",
+        "answers": [
+          "put forward"
+        ]
+      },
+      {
+        "sentence": "Dr. Linh ___ an intriguing hypothesis at the conference.",
+        "answers": [
+          "put forward"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-see-off",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "see off",
+    "meaning": "tiễn ai (tại sân bay, nhà ga)",
+    "note": "Có thể tách; đại từ đứng giữa (see her off).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "All of his relatives came to the station to ___ him off.",
+        "answers": [
+          "see"
+        ]
+      },
+      {
+        "sentence": "We ___ our exchange students at the airport yesterday.",
+        "answers": [
+          "saw off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-put-up-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "put up with",
+    "meaning": "chịu đựng (người hoặc tình huống khó chịu)",
+    "note": "Cụm 3 từ không tách; đồng nghĩa với tolerate.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I don't know how you can ___ such constant traffic noise.",
+        "answers": [
+          "put up with"
+        ]
+      },
+      {
+        "sentence": "Residents ___ power cuts all summer before the grid was fixed.",
+        "answers": [
+          "put up with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-see-through",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "see through",
+    "meaning": "nhận ra bản chất, thấy rõ (lời nói dối, mánh khóe)",
+    "note": "Không tách trong nghĩa nhìn thấu lời dối trá.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Experienced interviewers can quickly ___ exaggerated claims.",
+        "answers": [
+          "see through"
+        ]
+      },
+      {
+        "sentence": "She immediately ___ his weak excuse for missing rehearsal.",
+        "answers": [
+          "saw through"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-put-off",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "put off",
+    "meaning": "hoãn lại, trì hoãn; làm ai mất hứng",
+    "note": "Có thể tách; đi với danh từ hoặc V-ing (put off doing sth).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Never ___ until tomorrow what you can finish today.",
+        "answers": [
+          "put off"
+        ]
+      },
+      {
+        "sentence": "The committee ___ the final vote until next Tuesday.",
+        "answers": [
+          "put off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-clear-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "clear up",
+    "meaning": "làm sạch, dọn sạch; làm sáng tỏ; quang đãng (thời tiết)",
+    "note": "Có thể tách khi dọn dẹp hoặc giải tỏa hiểu lầm.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Please help ___ the classroom before locking the door.",
+        "answers": [
+          "clear up"
+        ]
+      },
+      {
+        "sentence": "The afternoon rain finally ___ just in time for the parade.",
+        "answers": [
+          "cleared up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-put-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "put out",
+    "meaning": "làm tắt, dập tắt (lửa, thuốc lá)",
+    "note": "Có thể tách; đồng nghĩa với extinguish.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Campers must completely ___ their fires before leaving the forest.",
+        "answers": [
+          "put out"
+        ]
+      },
+      {
+        "sentence": "Firefighters ___ the kitchen blaze in less than twenty minutes.",
+        "answers": [
+          "put out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-compare-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "compare with",
+    "meaning": "so sánh với (thường để chỉ ra điểm giống và khác)",
+    "note": "Dùng compare A with B trong phân tích, đối chiếu số liệu.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Always ___ your answers with the official key after finishing.",
+        "answers": [
+          "compare"
+        ]
+      },
+      {
+        "sentence": "This year's rainfall cannot ___ last year's record storm.",
+        "answers": [
+          "compare with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-queue-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "queue up",
+    "meaning": "xếp hàng chờ đợi",
+    "note": "Nội động từ (Anh-Anh); tương đương line up trong Anh-Mỹ.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Fans began to ___ outside the stadium at dawn.",
+        "answers": [
+          "queue up"
+        ]
+      },
+      {
+        "sentence": "We ___ for nearly an hour to buy tickets for the museum.",
+        "answers": [
+          "queued up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-complain-about",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "complain about",
+    "meaning": "than phiền, phàn nàn về điều gì",
+    "note": "Không tách; dùng complain to someone about something.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Customers rarely ___ the service at this family-run hotel.",
+        "answers": [
+          "complain about"
+        ]
+      },
+      {
+        "sentence": "Neighbors ___ the loud construction work early on Sunday.",
+        "answers": [
+          "complained about"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-receive-from",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "receive sth from sb",
+    "meaning": "nhận cái gì từ ai",
+    "note": "Cấu trúc ngoại động chuẩn: receive + vật/thông tin + from + nguồn.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Did you ___ a confirmation email from the admissions office?",
+        "answers": [
+          "receive"
+        ]
+      },
+      {
+        "sentence": "The school ___ a generous donation from its alumni network.",
+        "answers": [
+          "received"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-return-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "return to",
+    "meaning": "trở lại đâu, quay về (nơi chốn hoặc chủ đề)",
+    "note": "Không dùng 'return back to'; chỉ cần return to.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "After five years abroad, she plans to ___ her hometown.",
+        "answers": [
+          "return to"
+        ]
+      },
+      {
+        "sentence": "Let us ___ the main question raised at the start of class.",
+        "answers": [
+          "return to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-cut-down-tree",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "cut down",
+    "meaning": "đốn hạ, chặt xuống (cây cối)",
+    "note": "Có thể tách; phân biệt nghĩa này với cut down on (cắt giảm).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The council refused permission to ___ the century-old oak tree.",
+        "answers": [
+          "cut down"
+        ]
+      },
+      {
+        "sentence": "Illegal loggers ___ dozens of rare timber trees in the reserve.",
+        "answers": [
+          "cut down"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-send-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "send sth to sb",
+    "meaning": "gửi cái gì cho ai",
+    "note": "Dùng send + vật + to + người nhận (hoặc send + người + vật).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Remember to ___ your signed form to the secretary by Friday.",
+        "answers": [
+          "send"
+        ]
+      },
+      {
+        "sentence": "She ___ a postcard to her classmates from Kyoto.",
+        "answers": [
+          "sent"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-depend-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "depend on",
+    "meaning": "phụ thuộc vào, tùy thuộc vào",
+    "note": "Không tách; đồng nghĩa với rely on.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Whether we hold the picnic outdoors will ___ the weather.",
+        "answers": [
+          "depend on"
+        ]
+      },
+      {
+        "sentence": "Many coastal communities ___ sustainable fishing for their livelihood.",
+        "answers": [
+          "depend on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-separate-from",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "separate sth from",
+    "meaning": "tách cái gì ra khỏi cái gì",
+    "note": "Dùng separate A from B (chủ động hoặc bị động be separated from).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Always ___ recyclable paper from wet food waste.",
+        "answers": [
+          "separate"
+        ]
+      },
+      {
+        "sentence": "A narrow river ___ the old citadel from the modern district.",
+        "answers": [
+          "separates"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-divide-into",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "divide into",
+    "meaning": "phân chia thành (các phần, nhóm)",
+    "note": "Sửa lỗi chính tả 'Devide into' trong bản gốc; thường dùng be divided into.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The teacher will ___ the class into four debate teams.",
+        "answers": [
+          "divide"
+        ]
+      },
+      {
+        "sentence": "The textbook is ___ twelve thematic units.",
+        "answers": [
+          "divided into"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-speak-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "speak to",
+    "meaning": "nói chuyện với ai",
+    "note": "Không tách; trong tiếng Anh-Anh speak to phổ biến hơn speak with.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Could I ___ the store manager regarding this faulty laptop?",
+        "answers": [
+          "speak to"
+        ]
+      },
+      {
+        "sentence": "She ___ her advisor yesterday about choosing a major.",
+        "answers": [
+          "spoke to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-devote-to",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "devote to",
+    "meaning": "cống hiến, dành trọn (thời gian, công sức) cho",
+    "note": "Thường dùng devote + time/energy/oneself + to + danh từ/V-ing.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "He plans to ___ more time to voluntary teaching after retirement.",
+        "answers": [
+          "devote"
+        ]
+      },
+      {
+        "sentence": "Marie Curie ___ her entire career to scientific research.",
+        "answers": [
+          "devoted"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-do-away-with",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "do away with",
+    "meaning": "bỏ, hủy bỏ, bãi bỏ (luật lệ, tập tục cũ)",
+    "note": "Cụm 3 từ không tách; đồng nghĩa với abolish / eliminate.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Many schools have decided to ___ printed report cards.",
+        "answers": [
+          "do away with"
+        ]
+      },
+      {
+        "sentence": "The reform ___ outdated paperwork for small businesses.",
+        "answers": [
+          "did away with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-die-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "die out",
+    "meaning": "mất hẳn, tuyệt chủng, mai một dần",
+    "note": "Nội động từ; dùng cho loài vật, ngôn ngữ hoặc phong tục cổ truyền.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Several indigenous languages may ___ within this century.",
+        "answers": [
+          "die out"
+        ]
+      },
+      {
+        "sentence": "That traditional weaving craft nearly ___ in the 1990s.",
+        "answers": [
+          "died out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-set-fire-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "set fire to",
+    "meaning": "đốt, phóng hỏa làm cháy cái gì",
+    "note": "Cụm động từ cố định; đồng nghĩa với set sth on fire.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Careless campers can accidentally ___ dry grassland.",
+        "answers": [
+          "set fire to"
+        ]
+      },
+      {
+        "sentence": "Arsonists ___ an abandoned barn on the edge of town.",
+        "answers": [
+          "set fire to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-die-for",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "die for",
+    "meaning": "chết vì (lý tưởng, ai đó); rất thèm muốn (be dying for)",
+    "note": "Không tách; phân biệt với die of (chết vì bệnh tật).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Countless heroes were willing to ___ their country's independence.",
+        "answers": [
+          "die for"
+        ]
+      },
+      {
+        "sentence": "After the long hike, I am ___ a cold glass of lemonade.",
+        "answers": [
+          "dying for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-succeed-in",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "succeed in",
+    "meaning": "thành công trong việc gì",
+    "note": "Không tách; theo sau bởi danh từ hoặc V-ing (không dùng to V).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "With steady practice, you will ___ passing the entrance exam.",
+        "answers": [
+          "succeed in"
+        ]
+      },
+      {
+        "sentence": "The expedition ___ reaching the summit despite fierce winds.",
+        "answers": [
+          "succeeded in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-die-of",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sức khỏe",
+    "term": "die of",
+    "meaning": "chết vì (bệnh tật, tuổi già, đói khát)",
+    "note": "Không tách; dùng với tên bệnh cụ thể (die of cancer/malaria).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Fewer people ___ preventable infections thanks to modern vaccines.",
+        "answers": [
+          "die of"
+        ]
+      },
+      {
+        "sentence": "Many travelers in the past ___ dehydration in the desert.",
+        "answers": [
+          "died of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-be-fed-up-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "be fed up with",
+    "meaning": "chán ngấy, bực mình vì điều gì kéo dài",
+    "note": "Theo sau bởi danh từ hoặc V-ing; phổ biến trong giao tiếp tự nhiên.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Commuters are ___ sitting in traffic jams every morning.",
+        "answers": [
+          "fed up with"
+        ]
+      },
+      {
+        "sentence": "She was ___ hearing the same excuses week after week.",
+        "answers": [
+          "fed up with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-drop-in-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "drop in on",
+    "meaning": "ghé thăm, ghé qua nhà ai trong thời gian ngắn",
+    "note": "Cụm 3 từ không tách; dùng drop in khi không nêu tên người.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Feel free to ___ us whenever you are in the neighborhood.",
+        "answers": [
+          "drop in on"
+        ]
+      },
+      {
+        "sentence": "We ___ my uncle for a quick cup of tea on Sunday.",
+        "answers": [
+          "dropped in on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-suck-up-to",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "suck up",
+    "meaning": "nịnh hót, xu nịnh (thường đi với to sb)",
+    "note": "Khẩu ngữ, mang sắc thái chê bai; dùng suck up to someone.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Nobody respects colleagues who constantly ___ to the boss.",
+        "answers": [
+          "suck up"
+        ]
+      },
+      {
+        "sentence": "He tried to ___ to the coach to secure a starting spot.",
+        "answers": [
+          "suck up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-end-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "end up",
+    "meaning": "rốt cuộc lại, kết thúc trong tình trạng nào đó",
+    "note": "Thường theo sau bởi V-ing, tính từ hoặc cụm giới từ.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "If we don't check the map, we'll ___ walking in circles.",
+        "answers": [
+          "end up"
+        ]
+      },
+      {
+        "sentence": "She planned to stay a week but ___ living there for a year.",
+        "answers": [
+          "ended up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-fix-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "fix up",
+    "meaning": "sắp xếp, thu xếp (cuộc hẹn, chuyến đi); sửa sang",
+    "note": "Có thể tách; đồng nghĩa với arrange trong nhiều bài tập Phrasal Verbs.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Let's ___ a time to review the draft together next week.",
+        "answers": [
+          "fix up"
+        ]
+      },
+      {
+        "sentence": "They ___ the old cottage before renting it to tourists.",
+        "answers": [
+          "fixed up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-fall-down",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "fall down",
+    "meaning": "rơi xuống, ngã xuống, đổ sập xuống",
+    "note": "Nội động từ; dùng cho người ngã hoặc công trình sụp đổ.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Watch your step on the wet stairs so you don't ___.",
+        "answers": [
+          "fall down"
+        ]
+      },
+      {
+        "sentence": "Part of the garden wall ___ during last night's storm.",
+        "answers": [
+          "fell down"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-sum-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "sum up",
+    "meaning": "tóm lại, tóm tắt ý chính",
+    "note": "Có thể tách; thường dùng trong phần kết bài viết hoặc bài thuyết trình.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Could you ___ the main findings of the report in three sentences?",
+        "answers": [
+          "sum up"
+        ]
+      },
+      {
+        "sentence": "To ___, consistent daily practice matters more than cramming.",
+        "answers": [
+          "sum up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-fill-in",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "fill in",
+    "meaning": "điền thông tin vào (biểu mẫu); làm thay tạm thời",
+    "note": "Có thể tách; sửa lỗi chính tả 'điền thong tin vào' trong bản gốc.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Applicants must ___ this registration form in black ink.",
+        "answers": [
+          "fill in"
+        ]
+      },
+      {
+        "sentence": "She kindly ___ for her colleague during his sick leave.",
+        "answers": [
+          "filled in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-take-over",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "take over",
+    "meaning": "đảm nhận, tiếp quản (công việc, công ty)",
+    "note": "Có thể dùng nội động hoặc ngoại động (take over a company).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Who will ___ the club presidency when Tuan graduates?",
+        "answers": [
+          "take over"
+        ]
+      },
+      {
+        "sentence": "A larger rival ___ the regional airline last spring.",
+        "answers": [
+          "took over"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-find-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "find out",
+    "meaning": "tìm ra, phát hiện ra thông tin",
+    "note": "Có thể tách; thường đi với mệnh đề what/why/how/that.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "We need to ___ when the registration portal closes.",
+        "answers": [
+          "find out"
+        ]
+      },
+      {
+        "sentence": "I later ___ that the train had been rescheduled.",
+        "answers": [
+          "found out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-take-note-of",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "take note of",
+    "meaning": "ghi chú, lưu tâm đặc biệt đến điều gì",
+    "note": "Cụm động từ trang trọng; tương đương pay attention to.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Students should ___ the irregular verbs highlighted in bold.",
+        "answers": [
+          "take note of"
+        ]
+      },
+      {
+        "sentence": "The inspectors ___ every safety concern raised by staff.",
+        "answers": [
+          "took note of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-get-out-of",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "get out of",
+    "meaning": "thoát khỏi, đi ra khỏi (xe hơi); né tránh bổn phận",
+    "note": "Cụm 3 từ không tách; dùng cho xe hơi/taxi (khác get off cho xe buýt).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "He tried to ___ doing the dishes by pretending to study.",
+        "answers": [
+          "get out of"
+        ]
+      },
+      {
+        "sentence": "She ___ the taxi and hurried toward the departure gate.",
+        "answers": [
+          "got out of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-get-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "get up",
+    "meaning": "thức dậy, đứng dậy khỏi giường hoặc ghế",
+    "note": "Nội động từ; phân biệt với wake up (tỉnh giấc nhưng có thể chưa rời giường).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I usually ___ at six to review vocabulary before school.",
+        "answers": [
+          "get up"
+        ]
+      },
+      {
+        "sentence": "We ___ before sunrise to catch the first bus to the beach.",
+        "answers": [
+          "got up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-get-by",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "get by",
+    "meaning": "xoay xở đủ sống, vượt qua mức tối thiểu",
+    "note": "Nội động từ; thường đi với on + số tiền hoặc with + kỹ năng.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "It is hard to ___ on such a tight student budget.",
+        "answers": [
+          "get by"
+        ]
+      },
+      {
+        "sentence": "Her French isn't fluent, but she ___ easily during her trip to Lyon.",
+        "answers": [
+          "got by"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-get-down",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "get down",
+    "meaning": "làm chán nản, thất vọng; ghi chép nhanh",
+    "note": "Có thể tách; tân ngữ đại từ đứng giữa (get me down).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Don't let one disappointing test score ___ you down.",
+        "answers": [
+          "get"
+        ]
+      },
+      {
+        "sentence": "The gloomy rainy weather really ___ everyone down last week.",
+        "answers": [
+          "got"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-get-off",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "get off",
+    "meaning": "xuống (xe buýt, tàu, máy bay); khởi hành",
+    "note": "Không tách khi đi với phương tiện công cộng (get off the bus).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Remember to ___ the bus at the third stop after the bridge.",
+        "answers": [
+          "get off"
+        ]
+      },
+      {
+        "sentence": "We ___ the train just before the doors closed.",
+        "answers": [
+          "got off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-get-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "get on",
+    "meaning": "lên (xe buýt, tàu, máy bay); tiến triển",
+    "note": "Trái nghĩa với get off; dùng cho phương tiện lớn đi lại được bên trong.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Passengers waited politely to ___ the ferry.",
+        "answers": [
+          "get on"
+        ]
+      },
+      {
+        "sentence": "She ___ the wrong tram and ended up downtown.",
+        "answers": [
+          "got on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-get-on-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "get on with",
+    "meaning": "sống hoặc làm việc hòa thuận với ai; tiếp tục làm gì",
+    "note": "Cụm 3 từ không tách; tương đương get along with.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Fortunately, all the new interns ___ each other very well.",
+        "answers": [
+          "get on with"
+        ]
+      },
+      {
+        "sentence": "Stop chatting and ___ your chemistry lab report.",
+        "answers": [
+          "get on with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-get-over",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sức khỏe",
+    "term": "get over",
+    "meaning": "vượt qua, khắc phục (bệnh tật, cú sốc, khó khăn)",
+    "note": "Không tách; đồng nghĩa với recover from / overcome.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "It took her two full weeks to ___ the seasonal flu.",
+        "answers": [
+          "get over"
+        ]
+      },
+      {
+        "sentence": "He quickly ___ his stage fright once the speech began.",
+        "answers": [
+          "got over"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-give-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "give out",
+    "meaning": "phân phát (tài liệu, tờ rơi); tỏa ra; cạn kiệt",
+    "note": "Có thể tách khi mang nghĩa phân phát (= hand out / distribute).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Volunteers stood by the gate to ___ free maps to visitors.",
+        "answers": [
+          "give out"
+        ]
+      },
+      {
+        "sentence": "The teacher ___ the graded essays at the end of class.",
+        "answers": [
+          "gave out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-in-for",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Thi đấu",
+    "term": "go in for",
+    "meaning": "tham gia (kì thi, cuộc thi); có sở thích về",
+    "note": "Cụm 3 từ không tách; thường gặp trong bài viết lại câu thay cho enter.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Are you planning to ___ the national English Olympiad this year?",
+        "answers": [
+          "go in for"
+        ]
+      },
+      {
+        "sentence": "She ___ the regional debate tournament and won second prize.",
+        "answers": [
+          "went in for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-give-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "give up",
+    "meaning": "từ bỏ (thói quen, nỗ lực); đầu hàng",
+    "note": "Có thể tách; đi với danh từ hoặc V-ing (give up smoking).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "You should never ___ trying just because the first draft is rough.",
+        "answers": [
+          "give up"
+        ]
+      },
+      {
+        "sentence": "My grandfather ___ drinking coffee on his doctor's advice.",
+        "answers": [
+          "gave up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-talk-about",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "talk about",
+    "meaning": "nói về, bàn về cái gì",
+    "note": "Không tách; đi trực tiếp với chủ đề cuộc trò chuyện.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Let's ___ the schedule for next week's field trip.",
+        "answers": [
+          "talk about"
+        ]
+      },
+      {
+        "sentence": "They ___ their favorite novels for over an hour.",
+        "answers": [
+          "talked about"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-give-way-to",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "give way to",
+    "meaning": "nhượng bộ; nhường đường cho; nhường chỗ cho",
+    "note": "Cụm động từ cố định; dùng trong giao thông, tranh luận hoặc chuyển biến.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Drivers on the side road must ___ oncoming traffic.",
+        "answers": [
+          "give way to"
+        ]
+      },
+      {
+        "sentence": "Morning clouds gradually ___ bright sunshine by noon.",
+        "answers": [
+          "gave way to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-talk-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "talk to",
+    "meaning": "nói chuyện với ai",
+    "note": "Có thể dùng talk to/with someone about something.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "You should ___ your homeroom teacher before switching electives.",
+        "answers": [
+          "talk to"
+        ]
+      },
+      {
+        "sentence": "She ___ the librarian about borrowing rare archives.",
+        "answers": [
+          "talked to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-ahead",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "go ahead",
+    "meaning": "tiến hành, cứ thực hiện; diễn ra theo kế hoạch",
+    "note": "Nội động từ; thường dùng để cho phép ai làm gì (Go ahead!).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Despite the drizzle, the charity marathon will ___ as planned.",
+        "answers": [
+          "go ahead"
+        ]
+      },
+      {
+        "sentence": "The board approved the budget, so the renovation ___ last month.",
+        "answers": [
+          "went ahead"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-after",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "go after",
+    "meaning": "rượt đuổi theo; theo đuổi (mục tiêu, công việc)",
+    "note": "Không tách; dùng cho cả nghĩa đen (đuổi theo) và nghĩa bóng (theo đuổi).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "If you want that scholarship, you have to ___ it with determination.",
+        "answers": [
+          "go after"
+        ]
+      },
+      {
+        "sentence": "The security guard ___ the shoplifter down the alley.",
+        "answers": [
+          "went after"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-along",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "go along",
+    "meaning": "tiến triển, phát triển; đi cùng",
+    "note": "Nội động từ; cụm go along with nghĩa là đồng ý với ai/điều gì.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "You will learn the software shortcuts as you ___.",
+        "answers": [
+          "go along"
+        ]
+      },
+      {
+        "sentence": "The workshop ___ smoothly once the audio issue was fixed.",
+        "answers": [
+          "went along"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-away",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "go away",
+    "meaning": "rời khỏi, đi xa; tan biến, biến mất (cơn đau, vấn đề)",
+    "note": "Nội động từ; thường dùng khi đi nghỉ ngắn ngày hoặc vấn đề biến mất.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Ignoring a minor leak will not make the problem ___.",
+        "answers": [
+          "go away"
+        ]
+      },
+      {
+        "sentence": "After taking a short nap, my headache finally ___.",
+        "answers": [
+          "went away"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-think-about",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "think about",
+    "meaning": "nghĩ về, cân nhắc về điều gì",
+    "note": "Không tách; đi với danh từ hoặc V-ing (think about moving).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Take a few days to ___ the job offer before replying.",
+        "answers": [
+          "think about"
+        ]
+      },
+      {
+        "sentence": "She ___ her grandmother whenever she smelled lotus tea.",
+        "answers": [
+          "thought about"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-back",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "go back",
+    "meaning": "trở lại, trở về; có từ (một mốc thời gian)",
+    "note": "Nội động từ; thường đi với to + địa điểm hoặc mốc thời gian.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I left my notebook in the lab and had to ___ for it.",
+        "answers": [
+          "go back"
+        ]
+      },
+      {
+        "sentence": "This family recipe ___ more than three generations.",
+        "answers": [
+          "goes back"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-turn-off",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "turn off",
+    "meaning": "tắt (đèn, máy móc, thiết bị)",
+    "note": "Tách từ cặp 'turn off # turn on' trong bản gốc; có thể tách.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Please ___ all classroom lights before locking up.",
+        "answers": [
+          "turn off"
+        ]
+      },
+      {
+        "sentence": "He ___ his phone during the concert out of politeness.",
+        "answers": [
+          "turned off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-turn-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "turn on",
+    "meaning": "mở, bật (đèn, máy móc, thiết bị)",
+    "note": "Tách từ cặp 'turn off # turn on' trong bản gốc; trái nghĩa với turn off.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Could you ___ the ceiling fan? It is getting warm in here.",
+        "answers": [
+          "turn on"
+        ]
+      },
+      {
+        "sentence": "She ___ the oven to preheat it before mixing the batter.",
+        "answers": [
+          "turned on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-by",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "go by",
+    "meaning": "(thời gian) trôi qua; đi ngang qua; dựa theo",
+    "note": "Nội động từ khi nói về thời gian trôi qua.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "As the years ___, old school memories feel even sweeter.",
+        "answers": [
+          "go by"
+        ]
+      },
+      {
+        "sentence": "Three weeks ___ before we finally received a reply.",
+        "answers": [
+          "went by"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-turn-up-arrive",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "turn up",
+    "meaning": "đến, xuất hiện (thường bất ngờ hoặc trễ)",
+    "note": "Nội động từ; đồng nghĩa với show up / arrive.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "We waited until eight, hoping our missing teammate would ___.",
+        "answers": [
+          "turn up"
+        ]
+      },
+      {
+        "sentence": "Over two hundred alumni ___ for the anniversary dinner.",
+        "answers": [
+          "turned up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-down",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "go down",
+    "meaning": "giảm xuống (giá cả, nhiệt độ); lặn (mặt trời)",
+    "note": "Nội động từ; trái nghĩa với go up.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Fuel prices are expected to ___ slightly next month.",
+        "answers": [
+          "go down"
+        ]
+      },
+      {
+        "sentence": "The temperature ___ sharply as soon as the sun set.",
+        "answers": [
+          "went down"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-turn-down-reject",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "turn down",
+    "meaning": "từ chối, bác bỏ (lời mời, đơn xin việc)",
+    "note": "Có thể tách; đồng nghĩa với reject / refuse.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Why did she ___ such a well-paid offer in Singapore?",
+        "answers": [
+          "turn down"
+        ]
+      },
+      {
+        "sentence": "The committee ___ his application because it lacked references.",
+        "answers": [
+          "turned down"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-turn-into",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "turn into",
+    "meaning": "trở thành, biến thành",
+    "note": "Không tách khi nội động; có thể dùng turn A into B.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "A light shower can quickly ___ a heavy downpour in autumn.",
+        "answers": [
+          "turn into"
+        ]
+      },
+      {
+        "sentence": "The local council ___ the old railway line into a cycling path.",
+        "answers": [
+          "turned"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-off",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "go off",
+    "meaning": "nổ (bom); reo vang (chuông báo thức); ôi thiu (thức ăn)",
+    "note": "Nội động từ đa nghĩa rất hay ra trong đề thi.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "My alarm clock failed to ___, so I missed the early bus.",
+        "answers": [
+          "go off"
+        ]
+      },
+      {
+        "sentence": "The milk ___ because someone left it out of the fridge overnight.",
+        "answers": [
+          "went off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-turn-up-volume",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "turn up",
+    "meaning": "tăng âm lượng hoặc độ nóng (thiết bị)",
+    "note": "Tách từ cặp 'turn up # turn down' trong bản gốc; có thể tách.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I can barely hear the announcement; could you ___ the volume?",
+        "answers": [
+          "turn up"
+        ]
+      },
+      {
+        "sentence": "He ___ the radio when his favorite song came on.",
+        "answers": [
+          "turned up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-turn-down-volume",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "turn down",
+    "meaning": "giảm âm lượng hoặc độ nóng (thiết bị)",
+    "note": "Tách từ cặp 'turn up # turn down' trong bản gốc; trái nghĩa với turn up.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Please ___ the music after ten o'clock so neighbors can sleep.",
+        "answers": [
+          "turn down"
+        ]
+      },
+      {
+        "sentence": "She ___ the stove to a gentle simmer.",
+        "answers": [
+          "turned down"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "go on",
+    "meaning": "xảy ra; tiếp tục làm việc gì",
+    "note": "Đi với V-ing (tiếp tục cùng việc) hoặc to V (chuyển sang việc tiếp theo).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Despite the interruption, the speaker ___ explaining the diagram.",
+        "answers": [
+          "went on"
+        ]
+      },
+      {
+        "sentence": "Can anyone tell me what is ___ in the hallway?",
+        "answers": [
+          "going on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-wait-for",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "wait for",
+    "meaning": "đợi chờ ai hoặc điều gì",
+    "note": "Không tách; dùng wait for + danh từ hoặc wait for sb to V.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Let's ___ the rain to ease before cycling home.",
+        "answers": [
+          "wait for"
+        ]
+      },
+      {
+        "sentence": "We ___ the shuttle bus for twenty minutes outside the terminal.",
+        "answers": [
+          "waited for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-wake-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "wake up",
+    "meaning": "thức dậy, tỉnh giấc; đánh thức ai dậy",
+    "note": "Có thể dùng nội động hoặc ngoại động (wake someone up).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I normally ___ before my alarm even rings.",
+        "answers": [
+          "wake up"
+        ]
+      },
+      {
+        "sentence": "The loud thunder ___ the whole neighborhood at three a.m.",
+        "answers": [
+          "woke up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-over",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "go over",
+    "meaning": "xem kỹ, kiểm tra lại, ôn lại (bài học, tài liệu)",
+    "note": "Không tách; đồng nghĩa với review / examine.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Always ___ your essay carefully to catch spelling slips.",
+        "answers": [
+          "go over"
+        ]
+      },
+      {
+        "sentence": "The coach ___ the match strategy with the players before kickoff.",
+        "answers": [
+          "went over"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-walk-along",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "walk along",
+    "meaning": "đi bộ dọc theo (con đường, bờ sông, bãi biển)",
+    "note": "Dùng với danh từ chỉ tuyến đường, bờ biển hoặc hành lang.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Tourists love to ___ the Perfume River at dusk.",
+        "answers": [
+          "walk along"
+        ]
+      },
+      {
+        "sentence": "We ___ the quiet lane lined with flamboyant trees.",
+        "answers": [
+          "walked along"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "go up",
+    "meaning": "gia tăng, đi lên (giá cả, số lượng, chi phí)",
+    "note": "Nội động từ; trái nghĩa với go down.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Housing costs continue to ___ in major metropolitan areas.",
+        "answers": [
+          "go up"
+        ]
+      },
+      {
+        "sentence": "Electricity demand ___ sharply during last week's heatwave.",
+        "answers": [
+          "went up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-wash-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "wash up",
+    "meaning": "rửa chén bát (Anh-Anh); rửa tay mặt (Anh-Mỹ)",
+    "note": "Có thể dùng nội động hoặc ngoại động (wash up the dishes).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "If you cook dinner tonight, I will gladly ___ afterwards.",
+        "answers": [
+          "wash up"
+        ]
+      },
+      {
+        "sentence": "They ___ all the plates and cups before heading to bed.",
+        "answers": [
+          "washed up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "go out",
+    "meaning": "tắt, bị dập tắt (đèn, lửa); đi ra ngoài chơi",
+    "note": "Nội động từ; dùng cho đèn/lửa tự tắt do mất điện hoặc hết nhiên liệu.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "All the streetlamps suddenly ___ during the thunderstorm.",
+        "answers": [
+          "went out"
+        ]
+      },
+      {
+        "sentence": "Keep adding dry twigs so the campfire does not ___.",
+        "answers": [
+          "go out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-work-for",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "work for",
+    "meaning": "làm việc cho (một công ty, tổ chức hoặc cá nhân)",
+    "note": "Không tách; phân biệt với work with (làm việc cùng ai).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "After graduation, she hopes to ___ an environmental charity.",
+        "answers": [
+          "work for"
+        ]
+      },
+      {
+        "sentence": "My uncle ___ a shipbuilding firm for over twenty years.",
+        "answers": [
+          "worked for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-hear-about",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "hear about",
+    "meaning": "nghe tin tức, biết thông tin về sự việc nào đó",
+    "note": "Không tách; hear of thường chỉ biết đến sự tồn tại, hear about là biết chi tiết.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Did you ___ the scholarship winners announced this morning?",
+        "answers": [
+          "hear about"
+        ]
+      },
+      {
+        "sentence": "I first ___ the coding camp from my older cousin.",
+        "answers": [
+          "heard about"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-work-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "work with",
+    "meaning": "làm việc cùng với ai; làm việc với công cụ/chất liệu",
+    "note": "Không tách; dùng cho đồng nghiệp, đối tác hoặc vật liệu.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "It is a pleasure to ___ colleagues who share clear goals.",
+        "answers": [
+          "work with"
+        ]
+      },
+      {
+        "sentence": "She ___ local artisans to preserve traditional lacquerware.",
+        "answers": [
+          "worked with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-hand-in",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "hand in",
+    "meaning": "nộp, đệ trình (bài tập, đơn từ, báo cáo)",
+    "note": "Có thể tách; đồng nghĩa với submit / turn in.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Students must ___ their term papers before five p.m. on Friday.",
+        "answers": [
+          "hand in"
+        ]
+      },
+      {
+        "sentence": "He ___ his resignation letter after accepting a new post.",
+        "answers": [
+          "handed in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-hold-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "hold on",
+    "meaning": "đợi một chút (khi nghe điện thoại); bám chặt vào",
+    "note": "Nội động từ; thường dùng trong giao tiếp điện thoại.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Could you ___ a second while I transfer your call?",
+        "answers": [
+          "hold on"
+        ]
+      },
+      {
+        "sentence": "The children ___ tightly to the handrail as the boat rocked.",
+        "answers": [
+          "held on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-hold-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "hold up",
+    "meaning": "làm chậm trễ, trì hoãn; cướp có vũ trang",
+    "note": "Có thể tách; thường dùng dạng bị động be held up (in traffic).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Heavy roadworks are likely to ___ commuters this morning.",
+        "answers": [
+          "hold up"
+        ]
+      },
+      {
+        "sentence": "Sorry I'm late—our flight was ___ by dense fog.",
+        "answers": [
+          "held up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-work-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "work out",
+    "meaning": "tính toán, tìm ra đáp án; tập thể dục; diễn ra tốt đẹp",
+    "note": "Có thể tách khi tính toán/giải quyết vấn đề; nội động khi tập thể dục.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Can you ___ the total cost including tax and delivery?",
+        "answers": [
+          "work out"
+        ]
+      },
+      {
+        "sentence": "Everything ___ smoothly despite our initial worries.",
+        "answers": [
+          "worked out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-help-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "help sb with sth",
+    "meaning": "giúp ai làm việc gì",
+    "note": "Cấu trúc chuẩn: help + người + with + danh từ/công việc.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Could you ___ me with these heavy boxes upstairs?",
+        "answers": [
+          "help"
+        ]
+      },
+      {
+        "sentence": "My sister ___ our younger brother with his math homework.",
+        "answers": [
+          "helped"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-worry-about",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "worry about",
+    "meaning": "lo lắng về ai hoặc điều gì",
+    "note": "Không tách; đi với danh từ hoặc V-ing.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Try not to ___ minor mistakes when speaking a new language.",
+        "answers": [
+          "worry about"
+        ]
+      },
+      {
+        "sentence": "Parents naturally ___ their children's safety during storms.",
+        "answers": [
+          "worry about"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-insist-on",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "insist on",
+    "meaning": "khăng khăng, nhấn mạnh đòi làm điều gì",
+    "note": "Không tách; theo sau bởi danh từ hoặc V-ing.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The host will ___ paying for dinner, so don't argue.",
+        "answers": [
+          "insist on"
+        ]
+      },
+      {
+        "sentence": "She ___ checking every figure twice before printing the report.",
+        "answers": [
+          "insisted on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-write-for",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "write for",
+    "meaning": "viết bài cộng tác cho (tờ báo, tạp chí, trang tin)",
+    "note": "Không tách; dùng với tên báo, tạp chí hoặc độc giả mục tiêu.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "He began to ___ the school newspaper in tenth grade.",
+        "answers": [
+          "write for"
+        ]
+      },
+      {
+        "sentence": "She ___ a leading science magazine for nearly a decade.",
+        "answers": [
+          "wrote for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-interact-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "interact with",
+    "meaning": "tương tác với, tác động qua lại với",
+    "note": "Không tách; dùng trong giao tiếp xã hội hoặc khoa học.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Group projects help shy learners ___ peers more confidently.",
+        "answers": [
+          "interact with"
+        ]
+      },
+      {
+        "sentence": "Certain medicines ___ grapefruit juice and lose effectiveness.",
+        "answers": [
+          "interact with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-write-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "write to",
+    "meaning": "viết thư hoặc gửi tin nhắn cho ai",
+    "note": "Không tách; trong tiếng Anh-Anh dùng write to someone.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Don't forget to ___ your pen pal once you settle in.",
+        "answers": [
+          "write to"
+        ]
+      },
+      {
+        "sentence": "Residents ___ the mayor requesting safer pedestrian crossings.",
+        "answers": [
+          "wrote to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-join-in",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "join in",
+    "meaning": "tham gia vào (hoạt động, trò chơi, cuộc thảo luận)",
+    "note": "Tương đương take part in / participate in; có thể dùng có hoặc không có tân ngữ.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Everyone is welcome to ___ the weekend clean-up drive.",
+        "answers": [
+          "join in"
+        ]
+      },
+      {
+        "sentence": "Even the shyest student ___ the lively classroom debate.",
+        "answers": [
+          "joined in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-stay-away-from",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sức khỏe",
+    "term": "stay away from",
+    "meaning": "tránh xa khỏi ai, nơi nào hoặc thói quen xấu",
+    "note": "Cụm 3 từ không tách; đồng nghĩa với keep away from.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Hikers were warned to ___ the steep cliff edge.",
+        "answers": [
+          "stay away from"
+        ]
+      },
+      {
+        "sentence": "He ___ processed snacks while training for the marathon.",
+        "answers": [
+          "stayed away from"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-keep-pace-with",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "keep pace with",
+    "meaning": "theo kịp tốc độ phát triển hoặc di chuyển của",
+    "note": "Cụm động từ chuẩn (sửa 'keep pace up/ with' trong bản gốc); tương đương keep up with.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Small firms struggle to ___ rapid changes in AI technology.",
+        "answers": [
+          "keep pace with"
+        ]
+      },
+      {
+        "sentence": "Public transit has not ___ the city's fast population growth.",
+        "answers": [
+          "kept pace with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-stay-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "stay with",
+    "meaning": "ở cùng với ai; lưu trú tại nhà ai",
+    "note": "Không tách; dùng khi ở nhờ nhà người thân/bạn bè.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "We are going to ___ my aunt while visiting Da Lat.",
+        "answers": [
+          "stay with"
+        ]
+      },
+      {
+        "sentence": "She ___ her grandparents during the summer break.",
+        "answers": [
+          "stayed with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-feel-pity-for",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "feel pity for",
+    "meaning": "thương xót, cảm thấy tội nghiệp cho ai",
+    "note": "Sửa lỗi chính tả 'Fell pity for' trong bản gốc; tương đương take/have pity on.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "It is impossible not to ___ families displaced by the flood.",
+        "answers": [
+          "feel pity for"
+        ]
+      },
+      {
+        "sentence": "She ___ the stray puppy shivering in the rain.",
+        "answers": [
+          "felt pity for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-send-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "send out",
+    "meaning": "gửi đi, phân phát (thư mời, thông báo); phát ra (tín hiệu)",
+    "note": "Có thể tách; thường dùng với invitations, notices, signals.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The school will ___ exam schedules by email next Monday.",
+        "answers": [
+          "send out"
+        ]
+      },
+      {
+        "sentence": "They ___ over a hundred invitations for the charity gala.",
+        "answers": [
+          "sent out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-feel-regret-for",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "feel regret for",
+    "meaning": "cảm thấy hối hận, ân hận vì điều gì",
+    "note": "Đi với danh từ hoặc V-ing; trang trọng hơn regret + V-ing.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "He will always ___ missing his sister's graduation ceremony.",
+        "answers": [
+          "feel regret for"
+        ]
+      },
+      {
+        "sentence": "She ___ her harsh words and apologized the next morning.",
+        "answers": [
+          "felt regret for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-in",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "go in",
+    "meaning": "đi vào bên trong",
+    "note": "Nội động từ; thêm into khi có danh từ địa điểm theo sau.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "It's starting to rain—let's ___ before we get soaked.",
+        "answers": [
+          "go in"
+        ]
+      },
+      {
+        "sentence": "She knocked gently on the door and ___ to greet her tutor.",
+        "answers": [
+          "went in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-feel-sympathy-for",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "feel sympathy for",
+    "meaning": "cảm thấy thông cảm, đồng cảm với ai",
+    "note": "Sửa lỗi chính tả 'Fell sympathy for' trong bản gốc.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Many readers ___ the protagonist's difficult dilemma.",
+        "answers": [
+          "feel sympathy for"
+        ]
+      },
+      {
+        "sentence": "I genuinely ___ anyone commuting two hours every day.",
+        "answers": [
+          "feel sympathy for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-set-off",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "set off",
+    "meaning": "khởi hành (chuyến đi); kích hoạt (chuông báo động, pháo hoa)",
+    "note": "Nội động khi khởi hành (= set out); ngoại động khi làm nổ/kích hoạt.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "We plan to ___ at dawn to avoid holiday traffic.",
+        "answers": [
+          "set off"
+        ]
+      },
+      {
+        "sentence": "Burnt toast accidentally ___ the kitchen smoke alarm.",
+        "answers": [
+          "set off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-feel-shame-at",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "feel shame at",
+    "meaning": "cảm thấy xấu hổ, hổ thẹn về điều gì",
+    "note": "Cụm diễn đạt trang trọng; đi với danh từ hoặc V-ing.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "No learner should ___ asking a clarifying question in class.",
+        "answers": [
+          "feel shame at"
+        ]
+      },
+      {
+        "sentence": "He ___ having broken his promise to his teammate.",
+        "answers": [
+          "felt shame at"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-sell-off",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "sell off",
+    "meaning": "bán tháo, bán giảm giá toàn bộ (hàng tồn, tài sản)",
+    "note": "Có thể tách; thường dùng trong kinh doanh hoặc xả hàng.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The bookstore is going to ___ old textbooks at half price.",
+        "answers": [
+          "sell off"
+        ]
+      },
+      {
+        "sentence": "To reduce debt, the firm ___ two of its regional warehouses.",
+        "answers": [
+          "sold off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-fall-in-love-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "fall in love with",
+    "meaning": "phải lòng, yêu ai đó hoặc mê mẩn điều gì",
+    "note": "Cụm cố định; chia quá khứ fell in love with.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Visitors often ___ the peaceful charm of Hue's old streets.",
+        "answers": [
+          "fall in love with"
+        ]
+      },
+      {
+        "sentence": "They ___ each other while studying architecture in Rome.",
+        "answers": [
+          "fell in love with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-send-for",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "send for",
+    "meaning": "mời đến, gọi đến, triệu tập (bác sĩ, thợ sửa, cảnh sát)",
+    "note": "Không tách; dùng khi yêu cầu người có chuyên môn tới hỗ trợ.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "If his fever rises again, we must ___ a doctor immediately.",
+        "answers": [
+          "send for"
+        ]
+      },
+      {
+        "sentence": "The principal ___ the two students to hear both sides.",
+        "answers": [
+          "sent for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-keep-away",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "keep away",
+    "meaning": "giữ khoảng cách, tránh xa khỏi",
+    "note": "Dùng keep away (from) hoặc keep sb/sth away (from).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Always ___ sharp scissors away from young children.",
+        "answers": [
+          "keep"
+        ]
+      },
+      {
+        "sentence": "The warning sign told swimmers to ___ away from the rocky pier.",
+        "answers": [
+          "keep"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-set-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "set up",
+    "meaning": "thành lập (công ty, tổ chức); thiết lập, cài đặt (hệ thống)",
+    "note": "Có thể tách; đồng nghĩa với establish / arrange.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Two university friends plan to ___ an online tutoring platform.",
+        "answers": [
+          "set up"
+        ]
+      },
+      {
+        "sentence": "Technicians ___ the sound system two hours before the show.",
+        "answers": [
+          "set up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-keep-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "keep on",
+    "meaning": "tiếp tục làm việc gì (thường kiên trì hoặc lặp đi lặp lại)",
+    "note": "Hiệu đính từ lỗi đánh máy 'Keen on: tiếp tục' trong bản gốc; theo sau bởi V-ing.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "If you ___ practicing aloud, your pronunciation will improve.",
+        "answers": [
+          "keep on"
+        ]
+      },
+      {
+        "sentence": "She ___ knocking until someone finally answered the door.",
+        "answers": [
+          "kept on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-lose-sight-of",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "lose sight of",
+    "meaning": "mất hút, không còn nhìn thấy; quên mất mục tiêu chính",
+    "note": "Cụm cố định; dùng cả nghĩa đen lẫn nghĩa bóng rất hay gặp trong bài đọc C1.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Never ___ the main purpose of your research paper.",
+        "answers": [
+          "lose sight of"
+        ]
+      },
+      {
+        "sentence": "In the thick mist, we quickly ___ the boat ahead of us.",
+        "answers": [
+          "lost sight of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-keep-up-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "keep up with",
+    "meaning": "theo kịp, bắt kịp (tốc độ, bài vở, tin tức)",
+    "note": "Cụm 3 từ không tách (sửa lỗi chính tả 'theokijp' trong bản gốc).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "He reads tech blogs daily to ___ industry trends.",
+        "answers": [
+          "keep up with"
+        ]
+      },
+      {
+        "sentence": "After missing a week of school, she worked hard to ___ the class.",
+        "answers": [
+          "keep up with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-leave-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "leave out",
+    "meaning": "bỏ qua, bỏ sót, loại ra khỏi danh sách",
+    "note": "Có thể tách; đồng nghĩa với omit.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Double-check the guest list so we don't ___ anyone important.",
+        "answers": [
+          "leave out"
+        ]
+      },
+      {
+        "sentence": "The editor ___ two minor paragraphs to meet the word limit.",
+        "answers": [
+          "left out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-laugh-at",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "laugh at",
+    "meaning": "cười nhạo, chọc ghẹo ai; bật cười vì điều hài hước",
+    "note": "Không tách; có sắc thái chế giễu khi tân ngữ là người.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Classmates should support rather than ___ someone's accent.",
+        "answers": [
+          "laugh at"
+        ]
+      },
+      {
+        "sentence": "Everyone ___ his witty joke at the end of the toast.",
+        "answers": [
+          "laughed at"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-let-down",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "let down",
+    "meaning": "làm thất vọng; hạ xuống",
+    "note": "Có thể tách; tân ngữ đại từ đứng giữa (let me down).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "We are counting on you—please don't ___ the team down.",
+        "answers": [
+          "let"
+        ]
+      },
+      {
+        "sentence": "He promised to help move the sofa but ___ us down at the last minute.",
+        "answers": [
+          "let"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-learn-by-heart",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "learn by heart",
+    "meaning": "học thuộc lòng",
+    "note": "Cụm động từ cố định; dùng learn + sth + by heart.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Actors have to ___ dozens of pages of dialogue by heart.",
+        "answers": [
+          "learn"
+        ]
+      },
+      {
+        "sentence": "In primary school, we ___ classic folk poems by heart.",
+        "answers": [
+          "learned",
+          "learnt"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-lose-track-of",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "lose track of",
+    "meaning": "mất dấu, không còn theo dõi kịp (thời gian, số liệu)",
+    "note": "Thường gặp nhất trong cụm lose track of time.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "When I get absorbed in a novel, I easily ___ time.",
+        "answers": [
+          "lose track of"
+        ]
+      },
+      {
+        "sentence": "The hiker ___ the trail after nightfall.",
+        "answers": [
+          "lost track of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-listen-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "listen to",
+    "meaning": "lắng nghe ai hoặc âm thanh nào",
+    "note": "Luôn có giới từ to trước tân ngữ (không dùng listen music).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Good leaders ___ constructive feedback from their team.",
+        "answers": [
+          "listen to"
+        ]
+      },
+      {
+        "sentence": "She ___ an English podcast while jogging in the park.",
+        "answers": [
+          "listened to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-lose-touch-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "lose touch with",
+    "meaning": "mất liên lạc với ai; xa rời thực tế",
+    "note": "Trái nghĩa với keep in touch with.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Try not to ___ your high school friends after graduation.",
+        "answers": [
+          "lose touch with"
+        ]
+      },
+      {
+        "sentence": "We gradually ___ each other after he moved abroad.",
+        "answers": [
+          "lost touch with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-live-apart",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "live apart",
+    "meaning": "sống xa nhau, không sống chung một nhà",
+    "note": "Nội động từ; trái nghĩa với live together.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Job transfers forced the couple to ___ for two years.",
+        "answers": [
+          "live apart"
+        ]
+      },
+      {
+        "sentence": "Even though they ___, the siblings call every weekend.",
+        "answers": [
+          "live apart"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-make-allowance-for",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "make allowance for",
+    "meaning": "chiếu cố đến, tính đến (hoàn cảnh, sai sót có thể xảy ra)",
+    "note": "Cụm trang trọng; cũng dùng dạng số nhiều make allowances for.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Drivers should ___ slippery roads during heavy rain.",
+        "answers": [
+          "make allowance for",
+          "make allowances for"
+        ]
+      },
+      {
+        "sentence": "The judges ___ her young age when scoring the debut recital.",
+        "answers": [
+          "made allowance for",
+          "made allowances for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-live-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "live on",
+    "meaning": "sống nhờ vào (nguồn thu nhập hoặc loại thức ăn chính)",
+    "note": "Không tách; đi với số tiền, lương hưu hoặc món ăn.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Many retirees have to ___ a modest monthly pension.",
+        "answers": [
+          "live on"
+        ]
+      },
+      {
+        "sentence": "Giant pandas almost entirely ___ bamboo shoots and leaves.",
+        "answers": [
+          "live on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-make-a-fuss-over",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "make a fuss over",
+    "meaning": "làm ầm ĩ, cuống quýt hoặc quá chiều chuộng ai/cái gì",
+    "note": "Sửa lỗi chính tả 'làm ầm ỉ' trong bản gốc; có thể dùng over hoặc about.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "There is no need to ___ a tiny scratch on the table.",
+        "answers": [
+          "make a fuss over",
+          "make a fuss about"
+        ]
+      },
+      {
+        "sentence": "Grandma always ___ the grandchildren whenever they visit.",
+        "answers": [
+          "makes a fuss over"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-live-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "live with",
+    "meaning": "sống chung với ai; chấp nhận chung sống với (vấn đề)",
+    "note": "Không tách; dùng cho bạn cùng phòng/gia đình hoặc chấp nhận thực tế.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Learning to ___ a roommate teaches patience and compromise.",
+        "answers": [
+          "live with"
+        ]
+      },
+      {
+        "sentence": "He had to ___ the consequences of his hasty decision.",
+        "answers": [
+          "live with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-make-fun-of",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "make fun of",
+    "meaning": "chế nhạo, trêu chọc ai hoặc điều gì",
+    "note": "Cụm cố định; đồng nghĩa với mock / tease.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "It is unkind to ___ younger students when they mispronounce words.",
+        "answers": [
+          "make fun of"
+        ]
+      },
+      {
+        "sentence": "The cartoonist gently ___ politicians' long speeches.",
+        "answers": [
+          "made fun of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-make-room-for",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "make room for",
+    "meaning": "dọn chỗ cho, nhường không gian cho",
+    "note": "Room trong cụm này là danh từ không đếm được (không dùng a room).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "We cleared the hallway to ___ the new bookshelf.",
+        "answers": [
+          "make room for"
+        ]
+      },
+      {
+        "sentence": "Older files were archived to ___ current semester records.",
+        "answers": [
+          "make room for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-make-use-of",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "make use of",
+    "meaning": "tận dụng, sử dụng hiệu quả (tài nguyên, cơ hội)",
+    "note": "Cụm trang trọng; thường thêm good/full (make good use of).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Students should ___ the free writing center on campus.",
+        "answers": [
+          "make use of"
+        ]
+      },
+      {
+        "sentence": "The architect ___ natural sunlight to reduce energy costs.",
+        "answers": [
+          "made use of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-look-after",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "look after",
+    "meaning": "chăm sóc, trông nom ai hoặc vật gì",
+    "note": "Không tách; đồng nghĩa với take care of.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Could you ___ our dog while we are away this weekend?",
+        "answers": [
+          "look after"
+        ]
+      },
+      {
+        "sentence": "She ___ her younger siblings every afternoon after school.",
+        "answers": [
+          "looked after"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-pay-attention-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "pay attention to",
+    "meaning": "chú ý tới, tập trung vào",
+    "note": "Cụm cố định; thường thêm close/careful (pay close attention to).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Please ___ the safety briefing before the flight takes off.",
+        "answers": [
+          "pay attention to"
+        ]
+      },
+      {
+        "sentence": "He ___ every detail of the teacher's pronunciation.",
+        "answers": [
+          "paid attention to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-look-back-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "look back on",
+    "meaning": "nhớ lại, hồi tưởng về quá khứ",
+    "note": "Cụm 3 từ không tách; dùng look back khi không có tân ngữ.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Years from now, we will ___ these study sessions fondly.",
+        "answers": [
+          "look back on"
+        ]
+      },
+      {
+        "sentence": "She ___ her university years as the happiest time of her life.",
+        "answers": [
+          "looked back on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-put-an-end-to",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "put an end to",
+    "meaning": "chấm dứt, kết thúc hẳn một tình trạng xấu",
+    "note": "Cụm trang trọng; đồng nghĩa với put a stop to.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "New regulations aim to ___ illegal dumping in the river.",
+        "answers": [
+          "put an end to"
+        ]
+      },
+      {
+        "sentence": "A clear public statement finally ___ the false rumors.",
+        "answers": [
+          "put an end to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-look-down-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "look down on",
+    "meaning": "coi thường, khinh thường ai",
+    "note": "Cụm 3 từ không tách; trái nghĩa với look up to.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "You should never ___ people because of their background.",
+        "answers": [
+          "look down on"
+        ]
+      },
+      {
+        "sentence": "Some critics unfairly ___ popular fiction as shallow.",
+        "answers": [
+          "look down on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-put-a-stop-to",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "put a stop to",
+    "meaning": "chấm dứt, ngăn chặn ngay lập tức một hành vi xấu",
+    "note": "Cụm cố định; tương đương put an end to.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The school must ___ cyberbullying before anyone gets hurt.",
+        "answers": [
+          "put a stop to"
+        ]
+      },
+      {
+        "sentence": "Strict patrols ___ midnight street racing in the district.",
+        "answers": [
+          "put a stop to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-look-up-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "look up to",
+    "meaning": "coi trọng, kính trọng, ngưỡng mộ ai",
+    "note": "Cụm 3 từ không tách; trái nghĩa với look down on.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Young athletes often ___ disciplined team captains.",
+        "answers": [
+          "look up to"
+        ]
+      },
+      {
+        "sentence": "I have always ___ my history teacher for her fairness.",
+        "answers": [
+          "looked up to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-take-account-of",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "take account of",
+    "meaning": "lưu tâm đến, tính đến (yếu tố nào đó khi quyết định)",
+    "note": "Cụm trang trọng; tương đương take sth into account.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Urban planners must ___ rising sea levels when designing bridges.",
+        "answers": [
+          "take account of"
+        ]
+      },
+      {
+        "sentence": "The final grade ___ both coursework and the written exam.",
+        "answers": [
+          "takes account of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-look-at",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "look at",
+    "meaning": "nhìn ngắm; xem xét kỹ (vấn đề, tài liệu)",
+    "note": "Không tách; trong ngữ cảnh công việc mang nghĩa kiểm tra/xem xét.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Let's ___ the data chart together before drawing conclusions.",
+        "answers": [
+          "look at"
+        ]
+      },
+      {
+        "sentence": "A mechanic ___ the engine and found a loose belt.",
+        "answers": [
+          "looked at"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-take-advantage-of",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "take advantage of",
+    "meaning": "tận dụng (cơ hội); lợi dụng (người khác)",
+    "note": "Nghĩa tích cực khi đi với opportunity/discount; tiêu cực khi đi với người.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Be sure to ___ the early-bird registration discount.",
+        "answers": [
+          "take advantage of"
+        ]
+      },
+      {
+        "sentence": "Dishonest sellers sometimes ___ inexperienced tourists.",
+        "answers": [
+          "take advantage of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-look-for",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "look for",
+    "meaning": "tìm kiếm ai hoặc cái gì",
+    "note": "Không tách; đồng nghĩa với search for.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I am ___ a quiet café with reliable Wi-Fi to finish my essay.",
+        "answers": [
+          "looking for"
+        ]
+      },
+      {
+        "sentence": "She ___ her glasses everywhere before finding them on her desk.",
+        "answers": [
+          "looked for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-catch-sight-of",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "catch sight of",
+    "meaning": "bắt gặp, thoáng nhìn thấy ai hoặc vật gì",
+    "note": "Cụm cố định; chia quá khứ caught sight of.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "If you are lucky, you might ___ rare cranes in the wetlands.",
+        "answers": [
+          "catch sight of"
+        ]
+      },
+      {
+        "sentence": "I ___ my cousin waving from the second-floor balcony.",
+        "answers": [
+          "caught sight of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-look-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "look up",
+    "meaning": "tra cứu (từ điển, danh bạ); cải thiện (tình hình)",
+    "note": "Có thể tách khi tra thông tin; nội động khi tình hình khởi sắc.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Whenever you meet an unfamiliar idiom, ___ it up in a reliable dictionary.",
+        "answers": [
+          "look"
+        ]
+      },
+      {
+        "sentence": "After a slow winter, tourism numbers are finally ___ up.",
+        "answers": [
+          "looking"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-make-out",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "make out",
+    "meaning": "hiểu được, đọc được, nghe hoặc nhìn rõ trong điều kiện khó",
+    "note": "Có thể tách; thường dùng với can/could (hardly make out).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "In the heavy rain, I could barely ___ the road signs ahead.",
+        "answers": [
+          "make out"
+        ]
+      },
+      {
+        "sentence": "Nobody could ___ the doctor's hurried handwriting on the slip.",
+        "answers": [
+          "make out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-look-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "look out",
+    "meaning": "coi chừng, cẩn thận (cảnh báo nguy hiểm)",
+    "note": "Thường dùng câu mệnh lệnh Look out! hoặc look out for sth.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "___! There is a cyclist coming fast around the corner.",
+        "answers": [
+          "Look out"
+        ]
+      },
+      {
+        "sentence": "Drivers must ___ for schoolchildren near the crosswalk.",
+        "answers": [
+          "look out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-make-up-invent",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "make up",
+    "meaning": "bịa đặt, sáng tác (câu chuyện); trang điểm; làm hòa",
+    "note": "Có thể tách khi bịa chuyện/sáng tác; nội động khi làm hòa.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "He tried to ___ a believable excuse for arriving an hour late.",
+        "answers": [
+          "make up"
+        ]
+      },
+      {
+        "sentence": "After a brief argument, the two friends quickly ___.",
+        "answers": [
+          "made up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-look-forward-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "look forward to",
+    "meaning": "trông chờ, mong đợi một cách háo hức",
+    "note": "Cụm 3 từ không tách; to là giới từ nên sau đó dùng danh từ hoặc V-ing.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "We ___ hearing your feedback on the draft next week.",
+        "answers": [
+          "look forward to"
+        ]
+      },
+      {
+        "sentence": "The children were ___ their summer trip to the mountains.",
+        "answers": [
+          "looking forward to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-make-up-for",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "make up for",
+    "meaning": "đền bù, bù đắp cho (lỗi lầm, thời gian mất đi)",
+    "note": "Cụm 3 từ không tách (sửa lỗi chính tả 'đèn bù' trong bản gốc); đồng nghĩa compensate for.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "She worked overtime on Saturday to ___ the missed deadline.",
+        "answers": [
+          "make up for"
+        ]
+      },
+      {
+        "sentence": "Nothing can completely ___ the loss of a childhood home.",
+        "answers": [
+          "make up for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-look-into",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "look into",
+    "meaning": "điều tra, xem xét kỹ lưỡng (vấn đề, khiếu nại)",
+    "note": "Không tách; đồng nghĩa với investigate.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Customer service promised to ___ the billing error right away.",
+        "answers": [
+          "look into"
+        ]
+      },
+      {
+        "sentence": "Police ___ the cause of the power outage last night.",
+        "answers": [
+          "looked into"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-show-affection-for",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "show affection for",
+    "meaning": "bày tỏ tình cảm, có cảm tình với ai",
+    "note": "Cụm động từ trang trọng; đi với người hoặc vật nuôi.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Different cultures ___ family members in distinct ways.",
+        "answers": [
+          "show affection for"
+        ]
+      },
+      {
+        "sentence": "The rescued dog quickly ___ its new owners.",
+        "answers": [
+          "showed affection for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-look-in",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "look in",
+    "meaning": "ghé qua thăm ngắn, tạt vào kiểm tra tình hình",
+    "note": "Nội động từ; thường đi với on someone (look in on).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Could you ___ on Grandpa this afternoon to see if he needs groceries?",
+        "answers": [
+          "look in"
+        ]
+      },
+      {
+        "sentence": "Our coach ___ briefly to check how warm-ups were going.",
+        "answers": [
+          "looked in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-show-round",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "show round",
+    "meaning": "đưa ai đi tham quan một địa điểm",
+    "note": "Có thể tách (show sb round/around); đại từ đứng giữa.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "A senior student will ___ the freshmen around the campus.",
+        "answers": [
+          "show"
+        ]
+      },
+      {
+        "sentence": "Our host kindly ___ us round the ancient citadel yesterday.",
+        "answers": [
+          "showed"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-look-on",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "look on",
+    "meaning": "đứng xem (không can thiệp); xem như, coi như (look on ... as)",
+    "note": "Nội động khi đứng xem; dùng look on/upon A as B khi mang nghĩa coi như.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Dozens of passers-by ___ helplessly as the parade stalled.",
+        "answers": [
+          "looked on"
+        ]
+      },
+      {
+        "sentence": "Many students ___ their mentor as a second parent.",
+        "answers": [
+          "look on",
+          "look upon"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-show-off",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "show off",
+    "meaning": "phô trương, khoe khoang (khả năng, tài sản)",
+    "note": "Sửa lỗi chính tả 'khoe khoan' trong bản gốc; nội động hoặc ngoại động.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "He bought a flashy sports car mostly to ___ to his neighbors.",
+        "answers": [
+          "show off"
+        ]
+      },
+      {
+        "sentence": "She hates people who ___ their wealth on social media.",
+        "answers": [
+          "show off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-give-place-to",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "give place to",
+    "meaning": "nhường chỗ cho, được thay thế bởi",
+    "note": "Cụm trang trọng; tương đương give way to.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Old coal plants must gradually ___ cleaner renewable energy.",
+        "answers": [
+          "give place to"
+        ]
+      },
+      {
+        "sentence": "Initial nervousness soon ___ quiet confidence on stage.",
+        "answers": [
+          "gave place to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-show-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "show up",
+    "meaning": "đến, xuất hiện (tại cuộc hẹn, sự kiện)",
+    "note": "Nội động từ; đồng nghĩa với turn up / appear.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "How many volunteers do you expect to ___ on Sunday morning?",
+        "answers": [
+          "show up"
+        ]
+      },
+      {
+        "sentence": "He finally ___ half an hour after the meeting had started.",
+        "answers": [
+          "showed up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-give-birth-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "give birth to",
+    "meaning": "sinh con; sản sinh ra (một ý tưởng, phong trào)",
+    "note": "Cụm cố định; chia quá khứ gave birth to.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "That scientific paper helped ___ a whole new field of robotics.",
+        "answers": [
+          "give birth to"
+        ]
+      },
+      {
+        "sentence": "His sister ___ a healthy baby boy early this morning.",
+        "answers": [
+          "gave birth to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-shut-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "shut up",
+    "meaning": "ngừng nói, im lặng; làm cho ai im tiếng",
+    "note": "Khẩu ngữ, mang sắc thái mạnh hoặc thiếu lịch sự khi ra lệnh trực tiếp.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The barking dog refused to ___ until its owner returned.",
+        "answers": [
+          "shut up"
+        ]
+      },
+      {
+        "sentence": "He told the noisy spectators to ___ during the chess match.",
+        "answers": [
+          "shut up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-take-leave-of",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "take leave of",
+    "meaning": "từ biệt, cáo từ ai (lối nói trang trọng)",
+    "note": "Cụm văn chương/trang trọng; chia quá khứ took leave of.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Before boarding the ship, he went to ___ his closest friends.",
+        "answers": [
+          "take leave of"
+        ]
+      },
+      {
+        "sentence": "The ambassador ___ the host officials after the banquet.",
+        "answers": [
+          "took leave of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-stand-for",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "stand for",
+    "meaning": "viết tắt cho, tượng trưng/đại diện cho; ủng hộ",
+    "note": "Không tách; không dùng ở thì tiếp diễn khi chỉ chữ viết tắt.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "What do the letters UNESCO ___?",
+        "answers": [
+          "stand for"
+        ]
+      },
+      {
+        "sentence": "The olive branch has long ___ peace across many cultures.",
+        "answers": [
+          "stood for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-make-a-contribution-to",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "make a contribution to",
+    "meaning": "góp phần, đóng góp vào (sự phát triển, quỹ)",
+    "note": "Cụm học thuật phổ biến; theo sau bởi danh từ hoặc V-ing.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Every citizen can ___ protecting local waterways.",
+        "answers": [
+          "make a contribution to"
+        ]
+      },
+      {
+        "sentence": "Her discovery ___ modern cancer diagnostics.",
+        "answers": [
+          "made a contribution to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-stand-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "stand out",
+    "meaning": "nổi bật, dễ nhận thấy hơn hẳn xung quanh",
+    "note": "Nội động từ; thường đi với from the crowd hoặc as.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Clear examples will help your scholarship essay ___ from the rest.",
+        "answers": [
+          "stand out"
+        ]
+      },
+      {
+        "sentence": "Her bright yellow raincoat ___ against the gray sky.",
+        "answers": [
+          "stood out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-try-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "try on",
+    "meaning": "mặc thử, đi thử (quần áo, giày dép)",
+    "note": "Có thể tách; đại từ đứng giữa (try them on).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Always ___ hiking boots before buying them for a long trek.",
+        "answers": [
+          "try on"
+        ]
+      },
+      {
+        "sentence": "She ___ three winter jackets before choosing the navy one.",
+        "answers": [
+          "tried on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-take-after",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "take after",
+    "meaning": "giống (cha mẹ, người thân) về ngoại hình hoặc tính cách",
+    "note": "Không tách; không dùng ở thì tiếp diễn.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Everyone says the twins ___ their mother in temperament.",
+        "answers": [
+          "take after"
+        ]
+      },
+      {
+        "sentence": "He ___ his grandfather—both have the same sharp sense of humor.",
+        "answers": [
+          "takes after"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-gain-victory-over",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Thi đấu",
+    "term": "get victory over",
+    "meaning": "giành chiến thắng trước (đối thủ, khó khăn)",
+    "note": "Cụm trong tài liệu gốc; trong văn viết tự nhiên thường dùng win/gain victory over.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The underdog squad fought hard to ___ the defending champions.",
+        "answers": [
+          "get victory over",
+          "win victory over",
+          "gain victory over"
+        ]
+      },
+      {
+        "sentence": "Discipline helped the team ___ their toughest rival last season.",
+        "answers": [
+          "get victory over",
+          "win victory over",
+          "gain victory over"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-take-off",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "take off",
+    "meaning": "cởi (quần áo, giày); cất cánh (máy bay); phất lên nhanh",
+    "note": "Có thể tách khi cởi đồ; nội động khi máy bay cất cánh hoặc sự nghiệp thăng tiến.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Please ___ your shoes before stepping onto the wooden floor.",
+        "answers": [
+          "take off"
+        ]
+      },
+      {
+        "sentence": "The plane ___ twenty minutes behind schedule due to rain.",
+        "answers": [
+          "took off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-take-interest-in",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "take interest in",
+    "meaning": "quan tâm, hứng thú với lĩnh vực nào đó",
+    "note": "Thường dùng kèm mạo từ take an interest in + danh từ/V-ing.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Children often ___ astronomy after visiting a planetarium.",
+        "answers": [
+          "take interest in",
+          "take an interest in"
+        ]
+      },
+      {
+        "sentence": "She ___ classical music at a remarkably early age.",
+        "answers": [
+          "took interest in",
+          "took an interest in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-take-on",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "take on",
+    "meaning": "đảm nhận (trách nhiệm, công việc); tuyển thêm (nhân viên)",
+    "note": "Có thể tách; rất phổ biến trong ngữ cảnh công việc và kinh doanh.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Don't ___ more assignments than you can realistically finish.",
+        "answers": [
+          "take on"
+        ]
+      },
+      {
+        "sentence": "The hotel ___ ten extra staff for the peak summer festival.",
+        "answers": [
+          "took on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-have-faith-in",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Cảm xúc",
+    "term": "have faith in",
+    "meaning": "đặt niềm tin vào, tin tưởng vào ai/điều gì",
+    "note": "Cụm cố định; tương đương believe in / trust.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "A supportive coach must ___ every player on the roster.",
+        "answers": [
+          "have faith in"
+        ]
+      },
+      {
+        "sentence": "Voters lost trust after having ___ the committee for years.",
+        "answers": [
+          "had faith in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-take-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "take up",
+    "meaning": "chiếm (thời gian, không gian); bắt đầu một sở thích mới",
+    "note": "Có thể tách; hai nghĩa đều cực kỳ thông dụng trong đề thi.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Preparing slide decks can ___ several hours each week.",
+        "answers": [
+          "take up"
+        ]
+      },
+      {
+        "sentence": "My father ___ badminton last spring to stay active.",
+        "answers": [
+          "took up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-have-an-influence-over",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "have an influence over",
+    "meaning": "có ảnh hưởng, tác động lên ai/điều gì",
+    "note": "Hiệu đính collocation từ 'Play an influence over' trong bản gốc (tiếng Anh chuẩn dùng have/exert an influence over).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Peer groups often ___ teenagers' daily habits.",
+        "answers": [
+          "have an influence over"
+        ]
+      },
+      {
+        "sentence": "That visionary mentor ___ an entire generation of journalists.",
+        "answers": [
+          "had an influence over"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-talk-over",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "talk over",
+    "meaning": "thảo luận, bàn bạc kỹ lưỡng một vấn đề",
+    "note": "Có thể tách; đại từ đứng giữa (talk it over).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "We should ___ the contract terms with a lawyer before signing.",
+        "answers": [
+          "talk over"
+        ]
+      },
+      {
+        "sentence": "They ___ the itinerary over coffee and agreed on three stops.",
+        "answers": [
+          "talked over"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-wear-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "wear out",
+    "meaning": "làm mòn rách (giày, áo); làm kiệt sức",
+    "note": "Có thể tách; phân từ hai worn out dùng như tính từ rất phổ biến.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Running on gravel every day will quickly ___ your sneakers.",
+        "answers": [
+          "wear out"
+        ]
+      },
+      {
+        "sentence": "A ten-hour shift in the heat completely ___ the crew.",
+        "answers": [
+          "wore out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-think-over",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "think over",
+    "meaning": "suy nghĩ kỹ, cân nhắc thấu đáo trước khi quyết định",
+    "note": "Có thể tách; đồng nghĩa với consider carefully.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Give me until tomorrow to ___ your proposal.",
+        "answers": [
+          "think over"
+        ]
+      },
+      {
+        "sentence": "She ___ the advice carefully and decided to apply abroad.",
+        "answers": [
+          "thought over"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-prepare-for",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "prepare for",
+    "meaning": "chuẩn bị cho (kỳ thi, chuyến đi, sự kiện)",
+    "note": "Không tách; dùng prepare + sth/sb + for hoặc prepare for + danh từ.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "How many weeks do you need to ___ the speaking test?",
+        "answers": [
+          "prepare for"
+        ]
+      },
+      {
+        "sentence": "Coastal towns ___ the approaching typhoon by reinforcing roofs.",
+        "answers": [
+          "prepared for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-throw-away",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "throw away",
+    "meaning": "ném đi, vứt bỏ (rác, đồ cũ); lãng phí (cơ hội)",
+    "note": "Có thể tách; tương đương throw out.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Don't ___ that receipt in case we need to exchange the item.",
+        "answers": [
+          "throw away"
+        ]
+      },
+      {
+        "sentence": "He ___ a golden opportunity by skipping the final interview.",
+        "answers": [
+          "threw away"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-try-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "try out",
+    "meaning": "dùng thử, kiểm tra thử nghiệm (thiết bị, phương pháp)",
+    "note": "Có thể tách; phân biệt với try on (mặc thử quần áo).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Let's ___ the new recording app before tomorrow's podcast.",
+        "answers": [
+          "try out"
+        ]
+      },
+      {
+        "sentence": "The chef ___ three different spice blends for the broth.",
+        "answers": [
+          "tried out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-put-away",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "put away",
+    "meaning": "dẹp đi, đem cất gọn vào đúng chỗ; tiết kiệm tiền",
+    "note": "Có thể tách; đại từ đứng giữa (put them away).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Please ___ your lab equipment once the experiment finishes.",
+        "answers": [
+          "put away"
+        ]
+      },
+      {
+        "sentence": "She ___ the winter blankets in vacuum bags for the summer.",
+        "answers": [
+          "put away"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-lie-down",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "lie down",
+    "meaning": "nằm nghỉ xuống",
+    "note": "Nội động từ bất quy tắc: lie – lay – lain (không nhầm với lay).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "If you feel dizzy, go ___ on the sofa for twenty minutes.",
+        "answers": [
+          "lie down"
+        ]
+      },
+      {
+        "sentence": "After lunch, he ___ for a brief nap before afternoon class.",
+        "answers": [
+          "lay down"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-turn-round",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "turn round",
+    "meaning": "ngoảnh lại, quay đầu lại; đảo ngược tình thế",
+    "note": "Nội động hoặc ngoại động; Anh-Mỹ thường viết turn around.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I heard someone call my name and ___ to see who it was.",
+        "answers": [
+          "turned round",
+          "turned around"
+        ]
+      },
+      {
+        "sentence": "The new director managed to ___ the struggling company in a year.",
+        "answers": [
+          "turn round",
+          "turn around"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-hurry-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "hurry up",
+    "meaning": "khẩn trương, nhanh lên",
+    "note": "Nội động từ; thường dùng trong câu mệnh lệnh hoặc với need to.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "We need to ___ or we will miss the boarding call.",
+        "answers": [
+          "hurry up"
+        ]
+      },
+      {
+        "sentence": "Everyone ___ when dark storm clouds rolled over the stadium.",
+        "answers": [
+          "hurried up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-belong-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "belong to",
+    "meaning": "thuộc về ai; là thành viên của tổ chức nào",
+    "note": "Không tách; không chia ở thì tiếp diễn.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Does this blue canvas backpack ___ anyone in Room 204?",
+        "answers": [
+          "belong to"
+        ]
+      },
+      {
+        "sentence": "That historic villa once ___ a famous court physician.",
+        "answers": [
+          "belonged to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-quarrel-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "quarrel with",
+    "meaning": "cãi lộn, tranh cãi với ai",
+    "note": "Không tách; dùng quarrel with someone about/over something.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Siblings often ___ each other over small chores.",
+        "answers": [
+          "quarrel with"
+        ]
+      },
+      {
+        "sentence": "He rarely ___ his neighbors and always stays calm.",
+        "answers": [
+          "quarrels with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-bring-about",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "bring about",
+    "meaning": "mang lại, gây ra (sự thay đổi, cải cách)",
+    "note": "Có thể tách; đồng nghĩa với cause / lead to (một biến đổi lớn).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Community awareness can ___ lasting improvements in recycling.",
+        "answers": [
+          "bring about"
+        ]
+      },
+      {
+        "sentence": "The invention of the printing press ___ a revolution in education.",
+        "answers": [
+          "brought about"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-relate-to",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Giao tiếp",
+    "term": "relate to",
+    "meaning": "liên hệ đến, có liên quan đến; đồng cảm với",
+    "note": "Không tách; rất thông dụng trong cả văn học thuật lẫn giao tiếp.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Many teenagers easily ___ the pressures described in the book.",
+        "answers": [
+          "relate to"
+        ]
+      },
+      {
+        "sentence": "The second chapter ___ economic reforms in the 1990s.",
+        "answers": [
+          "relates to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-go-under",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "go under",
+    "meaning": "phá sản, sụp đổ (doanh nghiệp); chìm xuống nước",
+    "note": "Nội động từ; đồng nghĩa với go bankrupt trong kinh doanh.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Without emergency loans, several small cafés might ___.",
+        "answers": [
+          "go under"
+        ]
+      },
+      {
+        "sentence": "The printing firm ___ when demand shifted entirely online.",
+        "answers": [
+          "went under"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-rely-on",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "rely on",
+    "meaning": "tùy thuộc vào, tin cậy dựa vào ai/điều gì",
+    "note": "Không tách; đồng nghĩa với depend on / count on.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Remote islands heavily ___ ferry services for fresh produce.",
+        "answers": [
+          "rely on"
+        ]
+      },
+      {
+        "sentence": "We ___ her accurate notes to review before the midterm.",
+        "answers": [
+          "relied on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-interfere-with",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "interfere with",
+    "meaning": "cản trở, làm gián đoạn, gây nhiễu",
+    "note": "Không tách; phân biệt với interfere in (can thiệp vào chuyện nội bộ).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Loud notifications can ___ deep concentration during study.",
+        "answers": [
+          "interfere with"
+        ]
+      },
+      {
+        "sentence": "Electronic devices sometimes ___ sensitive navigation signals.",
+        "answers": [
+          "interfere with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-turn-in",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "turn in",
+    "meaning": "giao nộp (bài tập, tội phạm); đi ngủ (khẩu ngữ)",
+    "note": "Có thể tách khi giao nộp (= hand in); nội động khi đi ngủ.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Make sure to ___ your lab notebook before leaving the room.",
+        "answers": [
+          "turn in"
+        ]
+      },
+      {
+        "sentence": "After a long day of hiking, we decided to ___ early.",
+        "answers": [
+          "turn in"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-leave-behind",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "leave behind",
+    "meaning": "bỏ quên, để lại phía sau",
+    "note": "Có thể tách; dùng cho đồ vật bỏ quên hoặc quá khứ bỏ lại.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Check the seat pocket so you don't ___ your passport.",
+        "answers": [
+          "leave behind"
+        ]
+      },
+      {
+        "sentence": "The retreating storm ___ flooded streets and fallen branches.",
+        "answers": [
+          "left behind"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-write-off",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "write off",
+    "meaning": "làm hỏng nát hoàn toàn (xe cộ); xóa nợ; coi như thất bại",
+    "note": "Có thể tách; thường dùng trong bảo hiểm, tài chính và thể thao.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Don't ___ a candidate just because they look nervous at first.",
+        "answers": [
+          "write off"
+        ]
+      },
+      {
+        "sentence": "The insurer ___ the damaged car because repairs cost too much.",
+        "answers": [
+          "wrote off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-build-up",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "build up",
+    "meaning": "tích lũy dần, xây dựng từng bước (uy tín, sức khỏe, áp lực)",
+    "note": "Có thể dùng ngoại động hoặc nội động (traffic builds up).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Daily reading helps ___ a strong academic vocabulary naturally.",
+        "answers": [
+          "build up"
+        ]
+      },
+      {
+        "sentence": "Heavy traffic ___ quickly near the bridge during rush hour.",
+        "answers": [
+          "built up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-provide-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "provide sb with sth",
+    "meaning": "cung cấp cho ai cái gì",
+    "note": "Cấu trúc chuẩn: provide + người + with + vật (hoặc provide + vật + for + người).",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The scholarship will ___ winners with full tuition and textbooks.",
+        "answers": [
+          "provide"
+        ]
+      },
+      {
+        "sentence": "Local volunteers ___ stranded travelers with warm meals.",
+        "answers": [
+          "provided"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-cater-for",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "cater for",
+    "meaning": "phục vụ, đáp ứng nhu cầu của (một nhóm đối tượng)",
+    "note": "Không tách; Anh-Anh dùng cater for, Anh-Mỹ hay dùng cater to.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "The new library wing is designed to ___ visually impaired readers.",
+        "answers": [
+          "cater for"
+        ]
+      },
+      {
+        "sentence": "That seaside resort ___ both families and solo backpackers.",
+        "answers": [
+          "caters for"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-make-up-constitute",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Học thuật",
+    "term": "make up",
+    "meaning": "tạo thành, cấu thành, chiếm (tỷ lệ phần trăm)",
+    "note": "Phân biệt với nghĩa bịa chuyện; thường dùng dạng bị động be made up of.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "International students ___ nearly fifteen percent of the campus.",
+        "answers": [
+          "make up"
+        ]
+      },
+      {
+        "sentence": "The committee is ___ of five teachers and two parent representatives.",
+        "answers": [
+          "made up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-deal-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "deal with",
+    "meaning": "xử lí, giải quyết (vấn đề, khách hàng); đề cập đến (chủ đề)",
+    "note": "Không tách; chia quá khứ dealt with.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "Customer agents are trained to ___ urgent complaints calmly.",
+        "answers": [
+          "deal with"
+        ]
+      },
+      {
+        "sentence": "The documentary ___ the impact of fast fashion on rivers.",
+        "answers": [
+          "deals with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gv-pv-finish-off",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "finish off",
+    "meaning": "hoàn tất nốt phần cuối, kết thúc trọn vẹn",
+    "note": "Có thể tách; nhấn mạnh làm xong phần còn lại của việc gì.",
+    "meaningLanguage": "vi",
+    "gaps": [
+      {
+        "sentence": "I just need twenty minutes to ___ the final paragraph.",
+        "answers": [
+          "finish off"
+        ]
+      },
+      {
+        "sentence": "We ___ the leftover fruit salad after dinner.",
+        "answers": [
+          "finished off"
+        ]
+      }
+    ]
+  }
+]
