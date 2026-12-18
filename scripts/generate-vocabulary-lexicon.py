@@ -140,7 +140,10 @@ def read_decks():
 def write_counts(curated, lexico, levelled, reference):
     supplementary = [
         row
-        for name in ("idioms-hsg-thpt", "phrasal-verbs-glossary")
+        for name in (
+            "idioms-hsg-thpt", "phrasal-verbs-glossary",
+            "destination-b1", "destination-b2", "destination-c1c2",
+        )
         for row in json.loads((ROOT / f"src/lib/vocabulary/{name}.json").read_text(encoding="utf-8"))
     ]
     lexico_ids = {row["id"] for row in lexico}

@@ -1,4 +1,7 @@
 import rawContent from "@/lib/vocabulary/content.json";
+import destinationB1 from "@/lib/vocabulary/destination-b1.json";
+import destinationB2 from "@/lib/vocabulary/destination-b2.json";
+import destinationC1C2 from "@/lib/vocabulary/destination-c1c2.json";
 import expansion from "@/lib/vocabulary/expansion.json";
 import idiomsHsgThpt from "@/lib/vocabulary/idioms-hsg-thpt.json";
 import lexico from "@/lib/vocabulary/lexico.json";
@@ -15,5 +18,8 @@ export const studyVocabulary: readonly StudyItem[] = [
     ...(expansion as StudyItem[]),
     ...(idiomsHsgThpt as StudyItem[]),
     ...(phrasalVerbsGlossary as StudyItem[]),
+    ...(destinationB1 as StudyItem[]),
+    ...(destinationB2 as StudyItem[]),
+    ...(destinationC1C2 as StudyItem[]),
   ].filter(({ id }) => !lexicoIds.has(id)),
 ];
