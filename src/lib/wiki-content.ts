@@ -42,6 +42,222 @@ export const wikiCategoryOrder: WikiCategoryId[] = [
 
 export const wikiArticles: WikiArticle[] = [
   {
+    slug: "cach-lam-gapped-text",
+    title: "Cách làm Gapped Text: 5 bước điền câu, đoạn văn",
+    seoTitle: "Cách làm Gapped Text trong đề Chuyên Anh và HSG",
+    description: "Học cách làm Gapped Text trong đề chuyên Anh và HSG: đọc hai phía ô trống, lần theo mạch lập luận, loại đáp án nhiễu và luyện 5 câu có giải thích.",
+    category: "reading",
+    level: "THCS và THPT",
+    author: "Englishphile",
+    readingTime: "8 phút",
+    publishedAt: "2026-12-20",
+    sections: [
+      {
+        id: "intro",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Gapped Text là dạng đọc hiểu yêu cầu chọn câu hoặc đoạn văn để điền vào chỗ trống trong một văn bản. Muốn điền đúng, hãy đọc **cả câu trước lẫn câu sau ô trống**. Một phương án có thể nối rất mượt với câu trước, nhưng nếu câu sau đột nhiên nhắc đến một việc chưa hề xảy ra thì bạn cần thử phương án khác.",
+          },
+        ],
+      },
+      {
+        id: "gapped-text-la-gi",
+        heading: "Gapped Text là gì?",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Đề có thể bỏ một câu ở giữa đoạn hoặc bỏ cả một đoạn ở giữa bài. Bạn chọn từ danh sách phương án và dùng mỗi phương án theo chỉ dẫn của đề. Số phương án thừa cũng tùy đề.",
+          },
+          {
+            type: "list",
+            ordered: false,
+            items: [
+              "**Điền câu:** Quan sát đại từ, từ chỉ định, cụm danh từ được nhắc lại và quan hệ giữa các câu liền kề.",
+              "**Điền đoạn:** Xác định nhiệm vụ của cả đoạn. Đoạn đó đưa ví dụ, giải thích một kết quả, kể bước tiếp theo hay chuyển từ lợi ích sang hạn chế? Sau đó kiểm tra hai đầu đoạn.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "nam-buoc-lam-bai",
+        heading: "Cách làm Gapped Text trong 5 bước",
+        blocks: [
+          {
+            type: "list",
+            ordered: true,
+            items: [
+              "**Đọc lướt bài để biết mạch chính.** Tóm tắt mỗi đoạn bằng vài từ như *kế hoạch ban đầu → vấn đề → thử cách mới → kết quả*. Bạn sẽ dễ phát hiện một phương án kể kết quả quá sớm.",
+              "**Đọc hai phía ô trống rồi dự đoán nội dung cần điền.** Nếu sau ô có *this second trial*, hãy hỏi lần thử thứ hai là gì. Nếu câu sau bắt đầu bằng *Nevertheless*, hãy xác định điều mà câu đó nhượng bộ hoặc đối lập.",
+              "**Đọc phương án và gạch dấu hiệu nối.** Chú ý cụm như *both*, *the latter*, *a second attempt* và *such a change*. Mỗi cụm đặt ra một câu hỏi cụ thể: hai đối tượng nào, đối tượng sau là gì, lần đầu xảy ra khi nào, thay đổi nào?",
+              "**Điền ô có bằng chứng rõ trước.** Khi hai phương án cùng chủ đề, đọc thành chuỗi **trước → phương án → sau**. Ưu tiên phương án vừa giải thích được câu kế tiếp vừa đưa bài tiến đúng hướng. Với ô còn phân vân, ghi hai ứng viên rồi quay lại sau.",
+              "**Đọc lại cả bài đã điền.** Kiểm tra trình tự thời gian, người thực hiện, thông tin được giới thiệu lần đầu và các cụm quy chiếu. So lại quy tắc dùng phương án trong đề trước khi chốt.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "dau-hieu-loai-phuong-an-nhieu",
+        heading: "Bốn dấu hiệu giúp loại phương án nhiễu",
+        blocks: [
+          {
+            type: "table",
+            headers: ["Dấu hiệu", "Câu hỏi cần đặt ra"],
+            rows: [
+              [
+                "**Quy chiếu** (*this change, both versions, the latter*)",
+                "Trước đó có đúng thay đổi, hai phiên bản hoặc cặp đối tượng mà cụm này nhắc tới không?",
+              ],
+              [
+                "**Từ nối** (*however, therefore, for instance*)",
+                "Hai ý có thật sự đối lập, có quan hệ nguyên nhân–kết quả hay một ý đang minh họa cho ý kia?",
+              ],
+              ["**Diễn đạt lại** (*a ban on cars → the restriction*)", "Hai cụm đang gọi cùng một sự việc, hay chỉ tình cờ có từ vựng cùng chủ đề?"],
+              ["**Trình tự** (*at first, a second trial, by then*)", "Sự kiện này đã xảy ra ở thời điểm đó chưa? Phương án có nhảy mất một bước không?"],
+            ],
+          },
+          {
+            type: "paragraph",
+            text: "**Ví dụ.** Đọc ba dòng sau và thử điền A hoặc B.",
+          },
+          {
+            type: "quote",
+            text: "The first survey asked residents how often they visited the park.\n[Ô trống]\nThe revised questionnaire therefore separated organised events from everyday visits.",
+            lang: "en",
+          },
+          {
+            type: "list",
+            ordered: false,
+            items: [
+              "**A.** Several residents said they had counted only visits to festivals, while others had included their daily walks.",
+              "**B.** Several residents asked whether the park would host more festivals in the summer.",
+            ],
+            lang: "en",
+          },
+          {
+            type: "paragraph",
+            text: "**Chọn A.** Cả hai phương án đều nói về người dân và lễ hội. A chỉ ra rằng mỗi người hiểu *visit* theo một cách, nên việc tách hai kiểu lượt ghé thăm là hợp lý. B đặt ra câu hỏi về lịch lễ hội và để từ *therefore* ở câu sau thiếu một nguyên nhân thuyết phục.",
+            englishExamples: true,
+          },
+        ],
+      },
+      {
+        id: "dien-doan-van",
+        heading: "Khi đề bỏ cả một đoạn văn",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "Hãy đọc **câu cuối đoạn trước và câu đầu đoạn sau**, rồi xác định đoạn bị bỏ cần làm việc gì. Ví dụ, trước chỗ trống tác giả kể rằng thư viện chuyển hộp trả sách ra ngoài cổng. Sau chỗ trống, tác giả viết *Those mixed results prompted a second trial*. Đoạn cần điền phải cho thấy kết quả lần thử đầu có hai mặt. Một đoạn nói số sách trả đúng hạn tăng nhưng sách dễ bị ẩm khi mưa giải thích được *mixed results*. Một đoạn chỉ mô tả hộp trả sách làm bằng gì thì chưa đủ. Khi hai phương án có câu mở đầu cùng nói về chiếc hộp, hãy so cả câu kết để xem đoạn nào dẫn được sang lần thử thứ hai.",
+            englishExamples: true,
+          },
+        ],
+      },
+      {
+        id: "bai-luyen-gapped-text",
+        heading: "Bài luyện Gapped Text",
+        blocks: [
+          {
+            type: "paragraph",
+            text: "**Five sentences have been removed from the text. Choose the sentence (A–F) that fits each gap (1–5). There is one extra sentence.**",
+            lang: "en",
+          },
+          {
+            type: "subheading",
+            text: "The map that began with a disagreement",
+            lang: "en",
+          },
+          {
+            type: "paragraph",
+            text: "For a local history project, a group of students asked older residents to draw the neighbourhood as they remembered it. One resident placed the Saturday market beside the railway bridge. Another drew it several streets away, outside the old swimming pool. The dates on their drawings suggested that both were describing the same decade. **[1]** On the new layer, the students marked each memory with the speaker’s name and the year they thought it referred to.",
+            lang: "en",
+          },
+          {
+            type: "paragraph",
+            text: "Even with those labels, a visitor looking at the draft could easily mistake the most precise drawing for the most reliable one. The group therefore invited the residents back and showed them the two drawings side by side. **[2]** Once they made that distinction, the two locations no longer contradicted each other.",
+            lang: "en",
+          },
+          {
+            type: "paragraph",
+            text: "The group was tempted to settle other disagreements in the same way. But when two residents remembered different years for the closure of the cinema, neither could give a date for a visit that might anchor their story. **[3]** Those records established when the last advertised screening took place, although they could not tell the students when the building was finally locked.",
+            lang: "en",
+          },
+          {
+            type: "paragraph",
+            text: "The students wanted visitors to see the difference between what they had established and what they were still trying to establish. Yet the first printed draft showed every location as an identical black dot. **[4]** The key explained that the outline meant a date or location was still being checked.",
+            lang: "en",
+          },
+          {
+            type: "paragraph",
+            text: "By the time the map went on display, some residents were still offering new details. Instead of replacing existing notes whenever a new story came in, the team recorded each proposed correction separately. **[5]** That record made it possible to see why a label had changed and which piece of evidence had prompted the change.",
+            lang: "en",
+          },
+          {
+            type: "subheading",
+            text: "Phương án",
+          },
+          {
+            type: "list",
+            ordered: false,
+            items: [
+              "**A.** They kept solid dots for entries backed by evidence and switched to outlined dots for unresolved ones.",
+              "**B.** The students turned instead to local newspapers, where they found weekly cinema listings.",
+              "**C.** To avoid having to choose between the drawings, the students scanned them both at the same resolution.",
+              "**D.** Each entry logged the new information, its source and whether it changed the public map.",
+              "**E.** In conversation, they realised that one resident meant the row of stalls and the other meant the yard where the traders unloaded their vans.",
+              "**F.** The disagreement persuaded the students to add a separate layer for memories, alongside the layer showing current streets.",
+            ],
+            lang: "en",
+          },
+          {
+            type: "disclosure",
+            text: "Xem đáp án và giải thích",
+            blocks: [
+              {
+                type: "paragraph",
+                text: "**Đáp án: 1F · 2E · 3B · 4A · 5D. Phương án thừa: C.**",
+              },
+              {
+                type: "table",
+                headers: ["Ô", "Vì sao khớp với cả hai phía"],
+                rows: [
+                  [
+                    "**1 — F**",
+                    "*The disagreement* chỉ hai vị trí chợ khác nhau. F giới thiệu một lớp bản đồ riêng cho ký ức, nên *On the new layer* có đối tượng rõ ràng.",
+                  ],
+                  [
+                    "**2 — E**",
+                    "Sau khi xem hai bản vẽ, cư dân phân biệt nơi bán hàng và nơi dỡ hàng. Đó là *that distinction* ở câu sau và cũng là lý do cả hai vị trí đều có thể đúng.",
+                  ],
+                  [
+                    "**3 — B**",
+                    "Ký ức về rạp phim thiếu một mốc đáng tin để kiểm tra. B chuyển sang lịch chiếu trên báo. *Those records* chỉ các lịch chiếu ấy, vốn xác nhận được buổi chiếu cuối có đăng báo nhưng chưa xác nhận được ngày khóa cửa.",
+                  ],
+                  [
+                    "**4 — A**",
+                    "Bản in ban đầu dùng một ký hiệu cho mọi trường hợp. A tạo hai loại chấm, giúp câu sau giải thích chính xác *the outline* có nghĩa gì.",
+                  ],
+                  [
+                    "**5 — D**",
+                    "Nhóm ghi riêng từng đề xuất sửa. D nêu thông tin được lưu trong từng mục, nên câu sau có thể giải thích vì sao hồ sơ này cho biết nhãn nào đổi và đổi dựa vào bằng chứng nào.",
+                  ],
+                ],
+              },
+              {
+                type: "paragraph",
+                text: "**Vì sao loại C?** Hai bản vẽ thật sự xuất hiện ở đầu bài, nên phương án nghe hợp chủ đề. Nhưng việc quét chúng cùng độ phân giải không tạo ra *the new layer* ở ô 1 và cũng không giải thích được *that distinction* ở ô 2.",
+                englishExamples: true,
+              },
+            ],
+          },
+          {
+            type: "paragraph",
+            text: "Khi chữa bài, hãy ghi một dấu hiệu ở **mỗi phía ô trống**. Nếu lời giải của bạn chỉ là “đoạn này cũng nói về bản đồ”, hãy tìm thêm một cụm quy chiếu hoặc một quan hệ ý nghĩa cụ thể trước khi chọn.",
+          },
+        ],
+      },
+    ],
+  },
+  {
     slug: "cach-lam-phrasal-verbs-thi-chuyen-anh-hsg",
     title: "Phrasal verbs là gì? Cách làm bài cụm động từ thi Chuyên Anh và HSG",
     seoTitle: "Phrasal verbs thi Chuyên Anh và HSG | Cách làm bài",
