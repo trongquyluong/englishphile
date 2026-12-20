@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emulateProblemAvailabilityQuery } from "@/lib/listening-learner-test-support";
-import { createHmac } from "node:crypto";
+import { practiceQuestionSetVersion } from "@/lib/question-set-version";
+
+vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
@@ -14,7 +16,7 @@ const mocks = vi.hoisted(() => ({
   completeRecommendations: vi.fn(),
   checkQuestionAnswer: vi.fn(),
   transaction: vi.fn(),
-  getPracticeListeningTranscriptReviews: vi.fn(),
+  practiceSnapshotTranscripts: vi.fn(),
   boundaryProblems: vi.fn(),
 }));
 
@@ -36,6 +38,7 @@ vi.mock("@/lib/security/rate-limit", () => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     question: { findMany: mocks.findQuestions },
+    problem: { findMany: (...args: Parameters<ReturnType<typeof emulateProblemAvailabilityQuery>>) => emulateProblemAvailabilityQuery(mocks.boundaryProblems)(...args) },
     submission: { findUnique: mocks.findSubmission },
     $transaction: mocks.transaction,
   },
@@ -45,22 +48,23 @@ vi.mock("@/lib/recommendations", () => ({
   markRecommendationsCompletedForProblem: mocks.completeRecommendations,
 }));
 
-vi.mock("@/lib/answer-checking", () => ({
+vi.mock("@/lib/answer-checking", async (original) => ({
+  ...await original<typeof import("@/lib/answer-checking")>(),
   checkQuestionAnswer: mocks.checkQuestionAnswer,
   getSubmissionStatus: () => "ACCEPTED",
   getProblemStatusFromSubmission: () => "SOLVED",
 }));
 
 vi.mock("@/lib/listening-transcript-review", () => ({
-  getPracticeListeningTranscriptReviews: mocks.getPracticeListeningTranscriptReviews,
+  practiceSnapshotTranscripts: mocks.practiceSnapshotTranscripts,
 }));
 
 import * as submissionRoute from "@/app/api/submissions/route";
 import { PRACTICE_INPUT_LIMITS } from "@/lib/security/submission-input";
 
 const { POST } = submissionRoute;
-const renderedAt = new Date("2026-01-01T00:00:00.000Z");
-const renderedVersion = createHmac("sha256", "synthetic-test-key").update("englishphile:question-revision:v1\0").update(JSON.stringify([["question-1", renderedAt.toISOString()]])).digest("hex");
+const renderedRevision = "fixture-rendered";
+const renderedVersion = practiceQuestionSetVersion([{ id: "question-1", reviewRevision: renderedRevision }], "synthetic-test-key");
 
 describe("independent-practice submission route runtime", () => {
   beforeEach(() => {
@@ -75,7 +79,7 @@ describe("independent-practice submission route runtime", () => {
     });
     mocks.checkConfiguredRateLimit.mockResolvedValue({ status: "allowed" });
     mocks.findQuestions.mockResolvedValue([
-      { id: "question-1", orderIndex: 0, contentStatus: "PUBLISHED", updatedAt: renderedAt },
+      { id: "question-1", type: "MCQ", orderIndex: 0, contentStatus: "PUBLISHED", reviewRevision: renderedRevision },
     ]);
     mocks.checkQuestionAnswer.mockReturnValue({
       isCorrect: true,
@@ -87,7 +91,7 @@ describe("independent-practice submission route runtime", () => {
     mocks.findProblemStatus.mockResolvedValue(null);
     mocks.upsertProblemStatus.mockResolvedValue({ id: "progress-1" });
     mocks.completeRecommendations.mockResolvedValue(undefined);
-    mocks.getPracticeListeningTranscriptReviews.mockResolvedValue([]);
+    mocks.practiceSnapshotTranscripts.mockReturnValue([]);
     mocks.transaction.mockImplementation(async (callback) => callback({
       question: { findMany: mocks.findQuestions },
       problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
@@ -168,7 +172,7 @@ describe("independent-practice submission route runtime", () => {
 
   it("re-checks questionSetVersion inside the retried transaction after P2034 and rejects stale content", async () => {
     const body = { problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" }, attemptId: "7a2b383b-49ac-45a9-9846-66435c4ef31c" };
-    const changedQuestion = [{ id: "question-1", orderIndex: 0, contentStatus: "PUBLISHED", updatedAt: new Date("2026-01-02T00:00:00.000Z") }];
+    const changedQuestion = [{ id: "question-1", type: "MCQ", orderIndex: 0, contentStatus: "PUBLISHED", reviewRevision: "fixture-changed" }];
     mocks.transaction
       .mockRejectedValueOnce({ code: "P2034" })
       .mockImplementationOnce(async (callback) => callback({
@@ -428,7 +432,7 @@ describe("independent-practice submission route runtime", () => {
     }));
     expect(response.status).toBe(400);
     expect(mocks.transaction).not.toHaveBeenCalled();
-    expect(mocks.getPracticeListeningTranscriptReviews).not.toHaveBeenCalled();
+    expect(mocks.practiceSnapshotTranscripts).not.toHaveBeenCalled();
     expect(JSON.stringify(await response.json())).not.toContain("foreign");
   });
 
@@ -501,13 +505,13 @@ describe("independent-practice submission route runtime", () => {
     expect(mocks.createSubmission).toHaveBeenCalledTimes(1);
     expect(mocks.upsertProblemStatus).toHaveBeenCalledTimes(1);
     expect(mocks.completeRecommendations).toHaveBeenCalledTimes(1);
-    expect(mocks.getPracticeListeningTranscriptReviews).not.toHaveBeenCalled();
+    expect(mocks.practiceSnapshotTranscripts).not.toHaveBeenCalled();
     expect(committed).toEqual([]);
   });
 
   it("has no GET disclosure path", () => {
     expect("GET" in submissionRoute).toBe(false);
-    expect(mocks.getPracticeListeningTranscriptReviews).not.toHaveBeenCalled();
+    expect(mocks.practiceSnapshotTranscripts).not.toHaveBeenCalled();
   });
 
   it("does not load transcripts for rejected-origin or unauthenticated requests", async () => {
@@ -522,10 +526,10 @@ describe("independent-practice submission route runtime", () => {
       method: "POST",
     }));
     expect(unauthenticated.status).toBe(401);
-    expect(mocks.getPracticeListeningTranscriptReviews).not.toHaveBeenCalled();
+    expect(mocks.practiceSnapshotTranscripts).not.toHaveBeenCalled();
   });
 
-  it("reveals one transcript only after the transaction commits and the owned submission is re-read", async () => {
+  it("projects transcripts only after the snapshot transaction commits", async () => {
     const events: string[] = [];
     mocks.transaction.mockImplementationOnce(async (callback) => {
       const result = await callback({
@@ -538,10 +542,11 @@ describe("independent-practice submission route runtime", () => {
       events.push("committed");
       return result;
     });
-    mocks.getPracticeListeningTranscriptReviews.mockImplementationOnce(async (input) => {
-      events.push("re-read");
-      expect(events).toEqual(["committed", "re-read"]);
-      expect(input).toEqual({ submissionId: "submission-1", userId: "user-1" });
+    mocks.practiceSnapshotTranscripts.mockImplementationOnce((status, answers) => {
+      events.push("project");
+      expect(events).toEqual(["committed", "project"]);
+      expect(status).toBe("ACCEPTED");
+      expect(answers).toMatchObject([{ questionId: "question-1", reviewSnapshot: { revision: renderedRevision } }]);
       return [{ partLabel: "Phần 1", languageTag: "en", transcript: "Persisted transcript" }];
     });
 
@@ -554,14 +559,14 @@ describe("independent-practice submission route runtime", () => {
     expect((await response.json()).listeningTranscripts).toEqual([
       { partLabel: "Phần 1", languageTag: "en", transcript: "Persisted transcript" },
     ]);
-    expect(mocks.getPracticeListeningTranscriptReviews).toHaveBeenCalledTimes(1);
+    expect(mocks.practiceSnapshotTranscripts).toHaveBeenCalledTimes(1);
   });
 
   it.each([
     ["foreign submission"],
     ["non-Listening submission"],
   ])("returns no transcript for a %s rejected by the persisted projection", async () => {
-    mocks.getPracticeListeningTranscriptReviews.mockResolvedValueOnce([]);
+    mocks.practiceSnapshotTranscripts.mockReturnValueOnce([]);
     const response = await POST(new Request("http://localhost/api/submissions", {
       method: "POST",
       body: JSON.stringify({ problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" } }),
@@ -573,9 +578,7 @@ describe("independent-practice submission route runtime", () => {
 
   it("keeps the saved submission successful when transcript projection fails and logs no details", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    mocks.getPracticeListeningTranscriptReviews.mockRejectedValueOnce(
-      new Error("SECRET_TRANSCRIPT_PROJECTION_FAILURE"),
-    );
+    mocks.practiceSnapshotTranscripts.mockImplementationOnce(() => { throw new Error("SECRET_TRANSCRIPT_PROJECTION_FAILURE"); });
 
     const response = await POST(new Request("http://localhost/api/submissions", {
       method: "POST",
@@ -621,9 +624,10 @@ describe("independent-practice submission route runtime", () => {
     mocks.findQuestions.mockResolvedValue([
       {
         id: "question-1",
+        type: "MCQ",
         orderIndex: 0,
         contentStatus: "PUBLISHED",
-        updatedAt: renderedAt,
+        reviewRevision: renderedRevision,
         explanation: "  Dùng giới từ on trước ngày cụ thể.  ",
       },
     ]);
@@ -650,7 +654,7 @@ describe("independent-practice submission route runtime", () => {
   });
 
   it.each([
-    ["added", [{ id: "question-1", type: "MULTIPLE_CHOICE", updatedAt: renderedAt }, { id: "question-2", type: "MULTIPLE_CHOICE", updatedAt: renderedAt }]],
+    ["added", [{ id: "question-1", type: "MULTIPLE_CHOICE", reviewRevision: renderedRevision }, { id: "question-2", type: "MULTIPLE_CHOICE", reviewRevision: renderedRevision }]],
     ["withdrawn", []],
   ])("rejects a question %s after render before any write", async (_change, currentQuestions) => {
     mocks.transaction.mockImplementationOnce(async (callback) => callback({
@@ -671,7 +675,7 @@ describe("independent-practice submission route runtime", () => {
   });
 
   it("scores and persists the matching rendered set from transaction rows", async () => {
-    const current = [{ id: "question-1", type: "MULTIPLE_CHOICE", updatedAt: renderedAt, answer: { value: "current" } }];
+    const current = [{ id: "question-1", type: "MULTIPLE_CHOICE", reviewRevision: renderedRevision, answer: { value: "current" } }];
     mocks.transaction.mockImplementationOnce(async (callback) => callback({
       question: { findMany: vi.fn().mockResolvedValue(current) },
       problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
@@ -690,8 +694,8 @@ describe("independent-practice submission route runtime", () => {
   });
 
   it("rejects an edited answer at the same question ID inside the transaction before any write", async () => {
-    const rendered = [{ id: "question-1", type: "MULTIPLE_CHOICE", updatedAt: new Date("2026-01-01T00:00:00.000Z"), answer: { value: "old" } }];
-    const changed = [{ ...rendered[0], updatedAt: new Date("2026-01-02T00:00:00.000Z"), answer: { value: "new" } }];
+    const rendered = [{ id: "question-1", type: "MULTIPLE_CHOICE", reviewRevision: renderedRevision, answer: { value: "old" } }];
+    const changed = [{ ...rendered[0], reviewRevision: "fixture-changed", answer: { value: "new" } }];
     mocks.findQuestions.mockResolvedValueOnce(rendered);
     mocks.transaction.mockImplementationOnce(async (callback) => callback({
       question: { findMany: vi.fn().mockResolvedValue(changed) },
@@ -709,7 +713,7 @@ describe("independent-practice submission route runtime", () => {
   });
 
   it("rejects an edited question at the same ID before starting a transaction", async () => {
-    mocks.findQuestions.mockResolvedValueOnce([{ id: "question-1", updatedAt: new Date("2026-01-02T00:00:00.000Z"), prompt: "Changed" }]);
+    mocks.findQuestions.mockResolvedValueOnce([{ id: "question-1", reviewRevision: "fixture-changed", prompt: "Changed" }]);
     const response = await POST(new Request("http://localhost/api/submissions", {
       method: "POST", body: JSON.stringify({ problemId: "problem-1", questionSetVersion: renderedVersion, answers: { "question-1": "answer" } }),
     }));

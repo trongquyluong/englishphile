@@ -51,15 +51,17 @@ describe.skipIf(process.env.RUN_MASTERY_POSTGRES_INTEGRATION !== "1")("mastery o
       prisma.problem.create({
         data: {
           id: problemId, slug: problemId, title: "Bài đọc kiểm thử", statement: "Read the passage.",
-          difficulty: "B2", skillType: "READING", questionType: "READING_MCQ",
+          difficulty: "B2", skillType: "READING", questionType: "READING_MCQ", contentStatus: "PUBLISHED",
           questions: { create: {
             id: questionId, skillType: "READING", difficulty: "B2", type: "READING_MCQ",
-            prompt: "What is the main idea?", answer: { correctOptionId: "A" },
+            prompt: "What is the main idea?", answer: { correctOptionId: "A" }, contentStatus: "PUBLISHED",
           } },
         },
         select: { id: true },
       }),
     ]);
+
+    await prisma.problemTopic.create({ data: { problemId, topicId } });
 
     const attempt = (key: string, score: number, total: number, overrides: Partial<Prisma.ContestAttemptCreateManyInput> = {}) => ({
       id: `${prefix}-${key}`, userId: owner, contestId, score, total, status: "SUBMITTED" as const,
@@ -138,6 +140,16 @@ describe.skipIf(process.env.RUN_MASTERY_POSTGRES_INTEGRATION !== "1")("mastery o
     expect(summary?.personalBests).toEqual({
       bestContestRatio: 0.9, longestStreak: 12, totalActiveDays: 34, weeklyGoalsHit: 4, masteredVocabulary: 1,
     });
+  });
+
+  it("hides a historical topic once its last eligible problem is withdrawn", async () => {
+    await prisma.problem.update({ where: { id: problemId }, data: { gymRetirementReason: "fixture" } });
+    try {
+      expect((await getUserMasterySummary(owner))?.topics).toEqual([]);
+      expect((await getUserMasterySummary(owner))?.skills.find(row => row.skillType === "READING")?.attempted).toBe(15);
+    } finally {
+      await prisma.problem.update({ where: { id: problemId }, data: { gymRetirementReason: null } });
+    }
   });
 
   it("falls back to scored Gym answers only when a skill profile is absent", async () => {

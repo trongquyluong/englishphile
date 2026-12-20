@@ -1,19 +1,15 @@
 import "server-only";
 
-import { practiceAnswerForReview, practiceReviewQuestionSelect } from "@/lib/problems/practice-review";
-import { listeningKeyForReview } from "@/lib/problems/listening-review";
-import { readingChoiceForReview } from "@/lib/problems/reading-review";
+import type { Prisma, SubmissionStatus } from "@prisma/client";
+import { readPracticeReviewSnapshot, savedPracticeAnswer } from "@/lib/problems/review-snapshot";
 import { prisma } from "@/lib/prisma";
-import { toSubmissionResultDTO, type SubmissionResultDTO } from "@/lib/dto/submission";
+import { toSubmissionResultDTO } from "@/lib/dto/submission";
 import {
   isListeningLearnerEnabled,
   ListeningLearnerUnavailableError,
   requireLearnerProblemsAvailable,
 } from "@/lib/listening-learner-access";
-import {
-  getPracticeListeningTranscriptReviews,
-  type ListeningTranscriptReviewDTO,
-} from "@/lib/listening-transcript-review";
+import { practiceSnapshotTranscripts } from "@/lib/listening-transcript-review";
 
 const MAX_ID_LENGTH = 256;
 
@@ -21,62 +17,23 @@ function validId(value: string | undefined): value is string {
   return typeof value === "string" && value.trim().length > 0 && value.length <= MAX_ID_LENGTH;
 }
 
-/**
- * Loads a learner's own saved practice submission result with authored
- * explanations for published content or a version the owner already attempted before archival, and any
- * post-submission Listening transcripts. Strictly scoped to userId with no
- * cross-user bypass.
- */
-export async function getLearnerSubmissionResult(input: {
-  submissionId: string;
-  userId: string;
-  problemId?: string;
-  archivedOnly?: boolean;
-  practiceReview?: boolean;
-}): Promise<SubmissionResultDTO | null> {
-  if (!validId(input.submissionId) || !validId(input.userId)) return null;
-  if (input.problemId !== undefined && !validId(input.problemId)) return null;
+export const practiceSubmissionAnswers = {
+  orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  select: { questionId: true, isCorrect: true, studentAnswer: true, reviewSnapshot: true },
+} satisfies Prisma.SubmissionAnswerFindManyArgs;
 
-  const saved = await prisma.submission.findFirst({
-    where: {
-      id: input.submissionId,
-      userId: input.userId,
-      ...(input.problemId ? { problemId: input.problemId } : {}),
-      ...(input.archivedOnly ? { mode: { in: ["SINGLE_PROBLEM", "RANDOM_PRACTICE"] }, problem: { contentStatus: "ARCHIVED" } } : {}),
-    },
-    select: {
-      id: true,
-      problemId: true,
-      status: true,
-      score: true,
-      total: true,
-      problem: {
-        select: { contentStatus: true },
-      },
-      submissionAnswers: {
-        orderBy: [{ question: { orderIndex: "asc" } }, { createdAt: "asc" }, { id: "asc" }],
-        select: {
-          questionId: true,
-          isCorrect: true,
-          studentAnswer: true,
-          question: {
-            select: practiceReviewQuestionSelect,
-          },
-        },
-      },
-    },
-  });
+type SavedPracticeResult = {
+  id: string;
+  problemId: string;
+  status: SubmissionStatus;
+  score: number | null;
+  total: number | null;
+  submissionAnswers: Prisma.SubmissionAnswerGetPayload<typeof practiceSubmissionAnswers>[];
+};
 
-  if (
-    !saved ||
-    saved.score === null ||
-    saved.total === null ||
-    saved.submissionAnswers.length === 0
-  ) {
-    return null;
-  }
-
+export async function loadSavedPracticeResult(saved: SavedPracticeResult, practiceReview = false) {
   if (!isListeningLearnerEnabled()) {
+    if (saved.submissionAnswers.some(({ reviewSnapshot }) => readPracticeReviewSnapshot(reviewSnapshot)?.listening)) return null;
     try {
       await requireLearnerProblemsAvailable(prisma, [saved.problemId]);
     } catch (error) {
@@ -85,37 +42,53 @@ export async function getLearnerSubmissionResult(input: {
     }
   }
 
-  let listeningTranscripts: ListeningTranscriptReviewDTO[] = [];
+  return projectSavedPracticeResult(saved, practiceReview);
+}
+
+export function projectSavedPracticeResult(saved: SavedPracticeResult, practiceReview = false) {
+  if (saved.score === null || saved.total === null) return null;
+  const answers = [...saved.submissionAnswers].sort((a, b) =>
+    (readPracticeReviewSnapshot(a.reviewSnapshot)?.orderIndex ?? 0) -
+    (readPracticeReviewSnapshot(b.reviewSnapshot)?.orderIndex ?? 0));
+  let listeningTranscripts: ReturnType<typeof practiceSnapshotTranscripts> = [];
   try {
-    listeningTranscripts = await getPracticeListeningTranscriptReviews({
-      submissionId: saved.id,
-      userId: input.userId,
-      ...(saved.problem?.contentStatus === "ARCHIVED" ? { archivedPractice: true } : {}),
-    });
+    listeningTranscripts = practiceSnapshotTranscripts(saved.status, answers);
   } catch {
     console.error("LISTENING_TRANSCRIPT_REVIEW_FAILED");
   }
-
-  const problemPublished = saved.problem?.contentStatus === "PUBLISHED";
-  const problemArchived = saved.problem?.contentStatus === "ARCHIVED";
   return toSubmissionResultDTO({
     submissionId: saved.id,
     status: saved.status,
     score: saved.score,
     total: saved.total,
-    answers: saved.submissionAnswers.map((answer) => {
-      const question = answer.question;
-      const visible = question?.contentStatus === "PUBLISHED" && (problemPublished || problemArchived) ||
-        question?.contentStatus === "ARCHIVED" && problemArchived;
-      return {
-        questionId: answer.questionId,
-        isCorrect: answer.isCorrect,
-        explanation: visible ? question?.explanation : null,
-        listeningKey: visible ? listeningKeyForReview(question) : undefined,
-        readingReview: visible ? readingChoiceForReview(question, answer.studentAnswer) : undefined,
-        practiceReview: input.practiceReview && visible ? practiceAnswerForReview(question, answer.studentAnswer) : undefined,
-      };
-    }),
+    answers: answers.map((answer) => savedPracticeAnswer(answer, practiceReview)),
     listeningTranscripts,
   });
+}
+
+export async function getLearnerSubmissionResult(input: {
+  submissionId: string;
+  userId: string;
+  problemId?: string;
+  practiceReview?: boolean;
+}) {
+  if (!validId(input.submissionId) || !validId(input.userId)) return null;
+  if (input.problemId !== undefined && !validId(input.problemId)) return null;
+
+  const saved = await prisma.submission.findFirst({
+    where: {
+      id: input.submissionId,
+      userId: input.userId,
+      ...(input.problemId ? { problemId: input.problemId } : {}),
+    },
+    select: {
+      id: true,
+      problemId: true,
+      status: true,
+      score: true,
+      total: true,
+      submissionAnswers: practiceSubmissionAnswers,
+    },
+  });
+  return saved ? loadSavedPracticeResult(saved, input.practiceReview) : null;
 }

@@ -109,6 +109,7 @@ function dependencies(overrides: Partial<SecurityCleanupDependencies> = {}): Sec
     accessGrants: successful(3),
     writingReservations: successful(4),
     authTokens: successful(5),
+    authSessions: successful(0),
     ...overrides,
   };
 }
@@ -120,6 +121,7 @@ describe("production security cleanup orchestrator with injected operations", ()
       rateLimits: vi.fn(async () => { order.push("rateLimits"); return { status: "success" as const, affected: 2 }; }),
       accessGrants: vi.fn(async () => { order.push("accessGrants"); return { status: "success" as const, affected: 3 }; }),
       writingReservations: vi.fn(async () => { order.push("writingReservations"); return { status: "success" as const, affected: 4 }; }),
+      authSessions: vi.fn(async () => { order.push("authSessions"); return { status: "success" as const, affected: 0 }; }),
       authTokens: vi.fn(async () => { order.push("authTokens"); return { status: "success" as const, affected: 5 }; }),
     };
     let clock = 100;
@@ -127,12 +129,12 @@ describe("production security cleanup orchestrator with injected operations", ()
 
     expect(await run()).toEqual({
       status: "success",
-      counts: { rateLimits: 2, accessGrants: 3, writingReservations: 4, authTokens: 5 },
+      counts: { rateLimits: 2, accessGrants: 3, writingReservations: 4, authTokens: 5, authSessions: 0 },
       totalAffected: 14,
       failedComponents: [],
       durationMs: 1,
     });
-    expect(order).toEqual(["rateLimits", "accessGrants", "writingReservations", "authTokens"]);
+    expect(order).toEqual(["rateLimits", "accessGrants", "writingReservations", "authTokens", "authSessions"]);
     expect(deps.rateLimits).toHaveBeenCalledTimes(1);
     expect(deps.accessGrants).toHaveBeenCalledTimes(1);
     expect(deps.writingReservations).toHaveBeenCalledTimes(1);
@@ -159,7 +161,7 @@ describe("production security cleanup orchestrator with injected operations", ()
 
     expect(result).toMatchObject({
       status: "failure",
-      counts: { rateLimits: 2, accessGrants: 0, writingReservations: 7, authTokens: 5 },
+      counts: { rateLimits: 2, accessGrants: 0, writingReservations: 7, authTokens: 5, authSessions: 0 },
       failedComponents: ["accessGrants"],
     });
     expect(later).toHaveBeenCalledTimes(1);

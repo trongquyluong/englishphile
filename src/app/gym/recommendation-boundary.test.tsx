@@ -140,7 +140,7 @@ describe("disabled learner Listening recommendation boundaries", () => {
       take: 24,
       select: {
         id: true, title: true, slug: true, skillType: true, gymNumber: true, estimatedMinutes: true,
-        questions: { where: { contentStatus: "PUBLISHED" }, select: { id: true, updatedAt: true } },
+        questions: { where: { contentStatus: "PUBLISHED" }, select: { id: true, reviewRevision: true } },
       },
     }));
     expect(mocks.queryRaw.mock.calls[2][1]).toBe(user.id);

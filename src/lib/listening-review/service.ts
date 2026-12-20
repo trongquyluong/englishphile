@@ -88,7 +88,6 @@ export type ListeningReviewServiceDependencies = {
   authorizeAdmin?: typeof requireContentAdminInTransaction;
   readCanonicalSnapshot?: (diagnostics?: ListeningCreateDiagnostics) => Promise<CanonicalListeningSnapshot>;
   now?: () => Date;
-  ownerEmail?: string | null;
 };
 
 type IdempotencyContext = {
@@ -311,14 +310,12 @@ export class ListeningReviewService {
   private readonly authorizeAdmin: typeof requireContentAdminInTransaction;
   private readonly readCanonicalSnapshot: (diagnostics?: ListeningCreateDiagnostics) => Promise<CanonicalListeningSnapshot>;
   private readonly now: () => Date;
-  private readonly ownerEmail: string | null | undefined;
 
   constructor(private readonly dependencies: ListeningReviewServiceDependencies) {
     this.repository = dependencies.repository ?? new PrismaListeningReviewRepository();
     this.authorizeAdmin = dependencies.authorizeAdmin ?? requireContentAdminInTransaction;
     this.readCanonicalSnapshot = dependencies.readCanonicalSnapshot ?? ((diagnostics) => readCanonicalListeningSnapshot({ diagnostics }));
     this.now = dependencies.now ?? (() => new Date());
-    this.ownerEmail = dependencies.ownerEmail ?? process.env.OWNER_EMAIL;
   }
 
   private async transaction<T>(callback: (tx: Prisma.TransactionClient) => Promise<T>, diagnostics?: ListeningCreateDiagnostics): Promise<T> {
@@ -373,7 +370,7 @@ export class ListeningReviewService {
 
   private async currentAdminIdentity(tx: Prisma.TransactionClient, actorUserId: string) {
     const identity = await this.repository.getUserIdentity(tx, { userId: actorUserId });
-    if (!identity || !isContentAdminIdentity(identity, this.ownerEmail)) fail("REVIEWER_NOT_ADMIN");
+    if (!identity || !isContentAdminIdentity(identity)) fail("REVIEWER_NOT_ADMIN");
     return identity;
   }
 

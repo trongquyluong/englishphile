@@ -1,146 +1,54 @@
 import "server-only";
 
-import crypto from "crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import type { Role } from "@prisma/client";
-import {
-  isConfiguredOwnerEmail,
-  isContentAdminIdentity,
-} from "@/lib/auth/content-admin-policy";
+import { isContentAdminIdentity } from "@/lib/auth/content-admin-policy";
 import { authUrl } from "@/lib/auth/return-destination";
 import { getAuthSecret } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
-import { decodeCanonicalBase64Url, signaturesMatch } from "@/lib/security/signature";
+import { decodeCanonicalBase64Url } from "@/lib/security/signature";
 
 export const SESSION_COOKIE = "englishphile_session";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 14;
-
-type SessionPayload = {
-  userId: string;
-  expiresAt: number;
-  sv?: number;
-};
+const SESSION_TOKEN_BYTES = 32;
+const SESSION_TOKEN_CHARACTERS = 43;
 
 export type CurrentUser = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
 
-/**
- * Legacy cookies issued before the sessionVersion rollout omit `sv`.
- * Accept them only while the account remains at initial sessionVersion === 1.
- * The first revocation bump (to 2+) invalidates both legacy and older versioned cookies.
- */
-export function isSessionVersionValid(
-  cookieSessionVersion: number | undefined,
-  currentSessionVersion: number,
-): boolean {
-  if (
-    typeof currentSessionVersion !== "number" ||
-    !Number.isSafeInteger(currentSessionVersion) ||
-    currentSessionVersion < 1
-  ) {
-    return false;
-  }
-  if (cookieSessionVersion === undefined) {
-    return currentSessionVersion === 1;
-  }
-  return (
-    typeof cookieSessionVersion === "number" &&
-    Number.isSafeInteger(cookieSessionVersion) &&
-    cookieSessionVersion >= 1 &&
-    cookieSessionVersion === currentSessionVersion
-  );
+export function isContentAdminUser(user: Pick<CurrentUser, "role"> | null | undefined) {
+  return isContentAdminIdentity(user);
 }
 
-function getSecret() {
-  return getAuthSecret();
-}
-
-export function isOwnerEmail(email: string | null | undefined) {
-  return isConfiguredOwnerEmail(email, process.env.OWNER_EMAIL);
-}
-
-export function isContentAdminUser(user: Pick<CurrentUser, "email" | "role"> | null | undefined) {
-  return isContentAdminIdentity(user, process.env.OWNER_EMAIL);
-}
-
-function base64url(input: string | Buffer) {
-  return Buffer.from(input).toString("base64url");
-}
-
-function sign(payload: string) {
-  return crypto.createHmac("sha256", getSecret()).update(payload).digest("base64url");
-}
-
-function encodeSession(payload: SessionPayload) {
-  const body = base64url(JSON.stringify(payload));
-  return `${body}.${sign(body)}`;
-}
-
-function decodeSession(value: string | undefined): SessionPayload | null {
-  if (!value || value.length > 4096) {
+function sessionTokenHash(value: string | undefined) {
+  // Only opaque tokens from the current format can identify a DB session.
+  if (!value || value.length !== SESSION_TOKEN_CHARACTERS || decodeCanonicalBase64Url(value, SESSION_TOKEN_CHARACTERS)?.length !== SESSION_TOKEN_BYTES) {
     return null;
   }
-
-  const parts = value.split(".");
-  if (parts.length !== 2) return null;
-  const [body, signature] = parts;
-  const bodyBytes = body ? decodeCanonicalBase64Url(body, 2048) : null;
-
-  if (!body || !bodyBytes || !signature || !signaturesMatch(sign(body), signature)) {
-    return null;
-  }
-
-  try {
-    const payload = JSON.parse(bodyBytes.toString("utf8")) as SessionPayload;
-    if (
-      typeof payload.userId !== "string" ||
-      !payload.userId ||
-      typeof payload.expiresAt !== "number" ||
-      !Number.isFinite(payload.expiresAt) ||
-      payload.expiresAt < Date.now()
-    ) {
-      return null;
-    }
-    if (
-      payload.sv !== undefined &&
-      (typeof payload.sv !== "number" || !Number.isSafeInteger(payload.sv) || payload.sv < 1)
-    ) {
-      return null;
-    }
-    return payload;
-  } catch {
-    return null;
-  }
+  return createHmac("sha256", getAuthSecret()).update("englishphile:session:v2:").update(value).digest("hex");
 }
 
-export function createSessionCookieValue(userId: string, sessionVersion: number) {
-  if (!Number.isSafeInteger(sessionVersion) || sessionVersion < 1) {
-    throw new Error("Invalid session version.");
-  }
-  return encodeSession({
-    userId,
-    expiresAt: Date.now() + SESSION_MAX_AGE_SECONDS * 1000,
-    sv: sessionVersion,
+export async function createDatabaseSession(userId: string, sessionVersion: number) {
+  const token = randomBytes(SESSION_TOKEN_BYTES).toString("base64url");
+  await prisma.authSession.create({
+    data: {
+      tokenHash: sessionTokenHash(token)!,
+      userId,
+      sessionVersion,
+      expiresAt: new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000),
+    },
+    select: { tokenHash: true },
   });
+  return token;
 }
 
-export async function setSession(userId: string, sessionVersion?: number) {
-  let resolvedVersion = sessionVersion;
-  if (resolvedVersion === undefined) {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { sessionVersion: true },
-    });
-    if (!user || !Number.isSafeInteger(user.sessionVersion) || user.sessionVersion < 1) {
-      throw new Error("Cannot establish session for missing user.");
-    }
-    resolvedVersion = user.sessionVersion;
-  }
-
+export async function setSession(userId: string, sessionVersion: number) {
+  const value = await createDatabaseSession(userId, sessionVersion);
   const cookieStore = await cookies();
+  await revokeSession(cookieStore.get(SESSION_COOKIE)?.value);
   cookieStore.set({
     name: SESSION_COOKIE,
-    value: createSessionCookieValue(userId, resolvedVersion),
+    value,
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -149,47 +57,43 @@ export async function setSession(userId: string, sessionVersion?: number) {
   });
 }
 
+async function revokeSession(value: string | undefined) {
+  const tokenHash = sessionTokenHash(value);
+  if (!tokenHash) return;
+  await prisma.authSession.updateMany({
+    where: { tokenHash, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
+}
+
 export async function clearSession() {
   const cookieStore = await cookies();
+  await revokeSession(cookieStore.get(SESSION_COOKIE)?.value);
   cookieStore.delete(SESSION_COOKIE);
 }
 
 export async function getUserFromSessionCookie(value: string | undefined) {
-  const session = decodeSession(value);
+  const tokenHash = sessionTokenHash(value);
+  if (!tokenHash) return null;
 
-  if (!session) {
-    return null;
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id: session.userId },
-    select: {
-      id: true,
-      email: true,
-      username: true,
-      displayName: true,
-      fullName: true,
-      role: true,
-      emailVerifiedAt: true,
-      sessionVersion: true,
-      createdAt: true,
-    },
-  });
-
-  if (!user || !isSessionVersionValid(session.sv, user.sessionVersion)) {
-    return null;
-  }
-
-  return {
-    id: user.id,
-    email: user.email,
-    username: user.username,
-    displayName: user.displayName,
-    fullName: user.fullName,
-    role: user.role,
-    emailVerifiedAt: user.emailVerifiedAt,
-    createdAt: user.createdAt,
-  };
+  const [user] = await prisma.$queryRaw<Array<{
+    id: string;
+    email: string;
+    username: string | null;
+    displayName: string;
+    fullName: string | null;
+    role: "STUDENT" | "ADMIN";
+    emailVerifiedAt: Date | null;
+    createdAt: Date;
+  }>>`
+    SELECT u."id", u."email", u."username", u."displayName", u."fullName",
+           u."role", u."emailVerifiedAt", u."createdAt"
+    FROM "AuthSession" s
+    JOIN "User" u ON u."id" = s."userId" AND u."sessionVersion" = s."sessionVersion"
+    WHERE s."tokenHash" = ${tokenHash} AND s."revokedAt" IS NULL
+      AND s."expiresAt" > timezone('UTC', clock_timestamp())
+  `;
+  return user ?? null;
 }
 
 export async function getCurrentUser() {
@@ -221,18 +125,4 @@ export async function requireContentAdmin() {
   return user;
 }
 
-/**
- * Compatibility name for existing Server Actions. Its policy is content-admin
- * authorization: stored ADMIN or a current database user matching OWNER_EMAIL.
- */
 export const requireAdmin = requireContentAdmin;
-
-export async function requireRole(roles: Role[]) {
-  const user = await requireUser();
-
-  if (roles.includes(user.role) || (roles.includes("ADMIN") && isContentAdminUser(user))) {
-    return user;
-  }
-
-  redirect("/unauthorized");
-}

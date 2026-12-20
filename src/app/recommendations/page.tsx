@@ -1,4 +1,3 @@
-import { gymPracticeProblemWhere } from "@/lib/gym/publication";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight, ClipboardList, Sparkles, TriangleAlert } from "lucide-react";
@@ -7,7 +6,6 @@ import { requireUser } from "@/lib/auth/session";
 import { getRecommendedProblemsForStudent } from "@/lib/analytics/recommendations";
 import { getActiveLearningRecommendations, hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { getStudentWrongQuestionStats } from "@/lib/analytics/student";
-import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
 
@@ -32,15 +30,6 @@ export default async function RecommendationsPage() {
       .map((item) => ({ ...item.problem!, reason: item.reason })),
     ...fallbackProblems.filter((problem) => !profileProblemIds.has(problem.id)),
   ].slice(0, 10);
-
-  const wrongProblemIds = [...new Set(wrongQuestions.map((question) => question.problemId))];
-  const retryProblems = wrongProblemIds.length
-    ? await prisma.problem.findMany({
-        where: { id: { in: wrongProblemIds }, contentStatus: "PUBLISHED", ...gymPracticeProblemWhere },
-        select: { id: true, slug: true },
-      })
-    : [];
-  const retryById = new Map(retryProblems.map((problem) => [problem.id, problem.slug]));
 
   return (
     <div className="grid gap-6">
@@ -100,8 +89,8 @@ export default async function RecommendationsPage() {
         </div>
         <div className="mt-4 grid gap-2">
           {wrongQuestions.map((question) => (
-            <Link key={question.id} href={retryById.get(question.problemId) ? `/problems/${retryById.get(question.problemId)}` : "/wrong-questions"} className="rounded-xl bg-panel px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
-              <span className="font-semibold">{question.problemTitle}</span>
+            <Link key={question.id} href={question.current ? `/problems/${question.current.problem.slug}` : `/submissions/${question.submissionId}`} className="rounded-xl bg-panel px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
+              <span className="font-semibold">{question.current?.problem.title ?? "Câu hỏi từ lượt đã nộp"}</span>
               <span className="text-ink-soft"> · Ôn lại câu từng làm sai.</span>
             </Link>
           ))}

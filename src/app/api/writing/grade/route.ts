@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyLimitExceeded } from "@/lib/security/request-body";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -12,7 +13,7 @@ import {
 import { getCurrentUser } from "@/lib/auth/session";
 import { recordSubmissionActivity } from "@/lib/streak/service";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
-import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
+import { checkConfiguredRateLimit, RATE_LIMITS, reserveRateLimits } from "@/lib/security/rate-limit";
 import {
   reserveWritingQuota,
   markProviderStarted,
@@ -38,8 +39,11 @@ import { getWritingPromptBySlug, isReviewOnlyWritingPrompt, mapEssayTypeToGrader
 // Grading calls the AI provider and can take longer than the default limit.
 export const maxDuration = 60;
 
+// Allow JSON escaping of each supported UTF-16 code unit plus the JSON envelope.
+const MAX_WRITING_REQUEST_BYTES = WRITING_GRADER_MAX_ESSAY_CHARS * 6 + 4096;
+
 const requestSchema = z.object({
-  promptSlug: z.string().min(1),
+  promptSlug: z.string().min(1).max(256),
   targetWordCount: z.enum(targetWordCountValues),
   essayText: z.string().trim().min(1).max(WRITING_GRADER_MAX_ESSAY_CHARS),
 });
@@ -139,10 +143,23 @@ export async function POST(request: Request) {
     return errorResponse("Bạn cần đăng nhập để nộp bài Writing.", 401);
   }
 
+  const admission = await reserveRateLimits([
+    RATE_LIMITS.WRITING_GRADE(user.id), RATE_LIMITS.WRITING_GRADE_GLOBAL,
+  ], { pruneExpired: true });
+  if (admission.status === "infrastructure-error") {
+    return errorResponse("Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.", 503);
+  }
+  if (admission.status === "rate-limited") {
+    return errorResponse("Bạn đã gửi bài quá nhanh. Vui lòng thử lại sau ít phút.", 429);
+  }
+
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
+    body = await readBoundedJson(request, MAX_WRITING_REQUEST_BYTES);
+  } catch (error) {
+    if (error instanceof RequestBodyLimitExceeded) {
+      return errorResponse("Dữ liệu gửi lên vượt giới hạn dung lượng.", 413);
+    }
     return errorResponse("Dữ liệu gửi lên không hợp lệ.", 400);
   }
 
@@ -158,24 +175,6 @@ export async function POST(request: Request) {
   const enabled = isWritingGraderEnabled();
   const v2 = writingGraderV2Enabled();
   const gradingAvailable = enabled && v2;
-
-  // Check per-user rate limit (short-term burst protection)
-  const userLimit = await checkConfiguredRateLimit(RATE_LIMITS.WRITING_GRADE(user.id));
-  if (userLimit.status !== "allowed") {
-    if (userLimit.status === "infrastructure-error") {
-      return learnerErrorResponse(
-        user.id,
-        "Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.",
-        503,
-      );
-    }
-    const minutes = Math.max(1, Math.ceil(userLimit.retryAfterSeconds / 60));
-    return learnerErrorResponse(
-      user.id,
-      `Bạn đã gửi khá nhiều bài trong thời gian ngắn. Thử lại sau khoảng ${minutes} phút nhé.`,
-      429,
-    );
-  }
 
   // Resolve the authored prompt and rubric by slug on the server.
   const prompt = getWritingPromptBySlug(parsed.data.promptSlug);
@@ -234,23 +233,6 @@ export async function POST(request: Request) {
     } catch {
       return errorResponse("Chưa thể lưu bài viết. Vui lòng thử lại.", 503);
     }
-  }
-
-  // Check global rate limit
-  const globalLimit = await checkConfiguredRateLimit(RATE_LIMITS.WRITING_GRADE_GLOBAL);
-  if (globalLimit.status !== "allowed") {
-    if (globalLimit.status === "infrastructure-error") {
-      return learnerErrorResponse(
-        user.id,
-        "Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.",
-        503,
-      );
-    }
-    return learnerErrorResponse(
-      user.id,
-      "Hệ thống chấm bài đang bận. Vui lòng thử lại sau ít phút.",
-      429,
-    );
   }
 
   // Reserve a quota slot BEFORE calling the AI grader (prevents race condition)

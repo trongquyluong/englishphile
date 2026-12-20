@@ -1,3 +1,5 @@
+import { getAuthSecret } from "@/lib/config";
+import { practiceQuestionSetVersion } from "@/lib/question-set-version";
 import { gymPracticeProblemWhere } from "@/lib/gym/publication";
 import { Prisma, type Difficulty, type SkillType } from "@prisma/client";
 import { randomInt } from "crypto";
@@ -104,11 +106,11 @@ export default async function RandomPracticePage({ searchParams }: PageProps) {
   };
   const { metadata: _metadata, ...metadataFreePresentationSelect } = learnerQuestionPresentationSelect;
   void _metadata;
-  const { randomQuestions, truncated } = await prisma.$transaction(async (tx) => {
+  const { randomQuestions, questionSetVersion, truncated } = await prisma.$transaction(async (tx) => {
     if (listeningEnabled) {
       const rows = await tx.question.findMany({
         where: baseWhere,
-        select: { ...learnerQuestionPresentationSelect, problem: { select: { skillType: true, questionType: true, questions: { select: { skillType: true, type: true, metadata: true } } } } },
+        select: { ...learnerQuestionPresentationSelect, reviewRevision: true, problem: { select: { skillType: true, questionType: true, questions: { select: { skillType: true, type: true, metadata: true } } } } },
       });
       const questions = rows.map(({ problem: _problem, ...question }) => {
         void _problem;
@@ -116,7 +118,7 @@ export default async function RandomPracticePage({ searchParams }: PageProps) {
       });
       const selected = shuffleWithCrypto(questions).slice(0, take);
       const writingRubrics = await getLearnerWritingRubrics(selected.map((question) => question.id), tx);
-      return { randomQuestions: selected.map((question) => toLearnerQuestionDTO(question, writingRubrics.get(question.id) ?? null)), truncated: false };
+      return { questionSetVersion: practiceQuestionSetVersion(selected, getAuthSecret()), randomQuestions: selected.map((question) => toLearnerQuestionDTO(question, writingRubrics.get(question.id) ?? null)), truncated: false };
     }
 
     // Both null representations mean absent metadata. Every sibling is
@@ -137,13 +139,13 @@ export default async function RandomPracticePage({ searchParams }: PageProps) {
           ] } },
         } } },
       ] },
-      select: metadataFreePresentationSelect,
+      select: { ...metadataFreePresentationSelect, reviewRevision: true },
       orderBy: { id: "asc" },
       take: 501,
     });
     const selected = shuffleWithCrypto(rows.slice(0, 500)).slice(0, take).map((question) => ({ ...question, metadata: null }));
     const writingRubrics = await getLearnerWritingRubrics(selected.map((question) => question.id), tx);
-    return { randomQuestions: selected.map((question) => toLearnerQuestionDTO(question, writingRubrics.get(question.id) ?? null)), truncated: rows.length > 500 };
+    return { questionSetVersion: practiceQuestionSetVersion(selected, getAuthSecret()), randomQuestions: selected.map((question) => toLearnerQuestionDTO(question, writingRubrics.get(question.id) ?? null)), truncated: rows.length > 500 };
   }, { isolationLevel: "RepeatableRead" });
 
   if (!randomQuestions.length) {
@@ -165,7 +167,7 @@ export default async function RandomPracticePage({ searchParams }: PageProps) {
         <h1 className="page-title">{randomQuestions.length} câu ngẫu nhiên</h1>
         {!listeningEnabled ? <p className="mt-2 text-sm text-ink-soft">Một số câu có thể chưa được đưa vào phạm vi luyện tập{truncated ? "; kết quả có thể chưa đầy đủ" : ""}.</p> : null}
       </div>
-      <PracticeClient questions={randomQuestions} />
+      <PracticeClient questions={randomQuestions} questionSetVersion={questionSetVersion} />
     </div>
   );
 }

@@ -33,3 +33,8 @@ export async function readBoundedRequestBytes(request: Request, maxBytes: number
   }
   return body;
 }
+
+export async function readBoundedJson(request: Request, maxBytes: number): Promise<unknown> {
+  const bytes = await readBoundedRequestBytes(request, maxBytes);
+  return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+}

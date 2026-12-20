@@ -2,6 +2,7 @@ import type { Prisma, Question } from "@prisma/client";
 import { checkQuestionAnswer, getProblemStatusFromSubmission, getSubmissionStatus } from "@/lib/answer-checking";
 import { learnerFeedbackForCorrectness } from "@/lib/dto/submission";
 import { markRecommendationsCompletedForProblem } from "@/lib/recommendations";
+import { createPracticeReviewSnapshot } from "@/lib/problems/review-snapshot";
 import { MINIMIZED_SUBMISSION_ANSWERS } from "@/lib/security/submission-input";
 
 function toJson(value: unknown) {
@@ -21,7 +22,7 @@ export async function persistProblemSubmission(tx: Prisma.TransactionClient, {
 }) {
   const results = questions.map((question) => {
     const studentAnswer = answers?.[question.id] ?? "";
-    return { question, studentAnswer, ...checkQuestionAnswer(question, studentAnswer) };
+    return { question, studentAnswer, ...checkQuestionAnswer(question, studentAnswer), reviewSnapshot: createPracticeReviewSnapshot(question, studentAnswer) };
   });
   const total = results.filter((result) => result.isCorrect !== null).length;
   const score = results.filter((result) => result.isCorrect === true).length;
@@ -44,6 +45,7 @@ export async function persistProblemSubmission(tx: Prisma.TransactionClient, {
           studentAnswer: toJson(result.studentAnswer),
           isCorrect: result.isCorrect,
           feedback: learnerFeedbackForCorrectness(result.isCorrect),
+          reviewSnapshot: result.reviewSnapshot,
         })),
       },
     },

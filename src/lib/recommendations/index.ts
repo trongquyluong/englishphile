@@ -75,9 +75,9 @@ export async function getPersonalizedRecommendations(userId: string, take = 8): 
 
   for (const wrong of wrongQuestions) {
     if (recommendations.length >= take) break;
-    if (includesProblem(recommendations, wrong.problemId)) continue;
+    if (!wrong.current || includesProblem(recommendations, wrong.current.problem.id)) continue;
     const problem = await prisma.problem.findFirst({
-      where: { id: wrong.problemId, contentStatus: "PUBLISHED", ...gymPracticeProblemWhere },
+      where: { id: wrong.current.problem.id, contentStatus: "PUBLISHED", ...gymPracticeProblemWhere },
       include: { problemTopics: { include: { topic: { select: { name: true, slug: true } } } } },
     });
     if (!problem) continue;

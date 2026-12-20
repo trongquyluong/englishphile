@@ -625,7 +625,6 @@ describe("synthetic complete Listening review workflow", () => {
         return fresh;
       },
       now: () => new Date(NOW),
-      ownerEmail: null,
     });
 
     await expect(service.createSession({

@@ -1,122 +1,51 @@
-import crypto from "node:crypto";
+import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ findUnique: vi.fn(), cookieGet: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  lookup: vi.fn(), create: vi.fn(), revoke: vi.fn(), get: vi.fn(), set: vi.fn(), delete: vi.fn(),
+}));
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.findUnique } } }));
-vi.mock("next/headers", () => ({ cookies: async () => ({ get: mocks.cookieGet }) }));
+vi.mock("@/lib/prisma", () => ({ prisma: {
+  $queryRaw: mocks.lookup,
+  authSession: { create: mocks.create, updateMany: mocks.revoke },
+} }));
+vi.mock("next/headers", () => ({ cookies: async () => ({
+  get: mocks.get, set: mocks.set, delete: mocks.delete,
+}) }));
 
-import {
-  createSessionCookieValue,
-  getCurrentUser,
-  getUserFromSessionCookie,
-  isSessionVersionValid,
-} from "@/lib/auth/session";
+import { clearSession, getCurrentUser, getUserFromSessionCookie, setSession } from "@/lib/auth/session";
 
 const secret = "synthetic-session-test-secret";
 
-function signedCookie(payload: Record<string, unknown>, key = secret) {
-  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  return `${body}.${crypto.createHmac("sha256", key).update(body).digest("base64url")}`;
-}
-
 beforeEach(() => {
+  vi.resetAllMocks();
   vi.stubEnv("SESSION_SECRET", secret);
-  mocks.findUnique.mockReset();
-  mocks.cookieGet.mockReset();
 });
 afterEach(() => vi.unstubAllEnvs());
 
-describe("signed session cookie and per-account sessionVersion revocation", () => {
-  it("rejects missing, malformed, expired, forged, and invalid-sv signed sessions without database lookup", async () => {
-    for (const value of [
-      undefined,
-      "bad",
-      signedCookie({ userId: "synthetic-user", expiresAt: Date.now() - 1000 }),
-      signedCookie({ userId: "synthetic-user", expiresAt: Date.now() + 60000 }, "wrong"),
-      signedCookie({ userId: "synthetic-user", expiresAt: Date.now() + 60000, sv: 0 }),
-      signedCookie({ userId: "synthetic-user", expiresAt: Date.now() + 60000, sv: -1 }),
-      signedCookie({ userId: "synthetic-user", expiresAt: Date.now() + 60000, sv: 1.5 }),
-      signedCookie({ userId: "synthetic-user", expiresAt: Date.now() + 60000, sv: "1" }),
-    ]) {
-      expect(await getUserFromSessionCookie(value)).toBeNull();
-    }
-    expect(mocks.findUnique).not.toHaveBeenCalled();
+describe("database-backed sessions", () => {
+  it.each([undefined, "bad", "a".repeat(4097), ...[undefined, 1].map((sv) => {
+    const body = Buffer.from(JSON.stringify({ userId: "synthetic", expiresAt: Date.now() + 60_000, sv })).toString("base64url");
+    return body + "." + createHmac("sha256", secret).update(body).digest("base64url");
+  })])("rejects unsupported credentials without a DB lookup", async (value) => {
+    expect(await getUserFromSessionCookie(value)).toBeNull();
+    expect(mocks.lookup).not.toHaveBeenCalled();
   });
 
-  it("uses the same signed-cookie verification and database user lookup as the current-user loader", async () => {
-    const dbUser = {
-      id: "synthetic-user",
-      email: "admin@example.test",
-      username: "admin",
-      displayName: "Admin",
-      fullName: "Admin",
-      role: "ADMIN" as const,
-      emailVerifiedAt: null,
-      sessionVersion: 1,
-      createdAt: new Date("2026-07-01T00:00:00Z"),
-    };
-    const expectedUser = {
-      id: dbUser.id,
-      email: dbUser.email,
-      username: dbUser.username,
-      displayName: dbUser.displayName,
-      fullName: dbUser.fullName,
-      role: dbUser.role,
-      emailVerifiedAt: dbUser.emailVerifiedAt,
-      createdAt: dbUser.createdAt,
-    };
-    const value = createSessionCookieValue("synthetic-user", 1);
-    mocks.findUnique.mockResolvedValue(dbUser);
-    mocks.cookieGet.mockReturnValue({ value });
+  it("stores only a digest, reads current identity, and revokes before clearing the cookie", async () => {
+    await setSession("synthetic", 3);
+    const cookie = mocks.set.mock.calls[0][0];
+    const tokenHash = mocks.create.mock.calls[0][0].data.tokenHash;
+    expect(cookie).toMatchObject({ name: "englishphile_session", httpOnly: true, sameSite: "lax", path: "/" });
+    expect(tokenHash).toMatch(/^[a-f0-9]{64}$/);
+    expect(JSON.stringify(mocks.create.mock.calls)).not.toContain(cookie.value);
+    mocks.get.mockReturnValue({ value: cookie.value });
+    mocks.lookup.mockResolvedValue([{ id: "synthetic", role: "STUDENT", emailVerifiedAt: null }]);
+    expect(await getCurrentUser()).toMatchObject({ id: "synthetic", role: "STUDENT" });
+    expect(mocks.lookup.mock.calls[0][1]).toBe(tokenHash);
 
-    expect(await getUserFromSessionCookie(value)).toEqual(expectedUser);
-    expect(await getCurrentUser()).toEqual(expectedUser);
-    expect(mocks.findUnique).toHaveBeenCalledTimes(2);
-    expect(mocks.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: "synthetic-user" } }));
-  });
-
-  it("keeps legacy cookies without sv valid during rollout at sessionVersion=1 and revokes them at sessionVersion>=2", async () => {
-    const legacyCookie = signedCookie({ userId: "legacy-user", expiresAt: Date.now() + 60000 });
-    const baseUser = {
-      id: "legacy-user",
-      email: "legacy@example.test",
-      username: "legacy",
-      displayName: "Legacy",
-      fullName: "Legacy",
-      role: "STUDENT" as const,
-      emailVerifiedAt: null,
-      createdAt: new Date("2026-07-01T00:00:00Z"),
-    };
-
-    mocks.findUnique.mockResolvedValueOnce({ ...baseUser, sessionVersion: 1 });
-    expect(await getUserFromSessionCookie(legacyCookie)).toMatchObject({ id: "legacy-user", emailVerifiedAt: null });
-
-    mocks.findUnique.mockResolvedValueOnce({ ...baseUser, sessionVersion: 2 });
-    expect(await getUserFromSessionCookie(legacyCookie)).toBeNull();
-  });
-
-  it("rejects versioned cookies from prior session versions after revocation", async () => {
-    const oldCookie = createSessionCookieValue("learner-1", 1);
-    const newCookie = createSessionCookieValue("learner-1", 2);
-    const dbUser = {
-      id: "learner-1",
-      email: "learner@example.test",
-      username: "learner",
-      displayName: "Learner",
-      fullName: "Learner",
-      role: "STUDENT" as const,
-      emailVerifiedAt: new Date("2026-07-02T00:00:00Z"),
-      sessionVersion: 2,
-      createdAt: new Date("2026-07-01T00:00:00Z"),
-    };
-
-    mocks.findUnique.mockResolvedValue(dbUser);
-    expect(await getUserFromSessionCookie(oldCookie)).toBeNull();
-    expect(await getUserFromSessionCookie(newCookie)).toMatchObject({ id: "learner-1" });
-    expect(isSessionVersionValid(undefined, 1)).toBe(true);
-    expect(isSessionVersionValid(undefined, 2)).toBe(false);
-    expect(isSessionVersionValid(2, 2)).toBe(true);
-    expect(isSessionVersionValid(1, 2)).toBe(false);
+    await clearSession();
+    expect(mocks.revoke).toHaveBeenCalledWith(expect.objectContaining({ where: { tokenHash, revokedAt: null } }));
+    expect(mocks.revoke.mock.invocationCallOrder[0]).toBeLessThan(mocks.delete.mock.invocationCallOrder[0]);
   });
 });

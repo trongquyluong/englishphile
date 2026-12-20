@@ -55,7 +55,7 @@ DIRECT_URL=""
 SESSION_SECRET="replace-with-a-long-random-secret"
 AUTH_SECRET=""
 CRON_SECRET=""
-OWNER_EMAIL="owner@example.com"
+# OWNER_EMAIL="owner@example.com"
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
 NEXT_PUBLIC_CONTACT_EMAIL=""
 CLOUDFLARE_ACCOUNT_ID=""
@@ -71,7 +71,7 @@ Generate a local session secret with:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Never commit `.env`. Local development must use a separate PostgreSQL database, such as an independent Neon project, and must never use production `DATABASE_URL` or `DIRECT_URL`. Production must configure `DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`, and `OWNER_EMAIL`. `AUTH_SECRET` is retained only as a legacy compatibility fallback when `SESSION_SECRET` is absent; new deployments should leave it empty.
+Never commit `.env`. Local development must use a separate PostgreSQL database, such as an independent Neon project, and must never use production `DATABASE_URL` or `DIRECT_URL`. Production must configure `DATABASE_URL`, `DIRECT_URL`, `SESSION_SECRET`, and `CRON_SECRET` and pass the [administrator preflight](docs/ADMIN_ACCESS_ROLLOUT.md). `AUTH_SECRET` is retained only as a legacy compatibility fallback when `SESSION_SECRET` is absent; new deployments should leave it empty.
 
 Writing AI uses Cloudflare Workers AI directly (without AI Gateway). It is
 disabled unless both Cloudflare credentials are present and the exact reviewed
@@ -113,15 +113,8 @@ Public signup asks for email, username, password, full name, school, and provinc
 
 ## Owner/Admin Setup
 
-Public signup never creates admin accounts. For local beta testing, create or sign up with the email configured in `OWNER_EMAIL`; that account is treated as the site owner for admin route access even if its stored role is still `STUDENT`.
-
-Recommended local flow:
-
-1. Set `OWNER_EMAIL` in `.env`.
-2. Sign up with that email through the normal learner signup.
-3. Open `/admin`.
-
-Stored `ADMIN` accounts are global content administrators. A current database user whose normalized email matches `OWNER_EMAIL` receives the same content-admin access even when their stored role is `STUDENT`. `OWNER_EMAIL` is not a separate or stronger database role.
+Public signup creates learner accounts. Administrative access requires a stored `ADMIN` role.
+Follow the [administrator access runbook](docs/ADMIN_ACCESS_ROLLOUT.md) to provision the first administrator and run `npm run admin:preflight`.
 
 ## Validation Commands
 
@@ -598,7 +591,7 @@ Owner-attested isolated Preview evidence dated 2026-07-17 records that code comm
 
 Owner-attested selected Production evidence dated 2026-07-17 records that PR #10 is merged and its merge commit became the canonical READY Production deployment. Health returned HTTP 200 with the database connected; missing-Origin and same-origin unauthenticated submissions were separately rejected with 403 and 401; tested learner HTML/RSC and response shapes remained safe; diagnostic results remained aggregate-only; authorized admin preview and ordinary-`STUDENT` denial passed; independent-practice persistence and basic contest/diagnostic/Writing regression smoke passed; and checked runtime logs contained no runtime errors or sensitive values. Production used no synthetic sentinel fixtures: its HTML/RSC evidence was structural forbidden-token inspection and is weaker than the isolated Preview sentinel evidence. PostgreSQL integration and fixture-cleanup confirmation remain pending; H-09, H-11, random-email authentication amplification, four moderate dependency advisories, private-contest Production smoke, PostgreSQL concurrency/rollback/recovery Test debt, and ongoing runtime-log monitoring remain outstanding. See `docs/SECURITY_PHASE_1D_A_REPORT.md`.
 
-Phase 1D-A page-boundary evidence includes a runtime test that imports and invokes the actual diagnostic result page while mocking `requireUser`, result/recommendation selectors, and Next.js redirect control flow. The page scopes requested and latest results only with `requireUser().id`; stored-ADMIN, owner-shaped STUDENT, and ordinary-STUDENT fixtures receive no query-parameter cross-user bypass. This is not an end-to-end cookie/session test, and the owner-shaped fixture does not independently verify `OWNER_EMAIL` configuration resolution; existing content-admin policy tests remain that evidence.
+Phase 1D-A page-boundary evidence includes a runtime test that imports and invokes the actual diagnostic result page while mocking `requireUser`, result/recommendation selectors, and Next.js redirect control flow. The page scopes requested and latest results only with `requireUser().id`; stored-ADMIN, owner-shaped STUDENT, and ordinary-STUDENT fixtures receive no query-parameter cross-user bypass. This is not an end-to-end cookie/session test, and the owner-shaped fixture does not independently verify `OWNER_EMAIL` configuration resolution; the current content-admin policy uses the stored role.
 
 Contest routes:
 
@@ -663,7 +656,7 @@ Phase 9 prepares the app for public beta:
 
 - Public signup is learner-only. No role selector is shown.
 - Admin pages and admin import APIs use shared owner/admin guards.
-- `OWNER_EMAIL` enables the site owner to access `/admin` without exposing admin signup.
+- `/admin` requires a stored `ADMIN` role.
 - Normal learners who try admin routes see a friendly no-access page.
 - Main learner navigation stays Trang chủ, Gym, Contests, Wiki, and Về Englishphile.
 - Classroom/assignment routes are decommissioned; retained database tables are historical data only.
@@ -690,10 +683,10 @@ Use `.env.example` as the source of truth:
 
 - `DATABASE_URL` - pooled PostgreSQL runtime connection; use an isolated non-production database locally.
 - `DIRECT_URL` - direct PostgreSQL connection for migration and administrative workflows; never reuse the production value locally.
-- `SESSION_SECRET` - preferred signed-cookie secret.
+- `SESSION_SECRET` - preferred session secret.
 - `AUTH_SECRET` - compatibility fallback if `SESSION_SECRET` is not set.
 - `CRON_SECRET` - server-only bearer credential for Production Vercel Cron; use at least 32 random bytes (the route accepts 16-512 UTF-8 bytes), never use a `NEXT_PUBLIC_` prefix, and never share the Production value with Preview/local testing.
-- `OWNER_EMAIL` - site-owner account email; public signup is still learner-only.
+- `OWNER_EMAIL` is optional owner account metadata used by deployment preflight and account protection.
 - `NEXT_PUBLIC_APP_URL` - optional base URL for metadata and links.
 - `NEXT_PUBLIC_CONTACT_EMAIL` - optional support email shown on `/contact`.
 - `NODE_ENV` - normally set by the runtime.
@@ -702,18 +695,7 @@ Production must not rely on the local development secret fallback. Generate a lo
 
 ### Owner/Admin Bootstrap
 
-Public signup never creates admin accounts. To create the owner account locally:
-
-1. Set `OWNER_EMAIL` in `.env`.
-2. Sign up normally with that email.
-3. Restart the dev server.
-4. If you want the stored role to become `ADMIN`, run:
-
-```bash
-npm run admin:promote -- owner@example.com
-```
-
-The promotion script never creates a password. If the user does not exist, sign up first and rerun the script.
+Use the [administrator access runbook](docs/ADMIN_ACCESS_ROLLOUT.md) to provision a verified account and check the target environment.
 
 ### Database Safety
 
@@ -770,9 +752,8 @@ Never use `prisma migrate dev` or `npm run prisma:migrate` against production. D
 
 Before opening beta:
 
-- Configure `OWNER_EMAIL` and a strong `SESSION_SECRET`.
-- Create the owner account through normal signup.
-- Run `npm run admin:promote -- owner@example.com` if role-based admin storage is desired.
+- Configure a strong `SESSION_SECRET` and pass `npm run admin:preflight`.
+- Confirm a provisioned administrator can sign in and open `/admin`.
 - Run `npm run db:backup`.
 - Confirm `/admin/beta-checklist` has no blocking missing items.
 - Confirm enough `PUBLISHED` problems and diagnostic coverage exist.
@@ -867,7 +848,7 @@ Englishphile có thể được deploy miễn phí lên Vercel Hobby và sử d�
    | `DIRECT_URL` | Connection string direct/non-pooled từ Neon |
    | `SESSION_SECRET` | Secret ngẫu nhiên (xem bên dưới) |
    | `CRON_SECRET` | Secret ngẫu nhiên riêng cho Production Vercel Cron |
-   | `OWNER_EMAIL` | Email của người quản trị |
+   | `OWNER_EMAIL` | Tùy chọn. Email chủ trang đã được xác minh và cấp vai trò `ADMIN` |
    | `NEXT_PUBLIC_APP_URL` | URL Vercel sau khi deploy (ví dụ: `https://englishphile.vercel.app`) |
    | `NODE_ENV` | `production` |
 
@@ -908,14 +889,7 @@ npm run prisma:deploy
 
 #### 5. Tạo tài khoản owner
 
-1. Mở app đã deploy (ví dụ: `https://englishphile.vercel.app`).
-2. Sign up với email đã đặt trong `OWNER_EMAIL`.
-3. Sau đó chạy promotion script nếu muốn lưu role ADMIN vào database:
-
-   ```bash
-   # Chạy promotion script với production DATABASE_URL
-   npm run admin:promote -- owner@example.com
-   ```
+Làm theo [quy trình cấp quyền quản trị](docs/ADMIN_ACCESS_ROLLOUT.md), sau đó đăng nhập lại để kiểm tra quyền truy cập `/admin`.
 
 #### 6. Import nội dung (nếu có)
 
@@ -941,7 +915,7 @@ Trước khi mở cho người dùng thật, kiểm tra:
 - [ ] `DATABASE_URL` trỏ đến Neon PostgreSQL (không phải SQLite).
 - [ ] `SESSION_SECRET` là secret ngẫu nhiên thực sự.
 - [ ] `CRON_SECRET` là secret Production riêng, server-only và chưa từng commit.
-- [ ] `OWNER_EMAIL` được cấu hình.
+- [ ] Kiểm tra quản trị bằng `npm run admin:preflight`.
 - [ ] `NEXT_PUBLIC_APP_URL` trỏ đến URL Vercel.
 - [ ] Đã chạy migration trên Neon (`npm run prisma:deploy`).
 - [ ] Đã import nội dung (nếu cần).

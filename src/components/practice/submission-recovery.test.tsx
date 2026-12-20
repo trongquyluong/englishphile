@@ -34,7 +34,7 @@ const success = { submissionId: "saved-1", status: "ACCEPTED", score: 1, total: 
 
 function render(kind: "random" | "single") {
   hooks.cursor = 0;
-  return kind === "random" ? PracticeClient({ questions: [question] }) : ProblemClient({ problem, history: [], isAuthenticated: true, ...{ questionSetVersion: "a".repeat(64) } });
+  return kind === "random" ? PracticeClient({ questionSetVersion: "fixture-revision", questions: [question] }) : ProblemClient({ problem, history: [], isAuthenticated: true, ...{ questionSetVersion: "a".repeat(64) } });
 }
 function submit(tree: unknown) {
   const toolbar = findElements(tree, element => typeof element.type === "function" && (element.type as { name?: string }).name === "GymPracticeToolbar")[0];

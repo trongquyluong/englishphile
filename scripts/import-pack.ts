@@ -47,7 +47,7 @@ async function getImporterUserId() {
   const ownerEmail = String(process.env.OWNER_EMAIL ?? "").trim().toLowerCase();
   if (ownerEmail) {
     const owner = await prisma.user.findFirst({
-      where: { email: { equals: ownerEmail, mode: "insensitive" } },
+      where: { role: "ADMIN", email: { equals: ownerEmail, mode: "insensitive" } },
     });
     if (owner) return owner.id;
   }

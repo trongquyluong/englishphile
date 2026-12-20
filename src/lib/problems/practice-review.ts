@@ -5,11 +5,6 @@ import { normalizeLearnerQuestionOptions } from "@/lib/dto/learner-question";
 import { transformationFrame, transformationGap } from "@/lib/questions/transformation-presentation";
 import { isSentenceRewrite } from "@/lib/gym/catalog";
 
-export const practiceReviewQuestionSelect = {
-  contentStatus: true, explanation: true, type: true, answer: true, options: true,
-  prompt: true, targetSentence: true, skillType: true, metadata: true,
-} as const;
-
 export function practiceAnswerForReview(question: Pick<Question, "type" | "answer" | "options" | "prompt" | "targetSentence" | "skillType" | "metadata">, studentAnswer: unknown) {
   const format = (value: unknown) => typeof value === "string" ? normalizeLearnerExplanation(value) : null;
   const options = normalizeLearnerQuestionOptions(question.type, question.options);

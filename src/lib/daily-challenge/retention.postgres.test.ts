@@ -7,7 +7,7 @@ import { PATCH as updateGoal } from "@/app/api/streak/goal/route";
 import { POST as submitGym } from "@/app/api/submissions/route";
 import { getAuthSecret } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
-import { questionSetVersion } from "@/lib/question-set-version";
+import { practiceQuestionSetVersion } from "@/lib/question-set-version";
 import { dateInVietnam, shiftDate, weekStart } from "@/lib/streak/logic";
 import { getUserStreakSummary, recordDailyActivity } from "@/lib/streak/service";
 import { getOrCreateDailyChallenge, recordDailyChallengeCompletion } from "./service";
@@ -221,7 +221,7 @@ describe.skipIf(process.env.RUN_RETENTION_POSTGRES_INTEGRATION !== "1")("retenti
     try {
       const body = {
         attemptId: randomUUID(), problemId: expectedId,
-        questionSetVersion: questionSetVersion(questions, getAuthSecret()), answers: { [questions[0].id]: "A" },
+        questionSetVersion: practiceQuestionSetVersion(questions, getAuthSecret()), answers: { [questions[0].id]: "A" },
       };
       const request = () => new Request("http://localhost/api/submissions", {
         method: "POST", body: JSON.stringify(body),

@@ -121,9 +121,11 @@ export default async function SkillAnalyticsPage({ params }: PageProps) {
         <div className="mt-4 grid gap-3">
           {analytics.wrongQuestions.map((answer) => (
             <article key={answer.id} className="rounded-md bg-panel p-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
-              <h3 className="font-semibold">{answer.problemTitle}</h3>
-              <p className="mt-1 leading-6 text-ink-soft">{answer.prompt}</p>
-              <QuestionRootWord question={{ type: answer.questionType, prompt: answer.prompt, rootWord: answer.rootWord }} className="mt-2" />
+              <h3 className="font-semibold">{answer.current?.problem.title ?? "Câu hỏi từ lượt đã nộp"}</h3>
+              {answer.current ? <>
+                <p className="mt-1 leading-6 text-ink-soft">{answer.current.prompt}</p>
+                <QuestionRootWord question={answer.current} className="mt-2" />
+              </> : null}
               <p className="mt-2 text-ink-soft">Câu trả lời: {formatAnswer(answer.studentAnswer)}</p>
               <p className="text-ink-soft">{answer.feedback}</p>
             </article>
@@ -136,8 +138,8 @@ export default async function SkillAnalyticsPage({ params }: PageProps) {
         <h2 className="text-lg font-semibold">Submission gần đây</h2>
         <div className="mt-4 grid gap-2">
           {analytics.recentSubmissions.map((submission) => (
-            <Link key={submission.id} href={`/problems/${submission.problem.slug}`} className="rounded-md bg-panel px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
-              <span className="font-semibold">{submission.problem.title}</span>
+            <Link key={submission.id} href={`/submissions/${submission.id}`} className="rounded-md bg-panel px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
+              <span className="font-semibold">{submission.problem?.title ?? "Bài luyện đã nộp"}</span>
               <span className="text-ink-soft">
                 {" "}
                 · {submissionHistorySummary(submissionStatusLabels[submission.status], submission.mode, submission.score, submission.total)}

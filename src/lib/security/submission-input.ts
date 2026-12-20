@@ -131,13 +131,14 @@ export function parseSingleProblemSubmissionBody(rawBody: string) {
 
 export function parseRandomPracticeSubmissionBody(rawBody: string) {
   const body = parseBody(rawBody);
-  requireOnlyKeys(body, new Set(["questionIds", "answers"]));
+  requireOnlyKeys(body, new Set(["questionIds", "questionSetVersion", "answers"]));
+  if (typeof body.questionSetVersion !== "string" || !/^[a-f0-9]{64}$/.test(body.questionSetVersion)) return invalid();
   if (!Array.isArray(body.questionIds) || body.questionIds.length === 0 || body.questionIds.length > PRACTICE_INPUT_LIMITS.maxRandomQuestionIds) {
     return invalid();
   }
   const questionIds = body.questionIds.map(parseIdentifier);
   if (new Set(questionIds).size !== questionIds.length) return invalid();
-  return { questionIds, answers: parsePracticeAnswerMap(body.answers ?? {}) };
+  return { questionIds, questionSetVersion: body.questionSetVersion, answers: parsePracticeAnswerMap(body.answers ?? {}) };
 }
 
 export function requireExactQuestionSet(

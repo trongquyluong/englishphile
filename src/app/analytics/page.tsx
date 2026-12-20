@@ -10,7 +10,6 @@ import { requireUser } from "@/lib/auth/session";
 import { getRecommendedProblemsForStudent } from "@/lib/analytics/recommendations";
 import { getStudentOverview, getStudentSkillStats, getStudentTopicStats, getStudentWrongQuestionStats, percent } from "@/lib/analytics/student";
 import { getLatestLearnerDiagnosticResult } from "@/lib/diagnostic";
-import { prisma } from "@/lib/prisma";
 import { getUserMasterySummary } from "@/lib/mastery/service";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
@@ -34,15 +33,6 @@ export default async function StudentAnalyticsPage() {
     getLatestLearnerDiagnosticResult(user.id),
     getUserMasterySummary(user.id),
   ]);
-
-  const recentWrongIds = wrongQuestions.map((question) => question.problemId);
-  const retryProblems = recentWrongIds.length
-    ? await prisma.problem.findMany({
-        where: { id: { in: recentWrongIds }, contentStatus: "PUBLISHED" },
-        select: { id: true, slug: true },
-      })
-    : [];
-  const retrySlugByProblem = new Map(retryProblems.map((problem) => [problem.id, problem.slug]));
 
   return (
     <div className="grid gap-6">
@@ -112,6 +102,7 @@ export default async function StudentAnalyticsPage() {
 
       <section className="min-w-0 border-t border-line pt-4">
         <h2 className="text-lg font-semibold">Theo chủ đề</h2>
+        <p className="mt-1 text-sm text-ink-soft">Chủ đề dựa trên bài đang mở trong Gym. Điểm của các lượt đã nộp vẫn được tính ở phần tổng quan.</p>
         <div className="mt-4 grid gap-3">
           {topicStats.slice(0, 10).map((topic) => (
             <div key={topic.topicId} className="grid gap-2 rounded-md bg-panel p-3 shadow-[inset_0_0_0_1px_var(--line)]">
@@ -136,18 +127,19 @@ export default async function StudentAnalyticsPage() {
             <article key={question.id} className="rounded-md bg-panel p-4 shadow-[inset_0_0_0_1px_var(--line)]">
               <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div>
-                  <SkillBadge skill={question.skillType} />
-                  <h3 className="mt-2 font-semibold">{question.problemTitle}</h3>
-                  <p className="mt-1 text-sm leading-6 text-ink-soft">{question.prompt}</p>
-                  <QuestionRootWord question={{ type: question.questionType, prompt: question.prompt, rootWord: question.rootWord }} className="mt-2" />
+                  {question.current ? <SkillBadge skill={question.current.skillType} /> : null}
+                  <h3 className="mt-2 font-semibold">{question.current?.problem.title ?? "Câu hỏi từ lượt đã nộp"}</h3>
+                  {question.current ? <>
+                    <p className="mt-1 text-sm leading-6 text-ink-soft">{question.current.prompt}</p>
+                    <QuestionRootWord question={question.current} className="mt-2" />
+                  </> : null}
                   <p className="mt-2 text-sm text-ink-soft">Câu trả lời: {formatAnswer(question.studentAnswer)}</p>
                   <p className="text-sm text-ink-soft">{question.feedback}</p>
                 </div>
-                {retrySlugByProblem.get(question.problemId) ? (
-                  <Link href={`/problems/${retrySlugByProblem.get(question.problemId)}`} className="inline-flex min-h-10 items-center justify-center rounded-md bg-panel-muted px-3 text-sm font-semibold">
-                    Làm lại
-                  </Link>
-                ) : null}
+                <Link href={question.current ? `/problems/${question.current.problem.slug}` : `/submissions/${question.submissionId}`}
+                  className="inline-flex min-h-10 items-center justify-center rounded-md bg-panel-muted px-3 text-sm font-semibold">
+                  {question.current ? "Làm lại" : "Xem lượt đã nộp"}
+                </Link>
               </div>
             </article>
           ))}

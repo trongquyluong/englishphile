@@ -284,6 +284,7 @@ model User {
   sessionVersion     Int                 @default(1)
   passwordUpdatedAt  DateTime?
   authTokens         AuthToken[]
+  authSessions       AuthSession[]
   profile            UserProfile?
   streak             UserStreak?
   dailyActivities    UserDailyActivity[]
@@ -540,6 +541,7 @@ model Question {
   reviewedBy        User?               @relation("QuestionReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
   orderIndex        Int                @default(0)
   submissionAnswers SubmissionAnswer[]
+  reviewRevision    String             @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 }
@@ -607,6 +609,7 @@ model SubmissionAnswer {
   studentAnswer Json
   isCorrect     Boolean?
   feedback      String?
+  reviewSnapshot Json?
   submission    Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   question      Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
   manualGrade   ManualGrade?
@@ -1247,6 +1250,19 @@ model ListeningReviewIdempotency {
 
 // Security: Single-use, digest-only tokens for email verification and password reset.
 // Raw cryptographic tokens are never persisted; only SHA-256 hex digests are stored.
+model AuthSession {
+  tokenHash      String   @id @db.Char(64)
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionVersion Int
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
 model AuthToken {
   id             String                  @id @default(dbgenerated("gen_random_uuid()::text"))
   purpose        AuthTokenPurpose

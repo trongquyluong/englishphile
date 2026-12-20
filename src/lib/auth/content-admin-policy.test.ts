@@ -2,96 +2,39 @@ import { describe, expect, it } from "vitest";
 import {
   decideContentAdminApiAccess,
   evaluateContentAdminDeploymentPreflight,
-  isConfiguredOwnerEmail,
   isContentAdminIdentity,
 } from "@/lib/auth/content-admin-policy";
 import { decideClassroomFeatureAccess } from "@/lib/features/retired-classroom-policy";
 import { parsePortableUserRole } from "@/lib/import/portable-user-role";
 
-describe("production content-admin policy runtime", () => {
-  const ownerEmail = " owner@example.com ";
+describe("stored administrator role and deployment preflight", () => {
+  const learner = { role: "STUDENT" as const, email: "owner@example.test", emailVerifiedAt: null };
+  const operator = { ...learner, role: "ADMIN" as const, emailVerifiedAt: new Date("2026-12-01") };
 
-  it("accepts stored ADMIN and rejects an ordinary STUDENT", () => {
-    expect(isContentAdminIdentity({ email: "admin@example.com", role: "ADMIN" }, ownerEmail)).toBe(true);
-    expect(isContentAdminIdentity({ email: "student@example.com", role: "STUDENT" }, ownerEmail)).toBe(false);
+  it("rejects owner-shaped and verified learners while retaining stored administrator access", () => {
+    expect(isContentAdminIdentity(learner)).toBe(false);
+    const verifiedLearner = { ...learner, emailVerifiedAt: operator.emailVerifiedAt };
+    expect(isContentAdminIdentity(verifiedLearner)).toBe(false);
+    expect(isContentAdminIdentity(operator)).toBe(true);
+    expect(decideContentAdminApiAccess(learner)).toMatchObject({ allowed: false, status: 403 });
+    expect(decideContentAdminApiAccess(null)).toMatchObject({ allowed: false, status: 401 });
   });
 
-  it("accepts an OWNER_EMAIL STUDENT with trimmed case-insensitive matching", () => {
-    expect(isConfiguredOwnerEmail("  OWNER@EXAMPLE.COM ", ownerEmail)).toBe(true);
-    expect(isContentAdminIdentity({ email: "OWNER@example.com", role: "STUDENT" }, ownerEmail)).toBe(true);
-  });
-
-  it("rejects a nonmatching email and an unconfigured owner email", () => {
-    expect(isContentAdminIdentity({ email: "other@example.com", role: "STUDENT" }, ownerEmail)).toBe(false);
-    expect(isContentAdminIdentity({ email: "owner@example.com", role: "STUDENT" }, "  ")).toBe(false);
-  });
-
-  it("returns generic JSON-safe API decisions without redirect results", () => {
-    const anonymous = decideContentAdminApiAccess(null, ownerEmail);
-    const student = decideContentAdminApiAccess(
-      { email: "student@example.com", role: "STUDENT" },
-      ownerEmail,
-    );
-    const admin = decideContentAdminApiAccess(
-      { email: "admin@example.com", role: "ADMIN" },
-      ownerEmail,
-    );
-    const owner = decideContentAdminApiAccess(
-      { email: "OWNER@example.com", role: "STUDENT" },
-      ownerEmail,
-    );
-
-    expect(anonymous).toEqual({ allowed: false, status: 401, body: { error: "Không có quyền truy cập." } });
-    expect(student).toEqual({ allowed: false, status: 403, body: { error: "Không có quyền truy cập." } });
-    expect(admin).toEqual({ allowed: true });
-    expect(owner).toEqual({ allowed: true });
-    expect(JSON.stringify(anonymous)).not.toContain("redirect");
-  });
-
-  it("keeps OWNER_EMAIL access after a legacy role is downgraded to STUDENT", () => {
-    const downgradedRole = parsePortableUserRole("TEACHER").role;
-    expect(
-      isContentAdminIdentity(
-        { email: "OWNER@example.com", role: downgradedRole },
-        ownerEmail,
-      ),
-    ).toBe(true);
-  });
-
-  it("requires a stored ADMIN or a resolvable OWNER_EMAIL user before deployment", () => {
-    expect(
-      evaluateContentAdminDeploymentPreflight({
-        storedAdminCount: 1,
-        ownerEmailResolvesToCurrentUser: false,
-        legacyTeacherCount: 3,
-      }),
-    ).toEqual({ ready: true, countsAreValid: true, legacyTeacherCount: 3 });
-
-    expect(
-      evaluateContentAdminDeploymentPreflight({
-        storedAdminCount: 0,
-        ownerEmailResolvesToCurrentUser: true,
-        legacyTeacherCount: 3,
-      }).ready,
-    ).toBe(true);
-
-    expect(
-      evaluateContentAdminDeploymentPreflight({
-        storedAdminCount: 0,
-        ownerEmailResolvesToCurrentUser: false,
-        legacyTeacherCount: 3,
-      }).ready,
-    ).toBe(false);
-  });
-
-  it("fails the deployment preflight closed on invalid aggregate counts", () => {
-    expect(
-      evaluateContentAdminDeploymentPreflight({
-        storedAdminCount: -1,
-        ownerEmailResolvesToCurrentUser: true,
-        legacyTeacherCount: 0,
-      }).ready,
-    ).toBe(false);
+  it("uses safe preflight outcomes for missing, malformed, or unverified mappings", () => {
+    for (const mapping of [null, learner, { ...operator, emailVerifiedAt: null }]) {
+      expect(evaluateContentAdminDeploymentPreflight({
+        hasStoredAdmin: true, configuredOwnerEmail: learner.email, mapping,
+      })).toBe("invalid-owner-mapping");
+    }
+    expect(evaluateContentAdminDeploymentPreflight({
+      hasStoredAdmin: true, configuredOwnerEmail: "invalid", mapping: operator,
+    })).toBe("invalid-owner-mapping");
+    expect(evaluateContentAdminDeploymentPreflight({
+      hasStoredAdmin: false, configuredOwnerEmail: undefined, mapping: null,
+    })).toBe("no-stored-admin");
+    expect(evaluateContentAdminDeploymentPreflight({
+      hasStoredAdmin: true, configuredOwnerEmail: " OWNER@EXAMPLE.TEST ", mapping: operator,
+    })).toBe("ready");
   });
 });
 

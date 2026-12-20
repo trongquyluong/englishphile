@@ -6,7 +6,7 @@ import { gymLevelForPractice, gymPracticeProblemWhere, gymQuestionUnavailable } 
 import { getAuthSecret } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
-import { questionSetVersion } from "@/lib/question-set-version";
+import { practiceQuestionSetVersion } from "@/lib/question-set-version";
 import { persistProblemSubmission } from "@/lib/problems/persist-submission";
 import { recordGymActivity, type DailyChallengeSubmission } from "@/lib/daily-challenge/service";
 import { isTimedPractice, type PracticeAttemptOperation, type PracticeAttemptState } from "@/lib/problems/timed-practice";
@@ -35,7 +35,7 @@ function state(row: TimedPracticeAttempt, now: Date): PracticeAttemptState {
 
 async function closeAttempt(tx: Transaction, row: TimedPracticeAttempt, at: Date, answers: Record<string, unknown>) {
   const questions = await loadQuestions(tx, row.problemId);
-  let available = questions.length > 0 && questionSetVersion(questions, getAuthSecret()) === row.questionSetVersion;
+  let available = questions.length > 0 && practiceQuestionSetVersion(questions, getAuthSecret()) === row.questionSetVersion;
   if (available) {
     try {
       await requireLearnerProblemsAvailable(tx, [row.problemId]);
@@ -51,7 +51,7 @@ async function closeAttempt(tx: Transaction, row: TimedPracticeAttempt, at: Date
     }) : null;
   const closed = await tx.timedPracticeAttempt.update({
     where: { id: row.id },
-    data: { closedAt: at, submissionId: available ? "timed_practice_" + row.id : null, answers: {} },
+    data: { closedAt: at, submissionId: available ? "timed_practice_" + row.id : null, ...(available ? { answers: {} } : {}) },
   });
   return { closed, submission: saved?.submission };
 }
@@ -84,7 +84,7 @@ export async function updateTimedPractice(userId: string, problemId: string, inp
       const questions = await loadQuestions(tx, problemId);
       const level = gymLevelForPractice(problem.gymLevel, problem.problemTopics?.map(({ topic }) => topic.name) ?? [], questions);
       if (!questions.length || gymQuestionUnavailable(questions, level) ||
-        questionSetVersion(questions, getAuthSecret()) !== input.version) throw new TimedPracticeUnavailable();
+        practiceQuestionSetVersion(questions, getAuthSecret()) !== input.version) throw new TimedPracticeUnavailable();
       const answers = input.answers ?? {};
       requireAnswerKeysBelongToQuestions(answers, questions.map(({ id }) => id));
       requireSupportedQuestionAnswerShapes(answers, questions);
@@ -101,7 +101,7 @@ export async function updateTimedPractice(userId: string, problemId: string, inp
     if (row.closedAt || row.revision !== input.revision) return state(row, now);
 
     const questions = await loadQuestions(tx, problemId);
-    if (!questions.length || questionSetVersion(questions, getAuthSecret()) !== row.questionSetVersion) {
+    if (!questions.length || practiceQuestionSetVersion(questions, getAuthSecret()) !== row.questionSetVersion) {
       const invalidated = await closeAttempt(tx, row, now, {});
       return state(invalidated.closed, now);
     }

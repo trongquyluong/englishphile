@@ -94,7 +94,7 @@ describe("bounded practice input production helper", () => {
   });
 
   it("rejects duplicate random question identifiers", () => {
-    expect(() => parseRandomPracticeSubmissionBody(JSON.stringify({ questionIds: ["q1", "q1"], answers: {} }))).toThrow(PracticeSubmissionInputError);
+    expect(() => parseRandomPracticeSubmissionBody(JSON.stringify({ questionIds: ["q1", "q1"], questionSetVersion: validVersion, answers: {} }))).toThrow(PracticeSubmissionInputError);
   });
 
   it("rejects excessive count, depth, array, value, and total body size", () => {

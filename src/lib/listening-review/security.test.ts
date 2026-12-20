@@ -166,7 +166,6 @@ function serviceHarness(options: {
     authorizeAdmin: authorizeAdmin as never,
     readCanonicalSnapshot,
     now: () => new Date(NOW),
-    ownerEmail: null,
   });
   return { service, repository, prisma, authorizeAdmin, readCanonicalSnapshot };
 }

@@ -28,14 +28,14 @@ export async function requireContentAdminInTransaction(
   tx: Prisma.TransactionClient,
   userId: string,
 ) {
-  const rows = await tx.$queryRaw<Array<{ id: string; email: string; role: "STUDENT" | "ADMIN" }>>`
-    SELECT "id", "email", "role"
+  const rows = await tx.$queryRaw<Array<{ id: string; role: "STUDENT" | "ADMIN" }>>`
+    SELECT "id", "role"
     FROM "User"
     WHERE "id" = ${userId}
     FOR UPDATE
   `;
   const user = rows[0];
-  if (!user || !isContentAdminIdentity(user, process.env.OWNER_EMAIL)) {
+  if (!user || !isContentAdminIdentity(user)) {
     throw new ContentAdminTransactionAuthorizationError();
   }
   return { id: user.id };

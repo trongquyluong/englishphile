@@ -139,7 +139,6 @@ function serviceWith(
     authorizeAdmin: authorizeAdmin as never,
     readCanonicalSnapshot,
     now: () => NOW,
-    ownerEmail: "owner@example.com",
   });
   return { service, prisma, repository, authorizeAdmin, readCanonicalSnapshot, tx };
 }

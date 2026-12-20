@@ -9,9 +9,10 @@ import { parseSubmissionResult } from "@/lib/submission-result-client";
 
 type PracticeClientProps = {
   questions: ClientQuestion[];
+  questionSetVersion: string;
 };
 
-export function PracticeClient({ questions }: PracticeClientProps) {
+export function PracticeClient({ questions, questionSetVersion }: PracticeClientProps) {
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [result, setResult] = useState<SubmissionResultPayload | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -34,8 +35,12 @@ export function PracticeClient({ questions }: PracticeClientProps) {
       const response = await fetch("/api/practice/random", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ questionIds: questions.map((question) => question.id), answers }),
+        body: JSON.stringify({ questionIds: questions.map((question) => question.id), questionSetVersion, answers }),
       });
+      if (response.status === 409) {
+        setError("Nội dung đã thay đổi. Hãy tải lại trang để mở phiên luyện mới.");
+        return;
+      }
       if (!response.ok) throw new Error("Submission unavailable");
       setResult(parseSubmissionResult(await response.json(), questions.map((question) => question.id)));
     } catch {

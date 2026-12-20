@@ -4,7 +4,7 @@ import { Prisma, type QuestionType, type SkillType } from "@prisma/client";
 import { getAuthSecret } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { isTimedPractice } from "@/lib/problems/timed-practice";
-import { questionSetVersion } from "@/lib/question-set-version";
+import { practiceQuestionSetVersion } from "@/lib/question-set-version";
 import {
   catalogPageSize, catalogPagination, classifyProblem, formatPracticeScore, gymBankForSkill, lexicoDisplayTitle, listeningSchoolLevels, matchCatalogFilters, normalizeCatalogFilters,
   type CatalogCounts, type CatalogPage, type CatalogRow, type CatalogSelection, type PracticeDifficulty, type PracticeFormat, type SchoolLevel,
@@ -182,7 +182,7 @@ export async function getProblemCatalog(
       take,
       select: {
         id: true, title: true, slug: true, skillType: true, gymNumber: true, estimatedMinutes: true,
-        questions: { where: { contentStatus: "PUBLISHED" }, select: { id: true, updatedAt: true } },
+        questions: { where: { contentStatus: "PUBLISHED" }, select: { id: true, reviewRevision: true } },
       },
     }) : [];
     const formatsById = new Map(classifications.map(row => [row.id, row.formats]));
@@ -197,7 +197,7 @@ type PracticeSubmission = { id: string; problemId: string; score: number | null;
 
 async function addPracticeResults(
   tx: Prisma.TransactionClient,
-  problems: { id: string; title: string; slug: string; skillType: SkillType; estimatedMinutes: number | null; questions: { id: string; updatedAt: Date }[] }[],
+  problems: { id: string; title: string; slug: string; skillType: SkillType; estimatedMinutes: number | null; questions: { id: string; reviewRevision: string }[] }[],
   userId?: string,
 ): Promise<CatalogRow[]> {
   if (!problems.length) return [];
@@ -227,7 +227,7 @@ async function addPracticeResults(
   return problems.map(({ id, title, slug, skillType, questions }) => {
     const result = resultById.get(id);
     const href = "/problems/" + encodeURIComponent(slug);
-    const practiceKey = "englishphile:practice-draft:" + id + ":" + questionSetVersion(questions, secret);
+    const practiceKey = "englishphile:practice-draft:" + id + ":" + practiceQuestionSetVersion(questions, secret);
 
     return {
       id, title, href,

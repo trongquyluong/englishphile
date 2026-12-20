@@ -19,6 +19,7 @@ describe("content-admin API guard runtime", () => {
 
   it.each([
     ["anonymous", null, 401],
+    ["configured owner mailbox on a learner", { id: "owner-1", email: "owner@example.test", role: "STUDENT", emailVerifiedAt: null }, 403],
     [
       "ordinary student",
       { id: "student-1", email: "student@example.test", role: "STUDENT" },
@@ -38,10 +39,6 @@ describe("content-admin API guard runtime", () => {
 
   it.each([
     ["stored ADMIN", { id: "admin-1", email: "admin@example.test", role: "ADMIN" }],
-    [
-      "OWNER_EMAIL STUDENT",
-      { id: "owner-1", email: "OWNER@EXAMPLE.TEST", role: "STUDENT" },
-    ],
   ])("accepts %s from the current-user loader", async (_name, user) => {
     mocks.getCurrentUser.mockResolvedValue(user);
 

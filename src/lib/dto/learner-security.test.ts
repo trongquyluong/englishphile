@@ -101,7 +101,7 @@ describe("Phase 1D-A learner-safe DTO runtime regressions", () => {
     );
     expect(questionsBlock).toContain('orderBy: { orderIndex: "asc" }');
     expect(questionsBlock).toContain(
-      "select: { ...learnerQuestionPresentationSelect, contentStatus: true, updatedAt: true }",
+      "select: { ...learnerQuestionPresentationSelect, contentStatus: true, reviewRevision: true }",
     );
     expect(questionsBlock).not.toMatch(/\binclude\s*:/);
     expect(questionsBlock).not.toMatch(/\b(?:answer|explanation)\s*:/);

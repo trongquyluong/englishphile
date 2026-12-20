@@ -471,7 +471,7 @@ describe.skipIf(!runPostgresIntegration).sequential(
       await expect(prisma.question.count()).resolves.toBe(1);
     });
 
-    it("authorizes a normalized OWNER_EMAIL learner inside the transaction", async () => {
+    it("denies a normalized OWNER_EMAIL learner inside the transaction", async () => {
       await prisma.user.create({
         data: {
           id: fixtureValue("owner"),
@@ -483,10 +483,9 @@ describe.skipIf(!runPostgresIntegration).sequential(
       });
       vi.stubEnv("OWNER_EMAIL", ` ${fixtureValue("owner").toUpperCase()}@integration.invalid `);
 
-      const result = await importJsonPayload(syntheticJsonImport(), fixtureValue("owner"));
-
-      expect(result.status).toBe("IMPORTED");
-      await expect(prisma.problem.count()).resolves.toBe(1);
+      await expect(importJsonPayload(syntheticJsonImport(), fixtureValue("owner")))
+        .rejects.toThrow("Không có quyền truy cập.");
+      await expect(prisma.problem.count()).resolves.toBe(0);
     });
 
     it("serializes missing taxonomy creation across two distinct admin principals", async () => {

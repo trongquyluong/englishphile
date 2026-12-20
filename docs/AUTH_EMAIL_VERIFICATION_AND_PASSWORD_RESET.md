@@ -60,7 +60,7 @@
 
 - **Tạm tắt nhanh khi Resend sự cố hoặc lỗi luồng email (khuyến nghị hàng đầu)**:
   - Đặt `AUTH_EMAIL_FLOWS_ENABLED=0` trên Vercel và redeploy **chính bản build hiện tại** (hoặc bản rollback đã chốt có kiểm tra `sessionVersion`).
-  - Hiệu lực: tạm ngưng ngay đăng ký mới, xác minh email và đặt lại mật khẩu (`503 AUTH_EMAIL_FLOWS_DISABLED`), **giữ nguyên đăng nhập/đăng xuất hiện tại và tiếp tục từ chối mọi cookie đã thu hồi (cả cookie không có `sv` lẫn cookie có `sv` cũ)**.
+  - Hiệu lực: tạm ngưng ngay đăng ký mới, xác minh email và đặt lại mật khẩu (`503 AUTH_EMAIL_FLOWS_DISABLED`), **vẫn cho phép đăng nhập và đăng xuất bằng phiên lưu trong cơ sở dữ liệu**.
 - **Rollback mã nguồn**:
   - Chỉ rollback về một deployment/commit đã chứa kiểm tra `sessionVersion` trong `src/lib/auth/session.ts` (bản chốt từ Bước 3 của rollout, hoặc bản mới nhất trên nhánh PR #48 chạy với `AUTH_EMAIL_FLOWS_ENABLED=0`).
 - **Database**:

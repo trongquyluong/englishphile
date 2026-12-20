@@ -1,5 +1,5 @@
 import { Prisma, type ContestAttemptStatus, type SkillType } from "@prisma/client";
-import { getStudentSkillStats } from "@/lib/analytics/student";
+import { getStudentSkillStats, visibleHistoryProblemWhere } from "@/lib/analytics/student";
 import { isFinalizedContestAttemptForResult } from "@/lib/dto/contest-attempt";
 import { skillLabels, skillOrder } from "@/lib/labels";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
@@ -86,7 +86,7 @@ export async function getUserMasterySummary(userId: string): Promise<MasterySumm
         where: { userId }, select: { skillType: true, attempted: true, accuracy: true },
       }) : [],
       includeHistory ? prisma.userTopicProfile.findMany({
-        where: { userId },
+        where: { userId, topic: { problemTopics: { some: { problem: visibleHistoryProblemWhere } } } },
         select: { attempted: true, accuracy: true, topic: { select: { id: true, name: true, slug: true } } },
       }) : [],
       includeHistory ? readContestScores(userId) : [],

@@ -21,10 +21,10 @@ describe("transaction-bound content-admin revalidation (production helper with m
     expect(sql).toContain("FOR UPDATE");
   });
 
-  it("accepts a current OWNER_EMAIL-matching STUDENT with normalized matching", async () => {
+  it("denies a current STUDENT even when OWNER_EMAIL matches", async () => {
     vi.stubEnv("OWNER_EMAIL", "  Owner@Example.Test  ");
     const tx = txWith({ id: "owner-a", email: "owner@example.test", role: "STUDENT" });
-    await expect(requireContentAdminInTransaction(tx as never, "owner-a")).resolves.toEqual({ id: "owner-a" });
+    await expect(requireContentAdminInTransaction(tx as never, "owner-a")).rejects.toBeInstanceOf(ContentAdminTransactionAuthorizationError);
   });
 
   it.each([

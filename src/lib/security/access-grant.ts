@@ -58,7 +58,7 @@ export async function getContestAccessGrantIdFromCookie(): Promise<string | null
 }
 
 export async function getContestAttemptAccess(user: { email: string; role: "STUDENT" | "ADMIN" }) {
-  const bypassPrivateAccess = isContentAdminIdentity(user, process.env.OWNER_EMAIL);
+  const bypassPrivateAccess = isContentAdminIdentity(user);
   return { bypassPrivateAccess, grantId: bypassPrivateAccess ? null : await getContestAccessGrantIdFromCookie() };
 }
 

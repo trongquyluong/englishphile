@@ -19,8 +19,8 @@ Instructions for future Codex agents working on Englishphile:
 - Classroom and assignment application features are decommissioned. Do not expose or restore them without an explicit product-policy change.
 - Do not create public teacher signup. Public signup must create normal learner accounts only.
 - Public signup must never expose role choices. Supported user roles are `STUDENT` and `ADMIN`.
-- Owner/admin access is controlled by the stored `ADMIN` role or `OWNER_EMAIL`; do not automatically promote random public users.
-- Keep `OWNER_EMAIL` behavior clear in docs and UI. Public users still sign up as learners even when an owner email is configured.
+- Owner/admin access requires a stored `ADMIN` role provisioned by a trusted operator.
+- Treat `OWNER_EMAIL` as optional deployment and account-protection metadata. Public signup creates learners only.
 - Admin/owner route protection is mandatory for `/admin`, `/admin/*`, and admin API routes.
 - Protect admin APIs as well as admin pages; return or redirect with friendly no-access behavior and never leak admin data to learners.
 - Normal learners must not see admin navigation or admin data. Use friendly no-access UI for unauthorized admin access.

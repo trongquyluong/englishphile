@@ -75,6 +75,8 @@ function parseResultPayload(value: unknown, questionIds?: string[]): SubmissionR
       ...(explanation ? { explanation } : {}),
       ...(listeningKey ? { listeningKey } : {}),
       ...(practiceReview ? { practiceReview: { selected: practiceReview.selected, correct: practiceReview.correct } } : {}),
+      ...(answer.reviewUnavailable === true ? { reviewUnavailable: true } : {}),
+      ...(typeof answer.studentResponse === "string" ? { studentResponse: answer.studentResponse } : {}),
       ...(review ? { readingReview: { selected: review.selected, correct: review.correct } } : {}),
     });
   }

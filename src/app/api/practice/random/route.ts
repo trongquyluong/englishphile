@@ -1,3 +1,6 @@
+import { getAuthSecret } from "@/lib/config";
+import { createPracticeReviewSnapshot } from "@/lib/problems/review-snapshot";
+import { practiceQuestionSetVersion } from "@/lib/question-set-version";
 import { gymPracticeProblemWhere } from "@/lib/gym/publication";
 import { NextResponse } from "next/server";
 import { checkQuestionAnswer, getProblemStatusFromSubmission, getSubmissionStatus } from "@/lib/answer-checking";
@@ -17,6 +20,8 @@ import {
   requireExactQuestionSet,
   requireSupportedQuestionAnswerShapes,
 } from "@/lib/security/submission-input";
+
+class QuestionSetChanged extends Error {}
 
 function toJson(value: unknown) {
   return value === undefined ? null : JSON.parse(JSON.stringify(value));
@@ -80,6 +85,9 @@ export async function POST(request: Request) {
       where: { id: { in: questionIds }, contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere } },
       orderBy: { orderIndex: "asc" },
     });
+    if (practiceQuestionSetVersion(currentQuestions, getAuthSecret()) !== body.questionSetVersion) {
+      throw new QuestionSetChanged();
+    }
     requireExactQuestionSet(questionIds, currentQuestions.map((question) => question.id));
     requireSupportedQuestionAnswerShapes(body.answers, currentQuestions);
     await requireLearnerProblemsAvailable(tx, currentQuestions.map((question) => question.problemId));
@@ -131,6 +139,7 @@ export async function POST(request: Request) {
               studentAnswer: toJson(result.studentAnswer),
               isCorrect: result.isCorrect,
               feedback: learnerFeedbackForCorrectness(result.isCorrect),
+              reviewSnapshot: createPracticeReviewSnapshot(result.question, result.studentAnswer),
             })),
           },
         },
@@ -162,6 +171,9 @@ export async function POST(request: Request) {
     return { results: currentResults, completedSubmissions: completed };
     }, { isolationLevel: "Serializable" }));
   } catch (error) {
+    if (error instanceof QuestionSetChanged) {
+      return NextResponse.json({ code: "QUESTION_SET_CHANGED", error: "Nội dung đã thay đổi." }, { status: 409 });
+    }
     if (error instanceof ListeningLearnerUnavailableError) return NextResponse.json({ error: "Bài luyện không khả dụng." }, { status: 404 });
     if (error instanceof PracticeSubmissionInputError) {
       return NextResponse.json({ error: "Dữ liệu bài làm không hợp lệ." }, { status: 400 });

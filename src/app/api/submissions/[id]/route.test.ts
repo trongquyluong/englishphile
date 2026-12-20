@@ -7,7 +7,6 @@ const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   findSubmission: vi.fn(),
   boundaryProblems: vi.fn(),
-  getPracticeListeningTranscriptReviews: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -21,10 +20,6 @@ vi.mock("@/lib/prisma", () => ({
   },
 }));
 
-vi.mock("@/lib/listening-transcript-review", () => ({
-  getPracticeListeningTranscriptReviews: mocks.getPracticeListeningTranscriptReviews,
-}));
-
 import { GET } from "@/app/api/submissions/[id]/route";
 
 describe("GET /api/submissions/[id] learner submission reopening", () => {
@@ -35,7 +30,6 @@ describe("GET /api/submissions/[id] learner submission reopening", () => {
     mocks.boundaryProblems.mockResolvedValue([
       { id: "problem-1", skillType: "READING", questionType: "READING_MCQ", questions: [] },
     ]);
-    mocks.getPracticeListeningTranscriptReviews.mockResolvedValue([]);
   });
 
   afterEach(() => vi.unstubAllEnvs());
@@ -64,7 +58,7 @@ describe("GET /api/submissions/[id] learner submission reopening", () => {
     );
   });
 
-  it("returns authored explanations for published questions and post-submit transcripts without answer keys", async () => {
+  it("returns snapshot explanations and preserves legacy responses without current answer material", async () => {
     mocks.findSubmission.mockResolvedValueOnce({
       id: "sub-1",
       problemId: "problem-1",
@@ -76,19 +70,18 @@ describe("GET /api/submissions/[id] learner submission reopening", () => {
         {
           questionId: "q-1",
           isCorrect: true,
-          question: { contentStatus: "PUBLISHED", explanation: "  Giải thích câu 1.  " },
+          studentAnswer: "A",
+          reviewSnapshot: { version: 1, revision: "fixture", orderIndex: 0, explanation: "  Giải thích câu 1.  " },
         },
         {
           questionId: "q-2",
           isCorrect: false,
-          question: { contentStatus: "DRAFT", explanation: "Draft hidden explanation" },
+          studentAnswer: "B",
+          reviewSnapshot: null,
+          question: { contentStatus: "ARCHIVED", explanation: "Revised hidden explanation" },
         },
       ],
     });
-    mocks.getPracticeListeningTranscriptReviews.mockResolvedValueOnce([
-      { partLabel: "Phần 1", languageTag: "en", transcript: "Transcript after submit" },
-    ]);
-
     const response = await GET(new Request("http://localhost/api/submissions/sub-1"), {
       params: Promise.resolve({ id: "sub-1" }),
     });
@@ -111,13 +104,13 @@ describe("GET /api/submissions/[id] learner submission reopening", () => {
           questionId: "q-2",
           isCorrect: false,
           feedback: "Chưa chính xác. Hãy xem lại kiến thức liên quan.",
+          reviewUnavailable: true,
+          studentResponse: "B",
         },
       ],
-      listeningTranscripts: [
-        { partLabel: "Phần 1", languageTag: "en", transcript: "Transcript after submit" },
-      ],
+      listeningTranscripts: [],
     });
-    expect(JSON.stringify(payload)).not.toContain("Draft hidden explanation");
+    expect(JSON.stringify(payload)).not.toContain("Revised hidden explanation");
     expect(JSON.stringify(payload)).not.toContain("correctAnswer");
   });
 
@@ -146,6 +139,5 @@ describe("GET /api/submissions/[id] learner submission reopening", () => {
       params: Promise.resolve({ id: "sub-listen" }),
     });
     expect(response.status).toBe(404);
-    expect(mocks.getPracticeListeningTranscriptReviews).not.toHaveBeenCalled();
   });
 });

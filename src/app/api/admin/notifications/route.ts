@@ -1,3 +1,4 @@
+import { readBoundedJson, RequestBodyLimitExceeded } from "@/lib/security/request-body";
 import { NextRequest, NextResponse } from "next/server";
 import { requireContentAdminApi } from "@/lib/auth/content-admin-api";
 import { parseAdminAnnouncementInput } from "@/lib/notifications/core";
@@ -30,8 +31,11 @@ export async function POST(request: NextRequest) {
 
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
+    body = await readBoundedJson(request, 8 * 1024);
+  } catch (error) {
+    if (error instanceof RequestBodyLimitExceeded) {
+      return NextResponse.json({ error: "Dữ liệu thông báo vượt giới hạn dung lượng." }, { status: 413 });
+    }
     return NextResponse.json({ error: "Dữ liệu thông báo không hợp lệ." }, { status: 400 });
   }
 

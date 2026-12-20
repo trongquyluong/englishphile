@@ -32,6 +32,8 @@ export interface QuestionResultDTO {
   readingReview?: { selected: string | null; correct: string };
   listeningKey?: string;
   practiceReview?: { selected: string | null; correct: string | null };
+  reviewUnavailable?: boolean;
+  studentResponse?: string;
 }
 
 export const MAX_LEARNER_EXPLANATION_LENGTH = 4_000;
@@ -78,7 +80,7 @@ type SubmissionResultSource = {
   status: SubmissionStatus;
   score: number;
   total: number;
-  answers: Array<{ questionId: string; isCorrect: boolean | null; explanation?: string | null; readingReview?: QuestionResultDTO["readingReview"]; listeningKey?: string; practiceReview?: QuestionResultDTO["practiceReview"] }>;
+  answers: Array<Omit<QuestionResultDTO, "feedback" | "explanation"> & { explanation?: string | null }>;
   listeningTranscripts?: ListeningTranscriptReviewDTO[];
 };
 
@@ -108,11 +110,13 @@ export function toSubmissionResultDTO(source: SubmissionResultSource): Submissio
     status: source.status,
     score: source.score,
     total: source.total,
-    answers: source.answers.map(({ questionId, isCorrect, explanation, readingReview, listeningKey, practiceReview }) => ({
+    answers: source.answers.map(({ questionId, isCorrect, explanation, readingReview, listeningKey, practiceReview, reviewUnavailable, studentResponse }) => ({
       ...toQuestionResult(questionId, isCorrect, explanation),
       ...(readingReview ? { readingReview } : {}),
       ...(listeningKey ? { listeningKey } : {}),
       ...(practiceReview ? { practiceReview } : {}),
+      ...(reviewUnavailable === true ? { reviewUnavailable: true } : {}),
+      ...(typeof studentResponse === "string" ? { studentResponse } : {}),
     })),
     listeningTranscripts: source.listeningTranscripts?.map((transcript) => ({
       partLabel: transcript.partLabel,

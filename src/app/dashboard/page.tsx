@@ -24,7 +24,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { ContentStatusBadge, DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
 import { getRecommendedProblemsForStudent } from "@/lib/analytics/recommendations";
-import { getStudentSkillStats } from "@/lib/analytics/student";
+import { getRecentStudentSubmissions, getStudentSkillStats } from "@/lib/analytics/student";
 import {
   getActiveLearningRecommendations,
   getLatestDiagnosticAttempt,
@@ -97,12 +97,7 @@ export default async function DashboardPage() {
     mastery,
   ] = await Promise.all([
     prisma.userProblemStatus.findMany({ where: { userId: user.id }, select: { attempts: true, status: true } }),
-    prisma.submission.findMany({
-      where: { userId: user.id },
-      select: { id: true, status: true, mode: true, score: true, total: true, problem: { select: { title: true, slug: true } } },
-      orderBy: { createdAt: "desc" },
-      take: 5,
-    }),
+    canManageContent ? Promise.resolve([]) : getRecentStudentSubmissions(user.id, 5),
     prisma.submissionAnswer.findMany({
       where: { submission: { userId: user.id }, isCorrect: { not: null } },
       select: { isCorrect: true },
@@ -426,10 +421,10 @@ export default async function DashboardPage() {
             {recentSubmissions.map((submission) => (
               <Link
                 key={submission.id}
-                href={`/problems/${submission.problem.slug}?submission=${encodeURIComponent(submission.id)}`}
+                href={`/submissions/${encodeURIComponent(submission.id)}`}
                 className="rounded-xl bg-panel px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]"
               >
-                <span className="font-semibold">{submission.problem.title}</span>
+                <span className="font-semibold">{submission.problem?.title ?? "Bài luyện đã nộp"}</span>
                 <span className="text-ink-soft">
                   {" "}· {submissionHistorySummary(submissionStatusLabels[submission.status], submission.mode, submission.score, submission.total)}
                 </span>

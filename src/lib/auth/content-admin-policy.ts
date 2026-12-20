@@ -7,12 +7,6 @@ export type ContentAdminApiDecision =
   | { allowed: true }
   | { allowed: false; status: 401 | 403; body: { error: string } };
 
-export type ContentAdminDeploymentPreflight = {
-  storedAdminCount: number;
-  ownerEmailResolvesToCurrentUser: boolean;
-  legacyTeacherCount: number;
-};
-
 const GENERIC_API_ERROR = "Không có quyền truy cập.";
 
 export function normalizeAuthorizationEmail(value: string | null | undefined) {
@@ -28,44 +22,37 @@ export function isConfiguredOwnerEmail(
 }
 
 export function isContentAdminIdentity(
-  user: ContentAdminIdentity | null | undefined,
-  configuredOwnerEmail: string | null | undefined,
+  user: Pick<ContentAdminIdentity, "role"> | null | undefined,
 ) {
-  return Boolean(
-    user &&
-      (user.role === "ADMIN" || isConfiguredOwnerEmail(user.email, configuredOwnerEmail)),
-  );
+  return user?.role === "ADMIN";
 }
 
 export function decideContentAdminApiAccess(
   user: ContentAdminIdentity | null | undefined,
-  configuredOwnerEmail: string | null | undefined,
 ): ContentAdminApiDecision {
   if (!user) {
     return { allowed: false, status: 401, body: { error: GENERIC_API_ERROR } };
   }
 
-  if (!isContentAdminIdentity(user, configuredOwnerEmail)) {
+  if (!isContentAdminIdentity(user)) {
     return { allowed: false, status: 403, body: { error: GENERIC_API_ERROR } };
   }
 
   return { allowed: true };
 }
 
-export function evaluateContentAdminDeploymentPreflight(
-  input: ContentAdminDeploymentPreflight,
-) {
-  const countsAreValid =
-    Number.isSafeInteger(input.storedAdminCount) &&
-    input.storedAdminCount >= 0 &&
-    Number.isSafeInteger(input.legacyTeacherCount) &&
-    input.legacyTeacherCount >= 0;
-
-  return {
-    ready:
-      countsAreValid &&
-      (input.storedAdminCount > 0 || input.ownerEmailResolvesToCurrentUser),
-    countsAreValid,
-    legacyTeacherCount: input.legacyTeacherCount,
-  };
+export function evaluateContentAdminDeploymentPreflight(input: {
+  hasStoredAdmin: boolean;
+  configuredOwnerEmail: string | undefined;
+  mapping: { role: ContentAdminIdentity["role"]; emailVerifiedAt: Date | null } | null;
+}) {
+  const configured = normalizeAuthorizationEmail(input.configuredOwnerEmail);
+  if (!configured && input.configuredOwnerEmail === undefined) {
+    return input.hasStoredAdmin ? "ready" : "no-stored-admin";
+  }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/u.test(configured)) return "invalid-owner-mapping";
+  if (!input.mapping || !input.mapping.emailVerifiedAt || !isContentAdminIdentity(input.mapping)) {
+    return "invalid-owner-mapping";
+  }
+  return input.hasStoredAdmin ? "ready" : "no-stored-admin";
 }

@@ -1,31 +1,30 @@
 import "dotenv/config";
 import { PrismaClient } from "@prisma/client";
+import { normalizeAuthorizationEmail } from "@/lib/auth/content-admin-policy";
 import { classifySafeError } from "@/lib/operations/safe-error";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const email = String(process.argv[2] ?? process.env.OWNER_EMAIL ?? "").trim().toLowerCase();
-
-  if (!email) {
-    console.error("Usage: npm run admin:promote -- email@example.com");
+  const email = normalizeAuthorizationEmail(process.env.ADMIN_BOOTSTRAP_EMAIL);
+  const id = process.env.ADMIN_BOOTSTRAP_USER_ID?.trim();
+  if (!id || !email || process.env.CONFIRM_ADMIN_BOOTSTRAP !== "verified-account-reviewed") {
+    console.error("Set ADMIN_BOOTSTRAP_USER_ID and ADMIN_BOOTSTRAP_EMAIL after the trusted account review.");
     process.exitCode = 1;
     return;
   }
 
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) {
-    console.log("Không tìm thấy tài khoản đã chọn. Hãy đăng ký tài khoản trước rồi chạy lại script.");
+  const changed = await prisma.user.updateMany({
+    where: { id, email, role: "STUDENT", emailVerifiedAt: { not: null } },
+    data: { role: "ADMIN", sessionVersion: { increment: 1 } },
+  });
+  if (changed.count === 1) {
+    console.log("Đã cấp quyền quản trị. Tài khoản cần đăng nhập lại.");
     return;
   }
 
-  if (user.role === "ADMIN") {
-    console.log("Tài khoản đã chọn đã là ADMIN. Không có thay đổi.");
-    return;
-  }
-
-  await prisma.user.update({ where: { id: user.id }, data: { role: "ADMIN" } });
-  console.log("Đã cập nhật tài khoản đã chọn thành ADMIN.");
+  console.error("Không cấp quyền quản trị. Hãy kiểm tra tài khoản và kết quả kiểm tra triển khai.");
+  process.exitCode = 1;
 }
 
 main()

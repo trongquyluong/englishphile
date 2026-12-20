@@ -6,7 +6,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 
 export async function requireContentAdminApi() {
   const user = await getCurrentUser();
-  const decision = decideContentAdminApiAccess(user, process.env.OWNER_EMAIL);
+  const decision = decideContentAdminApiAccess(user);
 
   if (!decision.allowed) {
     return {

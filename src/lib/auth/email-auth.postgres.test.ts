@@ -3,6 +3,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { InMemoryMailboxTransport } from "@/lib/email/fake-mailbox";
 
 vi.mock("server-only", () => ({}));
+const browser = vi.hoisted(() => ({ cookie: undefined as string | undefined }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: () => browser.cookie ? { value: browser.cookie } : undefined,
+    delete: () => { browser.cookie = undefined; },
+  }),
+}));
 
 vi.mock("@/lib/auth/request-context", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/auth/request-context")>(),
@@ -63,6 +70,7 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
   }, 30_000);
 
   beforeEach(async () => {
+    browser.cookie = undefined;
     mailbox.clear();
     mailbox.setConfigured(true);
     process.env.OWNER_EMAIL = "owner@englishphile.test";
@@ -76,6 +84,54 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
   afterAll(async () => {
     if (emailMod) emailMod.setEmailTransportForTests(null);
     if (prisma) await prisma.$disconnect();
+  });
+
+  it("revalidates stored admin status and revokes only the device that signs out", async () => {
+    const learner = await prisma.user.create({
+      data: { email: "owner@englishphile.test", displayName: "Synthetic", passwordHash: "fixture" },
+    });
+    const deviceOne = await sessionMod.createDatabaseSession(learner.id, learner.sessionVersion);
+    const deviceTwo = await sessionMod.createDatabaseSession(learner.id, learner.sessionVersion);
+    browser.cookie = deviceOne;
+    const { requireContentAdminApi } = await import("@/lib/auth/content-admin-api");
+    const { signOutAction } = await import("@/app/auth/actions");
+    expect(await sessionMod.getCurrentUser()).toMatchObject({ role: "STUDENT" });
+    expect(await requireContentAdminApi()).toMatchObject({ authorized: false, response: { status: 403 } });
+    process.env.OWNER_EMAIL = "other@example.test";
+    expect(await requireContentAdminApi()).toMatchObject({ authorized: false, response: { status: 403 } });
+    process.env.OWNER_EMAIL = learner.email;
+    expect(await requireContentAdminApi()).toMatchObject({ authorized: false, response: { status: 403 } });
+    await expect(sessionMod.requireAdmin()).rejects.toThrow("NEXT_REDIRECT");
+
+    await expect(signOutAction()).rejects.toThrow("NEXT_REDIRECT");
+    expect(browser.cookie).toBeUndefined();
+    expect(await sessionMod.getUserFromSessionCookie(deviceOne)).toBeNull();
+    browser.cookie = deviceOne;
+    expect(await requireContentAdminApi()).toMatchObject({ authorized: false, response: { status: 401 } });
+    const { GET } = await import("@/app/api/submissions/[id]/route");
+    expect((await GET(new Request("http://localhost"), { params: Promise.resolve({ id: "missing" }) })).status).toBe(401);
+    expect(await sessionMod.getUserFromSessionCookie(deviceTwo)).toMatchObject({ id: learner.id });
+
+    const administrator = await prisma.user.update({
+      where: { id: learner.id },
+      data: { role: "ADMIN", emailVerifiedAt: new Date() },
+    });
+    expect(await sessionMod.getUserFromSessionCookie(deviceTwo)).toBeNull();
+    const adminSession = await sessionMod.createDatabaseSession(administrator.id, administrator.sessionVersion);
+    browser.cookie = adminSession;
+    expect(await requireContentAdminApi()).toMatchObject({ authorized: true, user: { role: "ADMIN" } });
+    expect(await sessionMod.requireAdmin()).toMatchObject({ id: administrator.id });
+    await prisma.user.update({ where: { id: administrator.id }, data: { role: "STUDENT" } });
+    expect(await requireContentAdminApi()).toMatchObject({ authorized: false, response: { status: 401 } });
+    await expect(sessionMod.requireAdmin()).rejects.toThrow("NEXT_REDIRECT");
+
+    const current = await prisma.user.findUniqueOrThrow({ where: { id: administrator.id } });
+    const expired = await sessionMod.createDatabaseSession(current.id, current.sessionVersion);
+    await prisma.authSession.updateMany({
+      where: { userId: current.id, revokedAt: null }, data: { expiresAt: new Date(0) },
+    });
+    expect(await sessionMod.getUserFromSessionCookie(expired)).toBeNull();
+    browser.cookie = undefined;
   });
 
   it("completes email-first signup, stores digest only, resists GET/inspect scanners, preserves next, and blocks replay", async () => {
@@ -242,10 +298,12 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
     expect(legacyUser.emailVerifiedAt).toBeNull();
     expect(legacyUser.sessionVersion).toBe(1);
 
-    // Pre-rollout legacy cookie (no sv claim) continues to work while sessionVersion === 1.
+    // Legacy cookies require reauthentication. The underlying learner account still works.
     const oldCookie = legacySignedCookie(legacyUser.id, sessionSecret);
     const loaded = await sessionMod.getUserFromSessionCookie(oldCookie);
-    expect(loaded).toMatchObject({ id: legacyUser.id, emailVerifiedAt: null });
+    expect(loaded).toBeNull();
+    const activeCookie = await sessionMod.createDatabaseSession(legacyUser.id, legacyUser.sessionVersion);
+    expect(await sessionMod.getUserFromSessionCookie(activeCookie)).toMatchObject({ id: legacyUser.id, emailVerifiedAt: null });
 
     // Wrong password rejected before sending verification email.
     const wrongPw = await service.requestExistingAccountVerification({
@@ -347,7 +405,7 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
     expect(await prisma.authToken.count()).toBe(0);
   });
 
-  it("handles concurrent password reset single-use, revokes two browser sessions (legacy + versioned), and defeats concurrent login/reset race", async () => {
+  it("handles concurrent password reset single-use, revokes both browser sessions, and defeats concurrent login/reset race", async () => {
     const verifiedAt = new Date("2026-08-01T00:00:00Z");
     const learner = await prisma.user.create({
       data: {
@@ -362,10 +420,12 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
     });
 
     // Two active browser sessions: Browser A (legacy pre-rollout cookie) & Browser B (versioned cookie sv=1).
-    const browserALegacyCookie = legacySignedCookie(learner.id, sessionSecret);
-    const browserBVersionedCookie = sessionMod.createSessionCookieValue(learner.id, 1);
-    expect(await sessionMod.getUserFromSessionCookie(browserALegacyCookie)).toMatchObject({ id: learner.id });
-    expect(await sessionMod.getUserFromSessionCookie(browserBVersionedCookie)).toMatchObject({ id: learner.id });
+    const legacyCookie = legacySignedCookie(learner.id, sessionSecret);
+    const browserACookie = await sessionMod.createDatabaseSession(learner.id, learner.sessionVersion);
+    const browserBCookie = await sessionMod.createDatabaseSession(learner.id, 1);
+    expect(await sessionMod.getUserFromSessionCookie(legacyCookie)).toBeNull();
+    expect(await sessionMod.getUserFromSessionCookie(browserACookie)).toMatchObject({ id: learner.id });
+    expect(await sessionMod.getUserFromSessionCookie(browserBCookie)).toMatchObject({ id: learner.id });
 
     // Simulate concurrent login starting BEFORE reset commits (reads snapshot oldHash + sv=1).
     const preResetLoginSnapshot = await prisma.user.findUniqueOrThrow({
@@ -412,11 +472,11 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
     // User sessionVersion incremented to 2 -> BOTH Browser A and Browser B are immediately revoked!
     const updated = await prisma.user.findUniqueOrThrow({ where: { id: learner.id } });
     expect(updated.sessionVersion).toBe(2);
-    expect(await sessionMod.getUserFromSessionCookie(browserALegacyCookie)).toBeNull();
-    expect(await sessionMod.getUserFromSessionCookie(browserBVersionedCookie)).toBeNull();
+    expect(await sessionMod.getUserFromSessionCookie(browserACookie)).toBeNull();
+    expect(await sessionMod.getUserFromSessionCookie(browserBCookie)).toBeNull();
 
     // Concurrent stale login finishes and mints cookie using its pre-reset snapshot (sv=1) -> ALSO REJECTED!
-    const staleConcurrentLoginCookie = sessionMod.createSessionCookieValue(
+    const staleConcurrentLoginCookie = await sessionMod.createDatabaseSession(
       preResetLoginSnapshot.id,
       preResetLoginSnapshot.sessionVersion,
     );
@@ -425,7 +485,7 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
     // Fresh login with winning new password gets sv=2 -> VALID!
     const winningPassword = raceA.ok ? "NewPasswordA123!" : "NewPasswordB123!";
     expect(passwordMod.verifyPassword(winningPassword, updated.passwordHash)).toBe(true);
-    const freshCookie = sessionMod.createSessionCookieValue(updated.id, updated.sessionVersion);
+    const freshCookie = await sessionMod.createDatabaseSession(updated.id, updated.sessionVersion);
     expect(await sessionMod.getUserFromSessionCookie(freshCookie)).toMatchObject({ id: learner.id });
   });
 
@@ -505,7 +565,7 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
       })).resolves.toMatchObject({ ok: false, code: "TOKEN_INVALID" });
       expect(hash).toHaveBeenCalledTimes(1);
       const persisted = await prisma.user.findUniqueOrThrow({ where: { id: account.id } });
-      expect(persisted).toMatchObject({ role: "ADMIN", sessionVersion: 1, passwordUpdatedAt: null });
+      expect(persisted).toMatchObject({ role: "ADMIN", sessionVersion: 2, passwordUpdatedAt: null });
       expect(await passwordMod.verifyLoginPasswordAsync(password, persisted.passwordHash)).toBe(true);
       expect(await prisma.authToken.findFirst({ where: { userId: account.id } }))
         .toMatchObject({ consumedAt: null, invalidatedAt: null });
@@ -665,7 +725,7 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
     });
 
     const revokedLegacyCookie = legacySignedCookie(resetUser.id, sessionSecret);
-    const revokedVersionedCookie = sessionMod.createSessionCookieValue(resetUser.id, 1);
+    const revokedVersionedCookie = await sessionMod.createDatabaseSession(resetUser.id, 1);
     const untouchedLegacyCookie = legacySignedCookie(untouchedLegacy.id, sessionSecret);
 
     // Complete password reset -> increments sessionVersion to 2.
@@ -707,8 +767,10 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
     expect(await sessionMod.getUserFromSessionCookie(revokedVersionedCookie)).toBeNull();
 
     // 2. Fresh session for the reset user (sv=2) and untouched legacy cookie (sv=undefined, sessionVersion=1) still WORK.
-    const freshCookie = sessionMod.createSessionCookieValue(resetUser.id, 2);
+    const freshCookie = await sessionMod.createDatabaseSession(resetUser.id, 2);
     expect(await sessionMod.getUserFromSessionCookie(freshCookie)).toMatchObject({ id: resetUser.id });
-    expect(await sessionMod.getUserFromSessionCookie(untouchedLegacyCookie)).toMatchObject({ id: untouchedLegacy.id });
+    expect(await sessionMod.getUserFromSessionCookie(untouchedLegacyCookie)).toBeNull();
+    const untouchedSession = await sessionMod.createDatabaseSession(untouchedLegacy.id, untouchedLegacy.sessionVersion);
+    expect(await sessionMod.getUserFromSessionCookie(untouchedSession)).toMatchObject({ id: untouchedLegacy.id });
   });
 });

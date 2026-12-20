@@ -28,6 +28,12 @@ export function SubmissionResult({ result, gym = false }: { result: SubmissionRe
                       {review.correct ? <div className="min-w-0 wrap-anywhere text-success"><dt>Đáp án đúng</dt><dd className="font-semibold">{review.correct}</dd></div> : null}
                     </dl>
                   ) : null}
+                  {answer.reviewUnavailable ? (
+                    <div className="mt-3 text-sm text-ink-soft">
+                      <p>Chưa có lời giải được lưu cho lượt này.</p>
+                      <p className="mt-1 whitespace-pre-wrap wrap-anywhere">Câu trả lời của bạn: {answer.studentResponse || "Bỏ trống"}</p>
+                    </div>
+                  ) : null}
                   {answer.listeningKey ? (
                     <dl className="mt-2 text-sm text-success">
                       <div className="flex flex-wrap gap-x-2">
