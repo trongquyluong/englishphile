@@ -16,7 +16,8 @@ const mocks = vi.hoisted(() => ({
   announcementFindUnique: vi.fn(),
   announcementUpdate: vi.fn(),
   readFindMany: vi.fn(),
-  readUpsert: vi.fn(),
+  query: vi.fn(),
+  execute: vi.fn(),
   readCreateMany: vi.fn(),
 }));
 
@@ -27,8 +28,10 @@ vi.mock("@/lib/security/request-origin", () => ({
   validateRequestOrigin: mocks.validateRequestOrigin,
   getOriginErrorMessage: () => "Origin denied.",
 }));
-vi.mock("@/lib/prisma", () => ({
-  prisma: {
+vi.mock("@/lib/prisma", () => {
+  const db = {
+    $queryRaw: mocks.query,
+    $executeRaw: mocks.execute,
     contest: { findMany: mocks.contestFindMany },
     adminAnnouncement: {
       findMany: mocks.announcementFindMany,
@@ -38,11 +41,11 @@ vi.mock("@/lib/prisma", () => ({
     },
     userNotificationRead: {
       findMany: mocks.readFindMany,
-      upsert: mocks.readUpsert,
       createMany: mocks.readCreateMany,
     },
-  },
-}));
+  };
+  return { prisma: { ...db, $transaction: (work: (tx: typeof db) => unknown) => work(db) } };
+});
 
 import { GET as getNotifications } from "@/app/api/notifications/route";
 import { POST as markRead } from "@/app/api/notifications/read/route";
@@ -250,7 +253,7 @@ describe("notification API authorization and per-account read isolation", () => 
       },
     ]);
     mocks.readFindMany.mockResolvedValue([]);
-    mocks.readUpsert.mockResolvedValue({});
+    mocks.query.mockResolvedValue([{ count: 1, expiresAt: new Date() }]);
     mocks.readCreateMany.mockResolvedValue({ count: 1 });
   });
 
@@ -286,12 +289,13 @@ describe("notification API authorization and per-account read isolation", () => 
 
   it("isolates read state between two separate accounts", async () => {
     const readStore = new Map<string, Set<string>>();
-    mocks.readUpsert.mockImplementation(async ({ where }: { where: { userId_notificationKey: { userId: string; notificationKey: string } } }) => {
-      const { userId, notificationKey } = where.userId_notificationKey;
-      const set = readStore.get(userId) ?? new Set<string>();
-      set.add(notificationKey);
-      readStore.set(userId, set);
-      return {};
+    mocks.readCreateMany.mockImplementation(async ({ data }: { data: { userId: string; notificationKey: string }[] }) => {
+      for (const { userId, notificationKey } of data) {
+        const set = readStore.get(userId) ?? new Set<string>();
+        set.add(notificationKey);
+        readStore.set(userId, set);
+      }
+      return { count: data.length };
     });
     mocks.readFindMany.mockImplementation(async ({ where }: { where: { userId: string } }) => {
       const set = readStore.get(where.userId) ?? new Set<string>();

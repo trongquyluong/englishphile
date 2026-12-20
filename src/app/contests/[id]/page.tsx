@@ -5,11 +5,10 @@ import { hasTimedMock } from "@/lib/timed-mock/feature";
 import { Clock, ListChecks, Lock, Trophy } from "lucide-react";
 import { startContestAction, submitAccessCodeAction } from "@/app/contests/actions";
 import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
-import { contestContentChangedMessage, contestDeadline, expiredContestWithoutSnapshotMessage, findContestByIdOrSlug, getContestAvailability, getContestPlayableCounts, hasTimedContestSnapshot } from "@/lib/contests";
-import { validateContestAccessGrant } from "@/lib/security/access-grant";
+import { contestContentChangedMessage, contestDeadline, expiredContestWithoutSnapshotMessage, findContestByIdOrSlug, getContestAttemptSummary, getContestAvailability, getContestPlayableCounts } from "@/lib/contests";
+import { getContestAttemptAccess, validateContestAccessGrant } from "@/lib/security/access-grant";
 import { contestStatusLabels, contestTypeLabels } from "@/lib/labels";
 import { privateRobots, publicMetadata } from "@/lib/site-indexing";
-import { prisma } from "@/lib/prisma";
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -37,27 +36,6 @@ export default async function ContestDetailPage({ params, searchParams }: PagePr
   const contest = await getContest(id);
   if (!contest || contest.status === "DRAFT" || contest.status === "ARCHIVED") notFound();
   if (hasTimedMock(contest)) redirect(`/contests/${contest.slug}/mock`);
-  const latestAttempt = user
-    ? await prisma.contestAttempt.findFirst({
-        where: { contestId: contest.id, userId: user.id },
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      })
-    : null;
-  const playable = getContestPlayableCounts(contest);
-  const sectionSummaries = playable.sectionSummaries;
-  const availability = getContestAvailability(contest, now);
-  const openAttempt = latestAttempt?.status === "IN_PROGRESS" ? latestAttempt : null;
-  const deadline = openAttempt && (openAttempt.deadline ?? contestDeadline(contest, openAttempt.startedAt));
-  const activeTimedOut = Boolean(deadline && now >= deadline);
-  const expiredWithoutSnapshot = Boolean(openAttempt && activeTimedOut && !hasTimedContestSnapshot(openAttempt));
-  const activeAttempt = expiredWithoutSnapshot ? null : openAttempt;
-  const latestSubmitted = latestAttempt?.submittedAt ? latestAttempt : user && latestAttempt
-    ? await prisma.contestAttempt.findFirst({
-      where: { contestId: contest.id, userId: user.id, status: { in: ["SUBMITTED", "LATE", "NEEDS_REVIEW"] }, submittedAt: { not: null } },
-      orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
-    })
-    : null;
-
   // Check private access (admins bypass the gate; students must have a valid grant)
   const isAdmin = isContentAdminUser(user);
   const isPrivate = contest.visibility === "PRIVATE";
@@ -69,8 +47,21 @@ export default async function ContestDetailPage({ params, searchParams }: PagePr
     hasAccess = grantResult.valid;
   }
 
+  const summary = user && hasAccess
+    ? await getContestAttemptSummary(contest.id, user.id, await getContestAttemptAccess(user))
+    : null;
+  if (isPrivate && user && !summary) hasAccess = false;
   const showAccessForm = isPrivate && !hasAccess;
-
+  const latestAttempt = summary?.latest ?? null;
+  const latestSubmitted = summary?.latestSubmitted ?? null;
+  const playable = getContestPlayableCounts(contest);
+  const sectionSummaries = playable.sectionSummaries;
+  const availability = getContestAvailability(contest, now);
+  const openAttempt = latestAttempt?.status === "IN_PROGRESS" ? latestAttempt : null;
+  const deadline = openAttempt && (openAttempt.deadline ?? contestDeadline(contest, openAttempt.startedAt));
+  const activeTimedOut = Boolean(deadline && now >= deadline);
+  const expiredWithoutSnapshot = Boolean(openAttempt && activeTimedOut && !openAttempt.deadline);
+  const activeAttempt = expiredWithoutSnapshot ? null : openAttempt;
   const totalQuestions = playable.totalQuestions;
 
   return (

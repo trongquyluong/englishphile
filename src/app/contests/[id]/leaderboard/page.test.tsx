@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/contests", () => ({
+  contestPublishedLinksWhere: {},
   findContestByIdOrSlug: mocks.findContestByIdOrSlug,
 }));
 vi.mock("@/lib/prisma", () => ({

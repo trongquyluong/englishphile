@@ -1,22 +1,23 @@
 import { getAuthSecret } from "@/lib/config";
 import { questionSetVersion } from "@/lib/question-set-version";
 import { parseContestAnswerEntries } from "@/lib/security/submission-input";
-import { openingContestSlug } from "@/lib/timed-mock/feature";
+import { hasTimedMock, openingContestSlug } from "@/lib/timed-mock/feature";
 import { Prisma, type Contest, type ContestAttempt, type ContestAttemptStatus, type ContestStatus, type ContestType, type ContestVisibility } from "@prisma/client";
 import { checkQuestionAnswer } from "@/lib/answer-checking";
-import { toStoredContestAttemptResult } from "@/lib/dto/contest-attempt";
+import { toLearnerContestResult, toStoredContestAttemptResult, type LearnerContestResult } from "@/lib/dto/contest-attempt";
 import { generateSlug } from "@/lib/import/duplicates";
 import { prisma } from "@/lib/prisma";
+import { getContestListeningTranscriptReviews } from "@/lib/listening-transcript-review";
 import { recordSubmissionActivity } from "@/lib/streak/service";
 import {
   evaluateLockedContestStart,
   getContestAvailabilityDecision,
-  type LockedContestStartSnapshot,
 } from "@/lib/security/contest-start-decision";
+import { evaluateAccessGrant } from "@/lib/security/access-grant-decision";
 import { claimSingleWinner } from "@/lib/security/replay-guard";
 import { lockContestForAdminMutation, shareLockPublishedProblems, TIMED_MOCK_MANIFEST_REQUIRED } from "@/lib/admin/mutation-locks";
-import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
-import { contestListeningBoundarySelect, hasListeningContest, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import { isContentAdminTransactionAuthorizationError, requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
+import { hasListeningContest, isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 
 const contestContent = {
   problems: {
@@ -83,6 +84,7 @@ export function validateLegacyContestSchedule(data: {
 
 export function getPublicContestWhere(now = new Date()): Prisma.ContestWhereInput {
   return {
+    ...contestPublishedLinksWhere,
     visibility: "PUBLIC",
     slug: { not: openingContestSlug },
     OR: [
@@ -219,109 +221,221 @@ export function getContestPlayableCounts(contest: ContestCountSource) {
   };
 }
 
-export async function findContestByIdOrSlug(idOrSlug: string) {
-  const contest = await prisma.contest.findFirst({
-    where: { slug: { not: openingContestSlug }, OR: [{ id: idOrSlug }, { slug: idOrSlug }] },
-    include: {
-      timedMockPaper: { select: { contestId: true } },
-      ...contestContent,
+export const contestPublishedLinksWhere = {
+  problems: {
+    none: {
+      problem: { OR: [
+        { contentStatus: { not: "PUBLISHED" } },
+        { questions: { none: {} } },
+        { questions: { some: { contentStatus: { not: "PUBLISHED" } } } },
+      ] },
     },
+  },
+} satisfies Prisma.ContestWhereInput;
+
+function hasPublishedContestProblems(contest: ContestWithProblems) {
+  return contest.problems.every(({ problem }) =>
+    problem.contentStatus === "PUBLISHED" &&
+    problem.questions.length > 0 &&
+    problem.questions.every((question) => question.contentStatus === "PUBLISHED"),
+  );
+}
+
+export async function findContestByIdOrSlug(idOrSlug: string, options: { adminPreview?: boolean } = {}) {
+  const contest = await prisma.contest.findFirst({
+    where: {
+      slug: { not: openingContestSlug },
+      OR: [{ id: idOrSlug }, { slug: idOrSlug }],
+      ...(options.adminPreview ? {} : contestPublishedLinksWhere),
+    },
+    include: { timedMockPaper: { select: { contestId: true } }, ...contestContent },
   });
-  if (contest && !isListeningLearnerEnabled() && hasListeningContest(contest)) return null;
+  if (!contest || (!isListeningLearnerEnabled() && hasListeningContest(contest))) return null;
+  if (!options.adminPreview && !hasPublishedContestProblems(contest)) return null;
   return contest;
 }
 
-export async function createContestAttempt(
-  contest: Pick<Contest, "id">,
+export type ContestAttemptAccess = { grantId?: string | null; bypassPrivateAccess?: boolean };
+
+export class ContestAttemptUnavailable extends Error {
+  constructor(message = "Lượt làm không khả dụng.") {
+    super(message);
+    this.name = "ContestAttemptUnavailable";
+  }
+}
+
+async function authorizeContestAttempt(
+  tx: Prisma.TransactionClient,
+  contestId: string,
   userId: string,
-  access: { grantId?: string | null; bypassPrivateAccess?: boolean } = {},
+  access: ContestAttemptAccess,
+  request: { kind: "start" | "summary" | "resume" | "review" | "submit" | "settle"; attemptId?: string },
 ) {
-  const lockKey = `contest-attempt:${contest.id}:${userId}`;
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw<Array<{ locked: string }>>`
-      SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text AS "locked"
-    `;
-    const lockedContests = await tx.$queryRaw<(LockedContestStartSnapshot & Pick<Contest, "durationMinutes" | "slug">)[]>`
-      SELECT "id", "contestType", "status", "startsAt", "endsAt", "visibility", "accessCodeUpdatedAt", "durationMinutes", "slug"
-      FROM "Contest"
-      WHERE "id" = ${contest.id}
-      FOR UPDATE
-    `;
-    const lockedContest = lockedContests[0];
-    if (!lockedContest) {
-      return { ok: false, message: "Không tìm thấy contest." } as const;
+  if (access.bypassPrivateAccess) {
+    try {
+      await requireContentAdminInTransaction(tx, userId);
+    } catch (error) {
+      if (isContentAdminTransactionAuthorizationError(error)) throw new ContestAttemptUnavailable();
+      throw error;
     }
+  }
+  const locked = await lockContestForAdminMutation(tx, contestId);
+  if (!locked || locked.hasTimedMock) throw new ContestAttemptUnavailable();
 
-    if (!isListeningLearnerEnabled()) {
-      const current = await tx.contest.findUnique({ where: { id: lockedContest.id }, select: contestListeningBoundarySelect });
-      if (!current || hasListeningContest(current)) return { ok: false, message: "Contest không khả dụng." } as const;
-    }
+  const query = {
+    where: { id: contestId },
+    include: { timedMockPaper: { select: { contestId: true } }, ...contestContent },
+  } satisfies Prisma.ContestFindUniqueArgs;
+  let contest = await tx.contest.findUnique(query);
+  if (!contest || hasTimedMock(contest) || contest.slug === openingContestSlug) throw new ContestAttemptUnavailable();
 
-    const [problemRows, sectionRows, grantRecord] = await Promise.all([
-      tx.$queryRaw<Array<{ id: string }>>`
-        SELECT "id"
-        FROM "ContestProblem"
-        WHERE "contestId" = ${lockedContest.id}
-        LIMIT 1
-        FOR SHARE
-      `,
-      tx.$queryRaw<Array<{ id: string }>>`
-        SELECT "id"
-        FROM "ContestSection"
-        WHERE "contestId" = ${lockedContest.id}
-        LIMIT 1
-        FOR SHARE
-      `,
-      access.grantId
-        ? tx.contestAccessGrant.findUnique({
-            where: { id: access.grantId },
-            select: { userId: true, contestId: true, expiresAt: true, createdAt: true },
-          })
-        : Promise.resolve(null),
-    ]);
+  // Editorial mutations lock the parent Problem. Reload the content after
+  // acquiring shared locks in the same order.
+  const linked = contest.problems.map(({ problemId }) => problemId);
+  if (linked.length > 0) {
+    const published = await shareLockPublishedProblems(tx, linked);
+    if (published.length !== linked.length) throw new ContestAttemptUnavailable();
+    contest = await tx.contest.findUniqueOrThrow(query);
+  }
+  if (!hasPublishedContestProblems(contest) ||
+      (!isListeningLearnerEnabled() && hasListeningContest(contest))) throw new ContestAttemptUnavailable();
 
-    const decision = evaluateLockedContestStart(lockedContest, {
-      userId,
-      now: new Date(),
-      hasContent: problemRows.length > 0 || sectionRows.length > 0,
-      bypassPrivateAccess: access.bypassPrivateAccess === true,
-      grant: grantRecord
-        ? {
-            ...grantRecord,
-            contest: {
-              id: lockedContest.id,
-              accessCodeUpdatedAt: lockedContest.accessCodeUpdatedAt,
-            },
-          }
-        : null,
-    });
-    if (!decision.allowed) return { ok: false, message: decision.message } as const;
+  const attempt = request.attemptId
+    ? await tx.contestAttempt.findFirst({ where: { id: request.attemptId, contestId, userId } })
+    : null;
+  if (request.kind !== "start" && request.kind !== "summary" && !attempt) throw new ContestAttemptUnavailable();
+  const scheduledDeadline = attempt ? contestDeadline(contest, attempt.startedAt) : null;
+  const deadline = attempt?.deadline ?? scheduledDeadline;
+  const closesEarlier = contest.contestType === "LIVE_CONTEST" && contest.endsAt && deadline && contest.endsAt < deadline;
+  const effectiveDeadline = closesEarlier ? contest.endsAt : deadline;
+  let now = new Date();
+  if (deadline) {
+    const [clock] = await tx.$queryRaw<{ now: Date }[]>`SELECT timezone('UTC', clock_timestamp()) AS "now"`;
+    now = clock.now;
+  }
+  const grantRow = contest.visibility === "PRIVATE" && !access.bypassPrivateAccess && access.grantId
+    ? await tx.contestAccessGrant.findUnique({ where: { id: access.grantId } })
+    : null;
+  const grant = grantRow ? { ...grantRow, contest } : null;
+  if (contest.visibility === "PRIVATE" && !access.bypassPrivateAccess &&
+      !evaluateAccessGrant(grant, { userId, contestId, now }).valid) {
+    throw new ContestAttemptUnavailable("Bạn cần nhập mã truy cập để vào contest riêng tư này.");
+  }
 
-    const existing = await tx.contestAttempt.findFirst({
-      where: { contestId: contest.id, userId, status: "IN_PROGRESS" },
-      orderBy: { startedAt: "desc" },
-    });
-    const startedAt = new Date();
-    if (existing) {
-      const deadline = existing.deadline ?? contestDeadline(lockedContest, existing.startedAt);
-      if (hasTimedContestSnapshot(existing) || !deadline || startedAt < deadline) {
-        return { ok: true, attempt: existing } as const;
-      }
-    }
-    const deadline = contestDeadline(lockedContest, startedAt);
-    const questionVersion = deadline
-      ? contestQuestionVersion(await tx.contest.findUniqueOrThrow({ where: { id: contest.id }, include: contestContent }))
-      : undefined;
-    const attempt = await tx.contestAttempt.create({
-      data: {
-        contestId: contest.id,
-        userId,
-        status: "IN_PROGRESS",
-        ...(deadline ? { startedAt, deadline, draftFields: {}, questionVersion } : {}),
-      },
-    });
-    return { ok: true, attempt } as const;
+  const hasContent = contest.problems.length > 0 || contest.sections.some(({ questions }) => questions.length > 0);
+  const availability = evaluateLockedContestStart(contest, {
+    userId, now, hasContent, grant, bypassPrivateAccess: access.bypassPrivateAccess === true,
   });
+  if (request.kind === "review") {
+    if (!attempt || !attempt.submittedAt || !["SUBMITTED", "LATE", "NEEDS_REVIEW"].includes(attempt.status) ||
+        contest.status === "DRAFT") throw new ContestAttemptUnavailable();
+  } else if (request.kind !== "summary" && !availability.allowed) {
+    // An existing live attempt can reach settlement at its deadline. The
+    // submit path grades only saved work after that deadline.
+    const closedLive = availability.reason === "unavailable" && contest.contestType === "LIVE_CONTEST" &&
+      contest.status !== "DRAFT" && contest.status !== "ARCHIVED" &&
+      (!contest.startsAt || contest.startsAt <= now) && !!attempt && !!effectiveDeadline && effectiveDeadline <= now;
+    if (!closedLive) throw new ContestAttemptUnavailable(availability.message);
+  }
+  if (request.kind === "settle" && (contest.visibility === "PRIVATE" || !deadline || deadline > now)) {
+    throw new ContestAttemptUnavailable();
+  }
+  return { contest, attempt, deadline: effectiveDeadline, now };
+}
+
+function canReviewContestSnapshot(contest: ContestWithProblems, result: LearnerContestResult) {
+  const problems = new Map(contest.problems.map(({ problem }) => [problem.id, new Set(problem.questions.map(({ id }) => id))]));
+  const sections = new Map(contest.sections.map(({ id, questions }) => [id, new Set(questions.map((question) => question.id))]));
+  return result.problems.every(({ problemId, results }) =>
+    problems.has(problemId) && results.every(({ questionId }) => problems.get(problemId)!.has(questionId))) &&
+    result.sectionResults.every(({ sectionId, results }) =>
+      sections.has(sectionId) && results.every(({ questionId }) => sections.get(sectionId)!.has(questionId)));
+}
+
+export async function loadContestAttempt(
+  contestId: string, attemptId: string, userId: string, access: ContestAttemptAccess, kind: "resume" | "review",
+) {
+  if (!attemptId || attemptId.length > 128) return null;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const authorized = await authorizeContestAttempt(tx, contestId, userId, access, { kind, attemptId });
+      const { contest, now, deadline } = authorized;
+      let { attempt } = authorized;
+      if (!attempt) return null;
+      if (kind === "resume" && attempt.status === "IN_PROGRESS" && !deadline && !attempt.questionVersion) {
+        // Bind legacy untimed work when reopening the currently authorized
+        // paper. A form from an earlier render must present its own version.
+        attempt = await tx.contestAttempt.update({
+          where: { id: attempt.id },
+          data: { questionVersion: contestQuestionVersion(contest) },
+        });
+      }
+      const result = kind === "review" ? toLearnerContestResult(attempt.answersJson) : null;
+      if (result && !canReviewContestSnapshot(contest, result)) throw new ContestAttemptUnavailable();
+      const transcripts = result ? await getContestListeningTranscriptReviews({ attemptId, contestId, userId }, tx) : [];
+      return { contest, attempt, now, deadline, transcripts };
+    }, { isolationLevel: "ReadCommitted" });
+  } catch (error) {
+    if (error instanceof ContestAttemptUnavailable) return null;
+    throw error;
+  }
+}
+
+export async function getContestAttemptSummary(contestId: string, userId: string, access: ContestAttemptAccess) {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const { contest } = await authorizeContestAttempt(tx, contestId, userId, access, { kind: "summary" });
+      if (contest.status === "DRAFT" || contest.status === "ARCHIVED") throw new ContestAttemptUnavailable();
+      const latest = await tx.contestAttempt.findFirst({
+        where: { contestId, userId },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: { id: true, status: true, startedAt: true, deadline: true, submittedAt: true },
+      });
+      const latestSubmitted = latest?.submittedAt ? latest : latest
+        ? await tx.contestAttempt.findFirst({
+          where: { contestId, userId, status: { in: ["SUBMITTED", "LATE", "NEEDS_REVIEW"] }, submittedAt: { not: null } },
+          orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+          select: { id: true },
+        })
+        : null;
+      return { latest, latestSubmitted };
+    }, { isolationLevel: "ReadCommitted" });
+  } catch (error) {
+    if (error instanceof ContestAttemptUnavailable) return null;
+    throw error;
+  }
+}
+
+export async function createContestAttempt(
+  contest: Pick<Contest, "id">, userId: string, access: ContestAttemptAccess = {},
+) {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const { contest: current, now: startedAt } = await authorizeContestAttempt(tx, contest.id, userId, access, { kind: "start" });
+      const existing = await tx.contestAttempt.findFirst({
+        where: { contestId: contest.id, userId, status: "IN_PROGRESS" },
+        orderBy: { startedAt: "desc" },
+      });
+      if (existing) {
+        const deadline = existing.deadline ?? contestDeadline(current, existing.startedAt);
+        if (hasTimedContestSnapshot(existing) || !deadline || startedAt < deadline) {
+          return { ok: true, attempt: existing } as const;
+        }
+      }
+      const deadline = contestDeadline(current, startedAt);
+      const attempt = await tx.contestAttempt.create({
+        data: {
+          contestId: contest.id, userId, status: "IN_PROGRESS", startedAt,
+          questionVersion: contestQuestionVersion(current),
+          ...(deadline ? { deadline, draftFields: {} } : {}),
+        },
+      });
+      return { ok: true, attempt } as const;
+    }, { isolationLevel: "ReadCommitted" });
+  } catch (error) {
+    if (error instanceof ContestAttemptUnavailable) return { ok: false, message: error.message } as const;
+    throw error;
+  }
 }
 
 export function scoreContest(
@@ -564,8 +678,8 @@ export async function updateContest(contestId: string, data: LegacyContestMutati
 }
 
 export class ContestSubmissionConflict extends Error {
-  constructor() {
-    super("Lượt làm đang thay đổi. Vui lòng tải lại để kiểm tra kết quả trước khi nộp lại.");
+  constructor(message = "Lượt làm đang thay đổi. Vui lòng tải lại để kiểm tra kết quả trước khi nộp lại.") {
+    super(message);
     this.name = "ContestSubmissionConflict";
   }
 }
@@ -577,43 +691,35 @@ export async function submitContestAttempt(
   answersByProblem: Record<string, Record<string, unknown>>,
   answersBySection: Record<string, Record<string, unknown>> = {},
   timing?: TimedContestOperation,
+  access: ContestAttemptAccess = {},
+  formEntries?: Iterable<readonly [string, FormDataEntryValue]>,
+  settlement = false,
+  presentedVersion?: string | null,
 ) {
   let result: ContestAttempt;
   try {
     result = await prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<Array<{ id: string }>>`
-        SELECT "id" FROM "Contest" WHERE "id" = ${contest.id} FOR UPDATE
-      `;
-      if (!locked.length) throw new Error("Contest không khả dụng.");
-      const current = await tx.contest.findUnique({
-        where: { id: contest.id },
-        include: contestContent,
-      });
-      if (!current || (!isListeningLearnerEnabled() && hasListeningContest(current))) throw new Error("Contest không khả dụng.");
-      const attempt = await tx.contestAttempt.findFirst({
-        where: { id: attemptId, contestId: contest.id, userId },
-      });
-      if (!attempt) throw new Error("Không tìm thấy lượt làm contest.");
-      const deadline = attempt.deadline ?? contestDeadline(current, attempt.startedAt);
+      const { contest: current, attempt, deadline, now } = await authorizeContestAttempt(
+        tx, contest.id, userId, access, { kind: settlement ? "settle" : "submit", attemptId },
+      );
+      if (!attempt) throw new ContestAttemptUnavailable();
       if (attempt.status !== "IN_PROGRESS") {
-        if (deadline) return attempt;
-        throw new Error("Lượt làm này đã nộp.");
+        if (deadline || attempt.status === "CONTENT_CHANGED") return attempt;
+        throw new ContestAttemptUnavailable("Lượt làm này đã nộp.");
       }
-      let now = new Date();
-      if (deadline) {
-        // Sample database time after the contest lock. A request waiting on
-        // an earlier save cannot receive credit using its client timestamp.
-        const [clock] = await tx.$queryRaw<{ now: Date }[]>`SELECT timezone('UTC', clock_timestamp()) AS "now"`;
-        now = clock.now;
-      }
-      if (timing && !deadline) throw new Error("Lượt làm không có giới hạn thời gian.");
+      if (timing && timing.operation !== "read" && !deadline) throw new ContestAttemptUnavailable();
       const expired = Boolean(deadline && now >= deadline);
       const hasSnapshot = hasTimedContestSnapshot(attempt);
-      if (!hasSnapshot && (timing || expired)) throw new ContestSnapshotUnavailable();
-      const version = hasSnapshot ? contestQuestionVersion(current) : undefined;
-      if (hasSnapshot && attempt.questionVersion !== version) {
+      if (!hasSnapshot && (expired || (timing && !!deadline))) throw new ContestSnapshotUnavailable();
+      const version = hasSnapshot || attempt.questionVersion || formEntries ? contestQuestionVersion(current) : undefined;
+      if ((hasSnapshot || attempt.questionVersion) && attempt.questionVersion !== version) {
         // The contest lock serializes this transition with saves and settlement.
         return tx.contestAttempt.update({ where: { id: attempt.id }, data: { status: "CONTENT_CHANGED" } });
+      }
+      if (timing?.operation === "read" && !deadline) return attempt;
+      if ((!deadline && !attempt.questionVersion) ||
+          (formEntries && !expired && presentedVersion !== version)) {
+        throw new ContestSubmissionConflict("Vui lòng mở lại đề trước khi nộp bài.");
       }
       const drafts = contestDraftFields(attempt.draftFields);
 
@@ -637,11 +743,9 @@ export async function submitContestAttempt(
         }
       }
 
-      if (!deadline && current.status === "ARCHIVED" && current.slug === openingContestSlug &&
-          !canFinishArchivedContest(current, attempt.startedAt, now)) throw new Error("Lượt làm đã hết giờ.");
-
-      if (hasSnapshot && (expired || timing)) {
-        const parsed = parseContestAnswerEntries(Object.entries(drafts), {
+      const entries = hasSnapshot && (expired || timing) ? Object.entries(drafts) : formEntries;
+      if (entries) {
+        const parsed = parseContestAnswerEntries(entries, {
           problemQuestions: new Map(current.problems.map(({ problem }) => [problem.id, new Set(problem.questions.map(({ id }) => id))])),
           sectionQuestions: new Map(current.sections.map(({ id, questions }) => [id, new Set(questions.map((question) => question.id))])),
         });
@@ -675,7 +779,9 @@ export async function submitContestAttempt(
       }, "Lượt làm này đã nộp.");
 
       return tx.contestAttempt.findUniqueOrThrow({ where: { id: attemptId } });
-    }, { isolationLevel: timing ? "ReadCommitted" : "Serializable" });
+    // The post-lock statements must use a fresh snapshot even when revocation
+    // deleted only the grant and did not update the locked Contest row.
+    }, { isolationLevel: "ReadCommitted" });
   } catch (error) {
     if (error && typeof error === "object" && "code" in error && error.code === "P2034") throw new ContestSubmissionConflict();
     throw error;
@@ -688,15 +794,25 @@ export async function settleExpiredContests() {
   const rows = await prisma.$queryRaw<{ id: string; contestId: string; userId: string }[]>`
     SELECT "id", "contestId", "userId" FROM "ContestAttempt"
     WHERE "status" = 'IN_PROGRESS' AND "deadline" <= timezone('UTC', clock_timestamp())
+      AND EXISTS (SELECT 1 FROM "Contest" c WHERE c."id" = "ContestAttempt"."contestId"
+        AND c."visibility" <> 'PRIVATE' AND c."status" NOT IN ('DRAFT', 'ARCHIVED'))
+      AND NOT EXISTS (
+        SELECT 1 FROM "ContestProblem" cp JOIN "Problem" p ON p."id" = cp."problemId"
+        WHERE cp."contestId" = "ContestAttempt"."contestId" AND (
+          p."contentStatus" <> 'PUBLISHED' OR
+          NOT EXISTS (SELECT 1 FROM "Question" q WHERE q."problemId" = p."id") OR
+          EXISTS (SELECT 1 FROM "Question" q WHERE q."problemId" = p."id" AND q."contentStatus" <> 'PUBLISHED')
+        )
+      )
       AND jsonb_typeof("draftFields") = 'object'
     ORDER BY "deadline", "startedAt" LIMIT 20`;
   let settled = 0;
   for (const row of rows) {
     try {
-      const attempt = await submitContestAttempt({ id: row.contestId }, row.id, row.userId, {}, {}, { operation: "read" });
+      const attempt = await submitContestAttempt({ id: row.contestId }, row.id, row.userId, {}, {}, { operation: "read" }, {}, undefined, true);
       if (attempt.status !== "IN_PROGRESS") settled++;
-    } catch {
-      console.error("TIMED_CONTEST_SETTLEMENT_FAILED");
+    } catch (error) {
+      if (!(error instanceof ContestAttemptUnavailable)) console.error("TIMED_CONTEST_SETTLEMENT_FAILED");
     }
   }
   return settled;

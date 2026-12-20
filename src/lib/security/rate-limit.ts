@@ -37,23 +37,23 @@ const postgresAuthorizationStore = (db: Pick<Prisma.TransactionClient, "$queryRa
         "windowStart",
         "expiresAt"
       )
-      VALUES (${action}, ${subject}, 1, ${now}, ${expiresAt})
+      VALUES (${action}, ${subject}, 1, ${now.toISOString()}::timestamp, ${expiresAt.toISOString()}::timestamp)
       ON CONFLICT ("action", "subject") DO UPDATE
       SET
         "count" = CASE
-          WHEN "RateLimitBucket"."expiresAt" <= ${now} THEN 1
+          WHEN "RateLimitBucket"."expiresAt" <= ${now.toISOString()}::timestamp THEN 1
           ELSE "RateLimitBucket"."count" + 1
         END,
         "windowStart" = CASE
-          WHEN "RateLimitBucket"."expiresAt" <= ${now} THEN ${now}
+          WHEN "RateLimitBucket"."expiresAt" <= ${now.toISOString()}::timestamp THEN ${now.toISOString()}::timestamp
           ELSE "RateLimitBucket"."windowStart"
         END,
         "expiresAt" = CASE
-          WHEN "RateLimitBucket"."expiresAt" <= ${now} THEN ${expiresAt}
+          WHEN "RateLimitBucket"."expiresAt" <= ${now.toISOString()}::timestamp THEN ${expiresAt.toISOString()}::timestamp
           ELSE "RateLimitBucket"."expiresAt"
         END
       WHERE
-        "RateLimitBucket"."expiresAt" <= ${now}
+        "RateLimitBucket"."expiresAt" <= ${now.toISOString()}::timestamp
         OR "RateLimitBucket"."count" < ${limit}
       RETURNING "count", "expiresAt"
     `;
@@ -78,26 +78,75 @@ export function checkConfiguredRateLimitInTransaction(tx: Prisma.TransactionClie
   return createDbRateLimitChecker(postgresAuthorizationStore(tx), { now: () => now })(config.action, config.subject, config.policy);
 }
 
+export class RateLimitRejected extends Error {
+  constructor(readonly decision: RateLimitResult) { super("Rate limit rejected"); }
+}
+
+export async function reserveRateLimitsInTransaction(
+  tx: Prisma.TransactionClient, limits: readonly ConfiguredRateLimit[], now: Date,
+): Promise<RateLimitResult & { status: "allowed" }> {
+  let decision: RateLimitResult & { status: "allowed" } = { status: "allowed", remaining: 0, retryAfterSeconds: 0 };
+  for (const limit of limits) {
+    const result = await checkConfiguredRateLimitInTransaction(tx, limit, now);
+    if (result.status !== "allowed") throw new RateLimitRejected(result);
+    decision = result;
+  }
+  return decision;
+}
+
+/** Commit reservations together, or roll back all counters on denial. */
+export async function reserveRateLimits(
+  limits: readonly ConfiguredRateLimit[],
+  options: { pruneExpired?: boolean; now?: Date } = {},
+): Promise<RateLimitResult> {
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const now = options.now ?? new Date();
+      const decision = await reserveRateLimitsInTransaction(tx, limits, now);
+      // The final bucket is shared. Prune once when its window opens and
+      // periodically while busy, including sustained low-rate subject churn.
+      const first = decision.remaining === (limits.at(-1)?.policy.limit ?? 0) - 1;
+      if (options.pruneExpired && (first || decision.remaining % 16 === 0)) {
+        await pruneExpiredRateLimits(tx, now, 96);
+      }
+      return decision;
+    });
+  } catch (error) {
+    if (error instanceof RateLimitRejected) return error.decision;
+    return { status: "infrastructure-error", retryAfterSeconds: 30 };
+  }
+}
+
 export const RATE_LIMITS = {
-  SIGN_IN: (email: string): ConfiguredRateLimit => ({
-    action: "sign-in",
-    subject: hashRateLimitSubject(email),
-    policy: { limit: 10, windowSeconds: 15 * 60 },
+  SIGN_IN_GLOBAL: {
+    action: "sign-in-global",
+    subject: "global",
+    policy: { limit: 120, windowSeconds: 60 },
+  } satisfies ConfiguredRateLimit,
+  SIGN_IN_SOURCE: (source: string): ConfiguredRateLimit => ({
+    action: "sign-in-source",
+    subject: hashRateLimitSubject(source),
+    policy: { limit: 24, windowSeconds: 15 * 60 },
   }),
-  SIGN_UP: (email: string): ConfiguredRateLimit => ({
-    action: "sign-up",
-    subject: hashRateLimitSubject(email),
-    policy: { limit: 5, windowSeconds: 60 * 60 },
+  SIGN_IN_SOURCE_ACCOUNT: (source: string, email: string): ConfiguredRateLimit => ({
+    action: "sign-in-source-account",
+    subject: hashRateLimitSubject(JSON.stringify([source, email])),
+    policy: { limit: 8, windowSeconds: 15 * 60 },
+  }),
+  SIGN_IN_ACCOUNT_RISK: (userId: string): ConfiguredRateLimit => ({
+    action: "sign-in-account-risk",
+    subject: userId,
+    policy: { limit: 20, windowSeconds: 15 * 60 },
   }),
   SIGNUP_VERIFY_EMAIL: (email: string): ConfiguredRateLimit => ({
     action: "auth-signup-verify-email",
     subject: hashRateLimitSubject(email),
-    policy: { limit: 5, windowSeconds: 60 * 60 },
+    policy: { limit: 3, windowSeconds: 60 * 60 },
   }),
   SIGNUP_VERIFY_SOURCE: (sourceKey: string): ConfiguredRateLimit => ({
     action: "auth-signup-verify-source",
     subject: hashRateLimitSubject(sourceKey),
-    policy: { limit: 15, windowSeconds: 60 * 60 },
+    policy: { limit: 6, windowSeconds: 60 * 60 },
   }),
   EXISTING_VERIFY_USER: (userId: string): ConfiguredRateLimit => ({
     action: "auth-existing-verify-user",
@@ -124,20 +173,25 @@ export const RATE_LIMITS = {
     subject: hashRateLimitSubject(sourceKey),
     policy: { limit: 30, windowSeconds: 15 * 60 },
   }),
-  AUTH_REQUEST_GLOBAL_SHORT: {
-    action: "auth-request-global-short",
+  AUTH_TOKEN_REQUEST_GLOBAL: (purpose: "inspect" | "signup" | "verify" | "reset"): ConfiguredRateLimit => ({
+    action: "auth-token-request-" + purpose,
+    subject: "global",
+    policy: { limit: 240, windowSeconds: 10 * 60 },
+  }),
+  AUTH_EMAIL_REQUEST_GLOBAL: (purpose: "signup" | "reset" | "verify"): ConfiguredRateLimit => ({
+    action: "auth-request-" + purpose,
     subject: "global",
     policy: { limit: 120, windowSeconds: 10 * 60 },
-  } satisfies ConfiguredRateLimit,
-  AUTH_EMAIL_SEND_SHORT: {
-    action: "auth-email-send-short",
-    subject: "global",
-    policy: { limit: 60, windowSeconds: 10 * 60 },
-  } satisfies ConfiguredRateLimit,
-  AUTH_EMAIL_SEND_DAILY: (utcDateKey: string, limit: number): ConfiguredRateLimit => ({
-    action: "auth-email-send-daily",
-    subject: utcDateKey,
-    policy: { limit, windowSeconds: 48 * 60 * 60 },
+  }),
+  VOCABULARY_SYNC: (userId: string): ConfiguredRateLimit => ({
+    action: "vocabulary-sync",
+    subject: userId,
+    policy: { limit: 60, windowSeconds: 60 },
+  }),
+  NOTIFICATION_READ: (userId: string): ConfiguredRateLimit => ({
+    action: "notification-read",
+    subject: userId,
+    policy: { limit: 60, windowSeconds: 60 },
   }),
   CONTEST_ACCESS_CODE: (userId: string): ConfiguredRateLimit => ({
     action: "contest-access",
@@ -230,19 +284,24 @@ export async function cleanupExpiredRateLimits(): Promise<CleanupOperationResult
   const cutoff = new Date();
 
   try {
-    const deleted = await prisma.$executeRaw`
-      DELETE FROM "RateLimitBucket"
-      WHERE "id" IN (
-        SELECT "id"
-        FROM "RateLimitBucket"
-        WHERE "expiresAt" < ${cutoff}
-        ORDER BY "expiresAt" ASC
-        LIMIT ${RATE_LIMIT_CLEANUP_BATCH}
-      )
-      AND "expiresAt" < ${cutoff}
-    `;
+    const deleted = await pruneExpiredRateLimits(prisma, cutoff, RATE_LIMIT_CLEANUP_BATCH);
     return { status: "success", affected: Number(deleted) };
   } catch {
     return { status: "infrastructure-error" };
   }
+}
+
+function pruneExpiredRateLimits(db: Pick<Prisma.TransactionClient, "$executeRaw">, cutoff: Date, batch: number) {
+  return db.$executeRaw`
+      DELETE FROM "RateLimitBucket"
+      WHERE "id" IN (
+        SELECT "id"
+        FROM "RateLimitBucket"
+        WHERE "expiresAt" < ${cutoff.toISOString()}::timestamp
+        ORDER BY "expiresAt" ASC
+        LIMIT ${batch}
+        FOR UPDATE SKIP LOCKED
+      )
+      AND "expiresAt" < ${cutoff.toISOString()}::timestamp
+    `;
 }

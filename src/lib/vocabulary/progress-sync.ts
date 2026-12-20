@@ -19,7 +19,7 @@ const debounceMs = 800;
 // Even with maximum-length IDs and values this fits below the browser's 64 KiB keepalive quota.
 const keepaliveBatchSize = 300;
 
-export function createVocabularyProgressSync(ownerId: string) {
+export function createVocabularyProgressSync(ownerId: string, isCatalogItem: (id: string) => boolean = () => true) {
   const pending = new Map<string, VocabularyProgressEntry>();
   const headers = { [vocabularyOwnerHeader]: ownerId };
   let timer: number | undefined;
@@ -59,7 +59,9 @@ export function createVocabularyProgressSync(ownerId: string) {
         const merged = mergeProgress(readProgress(getProgressSnapshot(ownerId)), data.progress);
         writeProgress(merged, ownerId);
         pending.clear();
-        for (const entry of diffProgressToSync(merged, data.progress)) pending.set(entry.itemId, entry);
+        for (const entry of diffProgressToSync(merged, data.progress)) {
+          if (isCatalogItem(entry.itemId)) pending.set(entry.itemId, entry);
+        }
         publishVocabularyDueCount(ownerId, data.dueCount);
         readSucceeded = true;
       })
@@ -113,7 +115,7 @@ export function createVocabularyProgressSync(ownerId: string) {
   }
 
   function enqueue(entry: VocabularyProgressEntry) {
-    if (stopped || expired) return;
+    if (stopped || expired || !isCatalogItem(entry.itemId)) return;
     if (reviewIsNewer(entry, pending.get(entry.itemId))) pending.set(entry.itemId, entry);
     window.clearTimeout(timer);
     timer = window.setTimeout(() => void flush(), debounceMs);

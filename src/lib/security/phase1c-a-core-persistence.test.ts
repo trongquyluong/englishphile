@@ -28,6 +28,10 @@ import { persistCompletedWritingSubmission } from "@/lib/security/writing-quota"
 
 const transactionClient = {
   $queryRaw: mocks.queryRaw,
+  contest: { findUnique: async () => ({
+    id: "contest-1", contestType: "PRACTICE_CONTEST", status: "LIVE", visibility: "PUBLIC", problems: [],
+    sections: [{ questions: [{ id: "q1", updatedAt: new Date() }] }],
+  }) },
   contestAccessGrant: { findUnique: vi.fn() },
   contestAttempt: {
     findFirst: mocks.contestAttemptFindFirst,
@@ -44,6 +48,7 @@ const transactionClient = {
 describe("Phase 1C-A core persistence runtime regressions", () => {
   beforeEach(() => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    vi.stubEnv("SESSION_SECRET", "synthetic-contest-unit-test-secret");
     vi.clearAllMocks();
     mocks.transaction.mockImplementation(
       async (callback: (tx: typeof transactionClient) => Promise<unknown>) =>
@@ -53,21 +58,7 @@ describe("Phase 1C-A core persistence runtime regressions", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it("still creates a contest attempt through the production transaction", async () => {
-    mocks.queryRaw
-      .mockResolvedValueOnce([{ locked: "1" }])
-      .mockResolvedValueOnce([
-        {
-          id: "contest-1",
-          contestType: "PRACTICE_CONTEST",
-          status: "LIVE",
-          startsAt: null,
-          endsAt: null,
-          visibility: "PUBLIC",
-          accessCodeUpdatedAt: null,
-        },
-      ])
-      .mockResolvedValueOnce([{ id: "contest-problem-1" }])
-      .mockResolvedValueOnce([]);
+    mocks.queryRaw.mockResolvedValue([{ id: "contest-1" }]);
     mocks.contestAttemptFindFirst.mockResolvedValue(null);
     mocks.contestAttemptCreate.mockResolvedValue({ id: "contest-attempt-1" });
 
@@ -75,7 +66,7 @@ describe("Phase 1C-A core persistence runtime regressions", () => {
 
     expect(result).toEqual({ ok: true, attempt: { id: "contest-attempt-1" } });
     expect(mocks.contestAttemptCreate).toHaveBeenCalledWith({
-      data: { contestId: "contest-1", userId: "user-1", status: "IN_PROGRESS" },
+      data: expect.objectContaining({ contestId: "contest-1", userId: "user-1", status: "IN_PROGRESS", questionVersion: expect.any(String) }),
     });
   });
 

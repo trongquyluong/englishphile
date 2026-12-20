@@ -2,6 +2,8 @@ import { isConfiguredOwnerEmail } from "@/lib/auth/content-admin-policy";
 
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
+// Existing accounts predate the new-password length policy.
+export const MAX_EXISTING_PASSWORD_LENGTH = 1024;
 export const MIN_USERNAME_LENGTH = 3;
 export const MAX_USERNAME_LENGTH = 32;
 export const MAX_EMAIL_LENGTH = 254;
@@ -16,7 +18,7 @@ export const GENERIC_PASSWORD_RESET_MESSAGE =
   "Nếu địa chỉ này có tài khoản đủ điều kiện, bạn sẽ nhận được email hướng dẫn đặt lại mật khẩu.";
 
 export const GENERIC_SIGNUP_REQUEST_MESSAGE =
-  "Nếu email này chưa có tài khoản, chúng tôi đã gửi liên kết xác minh tới hộp thư của bạn.";
+  "Nếu email này có thể dùng để đăng ký, bạn sẽ nhận được liên kết xác minh.";
 
 export const AUTH_EMAIL_FLOWS_DISABLED_MESSAGE =
   "Tính năng đăng ký mới, xác minh email và đặt lại mật khẩu đang tạm ngưng để bảo trì. Tài khoản hiện có vẫn đăng nhập bình thường.";

@@ -3,7 +3,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { AuthTokenPurpose, Prisma } from "@prisma/client";
 import { buildAuthActionLink, resolveCanonicalOrigin } from "@/lib/auth/canonical-origin";
-import { hashPassword, verifyLoginPassword } from "@/lib/auth/password";
+import { hashPasswordAsync, verifyLoginPasswordAsync, withPasswordWorkSlot } from "@/lib/auth/password";
 import {
   AUTH_EMAIL_FLOWS_DISABLED_MESSAGE,
   GENERIC_PASSWORD_RESET_MESSAGE,
@@ -14,6 +14,7 @@ import {
   isValidEmailFormat,
   maskEmail,
   MAX_FULL_NAME_LENGTH,
+  MAX_EXISTING_PASSWORD_LENGTH,
   MAX_OPTIONAL_PROFILE_FIELD_LENGTH,
   MIN_USERNAME_LENGTH,
   normalizeEmail,
@@ -23,7 +24,6 @@ import {
   validatePasswordPolicy,
   VERIFY_EMAIL_TOKEN_TTL_MS,
 } from "@/lib/auth/policy";
-import { schedulePostResponseTask } from "@/lib/auth/post-response";
 import { safeReturnDestination } from "@/lib/auth/return-destination";
 import { logSafeAuthError, logSafeAuthEvent } from "@/lib/auth/safe-log";
 import { generateRawAuthToken, hashAuthToken, isPlausibleRawAuthToken } from "@/lib/auth/tokens";
@@ -38,23 +38,26 @@ import { prisma } from "@/lib/prisma";
 import {
   checkConfiguredRateLimit,
   RATE_LIMITS,
+  reserveRateLimits,
+  reserveRateLimitsInTransaction,
+  RateLimitRejected,
   type ConfiguredRateLimit,
   type RateLimitResult,
 } from "@/lib/security/rate-limit";
 
 const DEFAULT_AUTH_EMAIL_DAILY_LIMIT = 90;
 const MIN_AUTH_EMAIL_DAILY_LIMIT = 1;
-const MAX_AUTH_EMAIL_DAILY_LIMIT = 10_000;
+const MAX_AUTH_EMAIL_DAILY_LIMIT = 100;
 
-export function resolveAuthEmailDailyLimit(environment: NodeJS.ProcessEnv = process.env): number {
+export function resolveAuthEmailDailyLimit(environment: Record<string, string | undefined> = process.env): number {
   const raw = environment.AUTH_EMAIL_DAILY_LIMIT?.trim();
   if (!raw) return DEFAULT_AUTH_EMAIL_DAILY_LIMIT;
   if (!/^\d+$/.test(raw)) return DEFAULT_AUTH_EMAIL_DAILY_LIMIT;
   const parsed = Number.parseInt(raw, 10);
-  if (!Number.isSafeInteger(parsed) || parsed < MIN_AUTH_EMAIL_DAILY_LIMIT || parsed > MAX_AUTH_EMAIL_DAILY_LIMIT) {
+  if (!Number.isSafeInteger(parsed) || parsed < MIN_AUTH_EMAIL_DAILY_LIMIT) {
     return DEFAULT_AUTH_EMAIL_DAILY_LIMIT;
   }
-  return parsed;
+  return Math.min(parsed, MAX_AUTH_EMAIL_DAILY_LIMIT);
 }
 
 function utcDateKey(now: Date): string {
@@ -109,20 +112,73 @@ function checkEmailFlowsEnabled(): ServiceFailure | null {
   return null;
 }
 
-/**
- * Consume global email-send budget ONLY immediately before an actual provider
- * send (signup verify, existing-account verify, password reset, or
- * password-changed notice). Ineligible requests and cooldown duplicates never
- * call this function.
- */
-async function consumeAuthEmailSendBudget(now: Date): Promise<ServiceFailure | null> {
-  return enforceRateLimits(
-    [
-      RATE_LIMITS.AUTH_EMAIL_SEND_SHORT,
-      RATE_LIMITS.AUTH_EMAIL_SEND_DAILY(utcDateKey(now), resolveAuthEmailDailyLimit()),
-    ],
-    () => "Hệ thống gửi email đang tạm đạt giới hạn. Vui lòng thử lại sau ít phút.",
+type EmailPurpose = "signup" | "reset" | "verify" | "security-notice";
+
+function emailPurposeShare(purpose: EmailPurpose, total: number) {
+  if (total < 4) {
+    const priority = ["security-notice", "reset", "verify", "signup"];
+    return priority.indexOf(purpose) < total ? 1 : 0;
+  }
+  const signup = Math.max(1, Math.floor(total * 0.30));
+  const reset = Math.max(1, Math.floor(total * 0.35));
+  const verify = Math.max(1, Math.floor(total * 0.15));
+  return { signup, reset, verify, "security-notice": total - signup - reset - verify }[purpose];
+}
+
+function authEmailQuotas(purpose: EmailPurpose, now: Date): ConfiguredRateLimit[] | null {
+  // Each horizon is partitioned among purposes. Summed capacity stays within
+  // the provider allocation even when all purposes reach their limits.
+  const dailyLimit = resolveAuthEmailDailyLimit();
+  const quotas = [
+    { scope: "daily", subject: utcDateKey(now), limit: emailPurposeShare(purpose, dailyLimit), windowSeconds: 48 * 3600 },
+    { scope: "monthly", subject: utcDateKey(now).slice(0, 7), limit: emailPurposeShare(purpose, 2700), windowSeconds: 32 * 86400 },
+    { scope: "short", subject: "global", limit: emailPurposeShare(purpose, 60), windowSeconds: 600 },
+    { scope: "burst", subject: "global", limit: purpose === "signup" ? 2 : 1, windowSeconds: 1 },
+  ];
+  if (quotas.some(({ limit }) => !limit)) return null;
+  return quotas.map(({ scope, subject, limit, windowSeconds }) => ({
+    action: ["auth-email", purpose, scope].join("-"),
+    subject,
+    policy: { limit, windowSeconds },
+  }));
+}
+
+async function admitAnonymousAuth(
+  purpose: "signup" | "reset",
+  sourceKey: string,
+  email: string,
+): Promise<ServiceFailure | null> {
+  const source = purpose === "signup" ? RATE_LIMITS.SIGNUP_VERIFY_SOURCE : RATE_LIMITS.PASSWORD_RESET_SOURCE;
+  const destination = purpose === "signup" ? RATE_LIMITS.SIGNUP_VERIFY_EMAIL : RATE_LIMITS.PASSWORD_RESET_EMAIL;
+  const admission = await reserveRateLimits(
+    [source(sourceKey), RATE_LIMITS.AUTH_EMAIL_REQUEST_GLOBAL(purpose)],
+    { pruneExpired: true },
   );
+  if (admission.status === "infrastructure-error") {
+    return { ok: false, status: 503, code: "RATE_LIMIT_UNAVAILABLE", message: "Hệ thống đang tạm bận. Vui lòng thử lại sau ít phút." };
+  }
+  const message = "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.";
+  if (admission.status === "rate-limited") {
+    return { ok: false, status: 429, code: "RATE_LIMITED", message, retryAfterSeconds: admission.retryAfterSeconds };
+  }
+  return enforceRateLimits([destination(email)], () => message);
+}
+
+const authCapacityUnavailable: ServiceFailure = {
+  ok: false, status: 503, code: "AUTH_BUSY", message: "Hệ thống đang tạm bận. Vui lòng thử lại sau ít phút.",
+};
+
+async function admitTokenRequest(
+  purpose: "inspect" | "signup" | "verify" | "reset", sourceKey: string,
+): Promise<ServiceFailure | null> {
+  const result = await reserveRateLimits(
+    [RATE_LIMITS.AUTH_TOKEN_SUBMIT_SOURCE(sourceKey), RATE_LIMITS.AUTH_TOKEN_REQUEST_GLOBAL(purpose)],
+    { pruneExpired: true },
+  );
+  if (result.status === "allowed") return null;
+  if (result.status === "infrastructure-error") return authCapacityUnavailable;
+  return { ok: false, status: 429, code: "RATE_LIMITED",
+    message: "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.", retryAfterSeconds: result.retryAfterSeconds };
 }
 
 function checkEmailInfrastructureReady(): ServiceFailure | null {
@@ -175,25 +231,27 @@ async function reserveTokenWithCooldown(input: {
   now: Date;
 }): Promise<
   | { kind: "cooldown"; retryAfterSeconds: number }
+  | { kind: "quota" }
   | { kind: "created"; tokenId: string; rawToken: string; deliveryKey: string }
 > {
   const lockKey = `auth-token-issue:${input.purpose}:${input.userId ?? input.email}`;
   const cooldownCutoff = new Date(input.now.getTime() - RESEND_COOLDOWN_SECONDS * 1000);
 
-  return prisma.$transaction(async (tx) => {
-    await tx.$queryRaw<Array<{ locked: string }>>`
-      SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text AS "locked"
-    `;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw<Array<{ locked: string }>>`
+        SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))::text AS "locked"
+      `;
 
-    const recent = await tx.authToken.findFirst({
-      where: {
-        purpose: input.purpose,
-        ...(input.userId ? { userId: input.userId } : { email: input.email }),
-        deliveryStatus: { in: ["PENDING", "SENT"] },
-        createdAt: { gt: cooldownCutoff },
-      },
-      orderBy: { createdAt: "desc" },
-      select: { createdAt: true },
+      const recent = await tx.authToken.findFirst({
+        where: {
+          purpose: input.purpose,
+          ...(input.userId ? { userId: input.userId } : { email: input.email }),
+          deliveryStatus: { in: ["PENDING", "SENT"] },
+          createdAt: { gt: cooldownCutoff },
+        },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true },
     });
 
     if (recent) {
@@ -201,6 +259,12 @@ async function reserveTokenWithCooldown(input: {
       const remainingSeconds = Math.max(1, Math.ceil((RESEND_COOLDOWN_SECONDS * 1000 - elapsedMs) / 1000));
       return { kind: "cooldown", retryAfterSeconds: remainingSeconds };
     }
+
+    const purpose = input.purpose === "SIGNUP_VERIFY" ? "signup"
+      : input.purpose === "PASSWORD_RESET" ? "reset" : "verify";
+    const quotas = authEmailQuotas(purpose, input.now);
+    if (!quotas) return { kind: "quota" };
+    await reserveRateLimitsInTransaction(tx, quotas, input.now);
 
     const rawToken = generateRawAuthToken();
     const tokenHash = hashAuthToken(rawToken);
@@ -223,7 +287,11 @@ async function reserveTokenWithCooldown(input: {
     });
 
     return { kind: "created", tokenId: created.id, rawToken, deliveryKey };
-  });
+    });
+  } catch (error) {
+    if (error instanceof RateLimitRejected) return { kind: "quota" };
+    throw error;
+  }
 }
 
 async function finalizeTokenDelivery(tokenId: string, sentOk: boolean, now: Date): Promise<void> {
@@ -276,109 +344,83 @@ export async function requestSignupVerification(input: {
     };
   }
 
-  // Request-level rate limits apply to ALL requests (including ineligible and cooldown)
-  // without deducting from the actual email-send quota.
-  const limitFailure = await enforceRateLimits(
-    [
-      RATE_LIMITS.SIGNUP_VERIFY_SOURCE(input.sourceKey),
-      RATE_LIMITS.SIGNUP_VERIFY_EMAIL(normalizedEmail),
-      RATE_LIMITS.AUTH_REQUEST_GLOBAL_SHORT,
-    ],
-    (retryAfterSeconds) =>
-      `Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ${Math.max(1, Math.ceil(retryAfterSeconds / 60))} phút.`,
-  );
+  const limitFailure = await admitAnonymousAuth("signup", input.sourceKey, normalizedEmail);
   if (limitFailure) return limitFailure;
 
   const infraFailure = checkEmailInfrastructureReady();
   if (infraFailure) return infraFailure;
 
-  // Block privileged OWNER_EMAIL and already-registered emails silently without
-  // creating a signup token, consuming send quota, or revealing account status.
-  const existingUser = await prisma.user.findUnique({
-    where: { email: normalizedEmail },
-    select: { id: true },
-  });
-
-  if (existingUser || isPrivilegedAccountEmail(normalizedEmail)) {
-    logSafeAuthEvent("info", {
-      event: "signup_verify_suppressed",
-      purpose: "SIGNUP_VERIFY",
-      outcome: existingUser ? "existing_account" : "privileged_email",
-    });
-    return {
-      ok: true,
-      message: GENERIC_SIGNUP_REQUEST_MESSAGE,
-      maskedEmail: maskEmail(normalizedEmail),
-      cooldownSeconds: RESEND_COOLDOWN_SECONDS,
-      next: safeNext,
-    };
-  }
-
-  const reserved = await reserveTokenWithCooldown({
-    purpose: "SIGNUP_VERIFY",
-    email: normalizedEmail,
-    userId: null,
-    returnTo: safeNext ?? null,
-    ttlMs: VERIFY_EMAIL_TOKEN_TTL_MS,
-    now,
-  });
-
-  if (reserved.kind === "cooldown") {
-    return {
-      ok: true,
-      message: GENERIC_SIGNUP_REQUEST_MESSAGE,
-      maskedEmail: maskEmail(normalizedEmail),
-      cooldownSeconds: reserved.retryAfterSeconds,
-      next: safeNext,
-    };
-  }
-
-  const budgetFailure = await consumeAuthEmailSendBudget(now);
-  if (budgetFailure) {
-    await finalizeTokenDelivery(reserved.tokenId, false, now);
-    logSafeAuthEvent("warn", {
-      event: "signup_verify_quota_exhausted",
-      purpose: "SIGNUP_VERIFY",
-      code: budgetFailure.code,
-    });
-    return providerFailureResponse("QUOTA_EXCEEDED");
-  }
-
-  const verifyUrl = buildAuthActionLink("/auth/verify-email", reserved.rawToken);
-  const rendered = renderSignupVerificationEmail({ verifyUrl, expiresInHours: 24 });
-  const sendResult = await sendAuthEmail({
-    to: normalizedEmail,
-    subject: rendered.subject,
-    text: rendered.text,
-    html: rendered.html,
-    kind: rendered.kind,
-    idempotencyKey: reserved.deliveryKey,
-  });
-
-  await finalizeTokenDelivery(reserved.tokenId, sendResult.ok, new Date());
-
-  if (!sendResult.ok) {
-    logSafeAuthEvent("error", {
-      event: "signup_verify_send_failed",
-      purpose: "SIGNUP_VERIFY",
-      code: sendResult.code,
-    });
-    return providerFailureResponse(sendResult.code);
-  }
-
-  logSafeAuthEvent("info", {
-    event: "signup_verify_sent",
-    purpose: "SIGNUP_VERIFY",
-    outcome: "sent",
-  });
-
-  return {
-    ok: true,
+  const response = {
+    ok: true as const,
     message: GENERIC_SIGNUP_REQUEST_MESSAGE,
     maskedEmail: maskEmail(normalizedEmail),
     cooldownSeconds: RESEND_COOLDOWN_SECONDS,
     next: safeNext,
   };
+
+  try {
+    // Block privileged OWNER_EMAIL and already-registered emails silently without
+    // creating a signup token, consuming send quota, or revealing account status.
+    const existingUser = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true },
+    });
+
+    if (existingUser || isPrivilegedAccountEmail(normalizedEmail)) {
+      logSafeAuthEvent("info", {
+        event: "signup_verify_suppressed",
+        purpose: "SIGNUP_VERIFY",
+        outcome: existingUser ? "existing_account" : "privileged_email",
+      });
+      return response;
+    }
+
+    const reserved = await reserveTokenWithCooldown({
+      purpose: "SIGNUP_VERIFY",
+      email: normalizedEmail,
+      userId: null,
+      returnTo: safeNext ?? null,
+      ttlMs: VERIFY_EMAIL_TOKEN_TTL_MS,
+      now,
+    });
+
+    if (reserved.kind !== "created") {
+      if (reserved.kind === "quota") logSafeAuthEvent("warn", { event: "signup_verify_quota_exhausted" });
+      return response;
+    }
+
+    const verifyUrl = buildAuthActionLink("/auth/verify-email", reserved.rawToken);
+    const rendered = renderSignupVerificationEmail({ verifyUrl, expiresInHours: 24 });
+    const sendResult = await sendAuthEmail({
+      to: normalizedEmail,
+      subject: rendered.subject,
+      text: rendered.text,
+      html: rendered.html,
+      kind: rendered.kind,
+      idempotencyKey: reserved.deliveryKey,
+    });
+
+    await finalizeTokenDelivery(reserved.tokenId, sendResult.ok, new Date());
+
+    if (!sendResult.ok) {
+      logSafeAuthEvent("error", {
+        event: "signup_verify_send_failed",
+        purpose: "SIGNUP_VERIFY",
+        code: sendResult.code,
+      });
+      return response;
+    }
+
+    logSafeAuthEvent("info", {
+      event: "signup_verify_sent",
+      purpose: "SIGNUP_VERIFY",
+      outcome: "sent",
+    });
+
+  } catch (error) {
+    logSafeAuthError("signup_verify_request", error);
+  }
+  return response;
 }
 
 export type RequestExistingAccountVerificationResult =
@@ -401,7 +443,7 @@ export async function requestExistingAccountVerification(input: {
 
   const now = input.now ?? new Date();
 
-  if (!input.currentPassword) {
+  if (!input.currentPassword || input.currentPassword.length > MAX_EXISTING_PASSWORD_LENGTH) {
     return {
       ok: false,
       status: 400,
@@ -415,7 +457,7 @@ export async function requestExistingAccountVerification(input: {
     [
       RATE_LIMITS.EXISTING_VERIFY_SOURCE(input.sourceKey),
       RATE_LIMITS.EXISTING_VERIFY_USER(input.userId),
-      RATE_LIMITS.AUTH_REQUEST_GLOBAL_SHORT,
+      RATE_LIMITS.AUTH_EMAIL_REQUEST_GLOBAL("verify"),
     ],
     (retryAfterSeconds) =>
       `Bạn đã yêu cầu gửi email xác minh quá nhiều lần. Vui lòng thử lại sau ${Math.max(1, Math.ceil(retryAfterSeconds / 60))} phút.`,
@@ -445,7 +487,9 @@ export async function requestExistingAccountVerification(input: {
     };
   }
 
-  if (!verifyLoginPassword(input.currentPassword, user.passwordHash)) {
+  const verifiedPassword = await withPasswordWorkSlot(() => verifyLoginPasswordAsync(input.currentPassword, user.passwordHash));
+  if (verifiedPassword === null) return authCapacityUnavailable;
+  if (!verifiedPassword) {
     return {
       ok: false,
       status: 401,
@@ -477,16 +521,7 @@ export async function requestExistingAccountVerification(input: {
     };
   }
 
-  const budgetFailure = await consumeAuthEmailSendBudget(now);
-  if (budgetFailure) {
-    await finalizeTokenDelivery(reserved.tokenId, false, now);
-    logSafeAuthEvent("warn", {
-      event: "existing_verify_quota_exhausted",
-      purpose: "EXISTING_ACCOUNT_VERIFY",
-      code: budgetFailure.code,
-    });
-    return providerFailureResponse("QUOTA_EXCEEDED");
-  }
+  if (reserved.kind === "quota") return providerFailureResponse("QUOTA_EXCEEDED");
 
   const verifyUrl = buildAuthActionLink("/auth/verify-email", reserved.rawToken);
   const rendered = renderExistingAccountVerificationEmail({ verifyUrl, expiresInHours: 24 });
@@ -554,10 +589,7 @@ export async function inspectAuthToken(input: {
 
   const now = input.now ?? new Date();
 
-  const limitFailure = await enforceRateLimits(
-    [RATE_LIMITS.AUTH_TOKEN_SUBMIT_SOURCE(input.sourceKey)],
-    () => "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.",
-  );
+  const limitFailure = await admitTokenRequest("inspect", input.sourceKey);
   if (limitFailure) return limitFailure;
 
   if (!isPlausibleRawAuthToken(input.rawToken)) {
@@ -664,10 +696,7 @@ export async function completeSignupWithToken(input: {
 
   const now = input.now ?? new Date();
 
-  const limitFailure = await enforceRateLimits(
-    [RATE_LIMITS.AUTH_TOKEN_SUBMIT_SOURCE(input.sourceKey)],
-    () => "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.",
-  );
+  const limitFailure = await admitTokenRequest("signup", input.sourceKey);
   if (limitFailure) return limitFailure;
 
   if (!isPlausibleRawAuthToken(input.rawToken)) {
@@ -726,7 +755,6 @@ export async function completeSignupWithToken(input: {
   }
 
   const tokenHash = hashAuthToken(input.rawToken);
-  const passwordHash = hashPassword(input.password);
 
   class RollbackWithFailure extends Error {
     constructor(readonly failure: ServiceFailure) {
@@ -856,6 +884,9 @@ export async function completeSignupWithToken(input: {
         data: { invalidatedAt: now },
       });
 
+      const passwordHash = await withPasswordWorkSlot(() => hashPasswordAsync(input.password));
+      if (passwordHash === null) throw new RollbackWithFailure(authCapacityUnavailable);
+
       const user = await tx.user.create({
         data: {
           email: token.email,
@@ -941,10 +972,7 @@ export async function confirmExistingAccountVerification(input: {
 
   const now = input.now ?? new Date();
 
-  const limitFailure = await enforceRateLimits(
-    [RATE_LIMITS.AUTH_TOKEN_SUBMIT_SOURCE(input.sourceKey)],
-    () => "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.",
-  );
+  const limitFailure = await admitTokenRequest("verify", input.sourceKey);
   if (limitFailure) return limitFailure;
 
   if (!isPlausibleRawAuthToken(input.rawToken)) {
@@ -1122,89 +1150,60 @@ export async function requestPasswordReset(input: {
     };
   }
 
-  // Request-level rate limits apply to all addresses and cooldown retries without
-  // consuming the actual Resend email-send quota.
-  const limitFailure = await enforceRateLimits(
-    [
-      RATE_LIMITS.PASSWORD_RESET_SOURCE(input.sourceKey),
-      RATE_LIMITS.PASSWORD_RESET_EMAIL(normalizedEmail),
-      RATE_LIMITS.AUTH_REQUEST_GLOBAL_SHORT,
-    ],
-    (retryAfterSeconds) =>
-      `Bạn đã gửi quá nhiều yêu cầu đặt lại mật khẩu. Vui lòng thử lại sau ${Math.max(1, Math.ceil(retryAfterSeconds / 60))} phút.`,
-  );
+  const limitFailure = await admitAnonymousAuth("reset", input.sourceKey, normalizedEmail);
   if (limitFailure) return limitFailure;
 
   const infraFailure = checkEmailInfrastructureReady();
   if (infraFailure) return infraFailure;
 
-  const user = await prisma.user.findUnique({
-    where: { email: normalizedEmail },
-    select: {
-      id: true,
-      email: true,
-      role: true,
-      emailVerifiedAt: true,
-    },
-  });
-
-  if (!isEligibleForSelfServicePasswordReset(user)) {
-    logSafeAuthEvent("info", {
-      event: "password_reset_suppressed",
-      purpose: "PASSWORD_RESET",
-      outcome: !user
-        ? "not_found"
-        : user.role !== "STUDENT" || isPrivilegedAccountEmail(user.email)
-          ? "privileged_excluded"
-          : "unverified_excluded",
+  const response = {
+    ok: true as const,
+    message: GENERIC_PASSWORD_RESET_MESSAGE,
+    cooldownSeconds: RESEND_COOLDOWN_SECONDS,
+  };
+  try {
+    const user = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        emailVerifiedAt: true,
+      },
     });
-    return {
-      ok: true,
-      message: GENERIC_PASSWORD_RESET_MESSAGE,
-      cooldownSeconds: RESEND_COOLDOWN_SECONDS,
-    };
-  }
 
-  const eligibleUser = user!;
-  const reserved = await reserveTokenWithCooldown({
-    purpose: "PASSWORD_RESET",
-    email: normalizeEmail(eligibleUser.email),
-    userId: eligibleUser.id,
-    returnTo: null,
-    ttlMs: PASSWORD_RESET_TOKEN_TTL_MS,
-    now,
-  });
-
-  if (reserved.kind === "cooldown") {
-    return {
-      ok: true,
-      message: GENERIC_PASSWORD_RESET_MESSAGE,
-      cooldownSeconds: reserved.retryAfterSeconds,
-    };
-  }
-
-  const resetUrl = buildAuthActionLink("/auth/reset-password", reserved.rawToken);
-  const rendered = renderPasswordResetEmail({ resetUrl, expiresInMinutes: 30 });
-  const targetEmail = normalizeEmail(eligibleUser.email);
-
-  // Decouple send-budget consumption + network email delivery from the HTTP
-  // response path via Next.js after() so forgot-password always stays neutral
-  // with minimal response-time difference, while ineligible/cooldown requests
-  // never deduct email send quota.
-  const dispatchResult = schedulePostResponseTask("password_reset_email_send", async () => {
-    const budgetFailure = await consumeAuthEmailSendBudget(now);
-    if (budgetFailure) {
-      await finalizeTokenDelivery(reserved.tokenId, false, now);
-      logSafeAuthEvent("warn", {
-        event: "password_reset_quota_exhausted",
+    if (!isEligibleForSelfServicePasswordReset(user)) {
+      logSafeAuthEvent("info", {
+        event: "password_reset_suppressed",
         purpose: "PASSWORD_RESET",
-        code: budgetFailure.code,
+        outcome: !user
+          ? "not_found"
+          : user.role !== "STUDENT" || isPrivilegedAccountEmail(user.email)
+            ? "privileged_excluded"
+            : "unverified_excluded",
       });
-      return;
+      return response;
     }
 
+    const eligibleUser = user!;
+    const reserved = await reserveTokenWithCooldown({
+      purpose: "PASSWORD_RESET",
+      email: normalizeEmail(eligibleUser.email),
+      userId: eligibleUser.id,
+      returnTo: null,
+      ttlMs: PASSWORD_RESET_TOKEN_TTL_MS,
+      now,
+    });
+
+    if (reserved.kind !== "created") {
+      if (reserved.kind === "quota") logSafeAuthEvent("warn", { event: "password_reset_quota_exhausted" });
+      return response;
+    }
+
+    const resetUrl = buildAuthActionLink("/auth/reset-password", reserved.rawToken);
+    const rendered = renderPasswordResetEmail({ resetUrl, expiresInMinutes: 30 });
     const sendResult = await sendAuthEmail({
-      to: targetEmail,
+      to: normalizedEmail,
       subject: rendered.subject,
       text: rendered.text,
       html: rendered.html,
@@ -1225,17 +1224,10 @@ export async function requestPasswordReset(input: {
         outcome: "sent",
       });
     }
-  });
-
-  if (dispatchResult instanceof Promise) {
-    await dispatchResult;
+  } catch (error) {
+    logSafeAuthError("password_reset_request", error);
   }
-
-  return {
-    ok: true,
-    message: GENERIC_PASSWORD_RESET_MESSAGE,
-    cooldownSeconds: RESEND_COOLDOWN_SECONDS,
-  };
+  return response;
 }
 
 export type CompletePasswordResetResult =
@@ -1254,10 +1246,7 @@ export async function completePasswordReset(input: {
 
   const now = input.now ?? new Date();
 
-  const limitFailure = await enforceRateLimits(
-    [RATE_LIMITS.AUTH_TOKEN_SUBMIT_SOURCE(input.sourceKey)],
-    () => "Bạn thao tác quá nhanh. Vui lòng thử lại sau ít phút.",
-  );
+  const limitFailure = await admitTokenRequest("reset", input.sourceKey);
   if (limitFailure) return limitFailure;
 
   if (!isPlausibleRawAuthToken(input.rawToken)) {
@@ -1291,7 +1280,6 @@ export async function completePasswordReset(input: {
   }
 
   const tokenHash = hashAuthToken(input.rawToken);
-  const nextPasswordHash = hashPassword(input.password);
 
   class RollbackWithFailure extends Error {
     constructor(readonly failure: ServiceFailure) {
@@ -1399,16 +1387,25 @@ export async function completePasswordReset(input: {
         data: { invalidatedAt: now },
       });
 
+      const nextPasswordHash = await withPasswordWorkSlot(() => hashPasswordAsync(input.password));
+      if (nextPasswordHash === null) throw new RollbackWithFailure(authCapacityUnavailable);
+
       // Atomically update passwordHash and increment sessionVersion to revoke
       // all existing sessions (both versioned cookies and legacy pre-rollout cookies).
-      await tx.user.update({
-        where: { id: token.user.id },
+      const updatedUser = await tx.user.updateMany({
+        where: { id: token.user.id, email: token.user.email, role: "STUDENT", emailVerifiedAt: { not: null } },
         data: {
           passwordHash: nextPasswordHash,
           sessionVersion: { increment: 1 },
           passwordUpdatedAt: now,
         },
       });
+
+      if (updatedUser.count !== 1) {
+        throw new RollbackWithFailure({
+          ok: false, status: 400, code: "TOKEN_INVALID", message: "Liên kết đặt lại mật khẩu không hợp lệ.",
+        });
+      }
 
       return {
         userId: token.user.id,
@@ -1423,48 +1420,34 @@ export async function completePasswordReset(input: {
       outcome: "updated_and_sessions_revoked",
     });
 
-    // Send password-changed notification asynchronously via Next.js after(),
-    // counting it against the same global email send budget.
-    const dispatchResult = schedulePostResponseTask("password_changed_notice_send", async () => {
-      if (!isEmailDeliveryConfigured()) return;
-      let origin: string;
-      try {
-        origin = resolveCanonicalOrigin();
-      } catch {
-        return;
+    // Complete provider work before returning the result of the committed reset.
+    try {
+      if (isEmailDeliveryConfigured()) {
+        const origin = resolveCanonicalOrigin();
+        const quotas = authEmailQuotas("security-notice", now);
+        const reserved = quotas && await reserveRateLimits(quotas, { now });
+        if (reserved?.status !== "allowed") {
+          logSafeAuthEvent("warn", { event: "password_changed_notice_quota_exhausted" });
+        } else {
+          const rendered = renderPasswordChangedNoticeEmail({
+            signInUrl: origin + "/auth/sign-in",
+            contactUrl: origin + "/contact",
+          });
+          const sendResult = await sendAuthEmail({
+            to: committed.email,
+            subject: rendered.subject,
+            text: rendered.text,
+            html: rendered.html,
+            kind: rendered.kind,
+            idempotencyKey: committed.noticeKey,
+          });
+          if (!sendResult.ok) {
+            logSafeAuthEvent("error", { event: "password_changed_notice_failed", code: sendResult.code });
+          }
+        }
       }
-      const budgetFailure = await consumeAuthEmailSendBudget(now);
-      if (budgetFailure) {
-        logSafeAuthEvent("warn", {
-          event: "password_changed_notice_quota_exhausted",
-          purpose: "PASSWORD_RESET",
-          code: budgetFailure.code,
-        });
-        return;
-      }
-      const rendered = renderPasswordChangedNoticeEmail({
-        signInUrl: `${origin}/auth/sign-in`,
-        contactUrl: `${origin}/contact`,
-      });
-      const sendResult = await sendAuthEmail({
-        to: committed.email,
-        subject: rendered.subject,
-        text: rendered.text,
-        html: rendered.html,
-        kind: rendered.kind,
-        idempotencyKey: committed.noticeKey,
-      });
-      if (!sendResult.ok) {
-        logSafeAuthEvent("error", {
-          event: "password_changed_notice_failed",
-          purpose: "PASSWORD_RESET",
-          code: sendResult.code,
-        });
-      }
-    });
-
-    if (dispatchResult instanceof Promise) {
-      await dispatchResult;
+    } catch (error) {
+      logSafeAuthError("password_changed_notice_send", error);
     }
 
     return { ok: true, userId: committed.userId };

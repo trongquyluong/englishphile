@@ -1,6 +1,10 @@
 import type { ContentPack, ImportType } from "@prisma/client";
-import { importCsvRows, validateCsvRows } from "@/lib/import/csv-importer";
-import { importJsonPayload, validateJsonImport } from "@/lib/import/json-importer";
+import { importCsvRows } from "@/lib/import/csv-importer";
+import { importJsonPayload } from "@/lib/import/json-importer";
+import { buildImportPlan } from "@/lib/import/duplicates";
+import { normalizeImportFile } from "@/lib/import/normalize-file";
+import { MAX_IMPORT_JSON_ITEMS } from "@/lib/import/resource-limits";
+import { ImportTextLimitExceeded } from "@/lib/import/text-resource-limits";
 import type { ImportExecutionResult, ImportPlan } from "@/lib/import/types";
 import { prisma } from "@/lib/prisma";
 import {
@@ -101,6 +105,8 @@ export async function validateContentPackFiles(files: ContentPackInputFile[]): P
   const version = manifest?.version ?? null;
   const description = manifest?.description ?? null;
   const filePlans: ContentPackFilePlan[] = [];
+  const prepared: { filePlan: ContentPackFilePlan; normalized: ReturnType<typeof normalizeImportFile> }[] = [];
+  let questions = 0;
   const normalizedNameCounts = new Map<string, number>();
   for (const file of selected) {
     const normalized = normalizeContentPackFileName(file.fileName);
@@ -139,15 +145,20 @@ export async function validateContentPackFiles(files: ContentPackInputFile[]): P
       continue;
     }
 
-    const plan = importType === "CSV" ? await validateCsvRows(file.content) : await validateJsonImport(file.content);
-    filePlans.push({
-      fileName: file.fileName,
-      importType,
-      identity,
-      plan,
-      skipped: false,
-      errors: plan.issues.filter((issue) => issue.level === "error").map((issue) => issue.message),
-    });
+    const normalized = normalizeImportFile(importType, file.content);
+    questions += normalized.payload?.problems.reduce((sum, problem) => sum + problem.questions.length, 0) ?? 0;
+    if (questions > MAX_IMPORT_JSON_ITEMS) {
+      throw new ImportTextLimitExceeded("Mỗi gói chỉ hỗ trợ tối đa 1.000 câu hỏi mỗi lần kiểm tra hoặc import.");
+    }
+    const filePlan: ContentPackFilePlan = { fileName: file.fileName, importType, identity, plan: null, skipped: false, errors: [] };
+    filePlans.push(filePlan);
+    prepared.push({ filePlan, normalized });
+  }
+
+  for (const { filePlan, normalized } of prepared) {
+    const plan = await buildImportPlan(normalized.payload ?? { importType: filePlan.importType, problems: [] }, normalized.issues);
+    filePlan.plan = plan;
+    filePlan.errors = plan.issues.filter((issue) => issue.level === "error").map((issue) => issue.message);
   }
 
   const summary = filePlans.reduce(

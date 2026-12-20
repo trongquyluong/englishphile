@@ -3,6 +3,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import type { ContestVisibility } from "@prisma/client";
+import { isContentAdminIdentity } from "@/lib/auth/content-admin-policy";
 import { getAuthSecret } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { verifyAccessCode } from "@/lib/security/access-code";
@@ -54,6 +55,11 @@ export async function getContestAccessGrantIdFromCookie(): Promise<string | null
   const cookieStore = await cookies();
   const token = cookieStore.get(CONTEST_ACCESS_GRANT_COOKIE)?.value;
   return token ? verifyGrantToken(token) : null;
+}
+
+export async function getContestAttemptAccess(user: { email: string; role: "STUDENT" | "ADMIN" }) {
+  const bypassPrivateAccess = isContentAdminIdentity(user, process.env.OWNER_EMAIL);
+  return { bypassPrivateAccess, grantId: bypassPrivateAccess ? null : await getContestAccessGrantIdFromCookie() };
 }
 
 async function setGrantCookie(grantId: string): Promise<void> {
@@ -150,15 +156,21 @@ export async function validateContestAccessGrant(
 }
 
 export async function revokeContestAccessGrants(contestId: string): Promise<number> {
-  const result = await prisma.contestAccessGrant.deleteMany({ where: { contestId } });
-  return result.count;
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Contest" WHERE "id" = ${contestId} FOR UPDATE`;
+    const result = await tx.contestAccessGrant.deleteMany({ where: { contestId } });
+    return result.count;
+  });
 }
 
 export async function revokeUserContestAccessGrant(
   userId: string,
   contestId: string,
 ): Promise<void> {
-  await prisma.contestAccessGrant.deleteMany({ where: { userId, contestId } });
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Contest" WHERE "id" = ${contestId} FOR UPDATE`;
+    await tx.contestAccessGrant.deleteMany({ where: { userId, contestId } });
+  });
   const cookieStore = await cookies();
   cookieStore.delete(CONTEST_ACCESS_GRANT_COOKIE);
 }
@@ -175,11 +187,11 @@ export async function cleanupExpiredAccessGrants(): Promise<CleanupOperationResu
       WHERE "id" IN (
         SELECT "id"
         FROM "ContestAccessGrant"
-        WHERE "expiresAt" < ${cutoff}
+        WHERE "expiresAt" < ${cutoff.toISOString()}::timestamp
         ORDER BY "expiresAt" ASC
         LIMIT ${ACCESS_GRANT_CLEANUP_BATCH}
       )
-      AND "expiresAt" < ${cutoff}
+      AND "expiresAt" < ${cutoff.toISOString()}::timestamp
     `;
     return { status: "success", affected: Number(deleted) };
   } catch {

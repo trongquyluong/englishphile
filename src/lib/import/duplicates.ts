@@ -53,6 +53,12 @@ export async function buildImportPlan(payload: NormalizedImportPayload, baseIssu
   const issues: ImportIssue[] = [...baseIssues];
   const summary = emptySummary();
   const preview: ImportPlan["preview"] = [];
+  summary.errors = issues.filter((issue) => issue.level === "error").length;
+  if (summary.errors) {
+    summary.warnings = issues.length - summary.errors;
+    return { ok: false, importType: payload.importType, summary, issues, preview, payload: { ...payload, problems: [] } };
+  }
+
   const sourceNames = [...new Set(payload.problems.map((problem) => problem.sourceCollection.name))];
   const topicNames = [...new Set(payload.problems.flatMap((problem) => problem.topics))];
   const problemSlugs = [...new Set(payload.problems.map((problem) => problem.slug))];

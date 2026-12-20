@@ -2,7 +2,7 @@ import Link from "next/link";
 import { hasTimedMock } from "@/lib/timed-mock/feature";
 import { notFound } from "next/navigation";
 import { Medal } from "lucide-react";
-import { findContestByIdOrSlug } from "@/lib/contests";
+import { contestPublishedLinksWhere, findContestByIdOrSlug } from "@/lib/contests";
 import { contestAttemptStatusLabels } from "@/lib/labels";
 import { publicLeaderboardName } from "@/lib/leaderboard-name";
 import { prisma } from "@/lib/prisma";
@@ -41,6 +41,7 @@ export default async function ContestLeaderboardPage({ params }: PageProps) {
   const attempts = await prisma.contestAttempt.findMany({
     where: {
       contestId: contest.id,
+      contest: { visibility: "PUBLIC", status: { notIn: ["DRAFT", "ARCHIVED"] }, ...contestPublishedLinksWhere },
       status: { in: ["SUBMITTED", "LATE", "NEEDS_REVIEW"] },
       submittedAt: { not: null },
       user: {

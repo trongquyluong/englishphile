@@ -1,5 +1,7 @@
 import { readingLayoutFindings } from "@/lib/questions/reading-layout";
 import { catalogTopicIssue } from "@/lib/gym/catalog";
+import { MAX_IMPORT_JSON_ITEMS } from "@/lib/import/resource-limits";
+import { assertImportFileSize, assertImportJsonValue, ImportTextLimitExceeded, isImportFileName, parseBoundedImportJson } from "@/lib/import/text-resource-limits";
 import { z } from "zod";
 import type { Difficulty, QuestionType, SkillType, SourceType } from "@prisma/client";
 import {
@@ -46,7 +48,7 @@ const nullableString = z
 const sourceSchema = z.object({
   name: z.string().trim().min(1, "Tên nguồn là bắt buộc."),
   description: z.string().trim().optional().default("Nguồn import thủ công."),
-  originalFileName: nullableString.optional(),
+  originalFileName: nullableString.refine((name) => name === null || isImportFileName(name), "Tên file không hợp lệ.").optional(),
   sourceType: z.enum(sourceTypeValues, {
     message: "sourceType không hợp lệ.",
   }).default("JSON"),
@@ -78,7 +80,7 @@ const problemSchema = z.object({
   statement: z.string().trim().min(1, "Statement là bắt buộc."),
   instructions: nullableString.optional(),
   estimatedMinutes: z.coerce.number().int().positive().optional().nullable(),
-  topics: z.array(z.string()).optional().default([]),
+  topics: z.array(z.string().max(180)).max(50, "Mỗi bài chỉ hỗ trợ tối đa 50 topic.").optional().default([]),
   questions: z.array(z.unknown()).min(1, "Problem cần ít nhất một question."),
 });
 
@@ -99,7 +101,8 @@ function zodIssues(error: z.ZodError, pathPrefix: string): ImportIssue[] {
 
 export function parseJsonText(text: string) {
   try {
-    return { data: JSON.parse(text) as unknown, issues: [] as ImportIssue[] };
+    assertImportFileSize(text);
+    return { data: parseBoundedImportJson(text), issues: [] as ImportIssue[] };
   } catch (error) {
     return {
       data: null,
@@ -107,7 +110,7 @@ export function parseJsonText(text: string) {
         {
           level: "error" as const,
           path: "json",
-          message: `JSON không hợp lệ: ${error instanceof Error ? error.message : "không đọc được nội dung"}.`,
+          message: error instanceof ImportTextLimitExceeded ? error.message : "JSON không hợp lệ.",
         },
       ],
     };
@@ -446,9 +449,23 @@ export function normalizeProblem(
 }
 
 export function normalizeJsonPayload(raw: unknown) {
+  try {
+    assertImportJsonValue(raw);
+  } catch (error) {
+    if (!(error instanceof ImportTextLimitExceeded)) throw error;
+    return { payload: null, issues: [{ level: "error" as const, path: "json", message: error.message }] };
+  }
   const parsed = jsonImportSchema.safeParse(raw);
   if (!parsed.success) {
     return { payload: null, issues: zodIssues(parsed.error, "") };
+  }
+
+  const questionCount = parsed.data.problems.reduce<number>((total, problem) => {
+    const questions = problem && typeof problem === "object" && "questions" in problem ? problem.questions : null;
+    return total + (Array.isArray(questions) ? questions.length : 0);
+  }, 0);
+  if (questionCount > MAX_IMPORT_JSON_ITEMS) {
+    return { payload: null, issues: [{ level: "error" as const, path: "problems", message: "Mỗi file chỉ hỗ trợ tối đa 1.000 câu hỏi." }] };
   }
 
   const sourceCollection = normalizeSourceCollection(parsed.data.sourceCollection, "JSON");

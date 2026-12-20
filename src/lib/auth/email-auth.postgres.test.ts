@@ -1,8 +1,15 @@
 import crypto from "node:crypto";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { InMemoryMailboxTransport } from "@/lib/email/fake-mailbox";
 
 vi.mock("server-only", () => ({}));
+
+vi.mock("@/lib/auth/request-context", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/auth/request-context")>(),
+  requireValidAuthOrigin: async () => null,
+  getAuthRequestSourceKey: async () => "integration-route-source",
+  equalizeAnonymousAuthResponse: async () => {},
+}));
 
 const runAuthPostgres = process.env.RUN_AUTH_POSTGRES_INTEGRATION === "1";
 const disposableConfirmation = "I_CONFIRM_THIS_IS_A_DISPOSABLE_AUTH_TEST_DATABASE";
@@ -25,7 +32,6 @@ function legacySignedCookie(userId: string, secret: string): string {
 
 describe.skipIf(!runAuthPostgres)("email verification, password reset, and session revocation on isolated PostgreSQL", () => {
   const mailbox = new InMemoryMailboxTransport();
-  const pendingPostTasks: Promise<void>[] = [];
   const sessionSecret = "synthetic-postgres-auth-integration-secret";
 
   let prisma: typeof import("@/lib/prisma").prisma;
@@ -34,15 +40,6 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
   let passwordMod: typeof import("@/lib/auth/password");
   let tokensMod: typeof import("@/lib/auth/tokens");
   let emailMod: typeof import("@/lib/email");
-  let postResponseMod: typeof import("@/lib/auth/post-response");
-
-  async function flushPostTasks() {
-    while (pendingPostTasks.length > 0) {
-      const batch = pendingPostTasks.splice(0, pendingPostTasks.length);
-      await Promise.all(batch);
-    }
-  }
-
   beforeAll(async () => {
     if (process.env.CONFIRM_DISPOSABLE_AUTH_DATABASE !== disposableConfirmation) {
       throw new Error("Disposable auth test database confirmation is missing.");
@@ -61,18 +58,13 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
     passwordMod = await import("@/lib/auth/password");
     tokensMod = await import("@/lib/auth/tokens");
     emailMod = await import("@/lib/email");
-    postResponseMod = await import("@/lib/auth/post-response");
 
     emailMod.setEmailTransportForTests(mailbox);
-    postResponseMod.setPostResponseRunnerForTests((task) => {
-      pendingPostTasks.push(task());
-    });
   }, 30_000);
 
   beforeEach(async () => {
     mailbox.clear();
     mailbox.setConfigured(true);
-    pendingPostTasks.length = 0;
     process.env.OWNER_EMAIL = "owner@englishphile.test";
     process.env.AUTH_EMAIL_DAILY_LIMIT = "90";
     process.env.AUTH_EMAIL_FLOWS_ENABLED = "1";
@@ -81,13 +73,8 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
     await prisma.user.deleteMany();
   });
 
-  afterEach(async () => {
-    await flushPostTasks();
-  });
-
   afterAll(async () => {
     if (emailMod) emailMod.setEmailTransportForTests(null);
-    if (postResponseMod) postResponseMod.setPostResponseRunnerForTests(null);
     if (prisma) await prisma.$disconnect();
   });
 
@@ -218,7 +205,7 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
       sourceKey: "ip:10.0.1.3",
       now: t1,
     });
-    expect(failedResend).toMatchObject({ ok: false, status: 503, code: "EMAIL_DELIVERY_FAILED" });
+    expect(failedResend).toMatchObject({ ok: true, cooldownSeconds: 60 });
 
     // Original link STILL inspects valid and completes signup cleanly!
     const inspectOld = await service.inspectAuthToken({
@@ -349,8 +336,7 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
         email: address,
         sourceKey: `ip:10.0.3.${address.length}`,
       });
-      await flushPostTasks();
-      expect(result).toEqual({
+        expect(result).toEqual({
         ok: true,
         message: "Nếu địa chỉ này có tài khoản đủ điều kiện, bạn sẽ nhận được email hướng dẫn đặt lại mật khẩu.",
         cooldownSeconds: 60,
@@ -394,7 +380,6 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
       sourceKey: "ip:10.0.4.1",
     });
     expect(resetReq.ok).toBe(true);
-    await flushPostTasks();
     expect(mailbox.messages).toHaveLength(1);
     expect(mailbox.messages[0].kind).toBe("password-reset");
     const resetToken = extractTokenFromEmailText(mailbox.messages[0].text);
@@ -414,7 +399,6 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
         sourceKey: "ip:10.0.4.2",
       }),
     ]);
-    await flushPostTasks();
 
     const successes = [raceA, raceB].filter((item) => item.ok);
     const failures = [raceA, raceB].filter((item) => !item.ok);
@@ -470,179 +454,189 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
     expect(cleaned).toEqual({ status: "success", affected: 1 });
     expect(await prisma.authToken.count()).toBe(0);
 
-    // Daily global email cap enforcement (fresh UTC day).
-    const capDay = new Date("2026-09-02T12:00:00Z");
-    process.env.AUTH_EMAIL_DAILY_LIMIT = "2";
-    const r1 = await service.requestSignupVerification({ email: "cap1@example.test", sourceKey: "ip:10.0.5.2", now: capDay });
-    const r2 = await service.requestSignupVerification({ email: "cap2@example.test", sourceKey: "ip:10.0.5.3", now: capDay });
-    const r3 = await service.requestSignupVerification({ email: "cap3@example.test", sourceKey: "ip:10.0.5.4", now: capDay });
-    expect(r1.ok).toBe(true);
-    expect(r2.ok).toBe(true);
-    expect(r3).toMatchObject({ ok: false, status: 503, code: "EMAIL_QUOTA_EXCEEDED" });
   });
 
-  it("separates request rate limits from email send quota and includes password-changed notice in send budget", async () => {
-    const day = new Date("2026-09-03T10:00:00Z");
-    const dayKey = "2026-09-03";
+  it("does not derive passwords for missing or replayed signup and reset tokens", async () => {
+    const now = new Date();
+    const sourceKey = "missing-token-source";
+    const password = "FixturePassword123!";
+    const credentials = { password, confirmPassword: password, sourceKey, now };
+    const signup = { ...credentials, fullName: "Fixture Learner", username: "fixture_learner" };
+    const fixtureToken = tokensMod.generateRawAuthToken();
+    const hash = vi.spyOn(passwordMod, "hashPasswordAsync");
+
+    try {
+      await expect(service.completeSignupWithToken({ ...signup, rawToken: fixtureToken }))
+        .resolves.toMatchObject({ ok: false, code: "TOKEN_INVALID" });
+      await expect(service.completePasswordReset({ ...credentials, rawToken: fixtureToken }))
+        .resolves.toMatchObject({ ok: false, code: "TOKEN_INVALID" });
+      expect(hash).not.toHaveBeenCalled();
+
+      await service.requestSignupVerification({ email: "fixture@example.test", sourceKey, now });
+      const rawToken = extractTokenFromEmailText(mailbox.messages[0].text);
+      await expect(service.completeSignupWithToken({ ...signup, rawToken })).resolves.toMatchObject({ ok: true });
+      await expect(service.completeSignupWithToken({ ...signup, rawToken }))
+        .resolves.toMatchObject({ ok: false, code: "TOKEN_USED" });
+      expect(hash).toHaveBeenCalledTimes(1);
+    } finally {
+      hash.mockRestore();
+    }
+  });
+
+  it("rolls back reset when the account becomes privileged during password derivation", async () => {
+    const now = new Date();
+    const password = "FixturePassword123!";
+    const passwordHash = await passwordMod.hashPasswordAsync(password);
+    const account = await prisma.user.create({ data: {
+      email: "promoted@example.test", displayName: "Fixture learner", emailVerifiedAt: now, passwordHash,
+    } });
+    const sourceKey = "promotion-source";
+    await service.requestPasswordReset({ email: account.email, sourceKey, now });
+    const rawToken = extractTokenFromEmailText(mailbox.messages[0].text);
+    const derive = passwordMod.hashPasswordAsync;
+    const hash = vi.spyOn(passwordMod, "hashPasswordAsync").mockImplementationOnce(async (value) => {
+      await prisma.user.update({ where: { id: account.id }, data: { role: "ADMIN" } });
+      return derive(value);
+    });
+
+    try {
+      await expect(service.completePasswordReset({
+        rawToken, password: "NewPassword123!", confirmPassword: "NewPassword123!", sourceKey, now,
+      })).resolves.toMatchObject({ ok: false, code: "TOKEN_INVALID" });
+      expect(hash).toHaveBeenCalledTimes(1);
+      const persisted = await prisma.user.findUniqueOrThrow({ where: { id: account.id } });
+      expect(persisted).toMatchObject({ role: "ADMIN", sessionVersion: 1, passwordUpdatedAt: null });
+      expect(await passwordMod.verifyLoginPasswordAsync(password, persisted.passwordHash)).toBe(true);
+      expect(await prisma.authToken.findFirst({ where: { userId: account.id } }))
+        .toMatchObject({ consumedAt: null, invalidatedAt: null });
+      expect(mailbox.messages.map(({ kind }) => kind)).toEqual(["password-reset"]);
+    } finally {
+      hash.mockRestore();
+    }
+  });
+
+  it("leaves capacity reserved at low configured budgets and clamps oversized budgets", async () => {
+    expect(service.resolveAuthEmailDailyLimit({ AUTH_EMAIL_DAILY_LIMIT: "1000" })).toBe(100);
     process.env.AUTH_EMAIL_DAILY_LIMIT = "3";
-
-    await prisma.user.createMany({
-      data: [
-        {
-          email: "unverified.quota@example.test",
-          username: "unv_quota",
-          displayName: "Unverified",
-          role: "STUDENT",
-          passwordHash: passwordMod.hashPassword("Password123!"),
-          emailVerifiedAt: null,
-        },
-        {
-          email: "admin.quota@example.test",
-          username: "adm_quota",
-          displayName: "Admin",
-          role: "ADMIN",
-          passwordHash: passwordMod.hashPassword("Password123!"),
-          emailVerifiedAt: day,
-        },
-      ],
-    });
-
-    // Ineligible reset requests still hit request rate limits (6th for same address -> 429)
-    // but deduct ZERO from the actual email-send daily quota.
-    for (let i = 0; i < 5; i += 1) {
-      const res = await service.requestPasswordReset({
-        email: "missing.quota@example.test",
-        sourceKey: `ip:10.0.6.${i}`,
-        now: day,
-      });
-      await flushPostTasks();
-      expect(res).toMatchObject({
-        ok: true,
-        message: "Nếu địa chỉ này có tài khoản đủ điều kiện, bạn sẽ nhận được email hướng dẫn đặt lại mật khẩu.",
-      });
-    }
-    const sixthIneligible = await service.requestPasswordReset({
-      email: "missing.quota@example.test",
-      sourceKey: "ip:10.0.6.99",
-      now: day,
-    });
-    expect(sixthIneligible).toMatchObject({ ok: false, status: 429, code: "RATE_LIMITED" });
-
-    for (const ineligible of ["unverified.quota@example.test", "admin.quota@example.test", "owner@englishphile.test"]) {
-      const res = await service.requestPasswordReset({ email: ineligible, sourceKey: "ip:10.0.6.50", now: day });
-      await flushPostTasks();
-      expect(res.ok).toBe(true);
-    }
-
-    const bucketBeforeSends = await prisma.rateLimitBucket.findUnique({
-      where: { action_subject: { action: "auth-email-send-daily", subject: dayKey } },
-    });
-    expect(bucketBeforeSends).toBeNull();
+    const now = new Date();
+    await expect(service.requestSignupVerification({ email: "held@example.test", sourceKey: "signup-source", now }))
+      .resolves.toMatchObject({ ok: true });
     expect(mailbox.messages).toHaveLength(0);
 
-    // 1) Actual signup email deducts 1 from send quota.
-    const signup1 = await service.requestSignupVerification({
-      email: "budget.learner@example.test",
-      sourceKey: "ip:10.0.6.60",
-      now: day,
-    });
-    expect(signup1.ok).toBe(true);
-    expect(mailbox.messages).toHaveLength(1);
+    const password = "FixturePassword123!";
+    const passwordHash = await passwordMod.hashPasswordAsync(password);
+    const account = await prisma.user.create({ data: {
+      email: "eligible@example.test", displayName: "Fixture learner", emailVerifiedAt: now, passwordHash,
+    } });
+    await expect(service.requestPasswordReset({ email: account.email, sourceKey: "reset-source", now }))
+      .resolves.toMatchObject({ ok: true });
+    const message = mailbox.messages[0];
+    expect(message.kind).toBe("password-reset");
+    await expect(service.completePasswordReset({
+      rawToken: extractTokenFromEmailText(message.text), password: "NewPassword123!",
+      confirmPassword: "NewPassword123!", sourceKey: "reset-source", now,
+    })).resolves.toMatchObject({ ok: true });
+    expect(mailbox.messages.map(({ kind }) => kind)).toEqual(["password-reset", "password-changed-notice"]);
+  });
 
-    // 2) Cooldown resends still hit request rate limits, do NOT send, and do NOT deduct send quota.
-    const cooldownResend1 = await service.requestSignupVerification({
-      email: "budget.learner@example.test",
-      sourceKey: "ip:10.0.6.60",
-      now: new Date(day.getTime() + 10_000),
-    });
-    const cooldownResend2 = await service.requestSignupVerification({
-      email: "budget.learner@example.test",
-      sourceKey: "ip:10.0.6.60",
-      now: new Date(day.getTime() + 20_000),
-    });
-    expect(cooldownResend1.ok).toBe(true);
-    expect(cooldownResend2.ok).toBe(true);
-    expect(mailbox.messages).toHaveLength(1);
-
-    const afterSignupAndCooldown = await prisma.rateLimitBucket.findUnique({
-      where: { action_subject: { action: "auth-email-send-daily", subject: dayKey } },
-    });
-    expect(afterSignupAndCooldown?.count).toBe(1);
-
-    // 3) Complete signup, then request password reset (#2) and complete it -> password-changed notice (#3).
-    const signupToken = extractTokenFromEmailText(mailbox.messages[0].text);
-    const completed = await service.completeSignupWithToken({
-      rawToken: signupToken,
-      fullName: "Budget Learner",
-      username: "budget_learner",
-      password: "Password123!",
-      confirmPassword: "Password123!",
-      sourceKey: "ip:10.0.6.60",
-      now: new Date(day.getTime() + 30_000),
-    });
-    expect(completed.ok).toBe(true);
-
-    const resetReq = await service.requestPasswordReset({
-      email: "budget.learner@example.test",
-      sourceKey: "ip:10.0.6.61",
-      now: new Date(day.getTime() + 40_000),
-    });
-    await flushPostTasks();
-    expect(resetReq.ok).toBe(true);
+  it("atomically partitions email capacity and keeps signup saturation away from reset, verification and notices", async () => {
+    const now = new Date();
+    process.env.AUTH_EMAIL_DAILY_LIMIT = "12";
+    const passwordHash = await passwordMod.hashPasswordAsync("Password123!");
+    const recover = await prisma.user.create({ data: {
+      email: "recover@example.test", displayName: "Recovery learner", passwordHash, emailVerifiedAt: now,
+    } });
+    const verify = await prisma.user.create({ data: {
+      email: "verify@example.test", displayName: "Unverified learner", passwordHash,
+    } });
+    const later = new Date(now.getTime() + 2000);
+    const sendWave = (offset: number, at: Date) => Promise.all(Array.from({ length: 5 }, (_, index) => service.requestSignupVerification({
+      email: "signup" + (index + offset) + "@example.test", sourceKey: "test-source-" + (index + offset), now: at,
+    })));
+    const firstWave = await sendWave(0, now);
     expect(mailbox.messages).toHaveLength(2);
-    expect(mailbox.messages[1].kind).toBe("password-reset");
-
-    const resetToken = extractTokenFromEmailText(mailbox.messages[1].text);
-    const resetDone = await service.completePasswordReset({
-      rawToken: resetToken,
-      password: "NewPassword123!",
-      confirmPassword: "NewPassword123!",
-      sourceKey: "ip:10.0.6.61",
-      now: new Date(day.getTime() + 50_000),
-    });
-    await flushPostTasks();
-    expect(resetDone.ok).toBe(true);
+    const signups = [...firstWave, ...await sendWave(5, later)];
+    expect(signups.every((result) => result.ok && result.cooldownSeconds === 60)).toBe(true);
     expect(mailbox.messages).toHaveLength(3);
-    expect(mailbox.messages[2].kind).toBe("password-changed-notice");
+    expect(await prisma.authToken.count({ where: { purpose: "SIGNUP_VERIFY" } })).toBe(3);
+    const signupCounters = await prisma.rateLimitBucket.findMany({ where: { action: { startsWith: "auth-email-signup-" } } });
+    expect(signupCounters.filter(({ action }) => !action.endsWith("-burst")).map(({ count }) => count)).toEqual([3, 3, 3]);
 
-    const afterNotice = await prisma.rateLimitBucket.findUnique({
-      where: { action_subject: { action: "auth-email-send-daily", subject: dayKey } },
+    const requested = await service.requestPasswordReset({ email: recover.email, sourceKey: "reset-source", now });
+    expect(requested).toMatchObject({ ok: true, cooldownSeconds: 60 });
+    const resetEmail = mailbox.messages.find(({ kind }) => kind === "password-reset");
+    expect(resetEmail).toBeDefined();
+    const reset = await service.completePasswordReset({
+      rawToken: extractTokenFromEmailText(resetEmail!.text), sourceKey: "reset-source",
+      password: "NewPassword123!", confirmPassword: "NewPassword123!", now,
     });
-    expect(afterNotice?.count).toBe(3);
+    expect(reset.ok).toBe(true);
+    expect(mailbox.messages.some(({ kind }) => kind === "password-changed-notice")).toBe(true);
+    expect(await service.requestExistingAccountVerification({
+      userId: verify.id, currentPassword: "Password123!", sourceKey: "verify-source", now,
+    })).toMatchObject({ ok: true });
+    expect(mailbox.messages).toHaveLength(6);
+  });
 
-    // 4) Daily budget is now exhausted (3/3):
-    //    - Forgot password for another eligible user STILL stays neutral and sends 0 emails.
-    //    - New signup returns retryable 503 EMAIL_QUOTA_EXCEEDED and sends 0 emails.
-    await prisma.user.create({
-      data: {
-        email: "second.verified@example.test",
-        username: "second_verified",
-        displayName: "Second Verified",
-        role: "STUDENT",
-        passwordHash: passwordMod.hashPassword("Password123!"),
-        emailVerifiedAt: day,
-      },
-    });
-    const overBudgetReset = await service.requestPasswordReset({
-      email: "second.verified@example.test",
-      sourceKey: "ip:10.0.6.62",
-      now: new Date(day.getTime() + 60_000),
-    });
-    await flushPostTasks();
-    expect(overBudgetReset).toEqual({
-      ok: true,
-      message: "Nếu địa chỉ này có tài khoản đủ điều kiện, bạn sẽ nhận được email hướng dẫn đặt lại mật khẩu.",
-      cooldownSeconds: 60,
-    });
-    expect(mailbox.messages).toHaveLength(3);
+  it("uses equivalent anonymous cooldowns and delivery responses across account states", async () => {
+    const now = new Date();
+    const afterFirstRequest = new Date(now.getTime() + 15_000);
+    const passwordHash = await passwordMod.hashPasswordAsync("Password123!");
+    await prisma.user.createMany({ data: [
+      { email: "registered@example.test", displayName: "Registered", passwordHash, emailVerifiedAt: now },
+      { email: "notverified@example.test", displayName: "Unverified", passwordHash },
+      { email: "privileged@example.test", displayName: "Privileged", passwordHash, emailVerifiedAt: now, role: "ADMIN" },
+    ] });
+    const addresses = ["none@example.test", "registered@example.test", "notverified@example.test",
+      "privileged@example.test", "owner@englishphile.test"];
+    const requestSignups = (at: Date) => Promise.all(addresses.map((email) => service.requestSignupVerification({
+      email, next: "/gym", sourceKey: "signup-" + email, now: at,
+    })));
+    const signups = await requestSignups(now);
+    expect(await requestSignups(afterFirstRequest)).toEqual(signups);
+    for (const result of signups) {
+      expect(result).toMatchObject({ ok: true, cooldownSeconds: 60, next: "/gym" });
+      expect(Object.keys(result).sort()).toEqual(["cooldownSeconds", "maskedEmail", "message", "next", "ok"]);
+    }
+    expect(await prisma.authToken.count({ where: { purpose: "SIGNUP_VERIFY" } })).toBe(1);
+    const requestResets = (at: Date) => Promise.all(addresses.map((email) => service.requestPasswordReset({
+      email, sourceKey: "reset-" + email, now: at,
+    })));
+    const reset = await requestResets(now);
+    expect(await requestResets(afterFirstRequest)).toEqual(reset);
+    expect(reset.every((result) => JSON.stringify(result) === JSON.stringify(reset[0]))).toBe(true);
+    expect(await prisma.authToken.count({ where: { purpose: "PASSWORD_RESET" } })).toBe(1);
 
-    const overBudgetSignup = await service.requestSignupVerification({
-      email: "overbudget@example.test",
-      sourceKey: "ip:10.0.6.63",
-      now: new Date(day.getTime() + 60_000),
+    mailbox.failNext("QUOTA_EXCEEDED");
+    const failedDelivery = await service.requestSignupVerification({
+      email: "failed@example.test", sourceKey: "failed", next: "/gym", now,
     });
-    expect(overBudgetSignup).toMatchObject({ ok: false, status: 503, code: "EMAIL_QUOTA_EXCEEDED" });
-    expect(mailbox.messages).toHaveLength(3);
+    expect(failedDelivery).toMatchObject({ ok: true, cooldownSeconds: 60 });
+  });
+
+  it("returns equivalent status and public JSON through both anonymous HTTP handlers", async () => {
+    const { POST: signup } = await import("@/app/api/auth/sign-up/request/route");
+    const { POST: reset } = await import("@/app/api/auth/forgot-password/route");
+    await prisma.user.createMany({ data: [
+      { email: "registered@example.test", displayName: "Registered", passwordHash: "fixture", emailVerifiedAt: new Date() },
+      { email: "unverified@example.test", displayName: "Unverified", passwordHash: "fixture" },
+      { email: "admin@example.test", displayName: "Admin", passwordHash: "fixture", role: "ADMIN", emailVerifiedAt: new Date() },
+    ] });
+    for (const handler of [signup, reset]) {
+      const results: Array<{ status: number; body: Record<string, unknown> }> = [];
+      for (const email of ["none@example.test", "registered@example.test", "unverified@example.test",
+        "admin@example.test", "owner@englishphile.test", "registered@example.test"]) {
+        const response = await handler(new Request("https://englishphile.test", {
+          method: "POST", body: JSON.stringify({ email }),
+        }));
+        const body = await response.json();
+        // Masking reflects the request address and cannot encode account state.
+        delete body.maskedEmail;
+        results.push({ status: response.status, body });
+      }
+      expect(results[0]).toMatchObject({ status: 200, body: { ok: true, cooldownSeconds: 60 } });
+      expect(results.every((result) => JSON.stringify(result) === JSON.stringify(results[0]))).toBe(true);
+    }
   });
 
   it("pauses signup/verify/reset under AUTH_EMAIL_FLOWS_ENABLED=0 while keeping sign-in and revoked-cookie rejection active", async () => {
@@ -676,7 +670,6 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
 
     // Complete password reset -> increments sessionVersion to 2.
     await service.requestPasswordReset({ email: resetUser.email, sourceKey: "ip:10.0.7.1" });
-    await flushPostTasks();
     const resetToken = extractTokenFromEmailText(mailbox.messages[0].text);
     const done = await service.completePasswordReset({
       rawToken: resetToken,
@@ -684,7 +677,6 @@ describe.skipIf(!runAuthPostgres)("email verification, password reset, and sessi
       confirmPassword: "RotatedPass456!",
       sourceKey: "ip:10.0.7.1",
     });
-    await flushPostTasks();
     expect(done.ok).toBe(true);
     const messageCountBeforePause = mailbox.messages.length;
 

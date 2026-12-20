@@ -12,7 +12,7 @@
 | `AUTH_EMAIL_FROM` | Có (khi bật gửi mail thật) | Địa chỉ gửi trên domain đã xác minh tại Resend, ví dụ: `Englishphile <no-reply@mail.englishphile.vn>`. |
 | `AUTH_EMAIL_REPLY_TO` | Không | Địa chỉ nhận phản hồi nếu muốn khác `AUTH_EMAIL_FROM`. |
 | `AUTH_CANONICAL_ORIGIN` | Khuyến nghị (Production: bắt buộc nếu chưa có `NEXT_PUBLIC_APP_URL`) | Origin canonical server-side để dựng link trong email (VD: `https://englishphile.vn`). Production chỉ chấp nhận HTTPS công khai. Trên Vercel Preview (`VERCEL_ENV=preview`), nếu bỏ trống cả `AUTH_CANONICAL_ORIGIN` và `NEXT_PUBLIC_APP_URL` sẽ fallback sang `https://${VERCEL_BRANCH_URL || VERCEL_URL}` (biến nền tảng server-side, không bao giờ dùng `Host` header). |
-| `AUTH_EMAIL_DAILY_LIMIT` | Không | Ngân sách gửi email auth thực tế toàn hệ thống mỗi ngày UTC (mặc định `90`, biên hợp lệ `1`–`10000`). Tính cho mọi email thực gửi: đăng ký, xác minh tài khoản cũ, đặt lại mật khẩu và **thông báo đổi mật khẩu**. Không trừ đối với yêu cầu không đủ điều kiện hoặc yêu cầu đang trong cooldown. |
+| `AUTH_EMAIL_DAILY_LIMIT` | Không | Ngân sách gửi email xác thực mỗi ngày UTC (mặc định `90`, tối đa `100` theo hạn mức gói Resend Free). Đặt ít nhất `4` khi sử dụng đủ bốn mục đích. Đối chiếu hạn mức còn lại của nhóm Resend trước khi bật gửi mail. |
 | `AUTH_EMAIL_FLOWS_ENABLED` | Không (mặc định `1`) | Công tắc tạm tắt vận hành (`0`/`false`). Khi đặt `0`, tạm ngưng toàn bộ đăng ký mới, xác minh email và đặt lại mật khẩu (API trả `503 AUTH_EMAIL_FLOWS_DISABLED`, UI hiển thị thông báo bảo trì), **nhưng giữ nguyên đăng nhập, đăng xuất và kiểm tra `sessionVersion` đang hoạt động**. |
 
 ## Cách xác minh domain gửi trên Resend
@@ -38,9 +38,12 @@
 - Thay đổi DB:
   - `User`: thêm `emailVerifiedAt` (`NULL` cho mọi tài khoản cũ, không backfill), `sessionVersion` (`INTEGER NOT NULL DEFAULT 1` kèm `CHECK >= 1`), `passwordUpdatedAt` (`NULL`).
   - Tạo enum `AuthTokenPurpose`, `AuthTokenDeliveryStatus` và bảng `AuthToken` (chỉ lưu `tokenHash` SHA-256 64 hex, ràng buộc `CHECK` theo mục đích).
-- Hai lớp chống lạm dụng tách biệt:
-  1. **Rate limit theo yêu cầu** (`*_SOURCE`, `*_EMAIL`/`*_USER`, `AUTH_REQUEST_GLOBAL_SHORT`): áp cho mọi request, kể cả địa chỉ không đủ điều kiện và yêu cầu trong cooldown, nhưng **không trừ quota gửi mail**.
-  2. **Ngân sách gửi mail thực tế** (`AUTH_EMAIL_SEND_SHORT`, `AUTH_EMAIL_SEND_DAILY`): chỉ trừ ngay trước khi gọi Resend cho email đủ điều kiện ngoài cooldown, bao gồm cả `password-changed-notice`. Quên mật khẩu luôn giữ phản hồi trung lập kể cả khi hết ngân sách gửi.
+- Giới hạn yêu cầu theo nguồn và email hoặc người dùng vẫn áp dụng cho yêu cầu không đủ điều kiện hoặc gửi lại trong thời gian chờ. Ngân sách tiếp nhận theo mục đích giữ luồng đăng ký tách khỏi luồng đặt lại mật khẩu.
+- Ngân sách gửi được chia theo mục đích trong từng cửa sổ. Các luồng đặt lại mật khẩu, xác minh tài khoản cũ và thông báo đổi mật khẩu có phần dành riêng. Khi ngân sách rất thấp, thông báo đổi mật khẩu và khôi phục tài khoản được ưu tiên.
+- Bộ đếm và tạo mã email nằm trong cùng giao dịch. Yêu cầu ngoài quota hoặc trong thời gian chờ không tạo token mới. Lỗi nhà cung cấp vẫn tính vào ngân sách vì ứng dụng có thể chưa biết email đã được chấp nhận hay chưa.
+- Đăng ký và đặt lại mật khẩu trả cùng trạng thái thành công và thời gian chờ công khai 60 giây cho mọi trạng thái tài khoản hợp lệ. Ứng dụng chờ tiến trình gửi kết thúc và giảm chênh lệch thời gian phản hồi giữa các trạng thái tài khoản. Có thể gửi lại nếu email chưa đến.
+- Danh tính nguồn chỉ dùng `x-vercel-forwarded-for` khi nền tảng cung cấp `VERCEL=1`. Bật quyền truy cập biến hệ thống trong cài đặt Vercel. Môi trường không có nguồn đã xác thực dùng chung giới hạn nguồn. Kiểm tra từ hai kết nối khác nhau trên Preview trước khi phát hành.
+- Bản sửa Daybreak dùng lại schema hiện tại và lịch dọn dẹp hằng ngày hiện có. Khi chuyển phiên bản, đối chiếu lượng email đã gửi bằng bộ đếm cũ. Ưu tiên bắt đầu tại ranh giới ngày UTC với lượng gửi trong tháng còn đủ, hoặc giảm ngân sách ngày cho phần còn lại của ngày chuyển.
 
 ## Thứ tự rollout (Preview → Production)
 

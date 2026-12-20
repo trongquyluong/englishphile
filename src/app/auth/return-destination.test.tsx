@@ -5,12 +5,18 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn((path: string): never => { throw new Error(`REDIRECT:${path}`); }),
   setSession: vi.fn(),
   findUnique: vi.fn(),
+  admission: vi.fn(),
+  verify: vi.fn(),
 }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/auth/request-context", () => ({ getAuthRequestSourceKey: async () => "test-source" }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
 vi.mock("@/lib/auth/session", () => ({ setSession: mocks.setSession, clearSession: vi.fn() }));
-vi.mock("@/lib/auth/password", () => ({ hashPassword: () => "hash", verifyLoginPassword: () => true }));
+vi.mock("@/lib/auth/password", () => ({ verifyLoginPasswordAsync: mocks.verify, withPasswordWorkSlot: (work: () => unknown) => work() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { user: { findUnique: mocks.findUnique } } }));
-vi.mock("@/lib/security/rate-limit", () => ({ checkConfiguredRateLimit: async () => ({ status: "allowed" }), RATE_LIMITS: { SIGN_IN: () => ({}), SIGN_UP: () => ({}) } }));
+vi.mock("@/lib/security/rate-limit", () => ({ checkConfiguredRateLimit: async () => ({ status: "allowed" }),
+  reserveRateLimits: mocks.admission,
+  RATE_LIMITS: { SIGN_IN_SOURCE: () => ({}), SIGN_IN_GLOBAL: {}, SIGN_IN_SOURCE_ACCOUNT: () => ({}) } }));
 
 import { signInAction, signUpAction } from "./actions";
 import ForgotPasswordPage from "./forgot-password/page";
@@ -27,12 +33,21 @@ function form(next?: string) {
 describe("authentication return destination and sign-in/sign-up UI", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.admission.mockResolvedValue({ status: "allowed" });
+    mocks.verify.mockResolvedValue(true);
     mocks.findUnique.mockResolvedValue({ id: "learner", passwordHash: "hash", sessionVersion: 3 });
   });
 
   it("returns to a requested internal deep link after sign-in and binds the cookie to the verified sessionVersion", async () => {
     await expect(signInAction(form("/diagnostic/start?from=gym"))).rejects.toThrow("REDIRECT:/diagnostic/start?from=gym");
     expect(mocks.setSession).toHaveBeenCalledWith("learner", 3);
+  });
+
+  it("does no account lookup or password verification once source admission denies the request", async () => {
+    mocks.admission.mockResolvedValueOnce({ status: "rate-limited" });
+    await expect(signInAction(form())).rejects.toThrow("REDIRECT:/auth/sign-in?error=");
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+    expect(mocks.verify).not.toHaveBeenCalled();
   });
 
   it("blocks legacy direct signUpAction and redirects to email-first verification preserving next", async () => {

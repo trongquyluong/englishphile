@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
-import { ContestSnapshotUnavailable, contestDraftFields, findContestByIdOrSlug, submitContestAttempt } from "@/lib/contests";
+import { ContestAttemptUnavailable, ContestSnapshotUnavailable, contestDraftFields, findContestByIdOrSlug, submitContestAttempt } from "@/lib/contests";
 import { hasTimedMock } from "@/lib/timed-mock/feature";
 import { readBoundedPracticeRequestBody } from "@/lib/security/submission-input";
+import { getContestAttemptAccess } from "@/lib/security/access-grant";
 import { validateRequestOrigin } from "@/lib/security/request-origin";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 
@@ -42,8 +43,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
       const limit = await checkConfiguredRateLimit(RATE_LIMITS.CONTEST_SUBMIT(contest.id, user.id));
       if (limit.status !== "allowed") return json({ error: "Chưa thể xác nhận lượt làm. Hãy thử lại." }, limit.status === "rate-limited" ? 429 : 503);
     }
-    const row = await submitContestAttempt(contest, body.attempt, user.id, {}, {}, body.command);
+    const row = await submitContestAttempt(contest, body.attempt, user.id, {}, {}, body.command, await getContestAttemptAccess(user));
     if (row.status === "CONTENT_CHANGED") return json({ code: "CONTENT_CHANGED" }, 409);
+    if (!row.deadline) return json({ error: "Lượt làm không khả dụng." }, 404);
     if (row.status !== "IN_PROGRESS") return json({ submitted: true });
     if (body.command.operation !== "read" && body.command.version !== row.questionVersion) {
       return json({ error: "Nội dung đề đã thay đổi. Hãy tải lại để kiểm tra lượt làm." }, 409);
@@ -51,7 +53,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
     return json({ revision: row.draftRevision, fields: contestDraftFields(row.draftFields) });
   } catch (error) {
     if (error instanceof ContestSnapshotUnavailable) return json({ error: error.message }, 409);
-    if (error instanceof Error && error.message === "Không tìm thấy lượt làm contest.") {
+    if (error instanceof ContestAttemptUnavailable) {
       return json({ error: "Lượt làm không khả dụng." }, 404);
     }
     return json({ error: "Chưa thể xác nhận lượt làm. Hãy thử lại." }, 503);

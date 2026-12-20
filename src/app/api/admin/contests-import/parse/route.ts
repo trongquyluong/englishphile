@@ -4,6 +4,7 @@ import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/req
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import { parseExcelContest } from "@/lib/import/excel-contest-parser";
 import { hasValidXlsxSignature, MAX_FILE_SIZE_BYTES } from "@/lib/import/resource-limits";
+import { readBoundedRequestBytes, RequestBodyLimitExceeded } from "@/lib/security/request-body";
 import { safeErrorSignal } from "@/lib/operations/safe-error";
 
 export async function POST(req: NextRequest) {
@@ -35,7 +36,11 @@ export async function POST(req: NextRequest) {
 
   let fileBuffer: ArrayBuffer;
   try {
-    const formData = await req.formData();
+    const bytes = await readBoundedRequestBytes(req, MAX_FILE_SIZE_BYTES + 16 * 1024);
+    const formData = await new Response(bytes, { headers: { "Content-Type": req.headers.get("content-type") ?? "" } }).formData();
+    if (formData.getAll("file").length !== 1 || Array.from(formData.keys()).length !== 1) {
+      return NextResponse.json({ error: "Vui lòng chọn một file XLSX." }, { status: 400 });
+    }
     const file = formData.get("file") as File | null;
     if (!file || typeof file === "string") {
       return NextResponse.json({ error: "Không có file." }, { status: 400 });
@@ -67,7 +72,10 @@ export async function POST(req: NextRequest) {
     if (!hasValidXlsxSignature(fileBuffer)) {
       return NextResponse.json({ error: "File không đúng định dạng XLSX." }, { status: 400 });
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof RequestBodyLimitExceeded) {
+      return NextResponse.json({ error: "File vượt giới hạn kích thước." }, { status: 413 });
+    }
     return NextResponse.json({ error: "Không đọc được file." }, { status: 400 });
   }
 

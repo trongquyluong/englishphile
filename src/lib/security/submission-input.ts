@@ -1,3 +1,4 @@
+import { readBoundedRequestBytes } from "@/lib/security/request-body";
 import { hasRepeatedReadingChoice } from "@/lib/questions/reading-task";
 import type { QuestionType } from "@prisma/client";
 
@@ -40,56 +41,10 @@ function parseIdentifier(value: unknown): string {
   return value;
 }
 
-async function cancelReader(reader: ReadableStreamDefaultReader<Uint8Array>) {
-  try {
-    await reader.cancel();
-  } catch {
-    // Cancellation is best-effort; the request still fails closed.
-  }
-}
-
 /** Read and UTF-8 decode a request body without buffering beyond maxBodyBytes. */
 export async function readBoundedPracticeRequestBody(request: Request, maxBodyBytes = PRACTICE_INPUT_LIMITS.maxBodyBytes): Promise<string> {
-  const declaredLength = request.headers.get("content-length")?.trim();
-  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > maxBodyBytes) {
-    if (request.body) {
-      try {
-        await request.body.cancel();
-      } catch {
-        // Cancellation is best-effort; no body bytes are consumed here.
-      }
-    }
-    return invalid();
-  }
-
-  const reader = request.body?.getReader();
-  if (!reader) return invalid();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
   try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!(value instanceof Uint8Array)) return invalid();
-      totalBytes += value.byteLength;
-      if (totalBytes > maxBodyBytes) {
-        await cancelReader(reader);
-        return invalid();
-      }
-      chunks.push(value);
-    }
-  } catch {
-    return invalid();
-  }
-
-  const bytes = new Uint8Array(totalBytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true }).decode(await readBoundedRequestBytes(request, maxBodyBytes));
   } catch {
     return invalid();
   }

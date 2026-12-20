@@ -4,6 +4,7 @@ import "server-only";
 import { Prisma, QuestionType } from "@prisma/client";
 import { diagnosticV2Cohort, diagnosticV2Enabled, pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import { contestPublishedLinksWhere } from "@/lib/contests";
 import { prisma } from "@/lib/prisma";
 import {
   buildNotificationFeed,
@@ -17,6 +18,7 @@ import {
 function upcomingPublicContestWhere(now: Date): Prisma.ContestWhereInput {
   const windowEnd = new Date(now.getTime() + UPCOMING_CONTEST_WINDOW_MS);
   const baseWhere: Prisma.ContestWhereInput = {
+    ...contestPublishedLinksWhere,
     visibility: "PUBLIC",
     slug: { not: openingContestSlug },
     status: "SCHEDULED",
@@ -100,10 +102,10 @@ export async function getPublicNotificationFeed(options: {
   filter?: NotificationFilter;
   limit?: number;
   now?: Date;
-} = {}): Promise<NotificationFeedResponse> {
+} = {}, db: Prisma.TransactionClient = prisma): Promise<NotificationFeedResponse> {
   const now = options.now ?? new Date();
   const [contests, announcements] = await Promise.all([
-    prisma.contest.findMany({
+    db.contest.findMany({
       where: upcomingPublicContestWhere(now),
       select: {
         id: true,
@@ -120,7 +122,7 @@ export async function getPublicNotificationFeed(options: {
       orderBy: [{ startsAt: "asc" }, { id: "asc" }],
       take: 50,
     }),
-    prisma.adminAnnouncement.findMany({
+    db.adminAnnouncement.findMany({
       where: visibleAnnouncementsWhere(now, options.userId),
       select: {
         id: true,
@@ -143,7 +145,7 @@ export async function getPublicNotificationFeed(options: {
 
   const readKeys = new Set<string>();
   if (options.userId && candidateKeys.length > 0) {
-    const reads = await prisma.userNotificationRead.findMany({
+    const reads = await db.userNotificationRead.findMany({
       where: {
         userId: options.userId,
         notificationKey: { in: candidateKeys },
@@ -168,46 +170,50 @@ export async function getPublicNotificationFeed(options: {
   };
 }
 
+const MAX_NOTIFICATION_RECEIPTS = 512;
+
+async function recordNotificationReads(userId: string, key?: string, now = new Date()) {
+  return prisma.$transaction(async (tx) => {
+    // Serialize retention and inserts for this account while allowing other
+    // accounts to mark the same public item independently.
+    const lock = "notification-read:" + userId;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lock}, 0))::text`;
+    const feed = await getPublicNotificationFeed({ userId, now }, tx);
+    const targets = key ? feed.items.filter((item) => item.key === key) : feed.items;
+    if (key && !targets.length) return { ok: false as const, message: "Thông báo chưa khả dụng." };
+    const unread = targets.filter(({ isRead }) => !isRead);
+    if (unread.length === 0) return { ok: true as const, markedCount: 0 };
+
+    const { count } = await tx.userNotificationRead.createMany({
+      data: unread.map(({ key: notificationKey }) => ({ userId, notificationKey, readAt: now })),
+      skipDuplicates: true,
+    });
+    const visibleKeys = feed.items.map(({ key: visibleKey }) => visibleKey);
+    // Keep the current feed and the most recent prior receipts. A touched
+    // account with a legacy backlog shrinks by at most one batch per write.
+    const historyLimit = MAX_NOTIFICATION_RECEIPTS - visibleKeys.length;
+    await tx.$executeRaw`
+      DELETE FROM "UserNotificationRead"
+      WHERE "id" IN (
+        SELECT "id" FROM "UserNotificationRead"
+        WHERE "userId" = ${userId} AND "notificationKey" NOT IN (${Prisma.join(visibleKeys)})
+        ORDER BY "readAt" DESC, "id" DESC
+        OFFSET ${historyLimit} LIMIT ${MAX_NOTIFICATION_RECEIPTS}
+      )
+    `;
+    return { ok: true as const, markedCount: count };
+  });
+}
+
 export async function markNotificationReadForUser(userId: string, notificationKey: string) {
   if (!isValidNotificationKey(notificationKey)) {
     return { ok: false as const, message: "Mã thông báo không hợp lệ." };
   }
-  if (notificationKey === `announcement:${diagnosticRolloutAnnouncementId}`) {
-    const visible = await prisma.adminAnnouncement.findFirst({
-      where: { AND: [{ id: diagnosticRolloutAnnouncementId }, visibleAnnouncementsWhere(new Date(), userId)] },
-      select: { id: true },
-    });
-    if (!visible) return { ok: false as const, message: "Thông báo chưa khả dụng." };
-  }
-  await prisma.userNotificationRead.upsert({
-    where: {
-      userId_notificationKey: {
-        userId,
-        notificationKey,
-      },
-    },
-    update: {},
-    create: {
-      userId,
-      notificationKey,
-    },
-  });
-  return { ok: true as const };
+  return recordNotificationReads(userId, notificationKey);
 }
 
 export async function markAllNotificationsReadForUser(userId: string, now = new Date()) {
-  const feed = await getPublicNotificationFeed({ userId, now });
-  const unreadKeys = feed.items.filter((item) => !item.isRead).map((item) => item.key);
-  if (unreadKeys.length > 0) {
-    await prisma.userNotificationRead.createMany({
-      data: unreadKeys.map((notificationKey) => ({
-        userId,
-        notificationKey,
-      })),
-      skipDuplicates: true,
-    });
-  }
-  return { ok: true as const, markedCount: unreadKeys.length };
+  return recordNotificationReads(userId, undefined, now);
 }
 
 export async function listAdminAnnouncements() {

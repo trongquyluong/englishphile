@@ -6,13 +6,13 @@ vi.mock("@/lib/prisma", () => ({ prisma: {
   $transaction: mocks.transaction,
   contestAttempt: { findFirst: mocks.attempt, updateMany: mocks.update, findUniqueOrThrow: mocks.result },
 } }));
-import { ContestSubmissionConflict, submitContestAttempt, type ContestWithProblems } from "@/lib/contests";
+import { contestQuestionVersion, ContestSubmissionConflict, submitContestAttempt, type ContestWithProblems } from "@/lib/contests";
 
 function fixture(answer = "A", skillType = "READING") {
   return {
     id: "contest", durationMinutes: null, endsAt: null, problems: [],
     sections: [{ id: "section", title: "Reading", skillType, audioUrl: null, transcript: null, metadata: null,
-      questions: [{ id: "question", type: "MCQ", prompt: "Question", rootWord: null, optionsJson: null,
+      questions: [{ id: "question", updatedAt: new Date("2026-01-01"), type: "MCQ", prompt: "Question", rootWord: null, optionsJson: null,
         answerJson: { correctOptionId: answer }, explanation: null, metadata: null }] }],
   } as unknown as ContestWithProblems;
 }
@@ -21,8 +21,9 @@ describe("contest submission current-content boundary", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    vi.stubEnv("SESSION_SECRET", "synthetic-contest-submit-unit-secret");
     mocks.query.mockResolvedValue([{ id: "contest" }]);
-    mocks.attempt.mockResolvedValue({ id: "attempt", status: "IN_PROGRESS", startedAt: new Date() });
+    mocks.attempt.mockResolvedValue({ id: "attempt", status: "IN_PROGRESS", startedAt: new Date(), questionVersion: contestQuestionVersion(fixture()) });
     mocks.update.mockResolvedValue({ count: 1 });
     mocks.result.mockResolvedValue({ id: "attempt", status: "SUBMITTED" });
     mocks.transaction.mockImplementation(async (callback) => callback({

@@ -163,6 +163,7 @@ export function TimedContestForm({ contestId, slug, attempt, version, deadline, 
     }}>
       <input type="hidden" name="contestId" value={contestId} />
       <input type="hidden" name="attemptId" value={attempt} />
+      <input type="hidden" name="questionVersion" value={version} />
       <fieldset disabled={expired || !ready || submitting || connection === "auth" || connection === "changed"} className="grid min-w-0 gap-5" onInput={edit}>
         <legend className="sr-only">Câu hỏi trong đề</legend>
         {children}

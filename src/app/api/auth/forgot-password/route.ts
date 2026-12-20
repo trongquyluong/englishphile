@@ -3,6 +3,7 @@ import "server-only";
 import { requestPasswordReset } from "@/lib/auth/email-auth-service";
 import {
   authJson,
+  equalizeAnonymousAuthResponse,
   getAuthRequestSourceKey,
   parseBoundedAuthJson,
   requireValidAuthOrigin,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/auth/request-context";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
@@ -20,6 +22,7 @@ export async function POST(request: Request) {
   if (!parsed.ok) return parsed.response;
 
   const sourceKey = await getAuthRequestSourceKey();
+  const startedAt = performance.now();
   const result = await requestPasswordReset({
     email: stringField(parsed.data, "email"),
     sourceKey,
@@ -38,6 +41,7 @@ export async function POST(request: Request) {
     );
   }
 
+  await equalizeAnonymousAuthResponse(startedAt);
   return authJson(
     {
       ok: true,

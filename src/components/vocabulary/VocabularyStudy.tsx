@@ -115,7 +115,8 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
 
   useEffect(() => {
     if (!ownerId) return;
-    const client = createVocabularyProgressSync(ownerId);
+    const itemIds = new Set(items.map(({ id }) => id));
+    const client = createVocabularyProgressSync(ownerId, (id) => itemIds.has(id));
     sync.current = client;
     let active = true;
     const reconcile = () => {
@@ -134,7 +135,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
       client.dispose();
       sync.current = null;
     };
-  }, [ownerId]);
+  }, [items, ownerId]);
   const sharePath = `/vocabulary?level=${level}` + (kind === "all" ? "" : `&kind=${kind}`);
   const total = run?.mode === "match" ? run.groups.length : run?.steps.length ?? 0;
   const finished = run !== null && run.index >= total;

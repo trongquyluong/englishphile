@@ -13,21 +13,22 @@ const contest = {
   id: "contest-1",
   durationMinutes: null,
   endsAt: null,
-  problems: [{ id: "cp1", problemId: "p1", section: "Use of English", problem: { title: "Problem", questions: [{ id: "q1", updatedAt: new Date("2026-12-11T08:00:00Z"), type: "MCQ", prompt: "Presented prompt", rootWord: null, answer: { correctOptionId: "A", sentinel: "CANONICAL_SENTINEL" }, explanation: "EXPLANATION_SENTINEL" }] } }],
+  problems: [{ id: "cp1", problemId: "p1", section: "Use of English", problem: { title: "Problem", contentStatus: "PUBLISHED", questions: [{ id: "q1", contentStatus: "PUBLISHED", updatedAt: new Date("2026-12-11T08:00:00Z"), type: "MCQ", prompt: "Presented prompt", rootWord: null, answer: { correctOptionId: "A", sentinel: "CANONICAL_SENTINEL" }, explanation: "EXPLANATION_SENTINEL" }] } }],
   sections: [],
 } as unknown as ContestWithProblems;
 
 describe("contest finalization storage boundary with mocked repository", () => {
   beforeEach(() => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
+    vi.stubEnv("SESSION_SECRET", "synthetic-contest-storage-unit-secret");
     vi.clearAllMocks();
     mocks.query.mockResolvedValue([{ id: "contest-1" }]);
     mocks.contest.mockResolvedValue(contest);
     mocks.transaction.mockImplementation(async (callback) => callback({
-      $queryRaw: mocks.query, contest: { findUnique: mocks.contest },
+      $queryRaw: mocks.query, contest: { findUnique: mocks.contest, findUniqueOrThrow: mocks.contest },
       contestAttempt: { findFirst: mocks.findFirst, update: mocks.update, updateMany: mocks.updateMany, findUniqueOrThrow: mocks.findUniqueOrThrow },
     }));
-    mocks.findFirst.mockResolvedValue({ id: "attempt-1", status: "IN_PROGRESS", startedAt: new Date() });
+    mocks.findFirst.mockResolvedValue({ id: "attempt-1", status: "IN_PROGRESS", startedAt: new Date(), questionVersion: contestQuestionVersion(contest) });
     mocks.updateMany.mockResolvedValue({ count: 1 });
     mocks.findUniqueOrThrow.mockResolvedValue({ id: "attempt-1", status: "SUBMITTED" });
     mocks.check.mockReturnValue({ isCorrect: true, correctAnswer: "CANONICAL_SENTINEL", feedback: "EXPLANATION_SENTINEL" });
@@ -49,7 +50,7 @@ describe("contest finalization storage boundary with mocked repository", () => {
     await expect(submitContestAttempt(contest, "attempt-1", "other-user", {}, {})).rejects.toThrow();
     expect(mocks.updateMany).not.toHaveBeenCalled();
 
-    mocks.findFirst.mockResolvedValueOnce({ id: "attempt-1", status: "IN_PROGRESS", startedAt: new Date() });
+    mocks.findFirst.mockResolvedValueOnce({ id: "attempt-1", status: "IN_PROGRESS", startedAt: new Date(), questionVersion: contestQuestionVersion(contest) });
     mocks.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(submitContestAttempt(contest, "attempt-1", "user-1", { p1: { q1: "learner" } })).rejects.toThrow();
     expect(mocks.findUniqueOrThrow).not.toHaveBeenCalled();
@@ -58,9 +59,9 @@ describe("contest finalization storage boundary with mocked repository", () => {
   it("leaves an expired pre-migration attempt without a snapshot unsubmitted", async () => {
     const timedContest = { ...contest, durationMinutes: 1 };
     const startedAt = new Date("2026-12-12T08:00:00Z");
-    mocks.contest.mockResolvedValueOnce(timedContest);
+    mocks.contest.mockResolvedValue(timedContest);
     mocks.findFirst.mockResolvedValueOnce({ id: "attempt-1", status: "IN_PROGRESS", startedAt, deadline: null, draftFields: null });
-    mocks.query.mockResolvedValueOnce([{ id: "contest-1" }]).mockResolvedValueOnce([{ now: new Date("2026-12-12T08:02:00Z") }]);
+    mocks.query.mockResolvedValueOnce([{ id: "contest-1" }]).mockResolvedValueOnce([{ id: "p1" }]).mockResolvedValueOnce([{ now: new Date("2026-12-12T08:02:00Z") }]);
 
     await expect(submitContestAttempt(timedContest, "attempt-1", "user-1", {}, {}, { operation: "read" })).rejects.toBeInstanceOf(ContestSnapshotUnavailable);
     expect(mocks.check).not.toHaveBeenCalled();
@@ -71,9 +72,9 @@ describe("contest finalization storage boundary with mocked repository", () => {
     const timedContest = { ...contest, durationMinutes: 1 };
     const startedAt = new Date("2026-12-12T08:00:00Z");
     const deadline = new Date("2026-12-12T08:01:00Z");
-    mocks.contest.mockResolvedValueOnce(timedContest);
+    mocks.contest.mockResolvedValue(timedContest);
     mocks.findFirst.mockResolvedValueOnce({ id: "attempt-1", status: "IN_PROGRESS", startedAt, deadline, draftFields: {}, questionVersion: contestQuestionVersion(timedContest) });
-    mocks.query.mockResolvedValueOnce([{ id: "contest-1" }]).mockResolvedValueOnce([{ now: new Date("2026-12-12T08:02:00Z") }]);
+    mocks.query.mockResolvedValueOnce([{ id: "contest-1" }]).mockResolvedValueOnce([{ id: "p1" }]).mockResolvedValueOnce([{ now: new Date("2026-12-12T08:02:00Z") }]);
     mocks.check.mockReturnValueOnce({ isCorrect: false });
 
     await submitContestAttempt(timedContest, "attempt-1", "user-1", {}, {}, { operation: "read" });
@@ -90,9 +91,9 @@ describe("contest finalization storage boundary with mocked repository", () => {
       questionVersion: "previous-version", draftRevision: 1, submittedAt: null, answersJson: null, score: null, total: null,
     };
     const changed = { ...attempt, status: "CONTENT_CHANGED" };
-    mocks.contest.mockResolvedValueOnce(timedContest);
+    mocks.contest.mockResolvedValue(timedContest);
     mocks.findFirst.mockResolvedValueOnce(attempt).mockResolvedValueOnce(changed);
-    mocks.query.mockResolvedValueOnce([{ id: "contest-1" }]).mockResolvedValueOnce([{ now: new Date("2026-12-12T08:02:00Z") }]);
+    mocks.query.mockResolvedValueOnce([{ id: "contest-1" }]).mockResolvedValueOnce([{ id: "p1" }]).mockResolvedValueOnce([{ now: new Date("2026-12-12T08:02:00Z") }]);
     mocks.update.mockResolvedValueOnce(changed);
 
     await expect(submitContestAttempt(timedContest, "attempt-1", "user-1", {}, {}, { operation: "read" })).resolves.toEqual(changed);
@@ -113,7 +114,8 @@ describe("contest finalization storage boundary with mocked repository", () => {
         },
       }],
     } as ContestWithProblems;
-    mocks.contest.mockResolvedValueOnce(oversizedContest);
+    mocks.contest.mockResolvedValue(oversizedContest);
+    mocks.findFirst.mockResolvedValueOnce({ id: "attempt-1", status: "IN_PROGRESS", startedAt: new Date(), questionVersion: contestQuestionVersion(oversizedContest) });
     await expect(submitContestAttempt(oversizedContest, "attempt-1", "user-1", { p1: { q1: "learner" } })).rejects.toThrow("Contest result could not be safely stored.");
     expect(mocks.updateMany).not.toHaveBeenCalled();
   });

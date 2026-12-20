@@ -98,28 +98,14 @@ async function verifyDisposableDatabase(target: DisposableDatabaseTarget) {
       (target.schemaName !== null && identity.schemaName !== target.schemaName)
     ) throw new Error("identity");
 
-    stage = "application-table-enumeration";
-    const applicationTables = await prisma.$queryRaw<Array<{ tableName: string }>>`
-      SELECT table_name AS "tableName"
-      FROM information_schema.tables
-      WHERE table_schema = current_schema()
-        AND table_type = 'BASE TABLE'
-        AND table_name <> '_prisma_migrations'
-    `;
-    stage = "application-table-emptiness";
-    for (const { tableName } of applicationTables) {
-      if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(tableName)) throw new Error("schema");
-      const tableRows = await prisma.$queryRawUnsafe<Array<{ hasRows: boolean }>>(
-        `SELECT EXISTS (SELECT 1 FROM "${tableName}" LIMIT 1) AS "hasRows"`,
-      );
-      if (tableRows[0]?.hasRows) throw new Error("rows");
-    }
+    stage = "application-table-pristine-state";
+    await expectApplicationTablesPristine();
   } catch {
     throw new Error(`Disposable database guard failed at ${stage}.`);
   }
 }
 
-async function expectApplicationTablesEmpty() {
+async function expectApplicationTablesPristine() {
   const applicationTables = await prisma.$queryRaw<Array<{ tableName: string }>>`
     SELECT table_name AS "tableName"
     FROM information_schema.tables
@@ -127,17 +113,25 @@ async function expectApplicationTablesEmpty() {
       AND table_type = 'BASE TABLE'
       AND table_name <> '_prisma_migrations'
   `;
-  const rowPresence: boolean[] = [];
+  // The Gym identity migration inserts two counters on a clean database.
+  // Validate their exact migrated values and require every other table empty.
+  const counters = await prisma.$queryRaw<Array<{ level: string; bank: string; lastNumber: number }>>`
+    SELECT "level"::text, "bank"::text, "lastNumber" FROM "GymNumberCounter" ORDER BY "level"::text, "bank"::text
+  `;
+  expect(counters).toEqual([
+    { level: "THCS", bank: "WRITING", lastNumber: 8 },
+    { level: "THPT", bank: "WRITING", lastNumber: 8 },
+  ]);
   for (const { tableName } of applicationTables) {
+    if (tableName === "GymNumberCounter") continue;
     if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(tableName)) {
       throw new Error("Disposable import database schema is invalid.");
     }
     const rows = await prisma.$queryRawUnsafe<Array<{ hasRows: boolean }>>(
       `SELECT EXISTS (SELECT 1 FROM "${tableName}" LIMIT 1) AS "hasRows"`,
     );
-    rowPresence.push(rows[0]?.hasRows === true);
+    expect(rows[0]?.hasRows).toBe(false);
   }
-  expect(rowPresence.some(Boolean)).toBe(false);
 }
 
 function syntheticProblem(slug: string, topicNames = [fixtureValue("topic")]): NormalizedProblem {
@@ -377,7 +371,7 @@ describe.skipIf(!runPostgresIntegration).sequential(
         if (databaseSafetyVerified) {
           await clearOwnedImportFixture();
           await expectNoOwnedFixtureRows();
-          await expectApplicationTablesEmpty();
+          await expectApplicationTablesPristine();
         }
       } finally {
         vi.unstubAllEnvs();
@@ -390,7 +384,7 @@ describe.skipIf(!runPostgresIntegration).sequential(
         if (databaseSafetyVerified) {
           await clearOwnedImportFixture();
           await expectNoOwnedFixtureRows();
-          await expectApplicationTablesEmpty();
+          await expectApplicationTablesPristine();
         }
         await prisma.$disconnect();
       }

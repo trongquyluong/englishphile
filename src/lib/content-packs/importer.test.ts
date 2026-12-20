@@ -5,23 +5,24 @@ import type { ContentPackFileIdentity } from "@/lib/content-packs/file-identity"
 
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
-  validateJson: vi.fn(),
-  validateCsv: vi.fn(),
+  normalize: vi.fn(),
+  buildPlan: vi.fn(),
   importJson: vi.fn(),
   importCsv: vi.fn(),
 }));
 
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: mocks.transaction } }));
 vi.mock("@/lib/import/json-importer", () => ({
-  validateJsonImport: mocks.validateJson,
   importJsonPayload: mocks.importJson,
 }));
 vi.mock("@/lib/import/csv-importer", () => ({
-  validateCsvRows: mocks.validateCsv,
   importCsvRows: mocks.importCsv,
 }));
 
-import { importContentPackFiles } from "@/lib/content-packs/importer";
+vi.mock("@/lib/import/normalize-file", () => ({ normalizeImportFile: mocks.normalize }));
+vi.mock("@/lib/import/duplicates", () => ({ buildImportPlan: mocks.buildPlan }));
+
+import { importContentPackFiles, validateContentPackFiles } from "@/lib/content-packs/importer";
 
 function plan(ok = true): ImportPlan {
   return {
@@ -124,8 +125,8 @@ const twoFiles = [
 describe("content-pack import orchestrator durability (production orchestrator with mocked collaborators)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.validateJson.mockResolvedValue(plan());
-    mocks.validateCsv.mockResolvedValue(plan());
+    mocks.normalize.mockImplementation((_type: string, content: string) => plan(content !== "INVALID"));
+    mocks.buildPlan.mockImplementation(async (_payload: unknown, issues: unknown[]) => plan(issues.length === 0));
   });
 
   it("stores exact durable totals when all files succeed", async () => {
@@ -149,7 +150,6 @@ describe("content-pack import orchestrator durability (production orchestrator w
 
   it("keeps an invalid file as a durable zero-row failure", async () => {
     setupRepository();
-    mocks.validateJson.mockImplementation(async (content: string) => plan(content !== "INVALID"));
     const result = await importContentPackFiles([
       { fileName: "01-valid.json", content: "VALID" },
       { fileName: "02-invalid.json", content: "INVALID" },
@@ -190,7 +190,7 @@ describe("content-pack import orchestrator durability (production orchestrator w
     expect(result.results.every((item) => item.status === "FAILED" && item.problemsImported === 0 && item.questionsImported === 0)).toBe(true);
     expect(new Set(result.results.map((item) => item.entryId)).size).toBe(2);
     expect(repository.batches).toHaveLength(0);
-    expect(mocks.validateJson).not.toHaveBeenCalled();
+    expect(mocks.buildPlan).not.toHaveBeenCalled();
     expect(mocks.importJson).not.toHaveBeenCalled();
   });
 
@@ -206,7 +206,7 @@ describe("content-pack import orchestrator durability (production orchestrator w
     expect(result.results.filter((item) => item.status === "IMPORTED")).toHaveLength(1);
     expect(result.results.reduce((total, item) => total + item.problemsImported, 0)).toBe(1);
     expect(repository.batches.filter((batch) => batch.status === "IMPORTED")).toHaveLength(1);
-    expect(mocks.validateJson).toHaveBeenCalledTimes(1);
+    expect(mocks.buildPlan).toHaveBeenCalledTimes(1);
     expect(mocks.importJson).toHaveBeenCalledTimes(1);
   });
 
@@ -254,4 +254,13 @@ describe("content-pack import orchestrator durability (production orchestrator w
     ]);
     expect(result.results.map((item) => item.fileName)).toEqual(["02-two.json", "01-one.json"]);
   });
+  it("rejects a combined question budget overflow before building any database-backed plan", async () => {
+    mocks.normalize.mockReturnValue({ payload: { problems: [{ questions: Array(501).fill({}) }] }, issues: [] });
+    await expect(validateContentPackFiles([
+      { fileName: "01-questions.json", content: "ONE" },
+      { fileName: "02-questions.json", content: "TWO" },
+    ])).rejects.toThrow("1.000");
+    expect(mocks.buildPlan).not.toHaveBeenCalled();
+  });
+
 });

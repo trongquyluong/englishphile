@@ -87,6 +87,7 @@ export async function getContestCardAttempts(contestIds: string[], userId: strin
       ORDER BY "submittedAt" DESC, "createdAt" DESC, "id" DESC LIMIT 1
     ) submitted ON true
     WHERE contest."id" IN (${Prisma.join(contestIds)})
+      AND contest."visibility" = 'PUBLIC' AND contest."status" NOT IN ('DRAFT', 'ARCHIVED')
   `;
   const now = new Date();
   return new Map(rows.map(row => {

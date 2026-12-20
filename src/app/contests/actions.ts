@@ -2,13 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
-import { ContestSnapshotUnavailable, ContestSubmissionConflict, createContestAttempt, findContestByIdOrSlug, getContestAvailability, submitContestAttempt } from "@/lib/contests";
+import { ContestAttemptUnavailable, ContestSnapshotUnavailable, ContestSubmissionConflict, createContestAttempt, findContestByIdOrSlug, getContestAvailability, submitContestAttempt } from "@/lib/contests";
 import {
   authorizeContestAccess,
-  getContestAccessGrantIdFromCookie,
+  getContestAttemptAccess,
 } from "@/lib/security/access-grant";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
-import { parseContestAnswerEntries } from "@/lib/security/submission-input";
 import { hasTimedMock } from "@/lib/timed-mock/feature";
 
 /**
@@ -83,12 +82,7 @@ export async function startContestAction(formData: FormData) {
       `/contests/${contest.slug}?error=${encodeURIComponent(availability.reason)}`
     );
 
-  const isAdmin = isContentAdminUser(user);
-  const grantId = isAdmin ? null : await getContestAccessGrantIdFromCookie();
-  const attemptResult = await createContestAttempt(contest, user.id, {
-    grantId,
-    bypassPrivateAccess: isAdmin,
-  });
+  const attemptResult = await createContestAttempt(contest, user.id, await getContestAttemptAccess(user));
   if (!attemptResult.ok) {
     redirect(
       `/contests/${contest.slug}?error=${encodeURIComponent(
@@ -104,7 +98,7 @@ export async function submitContestAction(formData: FormData) {
   const contestId = String(formData.get("contestId") ?? "");
   const attemptId = String(formData.get("attemptId") ?? "");
   const contest = await findContestByIdOrSlug(contestId);
-  if (!contest || !attemptId) redirect("/contests");
+  if (!contest || !attemptId || attemptId.length > 128) redirect("/contests");
   if (hasTimedMock(contest)) redirect(`/contests/${contest.slug}/mock`);
 
   // Rate limit contest submissions
@@ -118,28 +112,15 @@ export async function submitContestAction(formData: FormData) {
       )}`
     );
 
-  const problemQuestionIds = new Map(
-    contest.problems.map((item) => [
-      item.problemId,
-      new Set(item.problem.questions.map((question) => question.id)),
-    ]),
-  );
-  const sectionQuestionIds = new Map(
-    contest.sections.map((section) => [
-      section.id,
-      new Set(section.questions.map((question) => question.id)),
-    ]),
-  );
-
-  const { answersByProblem, answersBySection } = parseContestAnswerEntries(formData.entries(), {
-    problemQuestions: problemQuestionIds,
-    sectionQuestions: sectionQuestionIds,
-  });
-
+  const presentedVersion = formData.get("questionVersion");
   let attempt: Awaited<ReturnType<typeof submitContestAttempt>>;
   try {
-    attempt = await submitContestAttempt(contest, attemptId, user.id, answersByProblem, answersBySection);
+    attempt = await submitContestAttempt(
+      contest, attemptId, user.id, {}, {}, undefined, await getContestAttemptAccess(user),
+      formData.entries(), false, typeof presentedVersion === "string" ? presentedVersion : null,
+    );
   } catch (error) {
+    if (error instanceof ContestAttemptUnavailable) redirect(`/contests/${contest.slug}?error=${encodeURIComponent(error.message)}`);
     if (error instanceof ContestSubmissionConflict || error instanceof ContestSnapshotUnavailable) {
       redirect(`/contests/${contest.slug}/start?attempt=${attemptId}&error=${encodeURIComponent(error.message)}`);
     }

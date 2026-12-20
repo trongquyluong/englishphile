@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { hasTimedMock, openingContestSlug } from "@/lib/timed-mock/feature";
+import { hasTimedMock } from "@/lib/timed-mock/feature";
 import type { ContestAttempt } from "@prisma/client";
 import { Clock, Eye } from "lucide-react";
 import { startContestAction, submitContestAction } from "@/app/contests/actions";
@@ -12,13 +12,13 @@ import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { isContentAdminUser, requireUser } from "@/lib/auth/session";
 import { returnPath } from "@/lib/auth/return-destination";
 import {
-  canFinishArchivedContest, contestContentChangedMessage, contestDeadline, contestDraftFields, contestQuestionVersion,
+  ContestAttemptUnavailable, contestContentChangedMessage, contestDraftFields, contestQuestionVersion,
   expiredContestWithoutSnapshotMessage, findContestByIdOrSlug, getContestAvailability, getContestPlayableCounts,
-  hasTimedContestSnapshot, submitContestAttempt,
+  hasTimedContestSnapshot, loadContestAttempt, submitContestAttempt,
   type ContestWithProblems,
 } from "@/lib/contests";
 import { toLearnerQuestionDTO } from "@/lib/dto/learner-question";
-import { prisma } from "@/lib/prisma";
+import { getContestAttemptAccess } from "@/lib/security/access-grant";
 import { projectListeningMediaPresentation } from "@/lib/questions/listening-contract";
 
 type PageProps = {
@@ -294,11 +294,12 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
   const attemptId = typeof query.attempt === "string" ? query.attempt : "";
   const error = typeof query.error === "string" ? query.error : "";
   const isPreview = query.preview === "1" && isContentAdminUser(user);
-  const contest = await findContestByIdOrSlug(id);
-  if (!contest) redirect("/contests");
-  if (hasTimedMock(contest)) redirect(`/contests/${contest.slug}/mock`);
+  const lookup = await findContestByIdOrSlug(id, { adminPreview: isPreview });
+  if (!lookup) redirect("/contests");
+  if (hasTimedMock(lookup)) redirect(`/contests/${lookup.slug}/mock`);
+  let contest: ContestWithProblems = lookup;
 
-  const renderedAtMs = new Date().getTime();
+  let renderedAtMs = Date.now();
   // Admin preview renders the candidate view without an attempt; nothing is saved.
   let attempt: ContestAttempt | null = null;
   let deadline: Date | null = null;
@@ -306,13 +307,14 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
   let version: string | null = null;
   if (!isPreview) {
     if (!attemptId) redirect(`/contests/${contest.slug}`);
-    attempt = await prisma.contestAttempt.findFirst({
-      where: { id: attemptId, contestId: contest.id, userId: user.id },
-    });
-    if (!attempt) redirect(`/contests/${contest.slug}`);
-    deadline = attempt.deadline ?? contestDeadline(contest, attempt.startedAt);
+    const access = await getContestAttemptAccess(user);
+    const authorized = await loadContestAttempt(contest.id, attemptId, user.id, access, "resume");
+    if (!authorized) redirect(`/contests/${contest.slug}`);
+    ({ contest, attempt } = authorized);
+    renderedAtMs = authorized.now.getTime();
+    deadline = authorized.deadline;
     hasSnapshot = hasTimedContestSnapshot(attempt);
-    version = hasSnapshot ? contestQuestionVersion(contest) : null;
+    version = contestQuestionVersion(contest);
     if (attempt.status === "IN_PROGRESS") {
       const expired = Boolean(deadline && deadline.getTime() <= renderedAtMs);
       if (!hasSnapshot && expired) return (
@@ -322,8 +324,13 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
           <Link href={`/contests/${contest.slug}`} className="btn btn-primary justify-self-start">Quay lại trang đề</Link>
         </section>
       );
-      if (hasSnapshot && (expired || attempt.questionVersion !== version)) {
-        attempt = await submitContestAttempt(contest, attempt.id, user.id, {}, {}, { operation: "read" });
+      if ((hasSnapshot && expired) || ((hasSnapshot || attempt.questionVersion) && attempt.questionVersion !== version)) {
+        try {
+          attempt = await submitContestAttempt(contest, attempt.id, user.id, {}, {}, { operation: "read" }, access);
+        } catch (error) {
+          if (error instanceof ContestAttemptUnavailable) redirect(`/contests/${contest.slug}`);
+          throw error;
+        }
       }
     }
     if (attempt.status === "CONTENT_CHANGED") {
@@ -346,8 +353,6 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
     }
     if (attempt.status !== "IN_PROGRESS") redirect(`/contests/${contest.slug}/result?attempt=${attempt.id}`);
     if (hasSnapshot && attempt.questionVersion !== version) redirect(`/contests/${contest.slug}/start?attempt=${attempt.id}`);
-    if (!deadline && contest.status === "ARCHIVED" && contest.slug === openingContestSlug &&
-        !canFinishArchivedContest(contest, attempt.startedAt)) redirect(`/contests/${contest.slug}`);
   }
 
   // Precompute cumulative offsets for section-based questions
@@ -399,7 +404,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
         </div>
       </header>
 
-      {attempt && deadline && version ? (
+      {attempt && hasSnapshot && deadline && version ? (
         <TimedContestForm contestId={contest.id} slug={contest.slug} attempt={attempt.id} version={version}
           deadline={deadline.getTime()} serverTime={renderedAtMs} fields={contestDraftFields(attempt.draftFields)}
           revision={attempt.draftRevision ?? 0} action={submitContestAction}>
@@ -410,6 +415,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
         <form action={submitContestAction} className="grid gap-5">
           <input type="hidden" name="contestId" value={contest.id} />
           <input type="hidden" name="attemptId" value={attempt.id} />
+          <input type="hidden" name="questionVersion" value={version ?? ""} />
           {error ? <p className="rounded-2xl bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{error}</p> : null}
 
           {examContent}

@@ -8,16 +8,15 @@ import { contestAttemptStatusLabels } from "@/lib/labels";
 import { requireUser } from "@/lib/auth/session";
 import { returnPath } from "@/lib/auth/return-destination";
 import {
-  findContestByIdOrSlug,
+  findContestByIdOrSlug, loadContestAttempt,
 } from "@/lib/contests";
 import { learnerFeedbackForCorrectness } from "@/lib/dto/submission";
 import {
   isFinalizedContestAttemptForResult,
   toLearnerContestResult,
 } from "@/lib/dto/contest-attempt";
-import { getContestListeningTranscriptReviews } from "@/lib/listening-transcript-review";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
-import { prisma } from "@/lib/prisma";
+import { getContestAttemptAccess } from "@/lib/security/access-grant";
 import { getContestPersonalBestForAttempt } from "@/lib/mastery/service";
 import { hasLegacyContestTotal } from "@/lib/contest-card-score";
 import { formatMockPoints } from "@/lib/timed-mock/paper";
@@ -52,22 +51,13 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
   const contest = await findContestByIdOrSlug(id);
   if (!contest || !attemptId) redirect("/contests");
   if (hasTimedMock(contest)) redirect(`/contests/${contest.slug}/mock`);
-  const attempt = await prisma.contestAttempt.findFirst({
-    where: {
-      id: attemptId,
-      contestId: contest.id,
-      userId: user.id,
-      status: { in: ["SUBMITTED", "LATE", "NEEDS_REVIEW"] },
-      submittedAt: { not: null },
-    },
-  });
-  if (!attempt) redirect(`/contests/${contest.slug}`);
+  const authorized = await loadContestAttempt(contest.id, attemptId, user.id, await getContestAttemptAccess(user), "review");
+  if (!authorized) redirect(`/contests/${contest.slug}`);
+  const { attempt, transcripts: listeningTranscripts } = authorized;
   const result = toLearnerContestResult(attempt.answersJson);
   if (!isFinalizedContestAttemptForResult(attempt) || (!result && !hasLegacyContestTotal(attempt))) redirect(`/contests/${contest.slug}`);
-  const [listeningTranscripts, personalBest] = await Promise.all([
-    result ? getContestListeningTranscriptReviews({ attemptId: attempt.id, contestId: contest.id, userId: user.id }) : [],
-    result && attempt.status !== "NEEDS_REVIEW" ? getContestPersonalBestForAttempt(user.id, contest.id, attempt.id) : null,
-  ]);
+  const personalBest = result && attempt.status !== "NEEDS_REVIEW"
+    ? await getContestPersonalBestForAttempt(user.id, contest.id, attempt.id) : null;
 
   return (
     <div className="grid gap-6">

@@ -19,6 +19,7 @@ import {
   generateSlug,
   type ImportProblemWriteStage,
 } from "@/lib/import/duplicates";
+import { assertImportJsonValue, ImportTextLimitExceeded } from "@/lib/import/text-resource-limits";
 import type { ImportExecutionResult, ImportIssue, ImportPlan, NormalizedProblem } from "@/lib/import/types";
 import {
   classifySafePrismaErrorKind,
@@ -283,6 +284,17 @@ export async function executeImportPlanAtomically(
   originalPlan: ImportPlan,
   input: ImportCommitInput,
 ): Promise<ImportExecutionResult> {
+  try {
+    assertImportJsonValue(originalPlan.payload);
+  } catch (error) {
+    if (!(error instanceof ImportTextLimitExceeded)) throw error;
+    return {
+      ...originalPlan, ok: false, status: "FAILED",
+      payload: { ...originalPlan.payload, problems: [] }, preview: [],
+      issues: [{ level: "error", path: "import", message: error.message }],
+      summary: { ...originalPlan.summary, errors: 1 },
+    };
+  }
   const bounds = inspectImportCommitBounds(originalPlan);
   let plan = planWithActualCounts(originalPlan, bounds);
   if (!plan.ok || !bounds.withinBounds) {

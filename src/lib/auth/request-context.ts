@@ -1,5 +1,8 @@
 import "server-only";
 
+import { setTimeout as delay } from "node:timers/promises";
+import { isIP } from "node:net";
+import { readBoundedRequestBytes, RequestBodyLimitExceeded } from "@/lib/security/request-body";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import { getOriginErrorMessage, validateRequestOrigin } from "@/lib/security/request-origin";
@@ -26,53 +29,41 @@ export async function requireValidAuthOrigin(): Promise<NextResponse | null> {
   return null;
 }
 
-/**
- * Extract a request-source identifier suitable for hashed rate-limiting.
- * Prefers platform-verified forwarding headers on Vercel; raw IP is never
- * stored or logged directly (always SHA-256 hashed by the rate limiter).
- */
-export async function getAuthRequestSourceKey(): Promise<string> {
-  const requestHeaders = await headers();
-  const candidates = [
-    requestHeaders.get("x-vercel-forwarded-for"),
-    requestHeaders.get("x-real-ip"),
-    requestHeaders.get("x-forwarded-for"),
-  ];
+/** Use a single validated Vercel edge address, or a shared fail-closed pool. */
+export function trustedAuthSource(requestHeaders: Pick<Headers, "get">, isVercel: boolean): string {
+  const ip = isVercel ? requestHeaders.get("x-vercel-forwarded-for")?.trim() : undefined;
+  if (!ip) return "unknown-source";
+  if (isIP(ip) === 4) return "ip:" + ip;
+  if (ip.includes("%") || isIP(ip) !== 6) return "unknown-source";
 
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    const first = candidate.split(",", 1)[0]?.trim();
-    if (first && first.length <= 128) {
-      return `ip:${first}`;
-    }
+  const canonical = new URL("http://[" + ip + "]/").hostname.slice(1, -1);
+  const mapped = /^::ffff:([a-f0-9]+):([a-f0-9]+)$/.exec(canonical);
+  if (mapped) {
+    const upper = Number.parseInt(mapped[1], 16);
+    const lower = Number.parseInt(mapped[2], 16);
+    return "ip:" + [upper >> 8, upper & 255, lower >> 8, lower & 255].join(".");
   }
+  const [left, right] = canonical.split("::");
+  const prefix = left ? left.split(":") : [];
+  const suffix = right ? right.split(":") : [];
+  const zeros = right === undefined ? [] : Array<string>(8 - prefix.length - suffix.length).fill("0");
+  return "ip6:" + [...prefix, ...zeros, ...suffix].slice(0, 4).join(":");
+}
 
-  const ua = requestHeaders.get("user-agent")?.trim().slice(0, 128) ?? "";
-  return ua ? `ua:${ua}` : "unknown-source";
+export async function getAuthRequestSourceKey(): Promise<string> {
+  return trustedAuthSource(await headers(), process.env.VERCEL === "1");
 }
 
 export async function parseBoundedAuthJson(
   request: Request,
 ): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; response: NextResponse }> {
-  const contentLength = request.headers.get("content-length");
-  if (contentLength && Number(contentLength) > MAX_AUTH_BODY_BYTES) {
-    return {
-      ok: false,
-      response: authJson({ ok: false, code: "PAYLOAD_TOO_LARGE", message: "Yêu cầu quá lớn." }, 413),
-    };
-  }
-
   let rawText: string;
   try {
-    const buffer = await request.arrayBuffer();
-    if (buffer.byteLength > MAX_AUTH_BODY_BYTES) {
-      return {
-        ok: false,
-        response: authJson({ ok: false, code: "PAYLOAD_TOO_LARGE", message: "Yêu cầu quá lớn." }, 413),
-      };
+    rawText = new TextDecoder("utf-8", { fatal: true }).decode(await readBoundedRequestBytes(request, MAX_AUTH_BODY_BYTES));
+  } catch (error) {
+    if (error instanceof RequestBodyLimitExceeded) {
+      return { ok: false, response: authJson({ ok: false, code: "PAYLOAD_TOO_LARGE", message: "Yêu cầu quá lớn." }, 413) };
     }
-    rawText = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-  } catch {
     return {
       ok: false,
       response: authJson({ ok: false, code: "INVALID_JSON", message: "Dữ liệu gửi lên không hợp lệ." }, 400),
@@ -99,4 +90,12 @@ export async function parseBoundedAuthJson(
 export function stringField(data: Record<string, unknown>, key: string): string {
   const value = data[key];
   return typeof value === "string" ? value : "";
+}
+
+// Match the path that waits for the 8-second provider transport and usually
+// finishes its database work within the remaining margin. Only admitted,
+// syntactically valid requests reach this wait.
+export async function equalizeAnonymousAuthResponse(startedAt: number) {
+  const remaining = 10_000 - (performance.now() - startedAt);
+  if (remaining > 0) await delay(remaining);
 }

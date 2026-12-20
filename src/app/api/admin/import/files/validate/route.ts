@@ -1,21 +1,10 @@
+import { readTextImportRequest, parseImportFiles } from "@/lib/import/request-input";
+import { ImportTextLimitExceeded } from "@/lib/import/text-resource-limits";
 import { NextResponse } from "next/server";
 import { requireContentAdminApi } from "@/lib/auth/content-admin-api";
-import { validateContentPackFiles, type ContentPackInputFile } from "@/lib/content-packs/importer";
+import { validateContentPackFiles } from "@/lib/content-packs/importer";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
-
-function normalizeFiles(value: unknown): ContentPackInputFile[] {
-  if (!Array.isArray(value)) return [];
-  return value
-    .map((item) => {
-      if (!item || typeof item !== "object") return null;
-      const file = item as Record<string, unknown>;
-      const fileName = typeof file.fileName === "string" ? file.fileName.trim() : "";
-      const content = typeof file.content === "string" ? file.content : "";
-      return fileName && content.trim() ? { fileName, content } : null;
-    })
-    .filter((item): item is ContentPackInputFile => Boolean(item));
-}
 
 export async function POST(request: Request) {
   const authorization = await requireContentAdminApi();
@@ -36,12 +25,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Bạn kiểm tra file quá nhanh. Hãy đợi ${limit.retryAfterSeconds} giây rồi thử lại.` }, { status: 429 });
   }
 
-  const body = (await request.json()) as { files?: unknown };
-  const files = normalizeFiles(body.files);
-  if (!files.length) {
-    return NextResponse.json({ error: "Chưa có file JSON/CSV hợp lệ." }, { status: 400 });
+  const input = await readTextImportRequest(request);
+  if (!input.ok) return NextResponse.json({ error: input.message }, { status: input.status });
+  const { body } = input;
+  let files: ReturnType<typeof parseImportFiles>;
+  try {
+    files = parseImportFiles(body.files);
+  } catch (error) {
+    if (!(error instanceof ImportTextLimitExceeded)) throw error;
+    return NextResponse.json({ error: error.message }, { status: 413 });
   }
+  if (!files) return NextResponse.json({ error: "Chưa có file JSON/CSV hợp lệ." }, { status: 400 });
 
-  const result = await validateContentPackFiles(files);
-  return NextResponse.json(result);
+  try {
+    return NextResponse.json(await validateContentPackFiles(files));
+  } catch (error) {
+    if (error instanceof ImportTextLimitExceeded) return NextResponse.json({ error: error.message }, { status: 413 });
+    throw error;
+  }
 }

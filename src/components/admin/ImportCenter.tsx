@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  MAX_FILE_SIZE_BYTES, MAX_IMPORT_FILENAME_LENGTH, MAX_TEXT_IMPORT_FILES, MAX_TEXT_IMPORT_REQUEST_BYTES,
+  MAX_TEXT_IMPORT_TOTAL_FILE_BYTES,
+} from "@/lib/import/resource-limits";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -252,6 +256,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
   const [isWorking, setIsWorking] = useState(false);
   const [publishImmediately, setPublishImmediately] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const readingFiles = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const importKind: ImportKind = activeTab === "csv" ? "CSV" : "JSON";
@@ -377,21 +382,47 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
   };
 
   const handleFiles = async (fileList: FileList | null) => {
-    if (!fileList?.length) return;
+    if (readingFiles.current || isWorking || !fileList?.length) return;
+    setSelectedFiles([]);
+    setFilePlan(null);
+    setFileImportResult(null);
+    if (fileList.length > MAX_TEXT_IMPORT_FILES) {
+      setMessage("Mỗi lần chỉ được chọn tối đa 24 file.");
+      return;
+    }
     const files = Array.from(fileList);
     const accepted = files.filter((file) => /\.(json|csv)$/i.test(file.name));
     const zipCount = files.filter((file) => /\.zip$/i.test(file.name)).length;
     const rejectedCount = files.length - accepted.length;
-    const nextFiles = await Promise.all(
-      accepted.map(async (file) => ({
-        fileName: file.name,
-        content: await file.text(),
-        size: file.size,
-      })),
-    );
+    if (accepted.some((file) => file.size > MAX_FILE_SIZE_BYTES || file.name.length > MAX_IMPORT_FILENAME_LENGTH)) {
+      setMessage("Mỗi file JSON/CSV chỉ được tối đa 2 MiB và tên file tối đa 180 ký tự.");
+      return;
+    }
+    if (accepted.reduce((total, file) => total + file.size, 0) > MAX_TEXT_IMPORT_TOTAL_FILE_BYTES) {
+      setMessage("Tổng kích thước file vượt 3 MiB. Hãy chia gói thành nhiều lượt.");
+      return;
+    }
+
+    readingFiles.current = true;
+    const nextFiles: { fileName: string; content: string; size: number }[] = [];
+    setIsWorking(true);
+    try {
+      for (const file of accepted) {
+        nextFiles.push({ fileName: file.name, content: await file.text(), size: file.size });
+      }
+      const payload = JSON.stringify({ files: nextFiles });
+      if (new TextEncoder().encode(payload).byteLength + 32 > MAX_TEXT_IMPORT_REQUEST_BYTES) {
+        setMessage("Dữ liệu gửi vượt 4 MiB. Hãy chia gói thành nhiều lượt.");
+        return;
+      }
+    } catch {
+      setMessage("Không đọc được file. Vui lòng chọn lại.");
+      return;
+    } finally {
+      readingFiles.current = false;
+      setIsWorking(false);
+    }
     setSelectedFiles(nextFiles);
-    setFilePlan(null);
-    setFileImportResult(null);
     setMessage(
       rejectedCount > 0
         ? `Đã chọn ${nextFiles.length} file JSON/CSV. ${zipCount ? "ZIP chưa hỗ trợ trực tiếp; hãy giải nén rồi chọn nhiều file. " : ""}${rejectedCount} file không hỗ trợ đã bị bỏ qua.`

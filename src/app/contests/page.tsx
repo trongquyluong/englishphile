@@ -6,6 +6,7 @@ import { hasTimedMock, openingContestSlug, timedMockEnabled } from "@/lib/timed-
 import { admissionExamSlugs } from "@/lib/timed-mock/admission-editions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { authUrl } from "@/lib/auth/return-destination";
+import { contestPublishedLinksWhere } from "@/lib/contests";
 import { contestListingState, contestTabs } from "@/lib/contest-listing";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
@@ -95,6 +96,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
   const now = new Date();
   const listeningEnabled = isListeningLearnerEnabled();
   const { contests, safeStructure } = level ? await listContests({
+    ...contestPublishedLinksWhere,
     visibility: { in: ["PUBLIC", "PRIVATE"] },
     status: { notIn: ["DRAFT", "ARCHIVED"] },
     slug: { not: openingContestSlug },

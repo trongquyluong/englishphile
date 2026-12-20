@@ -1,12 +1,14 @@
 import { Prisma } from "@prisma/client";
 import { cache } from "react";
+import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
+import { isCatalogVocabularyId, vocabularyCatalogIds } from "./catalog.server";
 import { prisma } from "@/lib/prisma";
 import { masteredVocabularyStage, type Progress } from "./model";
 import { parseVocabularySyncEntries, summarizeVocabularyProgress } from "./sync";
 
 export async function getUserVocabularyProgress(userId: string) {
   const rows = await prisma.userVocabularyProgress.findMany({
-    where: { userId },
+    where: { userId, itemId: { in: vocabularyCatalogIds } },
     select: { itemId: true, stage: true, dueAt: true, attempts: true },
   });
   const progress: Progress = Object.fromEntries(rows.map(({ itemId, stage, dueAt, attempts }) =>
@@ -15,21 +17,35 @@ export async function getUserVocabularyProgress(userId: string) {
   return { progress, ...summarizeVocabularyProgress(progress, Date.now()) };
 }
 
+export function countMasteredVocabularyItems(userId: string) {
+  return prisma.userVocabularyProgress.count({
+    where: { userId, itemId: { in: vocabularyCatalogIds }, stage: { gte: masteredVocabularyStage } },
+  });
+}
+
 export const getUserVocabularySummary = cache(async (userId: string) => {
   const now = new Date();
   const [dueCount, totalTracked, masteredCount] = await Promise.all([
-    prisma.userVocabularyProgress.count({ where: { userId, dueAt: { lte: now } } }),
-    prisma.userVocabularyProgress.count({ where: { userId } }),
-    prisma.userVocabularyProgress.count({ where: { userId, stage: { gte: masteredVocabularyStage } } }),
+    prisma.userVocabularyProgress.count({ where: { userId, itemId: { in: vocabularyCatalogIds }, dueAt: { lte: now } } }),
+    prisma.userVocabularyProgress.count({ where: { userId, itemId: { in: vocabularyCatalogIds } } }),
+    countMasteredVocabularyItems(userId),
   ]);
   return { dueCount, totalTracked, masteredCount };
 });
 
 export class InvalidVocabularyProgress extends Error {}
+export class VocabularyProgressThrottled extends Error {}
 
 export async function syncUserVocabularyProgress(userId: string, entries: unknown) {
   const rows = parseVocabularySyncEntries(entries);
-  if (!rows) throw new InvalidVocabularyProgress("Invalid vocabulary progress");
+  if (!rows || rows.some(({ itemId }) => !isCatalogVocabularyId(itemId))) {
+    throw new InvalidVocabularyProgress("Invalid vocabulary progress");
+  }
+  if (rows.length) {
+    const limit = await checkConfiguredRateLimit(RATE_LIMITS.VOCABULARY_SYNC(userId));
+    if (limit.status === "rate-limited") throw new VocabularyProgressThrottled();
+    if (limit.status !== "allowed") throw new Error("Vocabulary rate limiter unavailable");
+  }
 
   return prisma.$transaction(async (tx) => {
     let synced = 0;
@@ -53,7 +69,7 @@ export async function syncUserVocabularyProgress(userId: string, entries: unknow
               ("UserVocabularyProgress"."attempts", "UserVocabularyProgress"."dueAt")
       `;
     }
-    const dueCount = await tx.userVocabularyProgress.count({ where: { userId, dueAt: { lte: new Date() } } });
+    const dueCount = await tx.userVocabularyProgress.count({ where: { userId, itemId: { in: vocabularyCatalogIds }, dueAt: { lte: new Date() } } });
     return { synced, dueCount };
   });
 }

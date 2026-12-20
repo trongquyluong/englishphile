@@ -35,7 +35,7 @@ function safeChildFailureClass(output) {
   if (/database guard failed at identity-query/i.test(output)) return "vitest-identity-query";
   if (/database guard failed at identity-value/i.test(output)) return "vitest-identity-value";
   if (/database guard failed at application-table-enumeration/i.test(output)) return "vitest-table-enumeration";
-  if (/database guard failed at application-table-emptiness/i.test(output)) return "vitest-table-emptiness";
+  if (/database guard failed at application-table-pristine-state/i.test(output)) return "vitest-application-pristine-state";
   if (/P1001|could not connect|can't reach|connection|ECONN/i.test(output)) return "connection";
   if (/unknown (?:or unexpected )?option|unknown command|usage:/i.test(output)) return "invocation";
   if (/ENOENT|no such file|cannot find/i.test(output)) return "filesystem";

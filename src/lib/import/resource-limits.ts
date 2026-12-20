@@ -45,3 +45,20 @@ export function hasValidXlsxSignature(buffer: ArrayBuffer): boolean {
   }
   return true;
 }
+
+export const MAX_XLSX_ENTRIES = 128;
+export const MAX_XLSX_ENTRY_BYTES = 4 * 1024 * 1024;
+export const MAX_XLSX_EXPANDED_BYTES = 16 * 1024 * 1024;
+export const MAX_XLSX_COMPRESSION_RATIO = 200;
+export const MAX_XLSX_XML_MARKUP = 160_000;
+
+export const MAX_TEXT_IMPORT_REQUEST_BYTES = 4 * 1024 * 1024;
+export const MAX_TEXT_IMPORT_TOTAL_FILE_BYTES = 3 * 1024 * 1024;
+export const MAX_TEXT_IMPORT_FILES = 24;
+export const MAX_IMPORT_FILENAME_LENGTH = 180;
+export const MAX_IMPORT_STRING_LENGTH = 20_000;
+export const MAX_IMPORT_JSON_DEPTH = 24;
+export const MAX_IMPORT_JSON_ITEMS = 1000;
+export const MAX_IMPORT_JSON_NODES = 75_000;
+export const MAX_IMPORT_CSV_ROWS = 1001; // header plus 1,000 questions
+export const MAX_IMPORT_CSV_COLUMNS = 64;

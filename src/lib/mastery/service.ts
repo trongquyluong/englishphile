@@ -4,6 +4,7 @@ import { isFinalizedContestAttemptForResult } from "@/lib/dto/contest-attempt";
 import { skillLabels, skillOrder } from "@/lib/labels";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { prisma } from "@/lib/prisma";
+import { countMasteredVocabularyItems } from "@/lib/vocabulary/progress-service";
 import type { MockResult } from "@/lib/timed-mock/scoring";
 import type { MockState } from "@/lib/timed-mock/service";
 import {
@@ -93,7 +94,7 @@ export async function getUserMasterySummary(userId: string): Promise<MasterySumm
       prisma.userStreak.findUnique({
         where: { userId }, select: { longestStreak: true, totalActiveDays: true, weeklyGoalsHit: true },
       }),
-      prisma.userVocabularyProgress.count({ where: { userId, stage: { gte: 4 } } }),
+      countMasteredVocabularyItems(userId),
     ]);
 
     const skillProfiles = includeHistory && !profiles.length ? await getStudentSkillStats(userId) : profiles;

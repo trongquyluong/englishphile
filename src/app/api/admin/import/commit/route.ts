@@ -1,3 +1,5 @@
+import { readTextImportRequest } from "@/lib/import/request-input";
+import { assertImportFileSize, ImportTextLimitExceeded } from "@/lib/import/text-resource-limits";
 import { NextResponse } from "next/server";
 import { importCsvRows } from "@/lib/import/csv-importer";
 import { importJsonPayload } from "@/lib/import/json-importer";
@@ -25,21 +27,26 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Bạn import quá nhanh. Hãy đợi ${limit.retryAfterSeconds} giây rồi thử lại.` }, { status: 429 });
   }
 
-  const body = (await request.json()) as {
-    importType?: "JSON" | "CSV";
-    content?: string;
-    publishImmediately?: boolean;
-  };
+  const input = await readTextImportRequest(request);
+  if (!input.ok) return NextResponse.json({ error: input.message }, { status: input.status });
+  const { body } = input;
 
-  if (!body.content?.trim()) {
+  if (typeof body.content !== "string" || !body.content.trim()) {
     return NextResponse.json({ error: "Nội dung import đang trống." }, { status: 400 });
+  }
+
+  try {
+    assertImportFileSize(body.content);
+  } catch (error) {
+    if (!(error instanceof ImportTextLimitExceeded)) throw error;
+    return NextResponse.json({ error: error.message }, { status: 413 });
   }
 
   try {
     const result =
       body.importType === "CSV"
-        ? await importCsvRows(body.content, user.id, { publishImmediately: body.publishImmediately })
-        : await importJsonPayload(body.content, user.id, { publishImmediately: body.publishImmediately });
+        ? await importCsvRows(body.content, user.id, { publishImmediately: body.publishImmediately === true })
+        : await importJsonPayload(body.content, user.id, { publishImmediately: body.publishImmediately === true });
     return NextResponse.json(result, { status: result.status === "FAILED" ? 422 : 200 });
   } catch (error) {
     if (isContentAdminTransactionAuthorizationError(error)) {

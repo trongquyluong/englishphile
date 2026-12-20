@@ -46,7 +46,9 @@
     "postcss": "8.5.23",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "saxes": "5.0.1",
     "sharp": "0.35.5",
+    "yauzl": "3.4.0",
     "zod": "^4.6.6"
   },
   "devDependencies": {
@@ -54,6 +56,7 @@
     "@types/node": "^20.19.43",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/yauzl": "3.4.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "music-metadata": "^11.14.0",
@@ -73,14 +76,15 @@
       "unzipper": "0.12.5",
       "uuid": "11.1.1"
     },
-    "readdir-glob": "3.0.0",
+    "readdir-glob": "4.0.0",
     "archiver-utils": {
-      "glob": "13.0.6"
+      "glob": "14.0.9"
     },
     "minimatch@10.2.5": {
       "brace-expansion": "5.0.12"
     },
     "@prisma/config": {
+      "deepmerge-ts": "8.0.0",
       "effect": "3.22.1"
     },
     "@vercel/cli-config": {

@@ -3,10 +3,12 @@ import { Prisma } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { GET } from "@/app/api/mastery/summary/route";
 import { skillOrder } from "@/lib/labels";
+import { vocabularyCatalogIds } from "@/lib/vocabulary/catalog.server";
 import { prisma } from "@/lib/prisma";
 import { getContestPersonalBestForAttempt, getTimedMockPersonalBestForAttempt, getUserMasterySummary } from "./service";
 
 const session = vi.hoisted(() => ({ user: null as { id: string } | null }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: async () => session.user }));
 
 const databaseName = "englishphile_mastery_phase3_test";
@@ -71,9 +73,10 @@ describe.skipIf(process.env.RUN_MASTERY_POSTGRES_INTEGRATION !== "1")("mastery o
       prisma.userTopicProfile.createMany({ data: [{ userId: owner, topicId, attempted: 11, accuracy: 0.7 }] }),
       prisma.userStreak.createMany({ data: [{ userId: owner, longestStreak: 12, totalActiveDays: 34, weeklyGoalsHit: 4 }] }),
       prisma.userVocabularyProgress.createMany({ data: [
-        { userId: owner, itemId: "a", stage: 4, dueAt: savedAt, attempts: 5 },
-        { userId: owner, itemId: "b", stage: 3, dueAt: savedAt, attempts: 3 },
-        { userId: peer, itemId: "c", stage: 4, dueAt: savedAt, attempts: 5 },
+        { userId: owner, itemId: vocabularyCatalogIds[0], stage: 4, dueAt: savedAt, attempts: 5 },
+        { userId: owner, itemId: vocabularyCatalogIds[1], stage: 3, dueAt: savedAt, attempts: 3 },
+        { userId: owner, itemId: "unknown-historical-item", stage: 4, dueAt: savedAt, attempts: 5 },
+        { userId: peer, itemId: vocabularyCatalogIds[2], stage: 4, dueAt: savedAt, attempts: 5 },
       ] }),
       prisma.contestAttempt.createMany({ data: [
         attempt("first", 7, 10, { submittedAt: timeAt(1), status: "LATE" }),
