@@ -24,7 +24,7 @@ function Block({ block }: { block: WikiBlock }) {
         lang={block.lang}
         className={(block.ordered ? "list-decimal" : "list-disc") + " grid gap-2 pl-6 marker:text-accent"}
       >
-        {block.items.map((item) => <li key={item} className={block.preserveLines ? "whitespace-pre-line" : undefined}>{renderInlineText(item)}</li>)}
+        {block.items.map((item) => <li key={item} className={block.preserveLines ? "whitespace-pre-line wrap-anywhere" : undefined}>{renderInlineText(item)}</li>)}
       </List>;
     }
     case "table":
