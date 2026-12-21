@@ -86,12 +86,11 @@ export function MockResult({ result, personalBest, writing, grading, href, busy,
         <ul className="mt-3 divide-y divide-line">
           {result.sections.map(section => <li key={section.category}>
             <Link href={`${href}?group=${section.category}`} prefetch={false}
-              aria-label={`${categoryLabels[section.category]} ${pointsText(section.points)} / ${pointsText(section.max)} · Xem lại phần`}
               className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded px-1 py-3 hover:bg-background">
               <span className="text-sm font-medium">{categoryLabels[section.category]}</span>
               <span className="text-sm font-semibold tabular-nums">{pointsText(section.points)} / {pointsText(section.max)}</span>
-              <progress aria-label={categoryLabels[section.category]} value={section.points} max={section.max}
-                className="col-span-2 h-1.5 w-full overflow-hidden rounded-full accent-accent" />
+              <progress aria-hidden="true" value={section.points} max={section.max}
+                className={`${styles.scoreMeter} col-span-2`} />
             </Link>
           </li>)}
         </ul>

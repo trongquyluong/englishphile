@@ -148,7 +148,7 @@ export function MockWritingReview({ question, item, scoreScale }: {
       <div className="grid min-w-0 gap-5 wrap-anywhere">
         <section className="grid gap-2 border-b border-line pb-4">
           <h4 className="section-title">Nhận xét bài viết</h4>
-          {item.writingTitle ? <p className="text-sm text-ink-soft">{item.writingTitle}</p> : null}
+          {item.writingTitle && item.writingTitle !== "Bài viết" ? <p className="text-sm text-ink-soft">{item.writingTitle}</p> : null}
           <p className="font-serif text-2xl font-semibold tabular-nums text-accent-strong">
             {points === null ? "Chưa có điểm" : `${pointsText(points)} / ${pointsText(question.points)} điểm`}
           </p>
@@ -165,7 +165,7 @@ export function MockWritingReview({ question, item, scoreScale }: {
                 <dd className="tabular-nums font-medium">{pointsText(criterion.score)} / {pointsText(criterion.max)}</dd>
                 <dd className="col-span-2">
                   <progress aria-label={criterion.label} value={criterion.score} max={criterion.max}
-                    className="block h-1.5 w-full overflow-hidden rounded-full accent-accent" />
+                    className={`${styles.scoreMeter} block`} />
                 </dd>
                 {comment ? <dd className="col-span-2 text-ink-soft">{comment}</dd> : null}
               </div>;
