@@ -18,7 +18,7 @@ import { visibleMockScore } from "./published-score";
 type Transaction = Prisma.TransactionClient;
 export type MockState = ReturnType<typeof projectAttempt>;
 export class MockConflict extends Error {
-  constructor(public status: 404 | 409 | 422, message: string) { super(message); }
+  constructor(public status: 403 | 404 | 409 | 422 | 503, message: string) { super(message); }
 }
 const missing = () => new MockConflict(404, "Bài thi thử chưa khả dụng.");
 const asJson = (value: MockAnswers | MockPaper | MockResult) => value as Prisma.InputJsonValue;

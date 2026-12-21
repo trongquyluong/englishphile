@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  DEFAULT_CLOUDFLARE_WRITING_MODEL,
   getWritingGlobalDailyLimit,
   gradeEssay,
   isWritingGraderEnabled,
@@ -11,6 +10,7 @@ import {
   writingPracticeV2Enabled,
 } from "@/lib/ai/writing-grader";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isContentAdminIdentity } from "@/lib/auth/content-admin-policy";
 import { recordSubmissionActivity } from "@/lib/streak/service";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
 import { checkConfiguredRateLimit, RATE_LIMITS, reserveRateLimits } from "@/lib/security/rate-limit";
@@ -37,7 +37,7 @@ import {
 import { getWritingPromptBySlug, isReviewOnlyWritingPrompt, mapEssayTypeToGraderValue } from "@/lib/writing-prompts";
 
 // Grading calls the AI provider and can take longer than the default limit.
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 // Allow JSON escaping of each supported UTF-16 code unit plus the JSON envelope.
 const MAX_WRITING_REQUEST_BYTES = WRITING_GRADER_MAX_ESSAY_CHARS * 6 + 4096;
@@ -143,14 +143,19 @@ export async function POST(request: Request) {
     return errorResponse("Bạn cần đăng nhập để nộp bài Writing.", 401);
   }
 
-  const admission = await reserveRateLimits([
-    RATE_LIMITS.WRITING_GRADE(user.id), RATE_LIMITS.WRITING_GRADE_GLOBAL,
-  ], { pruneExpired: true });
-  if (admission.status === "infrastructure-error") {
-    return errorResponse("Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.", 503);
-  }
-  if (admission.status === "rate-limited") {
-    return errorResponse("Bạn đã gửi bài quá nhanh. Vui lòng thử lại sau ít phút.", 429);
+  const admin = isContentAdminIdentity(user);
+  const respond = (message: string, status: number, remaining?: number) =>
+    admin ? errorResponse(message, status) : learnerErrorResponse(user.id, message, status, remaining);
+  if (!admin) {
+    const admission = await reserveRateLimits([
+      RATE_LIMITS.WRITING_GRADE(user.id), RATE_LIMITS.WRITING_GRADE_GLOBAL,
+    ], { pruneExpired: true });
+    if (admission.status === "infrastructure-error") {
+      return errorResponse("Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.", 503);
+    }
+    if (admission.status === "rate-limited") {
+      return errorResponse("Bạn đã gửi bài quá nhanh. Vui lòng thử lại sau ít phút.", 429);
+    }
   }
 
   let body: unknown;
@@ -172,36 +177,30 @@ export async function POST(request: Request) {
     return errorResponse("Đề này chỉ còn mở cho lượt đã lưu.", 410);
   }
 
-  const enabled = isWritingGraderEnabled();
-  const v2 = writingPracticeV2Enabled();
+  const enabled = isWritingGraderEnabled(admin);
+  const v2 = admin || writingPracticeV2Enabled();
   const gradingAvailable = enabled && v2;
 
   // Resolve the authored prompt and rubric by slug on the server.
   const prompt = getWritingPromptBySlug(parsed.data.promptSlug);
   if (!prompt) {
-    return learnerErrorResponse(
-      user.id,
-      "Đề bài không hợp lệ. Vui lòng chọn đề từ Gym Writing.",
-      400,
-    );
+    return respond("Đề bài không hợp lệ. Vui lòng chọn đề từ Gym Writing.", 400);
   }
 
   const rubric = "rubric" in prompt && typeof prompt.rubric === "string" ? prompt.rubric : undefined;
   if (!enabled && !rubric) {
-    return learnerErrorResponse(user.id, "Tính năng chấm bài Writing chưa sẵn sàng.", 503);
+    return respond("Tính năng chấm bài Writing chưa sẵn sàng.", 503);
   }
 
   const wordCount = countWords(parsed.data.essayText);
   if (wordCount < WRITING_GRADER_MIN_WORDS) {
-    return learnerErrorResponse(
-      user.id,
+    return respond(
       `Bài viết hiện có ${wordCount} từ — quá ngắn để chấm chính xác. Hãy viết ít nhất ${WRITING_GRADER_MIN_WORDS} từ.`,
       400,
     );
   }
   if (wordCount > WRITING_GRADER_MAX_WORDS) {
-    return learnerErrorResponse(
-      user.id,
+    return respond(
       `Bài viết hiện có ${wordCount} từ — vượt giới hạn ${WRITING_GRADER_MAX_WORDS} từ cho mỗi lần chấm. Hãy rút gọn bớt.`,
       400,
     );
@@ -235,79 +234,46 @@ export async function POST(request: Request) {
     }
   }
 
-  // Reserve a quota slot BEFORE calling the AI grader (prevents race condition)
-  const reservation = await reserveWritingQuota(user.id);
-  if (!reservation.allowed) {
-    if (reservation.reason === "infrastructure-error") {
-      return learnerErrorResponse(
-        user.id,
-        "Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.",
-        503,
-      );
+  let reservationId: string | undefined;
+  let dailyLimit: number | null = null;
+  if (!admin) {
+    const reservation = await reserveWritingQuota(user.id);
+    if (!reservation.allowed) {
+      if (reservation.reason === "infrastructure-error") {
+        return respond("Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.", 503);
+      }
+      return respond("Bạn đã dùng hết 2 lượt chấm Writing hôm nay. Hãy quay lại vào ngày mai.", 429, reservation.remaining);
     }
-    // quota-exceeded
-    return learnerErrorResponse(
-      user.id,
-      "Bạn đã dùng hết 2 lượt chấm Writing hôm nay. Hãy quay lại vào ngày mai.",
-      429,
-      reservation.remaining,
-    );
-  }
-
-  // Reserve a separate global daily allowance immediately before the provider
-  // call. Invalid or unavailable configuration fails closed and releases the
-  // still-unstarted per-user reservation.
-  const globalDailyLimit = getWritingGlobalDailyLimit();
-  if (!globalDailyLimit) {
-    await cancelWritingReservation(reservation.reservationId, user.id);
-    return learnerErrorResponse(
-      user.id,
-      "Tính năng chấm bài Writing tạm thời chưa sẵn sàng.",
-      503,
-    );
-  }
-
-  const globalDailyAllowance = await checkConfiguredRateLimit(
-    RATE_LIMITS.WRITING_GRADE_DAILY_GLOBAL(
-      getUtcQuotaKey(new Date()),
-      globalDailyLimit,
-    ),
-  );
-  if (globalDailyAllowance.status !== "allowed") {
-    await cancelWritingReservation(reservation.reservationId, user.id);
-    if (globalDailyAllowance.status === "infrastructure-error") {
-      return learnerErrorResponse(
-        user.id,
-        "Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.",
-        503,
-      );
+    reservationId = reservation.reservationId;
+    dailyLimit = getWritingGlobalDailyLimit();
+    if (!dailyLimit) {
+      await cancelWritingReservation(reservationId, user.id);
+      return respond("Tính năng chấm bài Writing tạm thời chưa sẵn sàng.", 503);
     }
-    return learnerErrorResponse(
-      user.id,
-      "Hệ thống đã dùng hết lượt chấm bài hôm nay. Hãy quay lại vào ngày mai.",
-      429,
+    const globalDailyAllowance = await checkConfiguredRateLimit(
+      RATE_LIMITS.WRITING_GRADE_DAILY_GLOBAL(getUtcQuotaKey(new Date()), dailyLimit),
     );
-  }
-
-  // Mark provider as starting — this prevents cleanup from reclaiming the slot
-  // if the provider is called and we're waiting for a response.
-  const providerStarted = await markProviderStarted(reservation.reservationId, user.id);
-  if (!providerStarted) {
-    await cancelWritingReservation(reservation.reservationId, user.id);
-    return learnerErrorResponse(
-      user.id,
-      "Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.",
-      503,
-    );
+    if (globalDailyAllowance.status !== "allowed") {
+      await cancelWritingReservation(reservationId, user.id);
+      if (globalDailyAllowance.status === "infrastructure-error") {
+        return respond("Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.", 503);
+      }
+      return respond("Hệ thống đã dùng hết lượt chấm bài hôm nay. Hãy quay lại vào ngày mai.", 429);
+    }
+    // Keep cleanup from reclaiming the learner's slot while the provider is running.
+    if (!await markProviderStarted(reservationId, user.id)) {
+      await cancelWritingReservation(reservationId, user.id);
+      return respond("Dịch vụ tạm thời gián đoạn. Vui lòng thử lại sau.", 503);
+    }
   }
 
   const essayType = mapEssayTypeToGraderValue(prompt.essayType);
   const target = v2 ? targetWordCountOptions.find(option => option.label === prompt.targetWordCount)?.value
     ?? parsed.data.targetWordCount : parsed.data.targetWordCount;
-  let result: Awaited<ReturnType<typeof gradeEssay>>;
+  let graded: Awaited<ReturnType<typeof gradeEssay>>;
   try {
     // Call AI grader OUTSIDE the database transaction
-    result = await gradeEssay({
+    graded = await gradeEssay({
       prompt: prompt.statement,
       essayType: essayType as "opinion" | "discussion" | "advantage-disadvantage" | "outweigh" | "cause-effect-solution" | "double-question" | "other",
       targetWordCount: target,
@@ -317,12 +283,21 @@ export async function POST(request: Request) {
         ...(rubric ? { taskRubric: rubric, taskSource: prompt.source, taskAudience: prompt.audience } : {}),
       } : {}),
       essayText: parsed.data.essayText,
+    }, {
+      rateLimitExempt: admin,
+      authorizeFallback: dailyLimit ? async () => {
+        const allowance = await reserveRateLimits([
+          RATE_LIMITS.WRITING_GRADE(user.id), RATE_LIMITS.WRITING_GRADE_GLOBAL,
+          RATE_LIMITS.WRITING_GRADE_DAILY_GLOBAL(getUtcQuotaKey(new Date()), dailyLimit),
+        ], { pruneExpired: true });
+        if (allowance.status !== "allowed") {
+          throw new WritingGraderError(allowance.status === "rate-limited" ? "PROVIDER_RATE_LIMITED" : "PROVIDER_ERROR",
+            "Writing fallback admission failed");
+        }
+      } : undefined,
     });
   } catch (error) {
-    const remaining = await releaseFailedGradeReservation(
-      reservation.reservationId,
-      user.id,
-    );
+    const remaining = reservationId ? await releaseFailedGradeReservation(reservationId, user.id) : undefined;
     if (error instanceof WritingGraderError) {
       const mapped = graderErrorResponses[error.code];
       return errorResponse(mapped.message, mapped.status, remaining);
@@ -341,7 +316,8 @@ export async function POST(request: Request) {
   try {
     // Persist the submission and COMPLETED transition atomically after the
     // provider returns a validated, normalized result.
-    const submission = await persistCompletedWritingSubmission(reservation.reservationId, user.id, {
+    const { model, ...result } = graded;
+    const data = {
       promptSlug: prompt.slug,
       promptText: prompt.statement,
       essayType: prompt.essayType,
@@ -350,10 +326,12 @@ export async function POST(request: Request) {
       resultJson: (v2 ? {
         ...result, grader: {
           schemaVersion: 2, promptVersion: "practice-writing-v2", rubricVersion: "practice-30-v1",
-          model: DEFAULT_CLOUDFLARE_WRITING_MODEL, wordCount, bankWordTarget: prompt.targetWordCount ?? null,
+          model, wordCount, bankWordTarget: prompt.targetWordCount ?? null,
         },
       } : result) as unknown as Prisma.InputJsonValue,
-    });
+    };
+    const submission = reservationId ? await persistCompletedWritingSubmission(reservationId, user.id, data)
+      : await prisma.writingSubmission.create({ data: { ...data, userId: user.id }, select: { createdAt: true } });
     const reviewTimestamp = submission.createdAt.getTime();
     await recordSubmissionActivity(user.id, "writing", submission.createdAt);
     const timestampValid = isWritingReviewTimestamp(reviewTimestamp);
@@ -363,7 +341,7 @@ export async function POST(request: Request) {
       });
     }
 
-    const remaining = await readAuthoritativeRemaining(user.id);
+    const remaining = admin ? undefined : await readAuthoritativeRemaining(user.id);
     return NextResponse.json({
       result,
       ...(rubric ? { rubric } : {}),
@@ -372,10 +350,7 @@ export async function POST(request: Request) {
     }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     console.error("[writing-grade]", { event: "persistence-failure" });
-    const remaining = await releaseFailedGradeReservation(
-      reservation.reservationId,
-      user.id,
-    );
+    const remaining = reservationId ? await releaseFailedGradeReservation(reservationId, user.id) : undefined;
     return errorResponse(
       "Chưa thể lưu kết quả chấm. Bản nháp của bạn vẫn được giữ để thử lại.",
       500,

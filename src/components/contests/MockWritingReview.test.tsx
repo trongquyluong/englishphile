@@ -24,9 +24,9 @@ const item: MockReviewItem = {
     annotations: [
       { criterionId: "language", kind: "error", paragraphId: 1, requirementId: null, evidence: evidence("students collects"),
         reason: "Chủ ngữ số nhiều dùng động từ nguyên mẫu.", revision: "students collect" },
-      { criterionId: "language", kind: "improvement", paragraphId: 1, requirementId: null, evidence: evidence("helps the library"),
+      { criterionId: "language", kind: "improve", paragraphId: 1, requirementId: null, evidence: evidence("helps the library"),
         reason: "Nêu lợi ích cụ thể hơn.", revision: "expands the library collection" },
-      { criterionId: "language", kind: "improvement", paragraphId: 1, requirementId: null, evidence: evidence("collects books"),
+      { criterionId: "language", kind: "improve", paragraphId: 1, requirementId: null, evidence: evidence("collects books"),
         reason: "Nêu nguồn sách.", revision: "collects donated books" },
     ],
     strengths: [{ comment: "Đề xuất có thể thực hiện.", evidence: evidence("choose a reading partner") }],
@@ -58,19 +58,24 @@ const render = async (reviewItem: MockReviewItem) => act(async () => {
 it("marks all three categories and filters both the text and the cards", async () => {
   await render(item);
   expect([...host.querySelectorAll("mark")].map(mark => mark.getAttribute("data-kind")))
-    .toEqual(["error", "improvement", "strength"]);
+    .toEqual(["error", "improve", "praise"]);
   expect(host.querySelector('[lang="en"]')?.textContent).toBe(text);
-  const filter = host.querySelector<HTMLButtonElement>('[aria-label="Lọc nhận xét bài viết"] button[data-kind="strength"]')!;
+  const filters = host.querySelector('[aria-label="Lọc nhận xét bài viết"]')!;
+  expect([...filters.querySelectorAll("button")].map(button => button.textContent?.trim()))
+    .toEqual(["Tất cả (4)", "Lỗi cần sửa (1)", "Gợi ý nâng cấp (2)", "Điểm tốt (1)"]);
+  expect([...host.querySelectorAll("li[data-kind]")].map(card => card.getAttribute("data-kind")))
+    .toEqual(["error", "improve", "improve", "praise"]);
+  const filter = filters.querySelector<HTMLButtonElement>('button[data-kind="praise"]')!;
   await act(async () => filter.click());
   expect(filter.getAttribute("aria-pressed")).toBe("true");
-  expect([...host.querySelectorAll("mark")].map(mark => mark.getAttribute("data-kind"))).toEqual(["strength"]);
+  expect([...host.querySelectorAll("mark")].map(mark => mark.getAttribute("data-kind"))).toEqual(["praise"]);
   expect(host.textContent).toContain("Đề xuất có thể thực hiện.");
   expect(host.textContent).not.toContain("Nêu lợi ích cụ thể hơn.");
 });
 
 it("focuses and highlights in both directions, including an overlapping excerpt", async () => {
   await render(item);
-  const mark = host.querySelector<HTMLButtonElement>('mark[data-kind="error"] button')!;
+  const mark = host.querySelector<HTMLAnchorElement>('mark[data-kind="error"] a')!;
   await act(async () => mark.click());
   const card = document.getElementById(mark.getAttribute("aria-controls")!)!;
   expect(document.activeElement).toBe(card);
@@ -82,6 +87,21 @@ it("focuses and highlights in both directions, including an overlapping excerpt"
   expect(document.activeElement?.parentElement?.dataset.selected).toBe("true");
   expect(host.querySelector("mark mark")).toBeNull();
   expect(host.querySelector('[lang="en"]')?.textContent).toBe(text);
+});
+
+it("keeps a word-wrapping highlight inside the same original text paragraph", async () => {
+  const long = "The long note below continues across multiple visual lines without adding paragraph breaks.";
+  const excerpt = "long note below continues across multiple visual lines";
+  const start = long.indexOf(excerpt);
+  const note = item.feedback!.annotations[0];
+  await render({ ...item, answer: { choice: "", text: long }, feedback: {
+    ...item.feedback!, strengths: [], annotations: [{ ...note, evidence: { paragraphId: 1, excerpt,
+      span: { start, end: start + excerpt.length } } }],
+  } });
+  const paragraph = host.querySelector<HTMLElement>('[lang="en"] span[id]')!;
+  expect(paragraph.textContent).toBe(long);
+  expect(paragraph.querySelector("mark > a")?.textContent).toBe(excerpt);
+  expect(paragraph.querySelector("br, button, div")).toBeNull();
 });
 
 it("retains the original text and criterion scores for legacy grading", async () => {

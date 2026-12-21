@@ -6,19 +6,35 @@ import { testMockPaper } from "./test-paper";
 import { changeMock, getMockReview, settleExpiredMocks, startMock } from "./service";
 import { gradeMockWriting } from "./grading";
 import { getUtcQuotaKey } from "@/lib/security/writing-quota-core";
+import { POST as gradeStandaloneWriting } from "@/app/api/writing/grade/route";
 
 const provider = vi.hoisted(() => vi.fn());
+const standalone = vi.hoisted(() => ({ userId: "", result: vi.fn() }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/auth/session", () => ({
+  getCurrentUser: () => prisma.user.findUnique({ where: { id: standalone.userId }, select: { id: true, role: true } }),
+}));
+vi.mock("@/lib/security/request-origin", () => ({ validateRequestOrigin: () => ({ valid: true }) }));
+vi.mock("@/lib/writing-prompts", async importOriginal => {
+  const prompts = await importOriginal<typeof import("@/lib/writing-prompts")>();
+  const prompt = prompts.getWritingPromptBySlug("machines-at-home");
+  return {
+    ...prompts, getWritingPromptBySlug: (slug: string) => slug === "integration-writing" && prompt
+      ? { ...prompt, slug } : prompts.getWritingPromptBySlug(slug),
+  };
+});
 vi.mock("@/lib/ai/writing-grader", async importOriginal => ({
   ...await importOriginal<typeof import("@/lib/ai/writing-grader")>(),
   getWritingGlobalDailyLimit: () => 100,
   isWritingGraderEnabled: () => true,
   requestWritingJson: provider,
+  gradeEssay: standalone.result,
 }));
 
 describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isolated PostgreSQL", () => {
   const slug = "synthetic-timed-mock";
-  const users = ["mock-user", "mock-stranger", "mock-quota", "mock-stale"];
+  const users = ["mock-user", "mock-stranger", "mock-quota", "mock-stale", "mock-admin"];
+  const admin = users[4];
   let contestId = "";
 
   beforeAll(async () => {
@@ -29,7 +45,10 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     vi.stubEnv("VERCEL_ENV", "preview");
     vi.stubEnv("TIMED_MOCK_TEST_SLUGS", slug);
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
-    await prisma.user.createMany({ data: users.map(id => ({ id, displayName: id, email: `${id}@example.invalid`, passwordHash: "synthetic" })) });
+    await prisma.user.createMany({ data: users.map(id => ({
+      id, displayName: id, email: `${id}@example.invalid`, passwordHash: "synthetic",
+      role: id === admin ? "ADMIN" : "STUDENT",
+    })) });
     const contest = await prisma.contest.create({ data: {
       slug, title: "Đề thử kỹ thuật", durationMinutes: 150, contestType: "PAST_EXAM", status: "ENDED",
       timedMockPaper: { create: { paper: testMockPaper() as Prisma.InputJsonValue } },
@@ -112,7 +131,8 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
         summary: "Lá thư đã nêu mục đích.",
         criteria: { content: { score, comment: "Cần nói rõ thời gian mượn." } },
         requirements: { response: { status: "partial", comment: "Mục đích đã rõ." } },
-        strengths: [], annotations: [],
+        strengths: [], annotations: [{ kind: "improve", criterionId: "content", evidence: { paragraphId: 2, excerpt: "use the garden" },
+          reason: "Nêu rõ hoạt động sẽ tổ chức tại vườn.", revision: "hold weekly reading sessions in the garden" }],
         revisionPlan: ["Thêm giờ bắt đầu câu lạc bộ."],
       } } },
     });
@@ -155,5 +175,53 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     expect(await prisma.writingQuotaReservation.count({ where: { userId: users[2] } })).toBe(2);
     expect(await bucket()).toEqual(before);
     expect(await prisma.timedMockAttempt.findUnique({ where: { id: run.id } })).toMatchObject({ answers: { letter: { text: "Dear teacher..." } } });
+  });
+
+  it("lets a stored Admin submit, grade, and regrade without consuming any Writing buckets or slots", async () => {
+    const buckets = () => prisma.rateLimitBucket.findMany({
+      where: { action: { startsWith: "writing-grade" } }, orderBy: [{ action: "asc" }, { subject: "asc" }],
+    });
+    const before = await buckets();
+    const count = await prisma.writingQuotaReservation.count();
+    const run = await startMock(slug, admin);
+    await changeMock(slug, run.id, admin, { operation: "save", revision: 0, changes: { letter: { text: "Dear teacher, may we borrow the reading room?", choice: "" } } });
+    await changeMock(slug, run.id, admin, { operation: "submit" });
+    provider.mockResolvedValueOnce({ value: { criteria: { letter: { content: 14 } } } });
+    expect(await gradeMockWriting(slug, run.id, admin)).toMatchObject({ result: { total: 14, pending: null } });
+    provider.mockResolvedValueOnce({ value: { criteria: { letter: { content: 18 } } } });
+    expect(await gradeMockWriting(slug, run.id, admin, true)).toMatchObject({ result: { total: 18, pending: null } });
+    provider.mockRejectedValueOnce(new Error("synthetic provider failure"));
+    await expect(gradeMockWriting(slug, run.id, admin, true)).rejects.toMatchObject({ status: 503 });
+    expect(await changeMock(slug, run.id, admin, { operation: "read" })).toMatchObject({ result: { total: 18 } });
+    expect((await startMock(slug, admin)).id).not.toBe(run.id);
+
+    const learner = await startMock(slug, users[1]);
+    await changeMock(slug, learner.id, users[1], { operation: "submit" });
+    await expect(gradeMockWriting(slug, learner.id, users[1], true)).rejects.toMatchObject({ status: 403 });
+    expect(await buckets()).toEqual(before);
+    expect(await prisma.writingQuotaReservation.count()).toBe(count);
+  });
+
+  it("persists standalone Admin grades directly while an exhausted learner stays blocked", async () => {
+    const request = () => new Request("http://localhost/api/writing/grade", {
+      method: "POST", body: JSON.stringify({
+        promptSlug: "integration-writing", targetWordCount: "250-300",
+        essayText: "Machines reduce repetitive household work and give families extra time together. ".repeat(12),
+      }),
+    });
+    standalone.result.mockResolvedValue({ totalScore: 20, maxScore: 30, model: "synthetic-writing-model" });
+    const buckets = () => prisma.rateLimitBucket.findMany({
+      where: { action: { startsWith: "writing-grade" } }, orderBy: [{ action: "asc" }, { subject: "asc" }],
+    });
+    const before = await buckets();
+    const quotaBefore = await prisma.writingQuotaReservation.count();
+    standalone.userId = admin;
+    for (let index = 0; index < 3; index++) expect((await gradeStandaloneWriting(request())).status).toBe(200);
+    expect(await prisma.writingSubmission.count({ where: { userId: admin, promptSlug: "integration-writing" } })).toBe(3);
+    expect(await prisma.writingQuotaReservation.count()).toBe(quotaBefore);
+    expect(await buckets()).toEqual(before);
+    standalone.userId = users[2];
+    expect((await gradeStandaloneWriting(request())).status).toBe(429);
+    expect(standalone.result).toHaveBeenCalledTimes(3);
   });
 });

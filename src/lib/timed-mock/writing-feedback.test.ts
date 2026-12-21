@@ -6,7 +6,7 @@ import { formatMockWritingPoints } from "./paper";
 import { projectMockReview } from "./review";
 import { scoreMock, writingTasks } from "./scoring";
 import { testMockPaper } from "./test-paper";
-import { decodeContestWriting, projectWritingFeedback } from "./writing-feedback";
+import { decodeContestWriting, needsContestWritingRetry, projectWritingFeedback } from "./writing-feedback";
 import type { WritingTaskMetadata } from "./writing-task";
 
 vi.mock("server-only", () => ({}));
@@ -174,7 +174,7 @@ describe("contest Writing feedback validation", () => {
     expect(grades[0].feedback?.data.annotations).toHaveLength(6);
     expect(projectWritingFeedback(grades[1].feedback, expandedTasks[1], paper.version, grades[1].criteria))
       .toMatchObject({ annotations: Array.from({ length: 8 }, () => expect.objectContaining({ evidence: expect.objectContaining({ excerpt }) })),
-        strengths: Array.from({ length: 3 }, () => expect.anything()) });
+        strengths: Array.from({ length: 2 }, () => expect.anything()) });
     expect(validate({ criteria: { ...value.criteria,
       "long-task:story": { ...story, annotations: [...story.annotations, story.annotations[0]] } } })).toBeNull();
     expect(validate({ criteria: { ...value.criteria,
@@ -191,6 +191,25 @@ describe("contest Writing feedback validation", () => {
     for (const invalid of tooLong) {
       expect(validate({ criteria: { ...value.criteria, "long-task:story": invalid } })).toBeNull();
     }
+  });
+
+  it("rejects unknown or missing kinds and discards praise on a sentence marked erroneous", () => {
+    const value = output();
+    const story = value.criteria["long-task:story"];
+    for (const kind of ["unknown", undefined]) {
+      expect(decode({ criteria: { ...value.criteria,
+        "long-task:story": { ...story, annotations: [{ ...story.annotations[0], kind }] },
+      } })).toBeNull();
+    }
+    story.annotations = [
+      { ...story.annotations[0], kind: "error" },
+      { ...story.annotations[0], kind: "praise" },
+      { ...story.annotations[0], kind: "praise", evidence: { paragraphId: 1, excerpt: "start a roof garden" } },
+    ];
+    const grades = decode(value)!;
+    expect(grades[1].feedback?.data.annotations.map(note => note.kind)).toEqual(["error", "praise"]);
+    expect(grades[1].feedback?.data.annotations[1].evidence?.paragraphId).toBe(1);
+    expect(needsContestWritingRetry(grades)).toBe(false);
   });
 });
 
@@ -223,14 +242,14 @@ describe("contest Writing fallback", () => {
     expect(grades.every(grade => !grade.feedback)).toBe(true);
   });
 
-  it("does not retry a provider rate limit", async () => {
+  it("propagates a provider rate limit after the 8B fallback without another grading request", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const request = vi.fn().mockResolvedValueOnce(new Response(null, { status: 429 }));
+    const request = vi.fn(async () => new Response(null, { status: 429 }));
     vi.stubGlobal("fetch", request);
     const authorize = vi.fn();
     await expect(gradeContestWriting(tasks, paper, authorize)).rejects.toMatchObject({ code: "PROVIDER_RATE_LIMITED" });
-    expect(request).toHaveBeenCalledTimes(1);
-    expect(authorize).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(authorize).toHaveBeenCalledTimes(1);
   });
 
   it("skips the fallback provider call when its separate authorization is denied", async () => {
@@ -240,6 +259,30 @@ describe("contest Writing fallback", () => {
     const denied = new Error("fallback quota exhausted");
     await expect(gradeContestWriting(tasks, paper, async () => { throw denied; })).rejects.toBe(denied);
     expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])("retries low-scoring praise-only feedback once (repair succeeds: %s)", async corrected => {
+    const praiseOnly = output();
+    const story = praiseOnly.criteria["long-task:story"];
+    story.annotations = [{ ...story.annotations[0], kind: "praise" }];
+    expect(needsContestWritingRetry(decode(praiseOnly)!)).toBe(true);
+    story.criteria.content.score = 25.5;
+    expect(needsContestWritingRetry(decode(praiseOnly)!)).toBe(false);
+    story.criteria.content.score = 23;
+
+    const envelope = (value: unknown) => Response.json({ result: { response: JSON.stringify(value) } });
+    const request = vi.fn()
+      .mockResolvedValueOnce(envelope(praiseOnly))
+      .mockResolvedValueOnce(envelope(corrected ? output() : praiseOnly))
+      .mockResolvedValueOnce(envelope({ criteria: { letter: { content: 15 }, "long-task": { content: 23 } } }));
+    vi.stubGlobal("fetch", request);
+    const authorize = vi.fn(async () => {});
+    const grades = await gradeContestWriting(tasks, paper, authorize);
+    expect(request).toHaveBeenCalledTimes(corrected ? 2 : 3);
+    expect(authorize).toHaveBeenCalledTimes(corrected ? 1 : 2);
+    const retry = JSON.parse(String((request.mock.calls[1][1] as RequestInit).body));
+    expect(retry.messages[0].content).toContain("Recheck the original text specifically");
+    expect(!!grades[1].feedback).toBe(corrected);
   });
 });
 

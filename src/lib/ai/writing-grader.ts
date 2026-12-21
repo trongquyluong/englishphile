@@ -11,7 +11,9 @@ import {
   type WritingGradeResult,
 } from "@/lib/writing-grader-shared";
 
-export const DEFAULT_CLOUDFLARE_WRITING_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+export const DEFAULT_CLOUDFLARE_WRITING_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const FALLBACK_WRITING_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+const WORKERS_AI_MODEL_ID = /^@cf\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9._-]*$/;
 export const DEFAULT_WRITING_GLOBAL_DAILY_LIMIT = 15;
 const MAX_WRITING_GLOBAL_DAILY_LIMIT = 100;
 const CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4/accounts";
@@ -81,7 +83,7 @@ export function getCloudflareApiToken(): string | null {
 export function getCloudflareWritingModel(): string | null {
   const configured = readEnvironmentValue("CLOUDFLARE_WRITING_MODEL");
   const model = configured ?? DEFAULT_CLOUDFLARE_WRITING_MODEL;
-  return model === DEFAULT_CLOUDFLARE_WRITING_MODEL ? model : null;
+  return model.length <= 120 && WORKERS_AI_MODEL_ID.test(model) ? model : null;
 }
 
 export function getWritingGlobalDailyLimit(): number | null {
@@ -99,12 +101,12 @@ export function getWritingGlobalDailyLimit(): number | null {
   return parsed;
 }
 
-export function isWritingGraderEnabled(): boolean {
+export function isWritingGraderEnabled(rateLimitExempt = false): boolean {
   return Boolean(
     getCloudflareAccountId() &&
       getCloudflareApiToken() &&
       getCloudflareWritingModel() &&
-      getWritingGlobalDailyLimit(),
+      (rateLimitExempt || getWritingGlobalDailyLimit()),
   );
 }
 
@@ -697,14 +699,39 @@ async function readProviderEnvelope(response: Response): Promise<CloudflareRespo
   return parseUniqueJson(text + decoder.decode()) as CloudflareResponse;
 }
 
-export async function requestWritingJson(system: string, prompt: string, schema: object, maxOutputTokens = MAX_OUTPUT_TOKENS) {
+export type WritingProviderRequest = {
+  model?: string;
+  rateLimitExempt?: boolean;
+  authorizeFallback?: () => Promise<void>;
+};
+
+export async function requestWritingJson(
+  system: string, prompt: string, schema: object, maxOutputTokens = MAX_OUTPUT_TOKENS,
+  attempt: WritingProviderRequest = {},
+) {
   const accountId = getCloudflareAccountId();
   const apiToken = getCloudflareApiToken();
-  const model = getCloudflareWritingModel();
-  if (!accountId || !apiToken || !model || !getWritingGlobalDailyLimit()) {
+  const model = attempt.model ?? getCloudflareWritingModel();
+  if (!accountId || !apiToken || !model || !isWritingGraderEnabled(attempt.rateLimitExempt)) {
     throw new WritingGraderError("NOT_CONFIGURED", "Writing AI configuration is unavailable");
   }
+  const request = (selectedModel: string) => requestWritingModel({
+    accountId, apiToken, model: selectedModel, system, prompt, schema, maxOutputTokens,
+  });
+  try {
+    return await request(model);
+  } catch (error) {
+    if (model !== DEFAULT_CLOUDFLARE_WRITING_MODEL || !(error instanceof WritingGraderError) ||
+        !["PROVIDER_ERROR", "PROVIDER_RATE_LIMITED", "TIMEOUT", "NETWORK_ERROR"].includes(error.code)) throw error;
+    await attempt.authorizeFallback?.();
+    attempt.model = FALLBACK_WRITING_MODEL;
+    return request(FALLBACK_WRITING_MODEL);
+  }
+}
 
+async function requestWritingModel({ accountId, apiToken, model, system, prompt, schema, maxOutputTokens }: {
+  accountId: string; apiToken: string; model: string; system: string; prompt: string; schema: object; maxOutputTokens: number;
+}) {
   const url = `${CLOUDFLARE_API_BASE}/${encodeURIComponent(accountId)}/ai/run/${model}`;
 
   let response: Response;
@@ -818,7 +845,9 @@ Identify what to revise first. Offer specific practice steps and, if useful, a s
 Use warnings for substantive limitations including missing prompt or length guidance, incomplete or non-English work.
 Return only JSON adhering to the supplied keys and bounds.`;
 
-export async function gradeEssay(input: WritingGradeInput): Promise<WritingGradeResult> {
+export async function gradeEssay(
+  input: WritingGradeInput, attempt?: WritingProviderRequest,
+): Promise<WritingGradeResult & { model: string }> {
   const v2 = input.bankWordTarget !== undefined;
   const response = await requestWritingJson(v2 ? PRACTICE_PROMPT_V2 : SYSTEM_PROMPT,
     v2 ? JSON.stringify({
@@ -827,7 +856,7 @@ export async function gradeEssay(input: WritingGradeInput): Promise<WritingGrade
       ...(input.taskRubric ? { rubricAnchors: input.taskRubric, source: input.taskSource, audience: input.taskAudience } : {}),
       recommendedLength: input.bankWordTarget, wordCount: countWords(input.essayText),
       response: input.essayText,
-    }) : buildUserPrompt(input), responseSchema);
+    }) : buildUserPrompt(input), responseSchema, MAX_OUTPUT_TOKENS, attempt);
   const parsed = rawResultSchema.safeParse(response.value);
   if (!parsed.success) {
     logProviderDiagnostic("result-schema-validation-failure", {
@@ -855,5 +884,5 @@ export async function gradeEssay(input: WritingGradeInput): Promise<WritingGrade
     result.warnings = [`Ngân hàng chưa nêu ${missing.join(" và ")}. Điểm dựa trên yêu cầu có trong đề.`,
       ...result.warnings].slice(0, WRITING_RESULT_LIMITS.warnings);
   }
-  return result;
+  return { ...result, model: response.model };
 }

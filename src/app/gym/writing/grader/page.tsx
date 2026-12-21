@@ -5,6 +5,7 @@ import { ArrowLeft, AlertTriangle } from "lucide-react";
 import { GradeResultView, WritingGraderForm } from "@/components/writing/WritingGraderForm";
 import { isWritingGraderEnabled, writingGraderV2Enabled } from "@/lib/ai/writing-grader";
 import { getCurrentUser } from "@/lib/auth/session";
+import { isContentAdminIdentity } from "@/lib/auth/content-admin-policy";
 import { getWritingPromptBySlug, isReviewOnlyWritingPrompt, toPublicWritingPrompt } from "@/lib/writing-prompts";
 import { getWritingQuotaStatus } from "@/lib/security/writing-quota";
 import { deriveWritingDraftKey } from "@/lib/security/writing-draft-key";
@@ -21,7 +22,8 @@ type PageProps = {
 
 export default async function WritingGraderPage({ searchParams }: PageProps) {
   const [user, params] = await Promise.all([getCurrentUser(), searchParams]);
-  const taskBasedGrading = writingGraderV2Enabled();
+  const admin = isContentAdminIdentity(user);
+  const taskBasedGrading = admin || writingGraderV2Enabled();
   const submissionId = typeof params.writingSubmission === "string" ? params.writingSubmission : undefined;
   const promptSlug = typeof params.prompt === "string" ? params.prompt : "";
 
@@ -50,11 +52,11 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
   }
 
   const rubric = promptData && "rubric" in promptData && typeof promptData.rubric === "string" ? promptData.rubric : undefined;
-  const enabled = isWritingGraderEnabled() && (!rubric || taskBasedGrading);
+  const enabled = isWritingGraderEnabled(admin) && (!rubric || taskBasedGrading);
   const [usage, initialReview] =
     user && promptData
       ? await Promise.all([
-          enabled || !rubric ? getWritingQuotaStatus(user.id) : null,
+          !admin && (enabled || !rubric) ? getWritingQuotaStatus(user.id) : null,
           submissionId ? getLatestWritingReview(user.id, promptData.slug, rubric, submissionId) :
             rubric ? getLatestWritingReview(user.id, promptData.slug, rubric) : getLatestWritingReview(user.id, promptData.slug),
         ])

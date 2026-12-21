@@ -10,7 +10,7 @@ import styles from "./mock-desk.module.css";
 
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 
-export function MockResult({ result, personalBest, writing, grading, href, busy, onGrade, onRefresh, onStart, scoreScale, excludedListening, durationMinutes, practice, originalPoints }: {
+export function MockResult({ result, personalBest, writing, grading, href, busy, onGrade, onRefresh, onStart, onRegrade, scoreScale, excludedListening, durationMinutes, practice, originalPoints }: {
   result: Result;
   personalBest?: ContestPersonalBest | null;
   writing: MockState["writing"];
@@ -25,6 +25,7 @@ export function MockResult({ result, personalBest, writing, grading, href, busy,
   onGrade: () => void;
   onRefresh: () => void;
   onStart: () => void;
+  onRegrade?: () => void;
 }) {
   const pointsText = (score: number) => formatMockPoints(score, scoreScale);
   const earned = result.sections.reduce((sum, section) => sum + section.points, 0);
@@ -121,6 +122,12 @@ export function MockResult({ result, personalBest, writing, grading, href, busy,
         })}
       </section> : null}
     </div>
-    <button type="button" className={`${styles.secondary} justify-self-start`} disabled={busy} onClick={onStart}>Bắt đầu lượt mới</button>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className={styles.secondary} disabled={busy} onClick={onStart}>Bắt đầu lượt mới</button>
+      {final && onRegrade && writing.some(task => task.status === "graded") ?
+        <button type="button" className={styles.secondary} disabled={busy} onClick={onRegrade}>
+          {busy ? "Đang chấm lại…" : "Chấm lại phần Viết"}
+        </button> : null}
+    </div>
   </section>;
 }
