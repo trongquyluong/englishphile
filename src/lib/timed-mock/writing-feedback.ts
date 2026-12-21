@@ -59,12 +59,15 @@ export function contestTaskKey(task: Pick<WritingTask, "id" | "optionId">) {
 export function contestWritingSchema(tasks: WritingTask[], integerPoints: boolean) {
   return z.object({ criteria: z.object(Object.fromEntries(tasks.map(task => [
     contestTaskKey(task),
-    feedbackBody.extend({
+    z.strictObject({
+      annotations: feedbackBody.shape.annotations.max(annotationLimit(task)),
       criteria: z.object(Object.fromEntries(task.rubric.map(({ id, max }) => [
         id, criterion.extend({ score: scoreSchema(max, integerPoints ? 1 : task.description.scoreStep) }),
       ]))).strict(),
+      summary: feedbackBody.shape.summary,
       requirements: z.object(Object.fromEntries(task.description.requirements.map(({ id }) => [id, requirement]))).strict(),
-      annotations: feedbackBody.shape.annotations.max(annotationLimit(task)),
+      strengths: feedbackBody.shape.strengths,
+      revisionPlan: feedbackBody.shape.revisionPlan,
     }),
   ]))).strict() }).strict();
 }
@@ -125,6 +128,25 @@ const diagnosticFields = new Set([
 
 type ValidationDiagnostic = (stage: "schema" | "binding", issues?: string[]) => void;
 
+function grammarCeilingPercent(wordCount: number, errorCount: number) {
+  // These thresholds describe the density of a short response (about 150 words).
+  if (wordCount < 100 || wordCount > 220 || errorCount < 3) return null;
+  if (errorCount >= 7) return 48;
+  if (errorCount >= 5) return 58;
+  return 72;
+}
+
+function calibrateGrammarScore(
+  criterion: WritingGrade["criteria"][number], ceilingPercent: number | null, step: number,
+) {
+  if (ceilingPercent === null || !/\b(?:grammar|grammatical|ngữ pháp)\b/iu.test(`${criterion.id} ${criterion.label}`.replace(/[_-]/g, " "))) {
+    return criterion.score;
+  }
+  // Stay below the ceiling and respect the paper's score step (default 0.1).
+  const units = Math.floor((criterion.max * ceilingPercent) / (100 * step) + 1e-9);
+  return Math.min(criterion.score, Number((units * step).toFixed(2)));
+}
+
 function scoreRatio(criteria: WritingGrade["criteria"]) {
   return criteria.reduce((sum, item) => sum + item.score, 0) / criteria.reduce((sum, item) => sum + item.max, 0);
 }
@@ -162,30 +184,48 @@ export function decodeContestWriting(
     const data = parsed.data.criteria[contestTaskKey(task)];
     if (!data) return null;
     const paragraphs = writingParagraphs(task.text);
+    const wordCount = countWords(task.text);
     // Keep criterion explanations and the requirement checklist independently
     // of optional examples. A fabricated excerpt never reaches storage or UI.
     const verified = (quote: z.infer<typeof evidence>) => resolveEvidence(paragraphs, quote) !== null;
+    const seenErrors = new Set<string>();
     const annotations = data.annotations.flatMap(note => {
       if (!Object.hasOwn(data.criteria, note.criterionId)) return [];
       const evidence = note.evidence && verified(note.evidence) ? note.evidence : null;
       if (!evidence || (note.kind !== "praise" && !note.revision)) return [];
+      if (note.kind === "error") {
+        const key = JSON.stringify([evidence.paragraphId, evidence.excerpt.trim(), note.revision?.trim()]);
+        if (seenErrors.has(key)) return [];
+        seenErrors.add(key);
+      }
       const requirementId = note.requirementId && Object.hasOwn(data.requirements, note.requirementId) &&
         data.requirements[note.requirementId].status !== "met" ? note.requirementId : null;
       return [{ ...note, kind: note.kind === "improvement" ? "improve" as const : note.kind, evidence,
         revision: note.kind === "praise" ? null : note.revision, requirementId, paragraphId: evidence.paragraphId }];
     });
-    const criteria = task.rubric.map(({ id, label, max }) => ({ id, label, max, score: data.criteria[id].score }));
+    const errorCount = annotations.filter(note => note.kind === "error").length;
+    const ceiling = grammarCeilingPercent(wordCount, errorCount);
+    const step = integerPoints ? 1 : task.description.scoreStep ?? 0.1;
+    const criteria = task.rubric.map(({ id, label, max }) => {
+      const score = calibrateGrammarScore({ id, label, max, score: data.criteria[id].score }, ceiling, step);
+      return { id, label, max, score };
+    });
     const errors = data.annotations.flatMap(note =>
       note.kind === "error" && note.evidence && verified(note.evidence) ? [note.evidence] : []);
     const fixes = annotations.filter(note => note.kind !== "praise");
-    const maxPraise = scoreRatio(criteria) < 0.9 ? 2 : 3;
+    const maxPraise = 2;
     const praise = annotations.filter(note => note.kind === "praise" &&
       !praisesErroneousSentence(paragraphs, errors, note.evidence)).slice(0, maxPraise);
     const strengths = data.strengths.filter(item => verified(item.evidence) &&
       !praisesErroneousSentence(paragraphs, errors, item.evidence)).slice(0, maxPraise - praise.length);
     const feedback: StoredWritingFeedback = {
       schemaVersion: 2, model, rubricVersion: paperVersion, promptVersion: "contest-writing-v2",
-      wordCount: countWords(task.text), data: { ...data, optionId: task.optionId ?? "", annotations: [...fixes, ...praise], strengths },
+      wordCount,
+      data: {
+        summary: data.summary, strengths, annotations: [...fixes, ...praise], revisionPlan: data.revisionPlan,
+        criteria: Object.fromEntries(criteria.map(({ id, score }) => [id, { ...data.criteria[id], score }])),
+        requirements: data.requirements, optionId: task.optionId ?? "",
+      },
     };
     if (!projectWritingFeedback(feedback, task, paperVersion, criteria)) {
       diagnostic?.("binding");
