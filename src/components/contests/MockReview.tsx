@@ -26,7 +26,7 @@ function ReviewAnswer({ question, item, scoreScale }: { question: LearnerQuestio
   const { answer, accepted, points, explanation } = item;
   const pointsText = (score: number) => formatMockPoints(score, scoreScale);
   const answerLine = (line?: string | number) => line ? `Dòng ${line} · ` : "";
-  if (question.type === "writing") return <MockWritingReview question={question} item={item} scoreScale={scoreScale} />;
+  if (question.type === "writing") return <MockWritingReview key={question.id} question={question} item={item} scoreScale={scoreScale} />;
 
   const chosen = question.type === "choice" ? question.choices.find(choice => choice.id === answer)?.text : undefined;
   const correctChoice = question.type === "choice" && accepted?.type === "choice"

@@ -8,7 +8,7 @@ import {
   gradeEssay,
   isWritingGraderEnabled,
   WritingGraderError,
-  writingGraderV2Enabled,
+  writingPracticeV2Enabled,
 } from "@/lib/ai/writing-grader";
 import { getCurrentUser } from "@/lib/auth/session";
 import { recordSubmissionActivity } from "@/lib/streak/service";
@@ -173,7 +173,7 @@ export async function POST(request: Request) {
   }
 
   const enabled = isWritingGraderEnabled();
-  const v2 = writingGraderV2Enabled();
+  const v2 = writingPracticeV2Enabled();
   const gradingAvailable = enabled && v2;
 
   // Resolve the authored prompt and rubric by slug on the server.

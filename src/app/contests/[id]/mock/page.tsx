@@ -5,6 +5,8 @@ import { requireUser } from "@/lib/auth/session";
 import { getTimedMockPersonalBestForState } from "@/lib/mastery/service";
 import { changeMock, getMockLanding, latestMock, MockConflict } from "@/lib/timed-mock/service";
 
+export const dynamic = "force-dynamic";
+
 type Props = {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ attempt?: string; mode?: string }>;
