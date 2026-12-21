@@ -208,33 +208,40 @@
   line-height: 1.7;
 }
 
-.writingOriginal [data-kind="error"], .writingBadge[data-kind="error"] {
-  --note-tint: var(--danger-soft);
+[data-kind="error"]:is(.writingMark, .writingNote, .writingBadge, .writingFilters button) {
+  --note-soft: var(--danger-soft);
   --note-ink: var(--danger);
 }
-.writingOriginal [data-kind="improvement"], .writingBadge[data-kind="improvement"] {
-  --note-tint: var(--warning-soft);
+[data-kind="improve"]:is(.writingMark, .writingNote, .writingBadge, .writingFilters button) {
+  --note-soft: var(--warning-soft);
   --note-ink: var(--warning);
 }
-.writingOriginal [data-kind="strength"], .writingBadge[data-kind="strength"] {
-  --note-tint: var(--success-soft);
+[data-kind="praise"]:is(.writingMark, .writingNote, .writingBadge, .writingFilters button) {
+  --note-soft: var(--success-soft);
   --note-ink: var(--success);
 }
-.writingMark, .writingBadge {
+.writingMark {
+  display: inline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   border-radius: .2rem;
-  background: var(--note-tint);
-}
-.writingMark { color: var(--foreground); }
-.writingMark[data-kind="error"] {
+  background: color-mix(in srgb, var(--note-soft), var(--note-ink) 24%);
+  color: var(--foreground);
   text-decoration: underline;
   text-decoration-color: var(--note-ink);
-  text-decoration-thickness: 1px;
+  text-decoration-thickness: 2px;
   text-underline-offset: .18em;
 }
-.writingMarkButton { display: inline; color: inherit; text-align: inherit; cursor: pointer; }
+.writingMarkLink { display: inline; color: inherit; text-decoration: inherit; }
+.writingMark[data-selected="true"] {
+  background: color-mix(in srgb, var(--note-soft), var(--note-ink) 34%);
+  box-shadow: 0 0 0 2px var(--note-ink);
+}
 .writingBadge {
   display: inline-block;
   padding: .15rem .4rem;
+  border-radius: .2rem;
+  background: var(--note-soft);
   color: var(--note-ink);
   font-size: .75rem;
   font-weight: 600;
@@ -242,14 +249,21 @@
 .writingNote {
   padding: .75rem;
   border: 1px solid var(--line);
+  border-inline-start: 2px solid var(--note-ink);
   border-radius: var(--control-radius);
 }
-.writingMark[data-selected="true"], .writingParagraph[data-selected="true"], .writingNote[data-selected="true"] {
+.writingSuggestion { color: var(--note-ink); }
+.writingNote[data-selected="true"] {
+  outline: 2px solid var(--note-ink);
+  outline-offset: 1px;
+  background: var(--note-soft);
+}
+.writingParagraph[data-selected="true"] {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.writingParagraph, .writingMarkButton, .writingNote { scroll-margin: var(--mock-scroll-offset, 5rem) 0 .75rem; }
-.writingParagraph:focus-visible, .writingMarkButton:focus-visible, .writingNote:focus-visible {
+.writingParagraph, .writingMarkLink, .writingNote { scroll-margin: var(--mock-scroll-offset, 5rem) 0 .75rem; }
+.writingParagraph:focus-visible, .writingMarkLink:focus-visible, .writingNote:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }

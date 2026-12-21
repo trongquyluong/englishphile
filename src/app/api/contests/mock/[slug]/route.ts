@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isContentAdminIdentity } from "@/lib/auth/content-admin-policy";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getTimedMockPersonalBestForState } from "@/lib/mastery/service";
 import { getOriginErrorMessage, validateRequestOrigin } from "@/lib/security/request-origin";
@@ -9,7 +10,7 @@ import { timedMockEnabled } from "@/lib/timed-mock/feature";
 import { archiveSlug } from "@/lib/timed-mock/archive-registration";
 import { gradeMockWriting } from "@/lib/timed-mock/grading";
 
-export const maxDuration = 120;
+export const maxDuration = 240;
 
 const answer = z.union([
   z.string().max(500),
@@ -22,6 +23,7 @@ const requestSchema = z.discriminatedUnion("operation", [
   z.object({ operation: z.literal("read"), attempt }),
   z.object({ operation: z.literal("submit"), attempt }),
   z.object({ operation: z.literal("grade"), attempt }),
+  z.object({ operation: z.literal("regrade"), attempt }),
   z.object({ operation: z.literal("save"), attempt, revision: z.number().int().nonnegative(),
     changes: z.record(z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/), answer).refine(value => Object.keys(value).length <= 100) }),
 ]);
@@ -34,10 +36,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   if (!(await validateRequestOrigin()).valid) return fail(getOriginErrorMessage(), 403);
   const user = await getCurrentUser();
   if (!user) return fail("Hãy đăng nhập để làm bài thi thử.", 401);
-  const limit = await checkConfiguredRateLimit({
-    action: "timed-mock", subject: user.id, policy: { limit: 180, windowSeconds: 60 },
-  });
-  if (limit.status !== "allowed") return fail("Chưa thể kết nối phòng thi. Hãy thử lại.", limit.status === "rate-limited" ? 429 : 503);
+  const admin = isContentAdminIdentity(user);
+  if (!admin) {
+    const limit = await checkConfiguredRateLimit({
+      action: "timed-mock", subject: user.id, policy: { limit: 180, windowSeconds: 60 },
+    });
+    if (limit.status !== "allowed") return fail("Chưa thể kết nối phòng thi. Hãy thử lại.", limit.status === "rate-limited" ? 429 : 503);
+  }
 
   const reader = request.body?.getReader();
   if (!reader) return fail("Dữ liệu bài thi không hợp lệ.", 400);
@@ -60,9 +65,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   } catch {
     return fail("Dữ liệu bài thi không hợp lệ.", 400);
   }
+  if (input.operation === "regrade" && !admin) return fail("Chỉ quản trị viên có thể chấm lại bài đã có điểm.", 403);
 
   try {
     const state = input.operation === "start" ? await startMock(slug, user.id)
+      : input.operation === "regrade" ? await gradeMockWriting(slug, input.attempt, user.id, true)
       : input.operation === "grade" ? await gradeMockWriting(slug, input.attempt, user.id)
       : await changeMock(slug, input.attempt, user.id, input);
     const personalBest = await getTimedMockPersonalBestForState(user.id, slug, state);

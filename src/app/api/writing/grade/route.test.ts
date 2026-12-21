@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   cancelWritingReservation: vi.fn(),
   getWritingQuotaStatus: vi.fn(),
   persistCompletedWritingSubmission: vi.fn(),
+  createWritingSubmission: vi.fn(),
 }));
 
 vi.mock("@/lib/ai/writing-grader", () => {
@@ -27,7 +28,6 @@ vi.mock("@/lib/ai/writing-grader", () => {
   }
   return {
     gradeEssay: mocks.gradeEssay,
-    DEFAULT_CLOUDFLARE_WRITING_MODEL: "synthetic-model",
     writingPracticeV2Enabled: () => process.env.WRITING_GRADER_V2_ENABLED === "1",
     getWritingGlobalDailyLimit: mocks.getWritingGlobalDailyLimit,
     isWritingGraderEnabled: mocks.isWritingGraderEnabled,
@@ -38,6 +38,10 @@ vi.mock("@/lib/ai/writing-grader", () => {
 vi.mock("@/lib/auth/session", () => ({
   getCurrentUser: mocks.getCurrentUser,
 }));
+vi.mock("@/lib/prisma", () => ({
+  prisma: { writingSubmission: { create: mocks.createWritingSubmission } },
+}));
+vi.mock("@/lib/streak/service", () => ({ recordSubmissionActivity: vi.fn() }));
 
 vi.mock("@/lib/security/request-origin", () => ({
   validateRequestOrigin: mocks.validateRequestOrigin,
@@ -118,6 +122,27 @@ function request(targetWordCount = "250-300", promptSlug = "active-writing-fixtu
 }
 
 describe("Writing grade route daily quota boundaries", () => {
+  it("persists an Admin grade without consuming a Writing reservation or rate-limit bucket", async () => {
+    mocks.getCurrentUser.mockResolvedValue({ id: "admin-qa", role: "ADMIN" });
+    mocks.reserveRateLimits.mockResolvedValue({ status: "rate-limited" });
+    mocks.checkConfiguredRateLimit.mockResolvedValue({ status: "rate-limited" });
+    mocks.reserveWritingQuota.mockResolvedValue({ allowed: false, reason: "quota-exceeded", remaining: 0 });
+    mocks.gradeEssay.mockImplementationOnce(async (_input, options) => {
+      expect(options).toMatchObject({ rateLimitExempt: true, authorizeFallback: undefined });
+      return { ...gradeResult, model: "synthetic-fallback-model" };
+    });
+    mocks.createWritingSubmission.mockResolvedValue({ createdAt: new Date(persistedReviewTimestamp) });
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ result: gradeResult, reviewTimestamp: persistedReviewTimestamp });
+    for (const spy of [mocks.reserveRateLimits, mocks.checkConfiguredRateLimit, mocks.reserveWritingQuota,
+      mocks.markProviderStarted, mocks.persistCompletedWritingSubmission, mocks.getWritingQuotaStatus]) {
+      expect(spy).not.toHaveBeenCalled();
+    }
+    expect(mocks.createWritingSubmission).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({
+      userId: "admin-qa", resultJson: expect.objectContaining({ grader: expect.objectContaining({ model: "synthetic-fallback-model" }) }),
+    }) }));
+  });
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("WRITING_GRADER_V2_ENABLED", "1");
@@ -143,7 +168,7 @@ describe("Writing grade route daily quota boundaries", () => {
       remaining: 1,
       total: 2,
     });
-    mocks.gradeEssay.mockResolvedValue(gradeResult);
+    mocks.gradeEssay.mockResolvedValue({ ...gradeResult, model: "synthetic-model" });
     mocks.persistCompletedWritingSubmission.mockResolvedValue({
       id: "submission-1",
       createdAt: new Date(persistedReviewTimestamp),
@@ -200,10 +225,10 @@ describe("Writing grade route daily quota boundaries", () => {
       expect(response.status).toBe(200);
       expect(mocks.gradeEssay).toHaveBeenCalledWith(expect.objectContaining({
         bankWordTarget: "250–300 từ", targetWordCount: "250-300",
-      }));
+      }), expect.objectContaining({ authorizeFallback: expect.any(Function), rateLimitExempt: false }));
       expect(mocks.persistCompletedWritingSubmission.mock.calls[0][2]).toMatchObject({
         targetWordCount: "250-300",
-        resultJson: { totalScore: 20, grader: { schemaVersion: 2, rubricVersion: "practice-30-v1" } },
+        resultJson: { totalScore: 20, grader: { schemaVersion: 2, rubricVersion: "practice-30-v1", model: "synthetic-model" } },
       });
       expect(await response.json()).toEqual({ result: gradeResult, reviewTimestamp: persistedReviewTimestamp, remaining: 1 });
     } finally {

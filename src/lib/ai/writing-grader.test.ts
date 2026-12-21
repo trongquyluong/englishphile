@@ -125,21 +125,25 @@ describe("Cloudflare Writing grader configuration", () => {
     expect(getWritingGlobalDailyLimit()).toBe(DEFAULT_WRITING_GLOBAL_DAILY_LIMIT);
   });
 
-  it("fails closed for unsupported models or unsafe allowance values", () => {
+  it("uses 70B by default, accepts Workers AI model IDs, and rejects unsafe configuration", () => {
     configureEnvironment();
+    vi.stubEnv("CLOUDFLARE_WRITING_MODEL", undefined);
     expect(DEFAULT_CLOUDFLARE_WRITING_MODEL).toBe(
-      "@cf/meta/llama-3.1-8b-instruct-fast",
+      "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     );
     expect(getCloudflareWritingModel()).toBe(DEFAULT_CLOUDFLARE_WRITING_MODEL);
     expect(isWritingGraderEnabled()).toBe(true);
 
-    vi.stubEnv("CLOUDFLARE_WRITING_MODEL", "@cf/qwen/qwen3-30b-a3b-fp8");
-    expect(getCloudflareWritingModel()).toBeNull();
-    expect(isWritingGraderEnabled()).toBe(false);
+    for (const model of ["@cf/meta/llama-3.1-8b-instruct-fast", "@cf/google/gemma-4-26b-a4b-it"]) {
+      vi.stubEnv("CLOUDFLARE_WRITING_MODEL", model);
+      expect(getCloudflareWritingModel()).toBe(model);
+    }
 
-    vi.stubEnv("CLOUDFLARE_WRITING_MODEL", "@cf/unsupported/model");
-    expect(getCloudflareWritingModel()).toBeNull();
-    expect(isWritingGraderEnabled()).toBe(false);
+    for (const invalid of ["@hf/model/name", "@cf/meta/../model", "@cf/meta/llama?override=1", "https://example.invalid/model"]) {
+      vi.stubEnv("CLOUDFLARE_WRITING_MODEL", invalid);
+      expect(getCloudflareWritingModel()).toBeNull();
+      expect(isWritingGraderEnabled()).toBe(false);
+    }
 
     vi.stubEnv("CLOUDFLARE_WRITING_MODEL", DEFAULT_CLOUDFLARE_WRITING_MODEL);
     vi.stubEnv("WRITING_AI_GLOBAL_DAILY_LIMIT", "101");
@@ -149,6 +153,33 @@ describe("Cloudflare Writing grader configuration", () => {
 });
 
 describe("Cloudflare Writing grader request boundary", () => {
+  it.each(["provider", "timeout", "rate limit"] as const)("authorizes one 8B fallback after a 70B %s failure", async failure => {
+    configureEnvironment();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const request = vi.fn();
+    if (failure === "timeout") request.mockRejectedValueOnce(new DOMException("Timed out", "TimeoutError"));
+    else request.mockResolvedValueOnce(new Response(null, { status: failure === "provider" ? 502 : 429 }));
+    request.mockResolvedValueOnce(Response.json({ result: { response: providerResult } }));
+    vi.stubGlobal("fetch", request);
+    const authorizeFallback = vi.fn(async () => { expect(request).toHaveBeenCalledTimes(1); });
+    await expect(gradeEssay(input, { authorizeFallback })).resolves.toMatchObject({
+      model: "@cf/meta/llama-3.1-8b-instruct-fast",
+    });
+    expect(request.mock.calls.map(([url]) => url.split("/ai/run/")[1])).toEqual([
+      DEFAULT_CLOUDFLARE_WRITING_MODEL, "@cf/meta/llama-3.1-8b-instruct-fast",
+    ]);
+    expect(authorizeFallback).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops after the fallback also fails", async () => {
+    configureEnvironment();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const request = vi.fn(async () => new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", request);
+    await expect(requestWritingJson("test", "test", {})).rejects.toMatchObject({ code: "PROVIDER_ERROR" });
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
   it("calls the direct Workers AI endpoint with structured output and normalizes scores", async () => {
     configureEnvironment();
     const fetchMock = vi.fn().mockResolvedValue(
@@ -170,7 +201,7 @@ describe("Cloudflare Writing grader request boundary", () => {
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(
-      "https://api.cloudflare.com/client/v4/accounts/account-id/ai/run/@cf/meta/llama-3.1-8b-instruct-fast",
+      "https://api.cloudflare.com/client/v4/accounts/account-id/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     );
     expect(url).not.toContain("gateway");
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer secret-token");
@@ -306,6 +337,7 @@ describe("Cloudflare Writing grader request boundary", () => {
       "criteria",
       "detailedFeedback",
       "maxScore",
+      "model",
       "nextPracticeTasks",
       "overallComment",
       "priorityIssues",

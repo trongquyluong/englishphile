@@ -9,7 +9,7 @@ import { countWords } from "@/lib/writing-grader-shared";
 import { describeWritingLength, writingParagraphs } from "@/lib/writing-task";
 import styles from "./mock-desk.module.css";
 
-type Kind = "error" | "improvement" | "strength";
+type Kind = "error" | "improve" | "praise";
 type Note = {
   id: string;
   kind: Kind;
@@ -23,8 +23,8 @@ type Selection = { id: string; target: "source" | "note" };
 
 const categories = {
   error: { label: "Lỗi cần sửa", filter: "Lỗi cần sửa" },
-  improvement: { label: "Gợi ý nâng cấp", filter: "Gợi ý nâng cấp" },
-  strength: { label: "Điểm làm tốt", filter: "Điểm tốt" },
+  improve: { label: "Gợi ý nâng cấp", filter: "Gợi ý nâng cấp" },
+  praise: { label: "Điểm làm tốt", filter: "Điểm tốt" },
 } as const;
 const kinds = Object.keys(categories) as Kind[];
 const requirementLabels = { met: "Đạt", partial: "Một phần", missing: "Còn thiếu" } as const;
@@ -37,10 +37,10 @@ function reviewNotes(feedback: WritingFeedback | undefined): Note[] {
       requirement: feedback.requirements.find(item => item.id === note.requirementId)?.label,
     })),
     ...feedback.strengths.map(({ comment, evidence }, index) => ({
-      id: `strength-${index}`, kind: "strength" as const, reason: comment, evidence, revision: null,
+      id: `strength-${index}`, kind: "praise" as const, reason: comment, evidence, revision: null,
       paragraphId: evidence.paragraphId,
     })),
-  ];
+  ].sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
 }
 
 function OriginalWriting({ prefix, text, notes, selection, onSelect }: {
@@ -80,10 +80,10 @@ function OriginalWriting({ prefix, text, notes, selection, onSelect }: {
             cursor = mark.end;
             return <Fragment key={mark.note.id}>{before}<mark data-kind={mark.note.kind}
               data-selected={mark.note.id === selection?.id || undefined} className={styles.writingMark}>
-              <button type="button" id={`${prefix}-source-${mark.note.id}`}
-                className={styles.writingMarkButton} aria-controls={`${prefix}-note-${mark.note.id}`}
+              <a id={`${prefix}-source-${mark.note.id}`} href={`#${prefix}-note-${mark.note.id}`}
+                className={styles.writingMarkLink} aria-controls={`${prefix}-note-${mark.note.id}`}
                 aria-label={`${categories[mark.note.kind].label} · ${text.slice(mark.start, mark.end)}`}
-                onClick={() => onSelect(mark.note.id)}>{text.slice(mark.start, mark.end)}</button>
+                onClick={event => { event.preventDefault(); onSelect(mark.note.id); }}>{text.slice(mark.start, mark.end)}</a>
             </mark></Fragment>;
           })}
           {text.slice(cursor, end)}
@@ -107,6 +107,8 @@ export function MockWritingReview({ question, item, scoreScale }: {
   const selected = question.choices.find(choice => choice.id === writing?.choice);
   const pointsText = (score: number) => formatMockWritingPoints(score, scoreScale);
   const notes = reviewNotes(feedback);
+  const counts = { error: 0, improve: 0, praise: 0 };
+  for (const note of notes) counts[note.kind]++;
   const visible = notes.filter(note => filter === "all" || note.kind === filter);
 
   useEffect(() => {
@@ -135,10 +137,12 @@ export function MockWritingReview({ question, item, scoreScale }: {
           {item.length ? ` · ${describeWritingLength(item.length)}` : null}
         </p>
         {notes.length ? <div role="group" aria-label="Lọc nhận xét bài viết" className={styles.writingFilters}>
-          <button type="button" aria-pressed={filter === "all"} onClick={() => { setFilter("all"); setSelection(null); }}>Tất cả</button>
+          <button type="button" aria-pressed={filter === "all"} onClick={() => { setFilter("all"); setSelection(null); }}>
+            Tất cả ({notes.length})
+          </button>
           {kinds.map(kind => <button key={kind} type="button" data-kind={kind} aria-pressed={filter === kind}
             onClick={() => { setFilter(kind); setSelection(null); }}>
-            <span aria-hidden="true" />{categories[kind].filter}
+            <span aria-hidden="true" />{categories[kind].filter} ({counts[kind]})
           </button>)}
         </div> : null}
         <OriginalWriting prefix={prefix} text={writing?.text ?? ""} notes={visible} selection={selection}
@@ -175,7 +179,7 @@ export function MockWritingReview({ question, item, scoreScale }: {
         {notes.length ? <section className="grid gap-2 border-t border-line pt-4">
           <h4 className="font-semibold">Chi tiết lỗi và gợi ý sửa</h4>
           {visible.length ? <ul className="grid gap-2">{visible.map(note => <li key={note.id}
-            id={`${prefix}-note-${note.id}`} tabIndex={-1} data-selected={note.id === selection?.id || undefined}
+            id={`${prefix}-note-${note.id}`} tabIndex={-1} data-kind={note.kind} data-selected={note.id === selection?.id || undefined}
             className={styles.writingNote}>
             <span data-kind={note.kind} className={styles.writingBadge}>{categories[note.kind].label}</span>
             {note.evidence ? <p className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm" lang="en">
@@ -184,7 +188,7 @@ export function MockWritingReview({ question, item, scoreScale }: {
                 {note.kind === "error" && note.revision ? <del className="decoration-ink-soft"><q>{note.evidence.excerpt}</q></del>
                   : <q>{note.evidence.excerpt}</q>}
               </button>
-              {note.revision ? <><span aria-hidden="true">→</span><strong>{note.revision}</strong></> : null}
+              {note.revision ? <><span aria-hidden="true">→</span><strong className={styles.writingSuggestion}>{note.revision}</strong></> : null}
             </p> : <>
               {note.requirement ? <p className="mt-2 text-sm font-medium">{note.requirement}</p> : null}
               {note.paragraphId ? <button type="button" className="mt-1 text-sm underline underline-offset-2"
