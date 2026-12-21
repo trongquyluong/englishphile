@@ -60,7 +60,7 @@ export type WritingGraderErrorCode =
 export class WritingGraderError extends Error {
   code: WritingGraderErrorCode;
 
-  constructor(code: WritingGraderErrorCode, message: string) {
+  constructor(code: WritingGraderErrorCode, message: string, readonly finishReason?: SafeFinishReason) {
     super(message);
     this.name = "WritingGraderError";
     this.code = code;
@@ -811,7 +811,7 @@ async function requestWritingModel({ accountId, apiToken, model, system, prompt,
   }
   if (extracted.finishReason === "length") {
     logProviderDiagnostic("result-json-decoding-failure", { finishReason: "length" });
-    throw new WritingGraderError("INVALID_RESPONSE", "AI provider truncated the response");
+    throw new WritingGraderError("INVALID_RESPONSE", "AI provider truncated the response", "length");
   }
   if (!extracted.recognized) {
     logProviderDiagnostic("unreadable-envelope", {

@@ -213,23 +213,54 @@ describe("contest Writing feedback validation", () => {
     expect(decode(incoming)?.[0].feedback?.data.annotations).toEqual([]);
   });
 
-  it.each([
-    ["negative", -1], ["above max", 31], ["wrong step", 22.3], ["NaN", NaN],
-  ])("rejects a %s score", (_name, score) => {
+  it("resolves smart quotes and spacing to original offsets and keeps valid saved notes alongside damaged ones", () => {
+    const original = "I’d call it “our\t garden”.\n\nWe can use rain-water.";
+    const localTasks = writingTasks(paper, { ...answers, "long-task": { choice: "story", text: original } }).tasks;
     const value = output();
-    value.criteria["long-task:story"].criteria.content.score = score;
-    expect(decode(value)).toBeNull();
+    const story = value.criteria["long-task:story"];
+    story.annotations[0].evidence = { paragraphId: 1, excerpt: `I'd call it "our   garden"` };
+    const grade = decodeContestWriting(value, localTasks, paper.version, false, "test-model")![1];
+    const data = grade.feedback!.data;
+    const [good] = data.annotations;
+    expect(good.evidence?.excerpt).toBe("I’d call it “our\t garden”");
+    data.annotations.push({ ...good, evidence: { paragraphId: 1, excerpt: "a nonexistent quote" } },
+      { ...good, criterionId: "invalid" }, { ...good, requirementId: "invalid" });
+    data.strengths.push({ comment: "Ví dụ cụ thể.", evidence: { paragraphId: 2, excerpt: "use rain-water" } },
+      { comment: "Dẫn chứng sai.", evidence: { paragraphId: 2, excerpt: "water the roof" } });
+    const feedback = projectWritingFeedback(grade.feedback, localTasks[1], paper.version, grade.criteria)!;
+    expect(feedback.annotations).toHaveLength(1);
+    const quote = feedback.annotations[0].evidence!;
+    expect(original.slice(quote.span!.start, quote.span!.end)).toBe(quote.excerpt);
+    expect(feedback.strengths).toHaveLength(1);
   });
 
-  it("rejects missing or extra entries, fabricated quotes, wrong option and oversized feedback", () => {
+  it("retains later errors ahead of improvements when over the annotation limit", () => {
+    const { body, decode } = calibrationFixture(6);
+    const [first] = body.annotations;
+    body.annotations.unshift(...Array.from({ length: 4 }, () => ({ ...first, kind: "improve" })));
+    expect(decode()[0].feedback?.data.annotations.map(note => note.kind)).toEqual([
+      "error", "error", "error", "error", "error", "error", "improve", "improve",
+    ]);
+  });
+
+  it.each([
+    ["negative", -1, 0], ["above max", 31, 30], ["wrong step", 22.3, 22.5], ["NaN", NaN, null],
+  ])("normalizes a %s score when numeric and finite", (_name, score, expected) => {
+    const value = output();
+    value.criteria["long-task:story"].criteria.content.score = score;
+    const grades = decode(value);
+    if (expected === null) expect(grades).toBeNull();
+    else expect(grades?.[1].criteria[0].score).toBe(expected);
+  });
+
+  it("uses the selected task and the trusted rubric, keeping optional fields independent", () => {
     const value = output();
     const story = value.criteria["long-task:story"];
     expect(decode({ criteria: { letter: value.criteria.letter } })).toBeNull();
-    expect(decode({ criteria: { ...value.criteria, unknown: story } })).toBeNull();
+    expect(decode({ criteria: { ...value.criteria, unknown: story } })).toHaveLength(2);
     expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, criteria: {} } } })).toBeNull();
-    expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, requirements: {} } } })).toBeNull();
-    expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, optionId: "essay" } } })).toBeNull();
-    expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, summary: "v".repeat(241) } } })).toBeNull();
+    expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, requirements: {} } } })?.[1].feedback?.data.requirements).toEqual({});
+    expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, optionId: "essay" } } })?.[1].feedback?.data.optionId).toBe("story");
     expect(decode({ criteria: { letter: value.criteria.letter, "long-task:essay": story } })).toBeNull();
     story.annotations[0].evidence.excerpt = "borrow the empty greenhouse";
     const safe = decode(value)!;
@@ -237,61 +268,59 @@ describe("contest Writing feedback validation", () => {
     expect(JSON.stringify(safe[1])).not.toContain("borrow the empty greenhouse");
     const linked = output();
     const quote = linked.criteria["long-task:story"].annotations[0];
-    Object.assign(quote, { requirementId: "opening", paragraphId: 999 });
+    Object.assign(quote, { paragraphId: 999 });
     const grades = decode(linked)!;
     expect(grades[1].feedback?.data.annotations).toMatchObject([{ requirementId: null, paragraphId: 2 }]);
+    Object.assign(quote, { requirementId: "not-a-requirement" });
+    expect(decode(linked)![1].feedback?.data.annotations).toEqual([]);
+    Object.assign(quote, { requirementId: null });
     quote.criterionId = "not-a-criterion";
     expect(decode(linked)![1].feedback?.data.annotations).toEqual([]);
     expect(projectWritingFeedback(grades[0].feedback, tasks[0], "different-paper", grades[0].criteria)).toBeNull();
   });
 
-  it("accepts expanded text bounds and 8 annotations, with a separate 6-note limit for letters", () => {
-    const excerpt = "a".repeat(140);
+  it("clips long strings at word boundaries and keeps the first valid entries within each limit", () => {
+    const longText = (size: number) => `bài viết ${"a".repeat(size - 9)} tiếp theo`;
+    const excerpt = longText(160);
     const expandedTasks = writingTasks(paper, { ...answers, "long-task": { choice: "story", text: `${text}\n${excerpt}` } }).tasks;
     const value = output();
     const story = value.criteria["long-task:story"];
-    story.summary = "a".repeat(240);
-    story.criteria.content.comment = "a".repeat(200);
-    story.annotations = Array.from({ length: 8 }, () => ({
+    story.summary = longText(259);
+    story.criteria.content.comment = longText(220);
+    story.requirements.opening.comment = longText(180);
+    story.annotations = Array.from({ length: 10 }, () => ({
       ...story.annotations[0], evidence: { paragraphId: 3, excerpt },
-      reason: "a".repeat(220), revision: "a".repeat(220),
+      reason: longText(239), revision: longText(220),
     }));
     story.strengths = Array.from({ length: 3 }, () => ({
-      comment: "Dùng ví dụ cụ thể.", evidence: { paragraphId: 3, excerpt },
+      comment: longText(180), evidence: { paragraphId: 3, excerpt },
     }));
-    story.revisionPlan = Array.from({ length: 3 }, () => "a".repeat(180));
-    value.criteria.letter.annotations = Array.from({ length: 6 }, () => value.criteria.letter.annotations[0]);
-    const validate = (data: unknown) => decodeContestWriting(data, expandedTasks, paper.version, false, "test-model");
-    const grades = validate(value)!;
+    story.strengths[0].evidence = { paragraphId: 1, excerpt: "not in the response" };
+    story.revisionPlan = [" ", ...Array.from({ length: 4 }, () => longText(180))];
+    value.criteria.letter.annotations = Array.from({ length: 8 }, () => value.criteria.letter.annotations[0]);
+
+    const grades = decodeContestWriting(value, expandedTasks, paper.version, false, "test-model")!;
     expect(grades[0].feedback?.data.annotations).toHaveLength(6);
-    expect(projectWritingFeedback(grades[1].feedback, expandedTasks[1], paper.version, grades[1].criteria))
-      .toMatchObject({ annotations: Array.from({ length: 8 }, () => expect.objectContaining({ evidence: expect.objectContaining({ excerpt }) })),
-        strengths: Array.from({ length: 2 }, () => expect.anything()) });
-    expect(validate({ criteria: { ...value.criteria,
-      "long-task:story": { ...story, annotations: [...story.annotations, story.annotations[0]] } } })).toBeNull();
-    expect(validate({ criteria: { ...value.criteria,
-      letter: { ...value.criteria.letter, annotations: [...value.criteria.letter.annotations, value.criteria.letter.annotations[0]] } } })).toBeNull();
-    const tooLong = [
-      { ...story, criteria: { content: { ...story.criteria.content, comment: "a".repeat(201) } } },
-      { ...story, annotations: [{ ...story.annotations[0], evidence: { paragraphId: 3, excerpt: "a".repeat(141) } }] },
-      { ...story, annotations: [{ ...story.annotations[0], reason: "a".repeat(221) }] },
-      { ...story, annotations: [{ ...story.annotations[0], revision: "a".repeat(221) }] },
-      { ...story, revisionPlan: ["a".repeat(181)] },
-      { ...story, revisionPlan: ["a", "b", "c", "d"] },
-      { ...story, strengths: [...story.strengths, story.strengths[0]] },
-    ];
-    for (const invalid of tooLong) {
-      expect(validate({ criteria: { ...value.criteria, "long-task:story": invalid } })).toBeNull();
-    }
+    const feedback = projectWritingFeedback(grades[1].feedback, expandedTasks[1], paper.version, grades[1].criteria)!;
+    expect(feedback.annotations).toHaveLength(8);
+    expect(feedback.strengths).toHaveLength(2);
+    expect(feedback.revisionPlan).toHaveLength(3);
+    expect(feedback.summary).toBe(longText(259).slice(0, 259));
+    expect(feedback.criteria[0].comment).toBe(longText(220).slice(0, 220));
+    expect(feedback.requirements[0].comment).toBe(longText(180).slice(0, 180));
+    expect(feedback.annotations[0]).toMatchObject({ reason: longText(239).slice(0, 239), revision: longText(220).slice(0, 220),
+      evidence: { excerpt: excerpt.slice(0, 160) } });
+    expect(feedback.strengths[0].comment).toBe(longText(180).slice(0, 180));
+    expect(feedback.revisionPlan[0]).toBe(longText(180).slice(0, 180));
   });
 
-  it("rejects unknown or missing kinds and discards praise on a sentence marked erroneous", () => {
+  it("drops unknown or missing kinds and discards praise on a sentence marked erroneous", () => {
     const value = output();
     const story = value.criteria["long-task:story"];
     for (const kind of ["unknown", undefined]) {
       expect(decode({ criteria: { ...value.criteria,
         "long-task:story": { ...story, annotations: [{ ...story.annotations[0], kind }] },
-      } })).toBeNull();
+      } })?.[1].feedback?.data.annotations).toEqual([]);
     }
     story.annotations = [
       { ...story.annotations[0], kind: "error" },
@@ -326,6 +355,7 @@ describe("contest Writing fallback", () => {
     const response = JSON.stringify({ criteria: { "long-task:story": body } });
     const request = vi.fn(async (_url: string, init: RequestInit) => {
       const payload = JSON.parse(String(init.body));
+      expect(payload.max_tokens).toBe(4_200);
       const taskFields = payload.response_format.json_schema.properties.criteria.properties["long-task:story"].properties;
       expect(Object.keys(taskFields).slice(0, 3)).toEqual(["annotations", "criteria", "summary"]);
       expect(payload.messages[0].content).toContain("scan every sentence in order");
@@ -338,10 +368,31 @@ describe("contest Writing fallback", () => {
     expect(Object.keys(grade.feedback!.data).slice(0, 3)).toEqual(["summary", "strengths", "annotations"]);
   });
 
-  it.each(["malformed JSON", "invalid schema"])("uses one legacy request after %s and authorizes it separately", async kind => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+  it("keeps six verified notes, excludes the invented seventh from the cap and completes V2 in one request", async () => {
+    const { task, exam, submission, body } = calibrationFixture(6);
+    task.rubric[0].max = 4;
+    body.criteria.content.score = 4;
+    task.rubric.push({ id: "vocabulary", label: "Vốn từ", max: 2, anchors: "Assess vocabulary." },
+      { id: "cohesion", label: "Mạch lạc", max: 2, anchors: "Assess linking." });
+    Object.assign(body.criteria, {
+      vocabulary: { score: 2, comment: "Từ vựng đúng chủ đề." },
+      cohesion: { score: 1.96, comment: "Ý được nối theo trình tự." },
+    });
+    body.annotations.unshift({ ...body.annotations[0], evidence: { paragraphId: 1, excerpt: "not written by the student" } });
+    const request = vi.fn(async () => Response.json({ result: { response: JSON.stringify({ criteria: { "long-task:story": body } }) } }));
+    vi.stubGlobal("fetch", request);
+    const grades = await gradeContestWriting([task], exam);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(grades[0].feedback?.data.annotations).toHaveLength(6);
+    expect(grades[0].criteria.map(item => item.score)).toEqual([4, 4, 2, 2]);
+    expect(scoreMock(exam, submission, grades).total).toBe(12);
+  });
+
+  it.each(["malformed JSON", "missing criteria", "length"])("uses one legacy request after %s and authorizes it separately", async kind => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const request = vi.fn()
-      .mockResolvedValueOnce(Response.json({ result: { response: kind === "malformed JSON" ? "unreadable" : "{}" } }))
+      .mockResolvedValueOnce(Response.json({ result: { response: kind === "malformed JSON" ? "unreadable" : "{}",
+        finish_reason: kind === "length" ? "length" : "stop" } }))
       .mockResolvedValueOnce(Response.json({ result: { response: JSON.stringify({ criteria: { letter: { content: 15 }, "long-task": { content: 23 } } }) } }));
     vi.stubGlobal("fetch", request);
     const authorize = vi.fn(async () => { expect(request).toHaveBeenCalledTimes(1); });
@@ -350,6 +401,8 @@ describe("contest Writing fallback", () => {
     expect(authorize).toHaveBeenCalledTimes(1);
     expect(grades.map(grade => grade.criteria[0].score)).toEqual([15, 23]);
     expect(grades.every(grade => !grade.feedback)).toBe(true);
+    expect(warn).toHaveBeenCalledWith("[contest-writing]", expect.objectContaining({ event: "legacy-fallback" }));
+    if (kind === "length") expect(warn).toHaveBeenCalledWith("[contest-writing]", expect.objectContaining({ finishReason: "length" }));
   });
 
   it("propagates a provider rate limit after the 8B fallback without another grading request", async () => {
@@ -383,16 +436,15 @@ describe("contest Writing fallback", () => {
     const envelope = (value: unknown) => Response.json({ result: { response: JSON.stringify(value) } });
     const request = vi.fn()
       .mockResolvedValueOnce(envelope(praiseOnly))
-      .mockResolvedValueOnce(envelope(corrected ? output() : praiseOnly))
-      .mockResolvedValueOnce(envelope({ criteria: { letter: { content: 15 }, "long-task": { content: 23 } } }));
+      .mockResolvedValueOnce(envelope(corrected ? output() : {}));
     vi.stubGlobal("fetch", request);
     const authorize = vi.fn(async () => {});
     const grades = await gradeContestWriting(tasks, paper, authorize);
-    expect(request).toHaveBeenCalledTimes(corrected ? 2 : 3);
-    expect(authorize).toHaveBeenCalledTimes(corrected ? 1 : 2);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(authorize).toHaveBeenCalledTimes(1);
     const retry = JSON.parse(String((request.mock.calls[1][1] as RequestInit).body));
     expect(retry.messages[0].content).toContain("Recheck the original text specifically");
-    expect(!!grades[1].feedback).toBe(corrected);
+    expect(grades[1].feedback?.data.annotations[0].kind).toBe(corrected ? "improve" : "praise");
   });
 });
 

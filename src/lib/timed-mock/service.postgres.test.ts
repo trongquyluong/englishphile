@@ -184,7 +184,7 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     expect(await prisma.timedMockAttempt.findUnique({ where: { id: run.id } })).toMatchObject({ answers: { letter: { text: "Dear teacher..." } } });
   });
 
-  it("persists the calibrated grammar score and matching Writing total", async () => {
+  it("persists the calibrated grammar score and matching Writing total after discarding a fabricated note", async () => {
     vi.stubEnv("WRITING_GRADER_V2_ENABLED", "1");
     try {
       const learner = users[1];
@@ -195,6 +195,8 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
       await changeMock(slug, run.id, learner, { operation: "submit" });
       provider.mockResolvedValueOnce({ model: "test-model", value: { criteria: { "long-task:essay": {
         annotations: [
+          { kind: "error", criterionId: "grammar-accuracy", evidence: { paragraphId: 1, excerpt: "a fabricated quote" },
+            reason: "Cụm này không có trong bài.", revision: "a correct phrase" },
           { kind: "error", criterionId: "grammar-accuracy", evidence: { paragraphId: 1, excerpt: "Students wants" },
             reason: "Chủ ngữ số nhiều nên dùng want.", revision: "Students want" },
           { kind: "error", criterionId: "grammar-accuracy", evidence: { paragraphId: 1, excerpt: "They has" },
@@ -204,7 +206,7 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
         ],
         criteria: {
           content: { score: 20, comment: "Bài nêu được lợi ích của việc làm vườn." },
-          "grammar-accuracy": { score: 7, comment: "Cần kiểm tra hòa hợp chủ vị và mạo từ." },
+          "grammar-accuracy": { score: 7.03, comment: "Cần kiểm tra hòa hợp chủ vị và mạo từ." },
         },
         summary: "Cần sửa động từ theo chủ ngữ và chọn đúng mạo từ.",
         requirements: { response: { status: "met", comment: "Bài nêu lý do chăm sóc vườn trường." } },
