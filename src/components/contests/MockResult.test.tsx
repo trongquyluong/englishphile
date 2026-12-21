@@ -19,7 +19,7 @@ it("shows the review and new attempt actions for finished Writing without a grad
   const html = renderToStaticMarkup(<MockResult result={{ paperVersion: "1", sections: [
     { category: "WRITING", points: 14, max: 15 },
   ], max: 15, total: 14, writing: [], pending: null }}
-    writing={[{ id: "essay", title: "Bài viết", status: "graded", max: 15, points: 14, criteria: [] }]}
+    writing={[{ id: "essay", title: "Bài viết", status: "graded", max: 15, points: 14, criteria: [], summary: null }]}
     grading={false} scoreScale={1} excludedListening={true}
     href="/contests/synthetic/mock/review/attempt" busy={false} durationMinutes={150}
     onGrade={() => {}} onRefresh={() => {}} onStart={() => {}} />);

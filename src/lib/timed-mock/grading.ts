@@ -14,7 +14,6 @@ import { checkConfiguredRateLimitInTransaction, RATE_LIMITS } from "@/lib/securi
 import { getUtcQuotaKey } from "@/lib/security/writing-quota-core";
 import { reserveWritingQuotaInTransaction } from "@/lib/security/writing-quota";
 import { countWords } from "@/lib/writing-grader-shared";
-import { writingParagraphs } from "@/lib/writing-task";
 import type { MockAnswers, MockPaper } from "./paper";
 import { changeMock, lockMockAttempt, mockClock, projectAttempt } from "./service";
 import { scoreMock, writingTasks, type MockResult, type PendingReason, type WritingGrade, type WritingTask } from "./scoring";
