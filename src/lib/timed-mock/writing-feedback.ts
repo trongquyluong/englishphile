@@ -14,6 +14,8 @@ const requirementStates = ["met", "partial", "missing"] as const;
 const maxAnnotations = 8;
 const maxStrengths = 2;
 const maxRevisionSteps = 3;
+const maxErrors = 10;
+const maxImprovements = 3;
 const annotationLimit = (task: WritingTask) => task.description.genre === "letter" ? 6 : maxAnnotations;
 const strength = z.strictObject({ comment: text(limits.strength), evidence });
 const annotation = z.strictObject({
@@ -66,9 +68,8 @@ const quoteFields = { quote: text(limits.excerpt), reason: text(limits.reason) }
 const improvement = z.strictObject({ ...quoteFields, fix: text(limits.revision) });
 const providerError = improvement.extend({ category: errorCategory, severity: errorSeverity });
 const providerStrength = z.strictObject(quoteFields);
-const response = z.strictObject({
-  errors: z.array(providerError).max(10),
-  improvements: z.array(improvement).max(4),
+const proofreadResponse = z.strictObject({ errors: z.array(providerError).max(maxErrors), improvements: z.array(improvement).max(maxImprovements) });
+const assessmentResponse = z.strictObject({
   strengths: z.array(providerStrength).max(maxStrengths),
   bands: writingBands,
   comments: z.strictObject({ summary: text(limits.summary), task: text(limits.criterion), coherence: text(limits.criterion),
@@ -76,7 +77,8 @@ const response = z.strictObject({
   revisionPlan: feedbackBody.shape.revisionPlan.min(1),
 });
 
-export function contestWritingSchema(tasks: WritingTask[]) {
+export function contestWritingSchema(tasks: WritingTask[], pass: "proofread" | "assessment") {
+  const response = pass === "proofread" ? proofreadResponse : assessmentResponse;
   return z.strictObject({ tasks: z.strictObject(Object.fromEntries(tasks.map(task => [contestTaskKey(task), response]))) });
 }
 
@@ -213,16 +215,7 @@ export function projectWritingFeedback(value: unknown, task: WritingTask, rubric
   return { summary: data.summary, wordCount, strengths, annotations, criteria, requirements, revisionPlan: data.revisionPlan };
 }
 
-type ValidationDiagnostic = (reason: "missing-tasks" | "missing-task" | "invalid-bands") => void;
-
-function scoreRatio(criteria: WritingGrade["criteria"]) {
-  return criteria.reduce((sum, item) => sum + item.score, 0) / criteria.reduce((sum, item) => sum + item.max, 0);
-}
-
-export function needsContestWritingRetry(grades: WritingGrade[]) {
-  return grades.some(grade => scoreRatio(grade.criteria) < 0.85 &&
-    !grade.feedback?.data.annotations.some(note => note.kind === "error" || note.kind === "improve" || note.kind === "improvement"));
-}
+type ValidationDiagnostic = (reason: "missing-tasks" | "missing-task" | "invalid-bands" | "invalid-proofread-lists") => void;
 
 function praisesErroneousSentence(
   paragraphs: ReturnType<typeof writingParagraphs>,
@@ -252,58 +245,88 @@ function locateUniqueQuote(quote: string, paragraphs: ReturnType<typeof writingP
   return found;
 }
 
-function readObservations(raw: Record<string, unknown>, paragraphs: ReturnType<typeof writingParagraphs>) {
-  const usedSpans = new Set<string>();
-  function bind<T extends { quote: string }>(items: T[], limit: number, accept: (quote: Evidence) => boolean = () => true) {
-    const result: Array<T & { evidence: Evidence }> = [];
-    for (const item of items) {
-      const located = locateUniqueQuote(item.quote, paragraphs);
-      if (!located || usedSpans.has(located.span) || !accept(located.evidence)) continue;
-      usedSpans.add(located.span);
-      result.push({ ...item, evidence: located.evidence });
-      if (result.length === limit) break;
-    }
-    return result;
-  }
+type LocatedNote<T> = T & { span: string; evidence: Evidence };
+export type ContestProofreading = {
+  rawErrorCount: number;
+  errors: Array<LocatedNote<z.infer<typeof providerError>>>;
+  improvements: Array<LocatedNote<z.infer<typeof improvement>>>;
+};
 
-  const quoteAndReason = (item: Record<string, unknown> | null) => ({
-    quote: clipText(item?.quote, limits.excerpt), reason: clipText(item?.reason, limits.reason),
-  });
+function bindNotes<T extends { quote: string }>(
+  items: T[], limit: number, paragraphs: ReturnType<typeof writingParagraphs>, usedSpans: Set<string>,
+  accept: (quote: Evidence) => boolean = () => true,
+): Array<LocatedNote<T>> {
+  const result: Array<LocatedNote<T>> = [];
+  for (const item of items) {
+    const located = locateUniqueQuote(item.quote, paragraphs);
+    if (!located || usedSpans.has(located.span) || !accept(located.evidence)) continue;
+    usedSpans.add(located.span);
+    result.push({ ...item, ...located });
+    if (result.length === limit) break;
+  }
+  return result;
+}
+
+const quoteAndReason = (item: Record<string, unknown> | null) => ({
+  quote: clipText(item?.quote, limits.excerpt), reason: clipText(item?.reason, limits.reason),
+});
+
+function readProofreading(raw: { errors: unknown[]; improvements: unknown[] }, paragraphs: ReturnType<typeof writingParagraphs>): ContestProofreading {
+  const usedSpans = new Set<string>();
   const errors = list(raw.errors).flatMap(entry => {
     const item = record(entry);
     const parsed = providerError.safeParse({ ...quoteAndReason(item), fix: clipText(item?.fix, limits.revision),
       category: item?.category, severity: item?.severity });
     return parsed.success ? [parsed.data] : [];
   }).sort((a, b) => Number(b.severity === "major") - Number(a.severity === "major"));
-  const verifiedErrors = bind(errors, 10);
+  const verifiedErrors = bindNotes(errors, maxErrors, paragraphs, usedSpans);
   const improvements = list(raw.improvements).flatMap(entry => {
     const item = record(entry);
     const parsed = improvement.safeParse({ ...quoteAndReason(item), fix: clipText(item?.fix, limits.revision) });
     return parsed.success ? [parsed.data] : [];
   });
-  const strengths = list(raw.strengths).flatMap(entry => {
-    const parsed = providerStrength.safeParse(quoteAndReason(record(entry)));
-    return parsed.success ? [parsed.data] : [];
-  });
-  const errorEvidence = verifiedErrors.map(error => error.evidence);
-  return { errors: verifiedErrors, improvements: bind(improvements, 4),
-    strengths: bind(strengths, maxStrengths, quote => !praisesErroneousSentence(paragraphs, errorEvidence, quote)) };
+  return { rawErrorCount: raw.errors.length, errors: verifiedErrors, improvements: bindNotes(improvements, maxImprovements, paragraphs, usedSpans) };
+}
+
+export function decodeContestProofreading(value: unknown, tasks: WritingTask[], diagnostic?: ValidationDiagnostic) {
+  const raw = record(record(value)?.tasks);
+  if (!raw) {
+    diagnostic?.("missing-tasks");
+    return null;
+  }
+  const proofread = new Map<string, ContestProofreading>();
+  for (const task of tasks) {
+    const key = contestTaskKey(task);
+    const body = Object.hasOwn(raw, key) ? record(raw[key]) : null;
+    if (!body) {
+      diagnostic?.("missing-task");
+      return null;
+    }
+    if (!Array.isArray(body.errors) || !Array.isArray(body.improvements)) {
+      diagnostic?.("invalid-proofread-lists");
+      return null;
+    }
+    proofread.set(key, readProofreading({ errors: body.errors, improvements: body.improvements }, writingParagraphs(task.text)));
+  }
+  return proofread;
 }
 
 export function decodeContestWriting(
   value: unknown, tasks: WritingTask[], paperVersion: string, integerPoints: boolean, model: string,
-  diagnostic?: ValidationDiagnostic,
-): WritingGrade[] | null {
+  proofread: ReadonlyMap<string, ContestProofreading>, diagnostic?: ValidationDiagnostic,
+) {
   const raw = record(record(value)?.tasks);
   if (!raw) {
     diagnostic?.("missing-tasks");
     return null;
   }
   const grades: WritingGrade[] = [];
+  const selectedBands: Array<z.infer<typeof writingBands>> = [];
   for (const task of tasks) {
     const key = contestTaskKey(task);
     const body = Object.hasOwn(raw, key) ? record(raw[key]) : null;
-    if (!body) {
+    const observations = proofread.get(key);
+    if (!body || !observations) {
       diagnostic?.("missing-task");
       return null;
     }
@@ -315,8 +338,18 @@ export function decodeContestWriting(
     const paragraphs = writingParagraphs(task.text);
     const wordCount = countWords(task.text);
     const comments = record(body.comments);
-    const observations = readObservations(body, paragraphs);
-    const criteria = scoreWritingBands(task, bands.data, observations.errors, wordCount, integerPoints);
+    const restrictGrammar = observations.errors.length >= 4 && ["few_errors", "clean_varied"].includes(bands.data.grammar);
+    const assessedBands = { ...bands.data, grammar: restrictGrammar ? "noticeable_errors" as const : bands.data.grammar };
+    selectedBands.push(assessedBands);
+    const criteria = scoreWritingBands(task, assessedBands, observations.errors, wordCount, integerPoints);
+    const strengthItems = list(body.strengths).flatMap(entry => {
+      const parsed = providerStrength.safeParse(quoteAndReason(record(entry)));
+      return parsed.success ? [parsed.data] : [];
+    });
+    const usedSpans = new Set([...observations.errors, ...observations.improvements].map(note => note.span));
+    const errorEvidence = observations.errors.map(error => error.evidence);
+    const strengths = bindNotes(strengthItems, maxStrengths, paragraphs, usedSpans,
+      quote => !praisesErroneousSentence(paragraphs, errorEvidence, quote));
     const rubricGroups = task.rubric.map(criterion => ({ id: criterion.id, group: writingCriterionGroup(criterion) }));
     const noteFor = (
       kind: "error" | "improve" | "praise", group: ReturnType<typeof writingCriterionGroup>,
@@ -326,7 +359,7 @@ export function decodeContestWriting(
     const annotations = [
       ...observations.errors.map(note => noteFor("error", note.category === "spelling" || note.category === "word_choice" ? "vocabulary" : "grammar", note)),
       ...observations.improvements.map(note => noteFor("improve", "vocabulary", note)),
-      ...observations.strengths.map(note => noteFor("praise", "task", note)),
+      ...strengths.map(note => noteFor("praise", "task", note)),
     ].slice(0, annotationLimit(task));
     const feedback: StoredWritingFeedback = {
       schemaVersion: 2, model, rubricVersion: paperVersion, promptVersion: "contest-writing-bands-v2", wordCount,
@@ -334,13 +367,18 @@ export function decodeContestWriting(
         optionId: task.optionId ?? "", summary: clipText(comments?.summary, limits.summary) ?? "Xem điểm và nhận xét theo từng tiêu chí.",
         annotations, strengths: [], requirements: {},
         revisionPlan: list(body.revisionPlan).map(item => clipText(item, limits.plan)).filter(item => item !== null).slice(0, maxRevisionSteps),
-        criteria: Object.fromEntries(criteria.map(({ id, score }, index) => [id, { score,
-          comment: clipText(comments?.[rubricGroups[index].group], limits.criterion) ?? "Chưa có nhận xét cho tiêu chí này." }])),
+        criteria: Object.fromEntries(criteria.map(({ id, score }, index) => {
+          const group = rubricGroups[index].group;
+          const comment = restrictGrammar && group === "grammar"
+            ? `Đã đối chiếu ${observations.errors.length} lỗi trong bài. Xem cách sửa ở từng nhận xét.`
+            : clipText(comments?.[group], limits.criterion) ?? "Chưa có nhận xét cho tiêu chí này.";
+          return [id, { score, comment }];
+        })),
       },
     };
     grades.push({ id: task.id, criteria, feedback });
   }
-  return grades;
+  return { grades, bands: selectedBands };
 }
 
 export function projectWritingCriteria(grade: WritingGrade) {

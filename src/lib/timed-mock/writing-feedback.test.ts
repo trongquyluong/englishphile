@@ -5,11 +5,12 @@ import { contestWritingPayload, gradeContestWriting } from "./grading";
 import { projectMockReview } from "./review";
 import { scoreMock, writingTasks } from "./scoring";
 import { testMockPaper } from "./test-paper";
-import { decodeContestWriting, projectWritingFeedback } from "./writing-feedback";
+import { decodeContestProofreading, decodeContestWriting, projectWritingFeedback } from "./writing-feedback";
+import { scoreWritingBands, writingBands } from "./writing-scoring";
 
 vi.mock("server-only", () => ({}));
 
-const basic = "Young people can help keep the culture of their hometown alive. First, there is several simple things we can do. We can ask older people tell us stories about the village and learning how to cook local dishes. We can put these stories in the internet so friends can read them at home. We can also make nice videos about traditionnal games and share them with people from other places. Our school can ask students takes part in a culture day. Students can bring old photos, teach a song, or show visitors how to make a small toy. At home, each family have a chance to talk about what they did in the past. This is a very good way to learn from our grandparents. In the end, even small actions can help keep local customs familiar to children for many years to come.";
+const basic = "Young people can help keep the culture of their hometown alive. First, there is several simple things we can do. We can ask older people tell us stories about the village and learning how to cook local dishes. We can put these stories in the internet so friends can read them at home. We can also make nice videos about traditionnal games and share them with people from other places. Our school can ask students takes part in a culture day. Students can bring old photos, teach a song, or show visitors how to make a small toy. At home, each family have a chance to talk about what they did in the past. This is a very good way to learn from our grandparents. In the end, even small actions at home can help keep local customs familiar to children for many years to come.";
 const clean = "Preserving local culture begins with giving young people a reason to practise it. A school might pair pupils with experienced craftspeople and invite each pair to document how an object is made. Recording the process would preserve techniques that a finished object alone cannot explain. With permission, the pupils could publish a short bilingual account, crediting the artisan and explaining when the object is used. The account would reach readers beyond the village, while the workshop would give local children a chance to learn by doing. Heritage also needs room to change. A dance performed at a school festival can remain recognisable even if a younger generation chooses a different arrangement. Asking elders which elements carry meaning helps pupils make that choice responsibly. By combining accurate records with regular participation, schools can keep traditions available to future generations and give those generations a voice in deciding how the traditions continue in ways they find meaningful.";
 const highestBands = { task: "excellent", coherence: "natural_varied", vocabulary: "c1_precise", grammar: "clean_varied" };
 const comments = {
@@ -59,20 +60,22 @@ function reply(bands = highestBands, errors = languageErrors.slice(0, 0)) {
 }
 
 function decode(f: ReturnType<typeof fixture>, data: ReturnType<typeof reply>) {
-  return decodeContestWriting({ tasks: { "long-task:story": data } }, [f.task], f.paper.version, false, "test-model")![0];
+  const payload = { tasks: { "long-task:story": data } };
+  const proofread = decodeContestProofreading(payload, [f.task])!;
+  return decodeContestWriting(payload, [f.task], f.paper.version, false, "test-model", proofread)!.grades[0];
 }
 
 describe("deterministic Timed Mock Writing", () => {
-  it("scores a 144-word B1 response with seven verified errors at 9.3/15", () => {
+  it("scores a 146-word B1 response with seven verified errors at 9.3/15", () => {
     const f = fixture(basic);
-    expect(countWords(f.task.text)).toBe(144);
+    expect(countWords(f.task.text)).toBe(146);
     const grade = decode(f, reply({ task: "strong", coherence: "mechanical_basic", vocabulary: "b1_simple", grammar: "noticeable_errors" }, languageErrors));
     expect(grade.criteria.map(item => item.score)).toEqual([3.6, 2.2, 2, 1.5]);
     expect(grade.feedback?.data.annotations).toHaveLength(7);
     const result = scoreMock(f.paper, f.answers, [grade]);
     expect(result.total).toBe(9.3);
     expect(result.total).toBe(grade.criteria.reduce((sum, item) => sum + Math.round(item.score * 100), 0) / 100);
-    expect(projectMockReview(f.paper, f.answers, result, true).items["long-task"].feedback?.wordCount).toBe(144);
+    expect(projectMockReview(f.paper, f.answers, result, true).items["long-task"].feedback?.wordCount).toBe(146);
     f.task.rubric.forEach(criterion => { criterion.max *= 10; });
     f.task.description.scoreStep = 1;
     expect(decode(f, reply({ task: "strong", coherence: "mechanical_basic", vocabulary: "b1_simple", grammar: "noticeable_errors" }, languageErrors))
@@ -102,15 +105,18 @@ describe("deterministic Timed Mock Writing", () => {
     "rounds to step %s and never rounds above either grammar ceiling", (step, fiveErrors, threeErrors) => {
       const f = fixture(basic, step);
       const minor = languageErrors.map(item => ({ ...item, severity: "minor" }));
-      expect(decode(f, reply(highestBands, minor.slice(0, 5))).criteria[3].score).toBe(fiveErrors);
-      expect(decode(f, reply(highestBands, minor.slice(0, 3))).criteria[3].score).toBe(threeErrors);
+      for (const [count, expected] of [[5, fiveErrors], [3, threeErrors]]) {
+        const scan = decodeContestProofreading({ tasks: { "long-task:story": reply(highestBands, minor.slice(0, count)) } }, [f.task])!;
+        const errors = scan.get("long-task:story")!.errors;
+        expect(scoreWritingBands(f.task, writingBands.parse(highestBands), errors, 146, false)[3].score).toBe(expected);
+      }
     },
   );
 
   it("penalizes density more strongly as verified major errors accumulate", () => {
     const f = fixture(basic);
     const scores = [1, 2, 3, 5, 7].map(count => decode(f, reply(highestBands, languageErrors.slice(0, count))).criteria[3].score);
-    expect(scores).toEqual([3.3, 2.9, 2.2, 1.7, 1.5]);
+    expect(scores).toEqual([3.3, 2.9, 2.2, 1.5, 1.5]);
   });
 
   it("adjusts only task coverage for a response far below or above the target length", () => {
@@ -219,53 +225,129 @@ describe("Timed Mock Writing provider contract", () => {
     vi.restoreAllMocks();
   });
 
-  const envelope = (value: unknown) => Response.json({ result: { response: JSON.stringify(value) } });
 
-  it("sends a flat qualitative schema and the selected prompt, with no numeric scores or positions", async () => {
+  const envelope = (value: unknown) => Response.json({ result: { response: JSON.stringify(value) } });
+  const taskKey = "long-task:story";
+  const proofreading = (errors: typeof languageErrors = [], improvements: ReturnType<typeof reply>["improvements"] = []) =>
+    ({ tasks: { [taskKey]: { errors, improvements } } });
+  const assessment = (bands = highestBands) => ({ tasks: { [taskKey]: {
+    bands, strengths: [], comments, revisionPlan: ["Kiểm tra động từ trong từng câu."],
+  } } });
+  const withPracticeBands = { task: "strong", coherence: "mechanical_basic", vocabulary: "b1_simple", grammar: "few_errors" };
+
+  it("sends two independent schemas and passes only verified errors into the assessment", async () => {
     const f = fixture(basic);
     const [payload] = contestWritingPayload([f.task]);
-    expect(payload).toMatchObject({ id: "long-task:story", response: basic, openingMatches: true, wordCount: 144, genre: "paragraph" });
+    expect(payload).toMatchObject({ id: taskKey, response: basic, openingMatches: true, wordCount: 146, genre: "paragraph" });
     expect(payload.prompt).toContain("Tell the story");
     expect(payload.prompt).not.toContain("Explain who");
-    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
-      const body = JSON.parse(String(init.body));
-      const fields = body.response_format.json_schema.properties.tasks.properties["long-task:story"].properties;
-      expect(Object.keys(fields)).toEqual(["errors", "improvements", "strengths", "bands", "comments", "revisionPlan"]);
-      expect(fields.errors.maxItems).toBe(10);
-      expect(fields.bands.properties.grammar.enum).toContain("clean_varied");
-      expect(JSON.stringify(fields)).not.toMatch(/"score"|"paragraphId"|"start"|"end"/);
-      return envelope({ tasks: { "long-task:story": reply(highestBands, languageErrors) } });
-    });
-    vi.stubGlobal("fetch", fetch);
-    const [grade] = await gradeContestWriting([f.task], f.paper);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    const falseError = { ...languageErrors[0], quote: "fabricated example" };
+    const request = vi.fn().mockResolvedValueOnce(envelope(proofreading([...languageErrors, falseError])))
+      .mockResolvedValueOnce(envelope(assessment(withPracticeBands)));
+    vi.stubGlobal("fetch", request);
+    const authorize = vi.fn();
+    const [grade] = await gradeContestWriting([f.task], f.paper, authorize);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(authorize).toHaveBeenCalledTimes(1);
+    const [proofreadRequest, assessRequest] = request.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
+    const proofreadFields = proofreadRequest.response_format.json_schema.properties.tasks.properties[taskKey].properties;
+    const assessFields = assessRequest.response_format.json_schema.properties.tasks.properties[taskKey].properties;
+    expect(Object.keys(proofreadFields)).toEqual(["errors", "improvements"]);
+    expect(proofreadFields.errors.maxItems).toBe(10);
+    expect(proofreadFields.improvements.maxItems).toBe(3);
+    expect(Object.keys(assessFields)).toEqual(["strengths", "bands", "comments", "revisionPlan"]);
+    expect(JSON.stringify(assessFields)).not.toMatch(/"score"|"paragraphId"|"start"|"end"/);
+    const [input] = JSON.parse(assessRequest.messages[1].content);
+    expect(input).toMatchObject({ wordCount: 146, errorCount: 7 });
+    expect(input.verifiedErrors).toEqual(languageErrors.map(({ quote, fix, category, severity }) => ({ quote, fix, category, severity })));
+    expect(assessRequest.messages[0].content).toContain('do not choose');
     expect(grade.feedback?.data.annotations).toHaveLength(7);
   });
 
-  it("retries invalid labels once with the same schema and never accepts numerical marks in V2", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const f = fixture(clean);
-    const wrong = { tasks: { "long-task:story": { bands: { ...highestBands, task: 4.5 } } } };
-    const fetch = vi.fn().mockResolvedValueOnce(envelope(wrong)).mockResolvedValueOnce(envelope(wrong));
-    vi.stubGlobal("fetch", fetch);
+  it.each([false, true])("recovers seven highlights and 9.3/15 after an empty or wholly unverified scan (fabricated: %s)", async fabricated => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const f = fixture(basic);
+    const first = fabricated ? [{ ...languageErrors[0], quote: "missing from the submission" }] : [];
+    const recovered = proofreading(languageErrors);
+    const request = vi.fn()
+      .mockResolvedValueOnce(envelope(proofreading(first, [{ quote: "make nice videos", reason: "Diễn đạt cụ thể hơn.", fix: "produce short documentaries" }])))
+      .mockResolvedValueOnce(Response.json({ result: { response: "```json\n" + JSON.stringify(recovered) + "\n```" } }))
+      .mockResolvedValueOnce(envelope(assessment(withPracticeBands)));
+    vi.stubGlobal("fetch", request);
     const authorize = vi.fn();
-    await expect(gradeContestWriting([f.task], f.paper, authorize)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
-    expect(fetch).toHaveBeenCalledTimes(2);
-    expect(authorize).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(String(fetch.mock.calls[0][1].body)).response_format).toEqual(
-      JSON.parse(String(fetch.mock.calls[1][1].body)).response_format,
-    );
+    const grades = await gradeContestWriting([f.task], f.paper, authorize);
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(authorize).toHaveBeenCalledTimes(2);
+    const retry = JSON.parse(String(request.mock.calls[1][1].body));
+    expect(retry).not.toHaveProperty("response_format");
+    expect(retry.messages[0].content).toContain("Recheck clause by clause");
+    const result = scoreMock(f.paper, f.answers, grades);
+    const feedback = projectMockReview(f.paper, f.answers, result, true).items["long-task"].feedback!;
+    expect(feedback.annotations.filter(note => note.kind === "error" && note.evidence?.span)).toHaveLength(7);
+    expect(feedback.annotations.filter(note => note.kind === "improve")).toHaveLength(1);
+    expect(result.total).toBe(9.3);
+    expect(result.total).toBe(grades[0].criteria.reduce((sum, item) => sum + Math.round(item.score * 100), 0) / 100);
+    expect(info).toHaveBeenCalledExactlyOnceWith("[contest-writing]", expect.objectContaining({
+      event: "two-pass-result", pass1ErrorsRaw: 7, pass1ErrorsVerified: 7, pass1Retried: true,
+      pass1Model: expect.any(String), pass2Model: expect.any(String), finalTotal: 9.3, maxTotal: 15,
+      bands: [{ ...withPracticeBands, grammar: "noticeable_errors" }],
+    }));
+    expect(JSON.stringify(info.mock.calls)).not.toContain(languageErrors[0].quote);
+    expect(JSON.stringify(info.mock.calls)).not.toContain(languageErrors[0].fix);
   });
 
-  it("retains valid bands if the optional evidence retry fails", async () => {
+  it.each([false, true])("preserves 14.0/15 across both passes for clean C1 Writing (minor slip: %s)", async minor => {
+    const f = fixture(minor ? clean.replace("a short bilingual account", "an short bilingual account") : clean);
+    const verified = minor ? [
+      { ...languageErrors[0], quote: "an short bilingual", severity: "minor", fix: "a short bilingual" },
+    ] : [];
+    const request = vi.fn().mockResolvedValueOnce(envelope(proofreading(verified)));
+    if (!minor) request.mockResolvedValueOnce(envelope(proofreading()));
+    request.mockResolvedValueOnce(envelope(assessment()));
+    vi.stubGlobal("fetch", request);
+    const grades = await gradeContestWriting([f.task], f.paper);
+    expect(request).toHaveBeenCalledTimes(minor ? 2 : 3);
+    expect(scoreMock(f.paper, f.answers, grades).total).toBe(14);
+    expect(grades[0].feedback?.data.annotations).toHaveLength(minor ? 1 : 0);
+  });
+
+  it("retries only the long essay in a mixed submission with an empty first scan", async () => {
+    const f = fixture(basic);
+    const short = { ...f.task, id: "letter", optionId: null, text: "Dear Principal, could we hold a school workshop?" };
+    const empty = { errors: [], improvements: [] };
+    const assess = assessment();
+    const request = vi.fn().mockResolvedValueOnce(envelope({ tasks: { letter: empty, [taskKey]: empty } }))
+      .mockResolvedValueOnce(envelope(proofreading(languageErrors)))
+      .mockResolvedValueOnce(envelope({ tasks: { ...assess.tasks, letter: assess.tasks[taskKey] } }));
+    vi.stubGlobal("fetch", request);
+    const grades = await gradeContestWriting([short, f.task], f.paper);
+    expect(grades).toHaveLength(2);
+    const retry = JSON.parse(String(request.mock.calls[1][1].body));
+    expect(JSON.parse(retry.messages[1].content).map((task: { id: string }) => task.id)).toEqual([taskKey]);
+    expect(grades.map(grade => grade.feedback?.data.annotations.length)).toEqual([0, 7]);
+  });
+
+  it("does not accept numerical marks or attempt a numerical fallback", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const f = fixture(basic);
-    const first = reply({ ...highestBands, task: "partial", coherence: "mechanical_basic" });
-    const fetch = vi.fn().mockResolvedValueOnce(envelope({ tasks: { "long-task:story": first } })).mockResolvedValueOnce(envelope({}));
-    vi.stubGlobal("fetch", fetch);
-    const [grade] = await gradeContestWriting([f.task], f.paper);
-    expect(grade.criteria[0].score).toBe(2.3);
-    expect(fetch).toHaveBeenCalledTimes(2);
+    const wrong = { tasks: { [taskKey]: { bands: { ...highestBands, task: 4.5 } } } };
+    const request = vi.fn().mockResolvedValueOnce(envelope(proofreading(languageErrors))).mockResolvedValueOnce(envelope(wrong));
+    vi.stubGlobal("fetch", request);
+    const authorize = vi.fn();
+    await expect(gradeContestWriting([f.task], f.paper, authorize)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(authorize).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not bypass authorization or move to assessment on an invalid text retry", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const f = fixture(basic);
+    const request = vi.fn().mockResolvedValueOnce(envelope(proofreading())).mockResolvedValueOnce(envelope({}));
+    vi.stubGlobal("fetch", request);
+    const authorize = vi.fn();
+    await expect(gradeContestWriting([f.task], f.paper, authorize)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(authorize).toHaveBeenCalledTimes(1);
   });
 
   it("retains the explicit legacy flag for operational rollback", async () => {

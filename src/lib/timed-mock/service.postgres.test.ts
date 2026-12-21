@@ -132,17 +132,20 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     await gradeMockWriting(slug, run.id, users[3]);
     expect(provider).toHaveBeenCalledTimes(callsBefore);
     await changeMock(slug, run.id, users[3], { operation: "submit" });
+    const proofread = { model: "proofreader", value: { tasks: { letter: {
+      errors: [], improvements: [{ quote: "use the garden", reason: "Nêu rõ hoạt động sẽ tổ chức tại vườn.",
+        fix: "hold weekly reading sessions in the garden" }],
+    } } } };
     const reply = (band: "strong" | "partial") => ({
       model: "test-model",
       value: { tasks: { letter: {
         bands: { task: band, coherence: "clear", vocabulary: "b2_solid", grammar: "clean_varied" },
         comments: { summary: "Lá thư đã nêu mục đích.", task: "Cần nói rõ thời gian mượn." },
-        strengths: [], errors: [], improvements: [{ quote: "use the garden",
-          reason: "Nêu rõ hoạt động sẽ tổ chức tại vườn.", fix: "hold weekly reading sessions in the garden" }],
+        strengths: [],
         revisionPlan: ["Thêm giờ bắt đầu câu lạc bộ."],
       } } },
     });
-    let release!: (output: ReturnType<typeof reply>) => void;
+    let release!: (output: typeof proofread) => void;
     let started!: () => void;
     const providerStarted = new Promise<void>(resolve => { started = resolve; });
     provider.mockImplementationOnce(() => new Promise(resolve => { release = resolve; started(); }));
@@ -152,18 +155,18 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     expect(running).toMatchObject({ grading: true, result: { total: null } });
     expect(provider).toHaveBeenCalledTimes(callsBefore + 1);
     await prisma.timedMockAttempt.update({ where: { id: run.id }, data: { gradingUntil: new Date(0) } });
-    provider.mockResolvedValueOnce(reply("strong"));
+    provider.mockResolvedValueOnce(proofread).mockResolvedValueOnce(reply("strong"));
     await expect(gradeMockWriting(slug, run.id, users[3])).resolves.toMatchObject({
       result: { total: 16, pending: null }, writing: [{ summary: "Lá thư đã nêu mục đích." }, expect.anything()],
     });
-    release(reply("partial"));
+    release(proofread);
     await expect(late).resolves.toMatchObject({ result: { total: 16 } });
     const reloaded = await getMockReview(slug, run.id, users[3]);
     expect(reloaded?.items.letter).toMatchObject({ points: 16, feedback: { wordCount: 11 } });
     expect(await getMockReview(slug, run.id, users[0])).toBeNull();
     expect(await getMockReview("hsg-tieng-anh-9-ha-noi-2025-2026", run.id, users[3])).toBeNull();
     expect(await prisma.writingQuotaReservation.count({ where: { userId: users[3] } })).toBe(1);
-    expect(provider).toHaveBeenCalledTimes(callsBefore + 2);
+    expect(provider).toHaveBeenCalledTimes(callsBefore + 3);
     vi.stubEnv("WRITING_GRADER_V2_ENABLED", "0");
   });
 
@@ -192,7 +195,7 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
         "They can grow vegetables beside the school and share them with the local community. ".repeat(9);
       await changeMock(slug, run.id, learner, { operation: "save", revision: 0, changes: { "long-task": { choice: "essay", text } } });
       await changeMock(slug, run.id, learner, { operation: "submit" });
-      provider.mockResolvedValueOnce({ model: "test-model", value: { tasks: { "long-task:essay": {
+      provider.mockResolvedValueOnce({ model: "proofreader", value: { tasks: { "long-task:essay": {
         errors: [
           { category: "grammar", severity: "major", quote: "a fabricated quote",
             reason: "Cụm này không có trong bài.", fix: "a correct phrase" },
@@ -203,12 +206,14 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
           { category: "grammar", severity: "major", quote: "an good place",
             reason: "Good bắt đầu bằng phụ âm nên dùng a.", fix: "a good place" },
         ],
+        improvements: [],
+      } } } }).mockResolvedValueOnce({ model: "assessment", value: { tasks: { "long-task:essay": {
         bands: { task: "strong", coherence: "clear", vocabulary: "b2_solid", grammar: "clean_varied" },
         comments: {
           task: "Bài nêu được lợi ích của việc làm vườn.", grammar: "Cần kiểm tra hòa hợp chủ vị và mạo từ.",
           summary: "Cần sửa động từ theo chủ ngữ và chọn đúng mạo từ.",
         },
-        improvements: [], strengths: [], revisionPlan: ["Rà lại động từ và mạo từ."],
+        strengths: [], revisionPlan: ["Rà lại động từ và mạo từ."],
       } } } });
       const graded = await gradeMockWriting(slug, run.id, learner);
       expect(graded.result).toMatchObject({ total: 22.9, pending: null });

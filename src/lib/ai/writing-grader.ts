@@ -706,7 +706,7 @@ export type WritingProviderRequest = {
 };
 
 export async function requestWritingJson(
-  system: string, prompt: string, schema: object, maxOutputTokens = MAX_OUTPUT_TOKENS,
+  system: string, prompt: string, schema: object | null, maxOutputTokens = MAX_OUTPUT_TOKENS,
   attempt: WritingProviderRequest = {},
 ) {
   const accountId = getCloudflareAccountId();
@@ -730,7 +730,7 @@ export async function requestWritingJson(
 }
 
 async function requestWritingModel({ accountId, apiToken, model, system, prompt, schema, maxOutputTokens }: {
-  accountId: string; apiToken: string; model: string; system: string; prompt: string; schema: object; maxOutputTokens: number;
+  accountId: string; apiToken: string; model: string; system: string; prompt: string; schema: object | null; maxOutputTokens: number;
 }) {
   const url = `${CLOUDFLARE_API_BASE}/${encodeURIComponent(accountId)}/ai/run/${model}`;
 
@@ -747,7 +747,7 @@ async function requestWritingModel({ accountId, apiToken, model, system, prompt,
           { role: "system", content: system },
           { role: "user", content: prompt },
         ],
-        response_format: {
+        response_format: schema === null ? undefined : {
           type: "json_schema",
           json_schema: schema,
         },
