@@ -69,7 +69,6 @@ export function MockResult({ result, personalBest, writing, grading, href, busy,
     {result.pending ? <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-warning-soft p-4">
       <div>
         <p className="font-semibold text-warning">Chờ chấm phần Viết</p>
-        <p className="mt-1 text-sm text-ink-soft">Khi yêu cầu chấm, đề bài, bài viết và tiêu chí chấm được gửi tới Cloudflare Workers AI để tạo nhận xét.</p>
         <p className="mt-1 text-sm text-foreground">
           {grading || busy ? "Đang xử lý bài viết đã nộp." : pendingNotes[result.pending]}
           {missingPoints ? ` Còn chờ phần bài viết có tối đa ${writingPoints(missingPoints)} điểm.` : null}
@@ -87,12 +86,11 @@ export function MockResult({ result, personalBest, writing, grading, href, busy,
         <ul className="mt-3 divide-y divide-line">
           {result.sections.map(section => <li key={section.category}>
             <Link href={`${href}?group=${section.category}`} prefetch={false}
-              aria-label={`Xem lại phần ${categoryLabels[section.category]}`}
               className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 rounded px-1 py-3 hover:bg-background">
               <span className="text-sm font-medium">{categoryLabels[section.category]}</span>
               <span className="text-sm font-semibold tabular-nums">{pointsText(section.points)} / {pointsText(section.max)}</span>
-              <progress aria-label={categoryLabels[section.category]} value={section.points} max={section.max}
-                className="col-span-2 h-1.5 w-full overflow-hidden rounded-full accent-accent" />
+              <progress aria-hidden="true" value={section.points} max={section.max}
+                className={`${styles.scoreMeter} col-span-2`} />
             </Link>
           </li>)}
         </ul>

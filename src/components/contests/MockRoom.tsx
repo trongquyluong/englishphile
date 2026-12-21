@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { authUrl } from "@/lib/auth/return-destination";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { MockAnswer, MockAnswers } from "@/lib/timed-mock/paper";
 import type { MockState } from "@/lib/timed-mock/service";
 import type { ContestPersonalBest } from "@/lib/mastery/logic";
@@ -48,7 +49,18 @@ function queuedSaveBatch(queue: MockAnswers): MockAnswers {
   return batch;
 }
 
+function canApplySnapshot(current: MockState | null, next: MockState) {
+  if (!current) return true;
+  if (current.id !== next.id || next.revision < current.revision) return false;
+  if (current.submittedAt && !next.submittedAt) return false;
+  const currentFinal = current.result?.total != null;
+  const nextFinal = next.result?.total != null;
+  if (currentFinal !== nextFinal) return nextFinal;
+  return next.revision > current.revision || Date.parse(next.serverTime) >= Date.parse(current.serverTime);
+}
+
 export function MockRoom({ slug, landing, initial, initialPersonalBest, retry }: Props) {
+  const router = useRouter();
   const [state, setState] = useState(initial);
   const [personalBest, setPersonalBest] = useState(initialPersonalBest);
   const [answers, setAnswers] = useState<MockAnswers>(initial?.answers ?? {});
@@ -68,10 +80,33 @@ export function MockRoom({ slug, landing, initial, initialPersonalBest, retry }:
   const latest = useRef(initial);
   const queue = useRef<MockAnswers>({});
   const requestInFlight = useRef<Promise<boolean> | null>(null);
+  const actionInFlight = useRef(false);
+  const resultReadInFlight = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retrySaveAt = useRef(0);
   const conflict = useRef(false);
   const active = Boolean(state && !state.submittedAt);
+  const submitted = Boolean(state?.submittedAt);
+
+  function applySnapshot(next: MockState, best: Props["initialPersonalBest"]) {
+    latest.current = next;
+    setState(next);
+    setPersonalBest(best);
+    const end = monotonicTime() + Date.parse(next.deadline) - Date.parse(next.serverTime);
+    clockEnd.current = { id: next.id, end: clockEnd.current?.id === next.id ? Math.min(clockEnd.current.end, end) : end };
+    setSeconds(Math.max(0, Math.ceil((clockEnd.current.end - monotonicTime()) / 1000)));
+    if (next.submittedAt) queue.current = {};
+    setAnswers({ ...next.answers, ...queue.current });
+    setSaved(!Object.keys(queue.current).length);
+  }
+
+  const syncInitial = useEffectEvent((next: MockState | null, best: Props["initialPersonalBest"]) => {
+    if (next && canApplySnapshot(latest.current, next)) applySnapshot(next, best);
+  });
+
+  useEffect(() => {
+    syncInitial(initial, initialPersonalBest);
+  }, [initial, initialPersonalBest]);
 
   async function enterFullscreen() {
     try {
@@ -88,9 +123,10 @@ export function MockRoom({ slug, landing, initial, initialPersonalBest, retry }:
     const changes = operation === "save" ? queuedSaveBatch(queue.current) : undefined;
     const req = fetch(`/api/contests/mock/${encodeURIComponent(slug)}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
+      cache: "no-store",
       body: JSON.stringify({ operation, attempt: current?.id, revision: current?.revision, changes }),
       keepalive: operation === "save" && new TextEncoder().encode(JSON.stringify(changes)).length < 60_000,
-      signal: AbortSignal.timeout(operation === "grade" ? 60_000 : 10_000),
+      signal: AbortSignal.timeout(operation === "grade" ? 120_000 : 10_000),
     });
     return req.then(async response => {
       if (response.status === 401) {
@@ -116,18 +152,15 @@ export function MockRoom({ slug, landing, initial, initialPersonalBest, retry }:
       }
       const next = data.state;
       retrySaveAt.current = 0;
-      latest.current = next;
-      setState(next);
-      setPersonalBest(data.personalBest);
-      const end = monotonicTime() + Date.parse(next.deadline) - Date.parse(next.serverTime);
-      clockEnd.current = { id: next.id, end: clockEnd.current?.id === next.id ? Math.min(clockEnd.current.end, end) : end };
-      setSeconds(Math.max(0, Math.ceil((clockEnd.current.end - monotonicTime()) / 1000)));
       if (changes) for (const [id, answer] of Object.entries(changes)) {
         if (queue.current[id] === answer) delete queue.current[id];
       }
-      if (next.submittedAt || operation === "start") queue.current = {};
-      setAnswers({ ...next.answers, ...queue.current });
-      setSaved(!Object.keys(queue.current).length);
+      if (operation !== "start" && !canApplySnapshot(latest.current, next)) {
+        setSaved(!Object.keys(queue.current).length);
+        return true;
+      }
+      if (operation === "start") queue.current = {};
+      applySnapshot(next, data.personalBest);
       setError("");
       if (operation === "start") {
         const url = new URL(window.location.href);
@@ -140,7 +173,9 @@ export function MockRoom({ slug, landing, initial, initialPersonalBest, retry }:
     }).catch(() => {
       setOffline(true);
       retrySaveAt.current = monotonicTime() + 2_000;
-      setError("Mất kết nối. Câu chưa lưu sẽ được gửi khi có mạng nếu vẫn còn giờ.");
+      setError(latest.current?.submittedAt
+        ? "Chưa thể cập nhật kết quả. Hãy thử lại khi có mạng."
+        : "Mất kết nối. Câu chưa lưu sẽ được gửi khi có mạng nếu vẫn còn giờ.");
       return false;
     });
   }
@@ -243,7 +278,32 @@ export function MockRoom({ slug, landing, initial, initialPersonalBest, retry }:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, seconds, slug]);
 
+  const readSubmitted = useEffectEvent(async () => {
+    if (!latest.current?.submittedAt || sessionBlocked.current || actionInFlight.current || resultReadInFlight.current) return;
+    resultReadInFlight.current = true;
+    try {
+      await send("read");
+    } finally {
+      resultReadInFlight.current = false;
+    }
+  });
+
+  useEffect(() => {
+    if (!submitted) return;
+    const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) void readSubmitted(); };
+    const onVisible = () => { if (document.visibilityState === "visible") void readSubmitted(); };
+    if (latest.current?.result?.pending) void readSubmitted();
+    window.addEventListener("pageshow", onPageShow);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [submitted, state?.id, slug]);
+
   async function act(operation: "start" | "submit" | "grade") {
+    if (actionInFlight.current) return;
+    actionInFlight.current = true;
     setBusy(true);
     try {
       if (operation === "submit") {
@@ -251,8 +311,9 @@ export function MockRoom({ slug, landing, initial, initialPersonalBest, retry }:
           if (!await flush()) return;
         }
       }
-      await send(operation);
+      if (await send(operation) && operation !== "start") router.refresh();
     } finally {
+      actionInFlight.current = false;
       setBusy(false);
     }
   }

@@ -11,6 +11,8 @@ import {
   gradeEssay,
   requestWritingJson,
   isWritingGraderEnabled,
+  writingGraderV2Enabled,
+  writingPracticeV2Enabled,
 } from "@/lib/ai/writing-grader";
 
 const input = {
@@ -66,6 +68,12 @@ afterEach(() => {
 });
 
 describe("Cloudflare Writing grader configuration", () => {
+  it.each([undefined, "", "1", "0"])("uses Production V2 unless the flag is 0 (%s)", flag => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("WRITING_GRADER_V2_ENABLED", flag);
+    expect(writingGraderV2Enabled()).toBe(flag !== "0");
+    expect(writingPracticeV2Enabled()).toBe(false);
+  });
   it.each([
     ["duplicate nested key", `{"success":true,"result":{"response":"{\\"criteria\\":{\\"x\\":1,\\"x\\":2}}"}}`],
     ["duplicate escaped key", `{"success":true,"result":{"criteria":{"x":1,"\\u0078":2}}}`],

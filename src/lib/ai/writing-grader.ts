@@ -109,6 +109,10 @@ export function isWritingGraderEnabled(): boolean {
 }
 
 export function writingGraderV2Enabled(): boolean {
+  return process.env.WRITING_GRADER_V2_ENABLED !== "0";
+}
+
+export function writingPracticeV2Enabled(): boolean {
   return process.env.WRITING_GRADER_V2_ENABLED === "1" && process.env.VERCEL_ENV !== "production";
 }
 
@@ -693,7 +697,7 @@ async function readProviderEnvelope(response: Response): Promise<CloudflareRespo
   return parseUniqueJson(text + decoder.decode()) as CloudflareResponse;
 }
 
-export async function requestWritingJson(system: string, prompt: string, schema: object) {
+export async function requestWritingJson(system: string, prompt: string, schema: object, maxOutputTokens = MAX_OUTPUT_TOKENS) {
   const accountId = getCloudflareAccountId();
   const apiToken = getCloudflareApiToken();
   const model = getCloudflareWritingModel();
@@ -721,7 +725,7 @@ export async function requestWritingJson(system: string, prompt: string, schema:
           json_schema: schema,
         },
         temperature: 0.2,
-        max_tokens: MAX_OUTPUT_TOKENS,
+        max_tokens: maxOutputTokens,
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

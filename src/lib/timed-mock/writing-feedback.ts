@@ -4,26 +4,28 @@ import { locateWritingExcerpt, writingParagraphs } from "@/lib/writing-task";
 import type { WritingGrade, WritingTask } from "./scoring";
 
 const text = (max: number) => z.string().min(1).max(max).refine(value => Boolean(value.trim()));
-const evidence = z.object({ paragraphId: z.number().int().positive(), excerpt: text(96) }).strict();
+const evidence = z.object({ paragraphId: z.number().int().positive(), excerpt: text(140) }).strict();
 const feedbackKinds = ["error", "improvement"] as const;
 const requirementStates = ["met", "partial", "missing"] as const;
+const maxAnnotations = 8;
+const annotationLimit = (task: WritingTask) => task.description.genre === "letter" ? 6 : maxAnnotations;
 
 const feedbackBody = z.object({
-  summary: text(120),
-  strengths: z.array(z.object({ comment: text(80), evidence }).strict()).max(2),
+  summary: text(240),
+  strengths: z.array(z.object({ comment: text(80), evidence }).strict()).max(3),
   annotations: z.array(z.object({
     criterionId: text(64),
     kind: z.enum(feedbackKinds),
     evidence: evidence.nullish(),
     requirementId: text(40).nullish(),
     paragraphId: z.number().int().positive().nullish(),
-    reason: text(110),
-    revision: text(110).nullish(),
-  }).strict()).max(6),
-  revisionPlan: z.array(text(110)).min(1).max(3),
+    reason: text(220),
+    revision: text(220).nullish(),
+  }).strict()).max(maxAnnotations),
+  revisionPlan: z.array(text(180)).min(1).max(3),
 }).strict();
 
-const criterion = z.object({ score: z.number(), comment: text(110) }).strict();
+const criterion = z.object({ score: z.number(), comment: text(200) }).strict();
 const requirement = z.object({ status: z.enum(requirementStates), comment: text(85) }).strict();
 
 const bodySchema = feedbackBody.extend({
@@ -61,7 +63,7 @@ export function contestWritingSchema(tasks: WritingTask[], integerPoints: boolea
         id, criterion.extend({ score: scoreSchema(max, integerPoints ? 1 : task.description.scoreStep) }),
       ]))).strict(),
       requirements: z.object(Object.fromEntries(task.description.requirements.map(({ id }) => [id, requirement]))).strict(),
-      annotations: feedbackBody.shape.annotations.max(task.description.genre === "letter" ? 4 : 6),
+      annotations: feedbackBody.shape.annotations.max(annotationLimit(task)),
     }),
   ]))).strict() }).strict();
 }
@@ -85,7 +87,7 @@ export function projectWritingFeedback(value: unknown, task: WritingTask, rubric
   if (data.optionId !== (task.optionId ?? "") || wordCount !== countWords(task.text) || parsed.data.rubricVersion !== rubricVersion) return null;
   if (Object.keys(data.criteria).length !== task.rubric.length ||
       Object.keys(data.requirements).length !== task.description.requirements.length ||
-      data.annotations.length > (task.description.genre === "letter" ? 4 : 6)) return null;
+      data.annotations.length > annotationLimit(task)) return null;
 
   const criteria = task.rubric.map(({ id }) => {
     const item = data.criteria[id];
@@ -143,11 +145,10 @@ export function decodeContestWriting(
     data.annotations = data.annotations.flatMap(note => {
       if (!Object.hasOwn(data.criteria, note.criterionId)) return [];
       const evidence = note.evidence && verified(note.evidence) ? note.evidence : null;
+      if (!evidence || !note.revision) return [];
       const requirementId = note.requirementId && Object.hasOwn(data.requirements, note.requirementId) &&
         data.requirements[note.requirementId].status !== "met" ? note.requirementId : null;
-      if (!evidence && !requirementId) return [];
-      const paragraphId = evidence?.paragraphId ?? (note.paragraphId && paragraphs[note.paragraphId - 1] ? note.paragraphId : null);
-      return [{ ...note, evidence, requirementId, paragraphId }];
+      return [{ ...note, evidence, requirementId, paragraphId: evidence.paragraphId }];
     });
     const criteria = task.rubric.map(({ id, label, max }) => ({ id, label, max, score: data.criteria[id].score }));
     const feedback: StoredWritingFeedback = {

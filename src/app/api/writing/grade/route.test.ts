@@ -28,7 +28,7 @@ vi.mock("@/lib/ai/writing-grader", () => {
   return {
     gradeEssay: mocks.gradeEssay,
     DEFAULT_CLOUDFLARE_WRITING_MODEL: "synthetic-model",
-    writingGraderV2Enabled: () => process.env.WRITING_GRADER_V2_ENABLED === "1",
+    writingPracticeV2Enabled: () => process.env.WRITING_GRADER_V2_ENABLED === "1",
     getWritingGlobalDailyLimit: mocks.getWritingGlobalDailyLimit,
     isWritingGraderEnabled: mocks.isWritingGraderEnabled,
     WritingGraderError,

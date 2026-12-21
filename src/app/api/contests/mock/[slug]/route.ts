@@ -9,7 +9,7 @@ import { timedMockEnabled } from "@/lib/timed-mock/feature";
 import { archiveSlug } from "@/lib/timed-mock/archive-registration";
 import { gradeMockWriting } from "@/lib/timed-mock/grading";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const answer = z.union([
   z.string().max(500),

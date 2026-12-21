@@ -154,6 +154,114 @@
 
 .resultHero { padding: clamp(1rem, 4vw, 2rem); border-block: 1px solid var(--line); background: var(--paper); }
 .resultGrid { display: grid; gap: 1rem; }
+.scoreMeter {
+  appearance: none;
+  width: 100%;
+  height: .375rem;
+  border: 0;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: var(--line);
+}
+.scoreMeter::-webkit-progress-bar { background: var(--line); }
+.scoreMeter::-webkit-progress-value { background: var(--accent); }
+.scoreMeter::-moz-progress-bar { background: var(--accent); }
+
+.writingOriginal {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--study-radius);
+  background: var(--paper);
+}
+
+.writingFilters { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .75rem; }
+.writingFilters button {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--control-line);
+  border-radius: var(--control-radius);
+  padding-inline: .55rem;
+  font-size: .8125rem;
+  font-weight: 600;
+  background: var(--panel);
+  cursor: pointer;
+}
+.writingFilters button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+.writingFilters button span {
+  width: .65rem;
+  height: .65rem;
+  border-radius: .15rem;
+  background: var(--note-ink);
+}
+.writingText {
+  margin-top: .85rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: .9375rem;
+  line-height: 1.7;
+}
+
+.writingOriginal [data-kind="error"], .writingBadge[data-kind="error"] {
+  --note-tint: var(--danger-soft);
+  --note-ink: var(--danger);
+}
+.writingOriginal [data-kind="improvement"], .writingBadge[data-kind="improvement"] {
+  --note-tint: var(--warning-soft);
+  --note-ink: var(--warning);
+}
+.writingOriginal [data-kind="strength"], .writingBadge[data-kind="strength"] {
+  --note-tint: var(--success-soft);
+  --note-ink: var(--success);
+}
+.writingMark, .writingBadge {
+  border-radius: .2rem;
+  background: var(--note-tint);
+}
+.writingMark { color: var(--foreground); }
+.writingMark[data-kind="error"] {
+  text-decoration: underline;
+  text-decoration-color: var(--note-ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .18em;
+}
+.writingMarkButton { display: inline; color: inherit; text-align: inherit; cursor: pointer; }
+.writingBadge {
+  display: inline-block;
+  padding: .15rem .4rem;
+  color: var(--note-ink);
+  font-size: .75rem;
+  font-weight: 600;
+}
+.writingNote {
+  padding: .75rem;
+  border: 1px solid var(--line);
+  border-radius: var(--control-radius);
+}
+.writingMark[data-selected="true"], .writingParagraph[data-selected="true"], .writingNote[data-selected="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.writingParagraph, .writingMarkButton, .writingNote { scroll-margin: var(--mock-scroll-offset, 5rem) 0 .75rem; }
+.writingParagraph:focus-visible, .writingMarkButton:focus-visible, .writingNote:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (min-width: 64rem) {
+  .writingOriginal {
+    position: sticky;
+    top: var(--mock-scroll-offset, 5rem);
+    max-height: calc(100dvh - var(--mock-scroll-offset, 5rem) - 1rem);
+    overflow-y: auto;
+  }
+}
 
 @container (min-width: 644px) {
   .workArea[data-split="true"] {
