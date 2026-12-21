@@ -1,3 +1,5 @@
+import { twelveTenses } from "./wiki/twelve-tenses";
+
 export type WikiCategoryId = "use-of-english" | "reading" | "writing" | "listening" | "exam-strategy";
 
 export type WikiBlock =
@@ -41,6 +43,7 @@ export const wikiCategoryOrder: WikiCategoryId[] = [
 ];
 
 export const wikiArticles: WikiArticle[] = [
+  twelveTenses,
   {
     slug: "cach-lam-gapped-text",
     title: "Cách làm Gapped Text: 5 bước điền câu, đoạn văn",
