@@ -17,9 +17,24 @@ export function writingParagraphs(text: string) {
 }
 
 export function locateWritingExcerpt(text: string, excerpt: string) {
+  if (!excerpt.trim()) return null;
   const index = text.indexOf(excerpt);
-  if (index === -1) return null;
-  return text.indexOf(excerpt, index + 1) === -1
-    ? { start: index, end: index + excerpt.length }
-    : { start: null, end: null };
+  if (index >= 0) {
+    return text.indexOf(excerpt, index + 1) === -1
+      ? { start: index, end: index + excerpt.length }
+      : { start: null, end: null };
+  }
+
+  const normalize = (value: string) => value.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, " ");
+  const needle = normalize(excerpt).trim();
+  const normalized = normalize(text);
+  const match = normalized.indexOf(needle);
+  if (match === -1) return null;
+  if (normalized.indexOf(needle, match + 1) !== -1) return { start: null, end: null };
+
+  // Each whitespace run represents one normalized character. Match indices
+  // still point to the original UTF-16 spans used by the review UI.
+  const tokens = Array.from(text.matchAll(/\s+|\S/g));
+  const last = tokens[match + needle.length - 1];
+  return { start: tokens[match].index, end: last.index + last[0].length };
 }

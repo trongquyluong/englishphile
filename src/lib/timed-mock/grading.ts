@@ -21,6 +21,7 @@ import { scoreMock, writingTasks, type MockResult, type PendingReason, type Writ
 import { contestTaskKey, contestWritingSchema, decodeContestWriting, needsContestWritingRetry } from "./writing-feedback";
 
 const CLAIM_MS = 235_000;
+const V2_OUTPUT_TOKENS = { singleTask: 4_200, multipleTasks: 7_200 };
 
 async function gradeLegacy(tasks: WritingTask[], integerPoints: boolean, provider: WritingProviderRequest): Promise<WritingGrade[]> {
   const grades = z.object(Object.fromEntries(tasks.map(task => [task.id, z.object(Object.fromEntries(task.rubric.map(({ id, max }) =>
@@ -102,24 +103,37 @@ export async function gradeContestWriting(
   const schema = z.toJSONSchema(contestWritingSchema(tasks, integer), { target: "draft-7" });
   delete schema.$schema;
   const payload = JSON.stringify(contestWritingPayload(tasks, integer));
+  const maxTokens = tasks.length > 1 ? V2_OUTPUT_TOKENS.multipleTasks : V2_OUTPUT_TOKENS.singleTask;
   const request = async (prompt: string) => {
-    const result = await requestWritingJson(prompt, payload, schema, tasks.length > 1 ? 6_000 : 3_500, provider);
-    return decodeContestWriting(result.value, tasks, paper.version, integer, result.model, (stage, issues) => {
-      console.warn("[contest-writing]", { event: "validation-failure", stage, issues, taskCount: tasks.length, finishReason: result.finishReason });
+    const result = await requestWritingJson(prompt, payload, schema, maxTokens, provider);
+    return decodeContestWriting(result.value, tasks, paper.version, integer, result.model, reason => {
+      console.warn("[contest-writing]", { event: "validation-failure", reason, taskCount: tasks.length, finishReason: result.finishReason });
     });
   };
-  let retriedQuality = false;
+  let initial: WritingGrade[] | null = null;
   try {
-    let grades = await request(CONTEST_PROMPT_V2);
-    if (grades && needsContestWritingRetry(grades)) {
+    initial = await request(CONTEST_PROMPT_V2);
+    if (initial) {
+      if (!needsContestWritingRetry(initial)) return initial;
       await authorizeFallback?.();
-      retriedQuality = true;
-      grades = await request(CONTEST_PROMPT_V2 + QUALITY_RETRY);
+      const revised = await request(CONTEST_PROMPT_V2 + QUALITY_RETRY);
+      if (!revised) return initial;
+      return initial.map((grade, index) => needsContestWritingRetry([grade]) && !needsContestWritingRetry([revised[index]])
+        ? revised[index]
+        : grade);
     }
-    if (grades && !needsContestWritingRetry(grades)) return grades;
+    console.warn("[contest-writing]", { event: "legacy-fallback", reason: "missing-or-invalid-scores", taskCount: tasks.length });
   } catch (error) {
+    if (initial && error instanceof GradingUnavailable) {
+      console.warn("[contest-writing]", { event: "quality-retry-failure", reason: error.reason, taskCount: tasks.length });
+      return initial;
+    }
     if (!(error instanceof WritingGraderError) || (error.code !== "INVALID_RESPONSE" &&
-        !(retriedQuality && ["PROVIDER_ERROR", "PROVIDER_RATE_LIMITED", "TIMEOUT", "NETWORK_ERROR"].includes(error.code)))) throw error;
+        !(initial && ["PROVIDER_ERROR", "PROVIDER_RATE_LIMITED", "TIMEOUT", "NETWORK_ERROR"].includes(error.code)))) throw error;
+    console.warn("[contest-writing]", {
+      event: initial ? "quality-retry-failure" : "legacy-fallback", reason: error.code, finishReason: error.finishReason, taskCount: tasks.length,
+    });
+    if (initial) return initial;
   }
   await authorizeFallback?.();
   return gradeLegacy(tasks, integer, provider);
