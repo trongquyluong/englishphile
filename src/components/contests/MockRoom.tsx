@@ -30,9 +30,8 @@ type Props = {
   initial: MockState | null;
   initialPersonalBest?: ContestPersonalBest | null;
   retry?: boolean;
-  canRegrade?: boolean;
 };
-type Operation = "start" | "save" | "read" | "submit" | "grade" | "regrade";
+type Operation = "start" | "save" | "read" | "submit" | "grade";
 
 function monotonicTime() {
   return performance.now();
@@ -60,7 +59,7 @@ function canApplySnapshot(current: MockState | null, next: MockState) {
   return next.revision > current.revision || Date.parse(next.serverTime) >= Date.parse(current.serverTime);
 }
 
-export function MockRoom({ slug, landing, initial, initialPersonalBest, retry, canRegrade }: Props) {
+export function MockRoom({ slug, landing, initial, initialPersonalBest, retry }: Props) {
   const router = useRouter();
   const [state, setState] = useState(initial);
   const [personalBest, setPersonalBest] = useState(initialPersonalBest);
@@ -127,7 +126,7 @@ export function MockRoom({ slug, landing, initial, initialPersonalBest, retry, c
       cache: "no-store",
       body: JSON.stringify({ operation, attempt: current?.id, revision: current?.revision, changes }),
       keepalive: operation === "save" && new TextEncoder().encode(JSON.stringify(changes)).length < 60_000,
-      signal: AbortSignal.timeout(operation === "grade" || operation === "regrade" ? 245_000 : 10_000),
+      signal: AbortSignal.timeout(operation === "grade" ? 245_000 : 10_000),
     });
     return req.then(async response => {
       if (response.status === 401) {
@@ -302,7 +301,7 @@ export function MockRoom({ slug, landing, initial, initialPersonalBest, retry, c
     };
   }, [submitted, state?.id, slug]);
 
-  async function act(operation: "start" | "submit" | "grade" | "regrade") {
+  async function act(operation: "start" | "submit" | "grade") {
     if (actionInFlight.current) return;
     actionInFlight.current = true;
     setBusy(true);
@@ -352,7 +351,7 @@ export function MockRoom({ slug, landing, initial, initialPersonalBest, retry, c
         {result && state ? <MockResult result={result} personalBest={personalBest} writing={state.writing} grading={state.grading} scoreScale={state.scoreScale} excludedListening={state.excludedListening} durationMinutes={state.durationMinutes} practice={state.practice} originalPoints={state.originalPoints ?? landing.originalPoints}
           href={`/contests/${encodeURIComponent(slug)}/mock/review/${encodeURIComponent(state.id)}`}
           busy={busy} onGrade={() => void act("grade")} onRefresh={() => void send("read")} onStart={() => void act("start")}
-          onRegrade={canRegrade ? () => void act("regrade") : undefined} /> :
+        /> :
           <section className="grid gap-4 rounded-xl border border-line bg-panel p-4 sm:p-6">
             {landing.description ? <p>{landing.description}</p> : null}
             <ul className="grid list-disc gap-2 pl-5 text-sm sm:grid-cols-2">{landing.sections.map(item => <li key={item.id}>{item.title}</li>)}</ul>

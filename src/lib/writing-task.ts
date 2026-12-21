@@ -8,6 +8,19 @@ export function describeWritingLength(length: WritingLength): string {
   return length.kind === "target" ? `Mục tiêu ${range}` : `Yêu cầu ${range}`;
 }
 
+const writingWords = new Intl.Segmenter("vi", { granularity: "word" });
+
+export function truncateAtWordBoundary(value: string, max: number): string {
+  const text = value.trim();
+  if (text.length <= max) return text;
+  let boundary = 0;
+  for (const { index, segment } of writingWords.segment(text)) {
+    if (index + segment.length > max) break;
+    boundary = index + segment.length;
+  }
+  return text.slice(0, boundary).trimEnd();
+}
+
 export function writingParagraphs(text: string) {
   // Textareas use line breaks for paragraph boundaries. Keep original UTF-16
   // offsets for evidence, including CRLF and Unicode in historical answers.

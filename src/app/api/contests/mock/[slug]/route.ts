@@ -23,7 +23,6 @@ const requestSchema = z.discriminatedUnion("operation", [
   z.object({ operation: z.literal("read"), attempt }),
   z.object({ operation: z.literal("submit"), attempt }),
   z.object({ operation: z.literal("grade"), attempt }),
-  z.object({ operation: z.literal("regrade"), attempt }),
   z.object({ operation: z.literal("save"), attempt, revision: z.number().int().nonnegative(),
     changes: z.record(z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/), answer).refine(value => Object.keys(value).length <= 100) }),
 ]);
@@ -65,11 +64,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
   } catch {
     return fail("Dữ liệu bài thi không hợp lệ.", 400);
   }
-  if (input.operation === "regrade" && !admin) return fail("Chỉ quản trị viên có thể chấm lại bài đã có điểm.", 403);
-
   try {
     const state = input.operation === "start" ? await startMock(slug, user.id)
-      : input.operation === "regrade" ? await gradeMockWriting(slug, input.attempt, user.id, true)
       : input.operation === "grade" ? await gradeMockWriting(slug, input.attempt, user.id)
       : await changeMock(slug, input.attempt, user.id, input);
     const personalBest = await getTimedMockPersonalBestForState(user.id, slug, state);

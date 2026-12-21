@@ -16,7 +16,7 @@ import { reserveWritingQuotaInTransaction } from "@/lib/security/writing-quota";
 import { countWords } from "@/lib/writing-grader-shared";
 import { writingParagraphs } from "@/lib/writing-task";
 import type { MockAnswers, MockPaper } from "./paper";
-import { changeMock, lockMockAttempt, mockClock, MockConflict, projectAttempt } from "./service";
+import { changeMock, lockMockAttempt, mockClock, projectAttempt } from "./service";
 import { scoreMock, writingTasks, type MockResult, type PendingReason, type WritingGrade, type WritingTask } from "./scoring";
 import { contestTaskKey, contestWritingSchema, decodeContestWriting, needsContestWritingRetry } from "./writing-feedback";
 
@@ -40,53 +40,42 @@ async function gradeLegacy(tasks: WritingTask[], integerPoints: boolean, provide
   }));
 }
 
-const CONTEST_PROMPT_V2 = `Grade each response separately at the standard of Vietnamese Chuyên Anh entrance and HSG exams.
+const CONTEST_PROMPT_V2 = `Analyze each submission at the standard of Vietnamese Chuyên Anh and HSG exams.
 ${TASK_ASSESSMENT}
-For each task, write annotations first, then criteria, then summary. Before assigning any score, scan every sentence in order from
-the beginning to the end. Check tense and verb forms, subject–verb agreement, parallel structure ("join in ... and learning"),
-verb patterns ("ask someone to do", "help someone do"), articles, prepositions ("on the internet"), word forms and spelling ("traditionnal").
-- "error": a genuine mistake in grammar, spelling, articles, prepositions, word form or structure. Put each mistake in its own
-  annotation, even when a sentence contains two mistakes. Never group mistakes in an "improve" note.
-- "improve": wording that is already correct but uses simple or repetitive B1 vocabulary, such as "make nice videos", "a very good way"
-  or "many simple things". Offer a precise, natural B2/C1 alternative that preserves the intended meaning.
-- "praise": at most two annotations, each supported by a sentence or phrase free of grammar and spelling errors.
-For each "error" or "improve", quote exactly 2–8 words from the original in evidence.excerpt and provide its paragraph ID. Include
-nearby words when the error is a single word. Explain the specific issue in Vietnamese in reason and give the corrected or improved
-English in revision. For scores below 90%, include 3–5 genuine error notes when supported, and include more when needed to report
-separate mistakes. Add 1–2 improvements when supported and space remains. Use up to 8 annotations per essay or paragraph and 6 per
-letter. Give genuine errors priority when space is limited. Never invent errors to reach a count.
+Scan every sentence in order before choosing bands. Return the flat schema for each task key. Do not assign numeric marks.
+Record up to ten actual errors, prioritizing the most consequential if there are more. Give each separate mistake an exact quote
+of 2–8 consecutive words from a single paragraph. Add nearby words when quoting a single wrong word. Use grammar for agreement,
+tense, verb patterns, word forms, parallel structure, articles and prepositions. Use spelling, word_choice or punctuation for
+those specific errors. A major error is a clear failure of a basic rule or an error that distorts meaning. A minor error is an
+isolated slip with little impact on meaning. Accept legitimate varieties of English. Use Vietnamese reasons and concise English fixes.
+Suggest up to four improvements for correct but basic or repetitive wording. Preserve the meaning and propose natural B2/C1 wording.
+Praise at most two error-free excerpts. Never invent an error or improvement to meet a count. Do not provide locations or offsets.
 
-Use the evidence from the full scan, including real mistakes beyond the annotation limit, to score the task's actual rubric. Apply
-these bands as percentages of each matching criterion's own maximum, with the supplied score step (round down to stay within a ceiling):
-- Task fulfillment and idea development: credit developed ideas that cover the assignment, respect the length policy and address the
-  required role and audience. Assess these independently of language accuracy.
-- Grammar and accuracy: 85–100% for 0–1 minor mistakes with varied structures, 68–78% for 2–3 clear mistakes, 50–60% for 4–5 basic
-  grammar or spelling mistakes in about 150 words, and at most 50% for 6 or more basic mistakes at that length. Consider error density.
-- Vocabulary: 80–100% for flexible B2/C1 vocabulary, natural collocations and accurate spelling. Use 55–68% for mostly basic or
-  repetitive B1 wording ("nice", "very good", "many things", "not too difficult") or spelling errors.
-- Coherence and cohesion: match the score to the evidence. If the comment identifies simplistic or unnatural linking, use 60–72%.
-Use the actual criterion IDs, maxima and anchors. Report integer scores when a step of 1 is supplied.
-Use the supplied word count. If openingMatches is false, the required opening was not copied exactly at the start.
-Use the exact task keys and criterion and requirement IDs in the JSON schema. The part after a colon identifies the selected option.
-Include all scores and requirement statuses. For each requirement, use "met", "partial" or "missing".
-Make each criterion comment in Vietnamese consistent with the score and the annotations, citing at least one specific example.
-Use the requirements checklist for missing task elements, keep strengths empty, and give up to three actionable revision steps.
-Return only compact JSON within the schema bounds.`;
+Choose one label per group based on the actual performance and rubric anchors:
+- task: off_topic misses the assignment; partial covers only part of it; adequate covers the main requirements with basic development;
+  strong develops relevant points with concrete details; excellent addresses all requirements with convincing, specific development.
+- coherence: weak lacks progression; mechanical_basic uses mostly simple, repetitive links; clear has a logical progression; natural_varied
+  uses flexible, unobtrusive links. Assess the structure appropriate to the assigned genre.
+- vocabulary: basic_limited constrains meaning; b1_simple uses mostly everyday or repetitive wording; b2_solid uses apt vocabulary and
+  dependable collocations; c1_precise uses flexible, precise language with natural collocations.
+- grammar: frequent_errors shows repeated basic errors; noticeable_errors shows several clear errors; few_errors shows only limited
+  problems; clean_varied uses varied forms with consistently accurate control. Match the label to the errors you found.
+Comment in Vietnamese on each group and summarize the biggest next step. Include 1–3 revision steps. The server applies length and
+error-density adjustments. Use the supplied word count, and consider failure to use a required opening when openingMatches is false.
+Return only compact JSON matching the schema.`;
 
-const QUALITY_RETRY = " Recheck the original text specifically for grammar, vocabulary and spelling. For a low score, identify the concrete errors and English corrections behind the deductions before considering praise.";
+const QUALITY_RETRY = " Recheck the original sentence by sentence for specific language errors and basic wording. Quote what can be verified in the submission.";
 
-export function contestWritingPayload(tasks: WritingTask[], integerPoints: boolean) {
+export function contestWritingPayload(tasks: WritingTask[]) {
   return tasks.map(({ id, optionId, selectedPrompt, description, text, rubric }) => {
-    const { genre, length, audience, register, opening, scoreStep, requirements } = description;
-    const wordCount = countWords(text);
+    const { genre, length, audience, register, opening, requirements } = description;
     return {
-      id: contestTaskKey({ id, optionId }), optionId: optionId ?? "", genre: genre ?? "infer from this task's explicit instructions",
+      id: contestTaskKey({ id, optionId }), genre: genre ?? "infer from this task's explicit instructions",
       prompt: selectedPrompt, length: length ?? "unknown", audience, register, opening,
-      scoreStep: integerPoints ? 1 : scoreStep,
-      wordCount,
+      wordCount: countWords(text),
       openingMatches: opening ? text.trimStart().normalize("NFC").startsWith(opening.normalize("NFC")) : undefined,
-      requirements, rubric,
-      response: writingParagraphs(text).map(({ id, text }) => ({ id, text })),
+      requirements, rubric: rubric.map(({ label, anchors }) => ({ label, anchors })),
+      response: text,
     };
   });
 }
@@ -100,9 +89,9 @@ export async function gradeContestWriting(
   const integer = Boolean(paper.registration) || paper.edition === "ha-noi" || paper.edition === "hung-yen" || paper.edition === "da-nang";
   const provider: WritingProviderRequest = { authorizeFallback, rateLimitExempt };
   if (!writingGraderV2Enabled()) return gradeLegacy(tasks, integer, provider);
-  const schema = z.toJSONSchema(contestWritingSchema(tasks, integer), { target: "draft-7" });
+  const schema = z.toJSONSchema(contestWritingSchema(tasks), { target: "draft-7" });
   delete schema.$schema;
-  const payload = JSON.stringify(contestWritingPayload(tasks, integer));
+  const payload = JSON.stringify(contestWritingPayload(tasks));
   const maxTokens = tasks.length > 1 ? V2_OUTPUT_TOKENS.multipleTasks : V2_OUTPUT_TOKENS.singleTask;
   const request = async (prompt: string) => {
     const result = await requestWritingJson(prompt, payload, schema, maxTokens, provider);
@@ -110,50 +99,39 @@ export async function gradeContestWriting(
       console.warn("[contest-writing]", { event: "validation-failure", reason, taskCount: tasks.length, finishReason: result.finishReason });
     });
   };
-  let initial: WritingGrade[] | null = null;
+  const initial = await request(CONTEST_PROMPT_V2);
+  if (initial && !needsContestWritingRetry(initial)) return initial;
   try {
-    initial = await request(CONTEST_PROMPT_V2);
-    if (initial) {
-      if (!needsContestWritingRetry(initial)) return initial;
-      await authorizeFallback?.();
-      const revised = await request(CONTEST_PROMPT_V2 + QUALITY_RETRY);
-      if (!revised) return initial;
-      return initial.map((grade, index) => needsContestWritingRetry([grade]) && !needsContestWritingRetry([revised[index]])
-        ? revised[index]
-        : grade);
-    }
-    console.warn("[contest-writing]", { event: "legacy-fallback", reason: "missing-or-invalid-scores", taskCount: tasks.length });
+    await authorizeFallback?.();
+    const revised = await request(initial ? CONTEST_PROMPT_V2 + QUALITY_RETRY : CONTEST_PROMPT_V2);
+    if (!initial && revised) return revised;
+    if (initial && revised) return initial.map((grade, index) => needsContestWritingRetry([grade]) && !needsContestWritingRetry([revised[index]])
+      ? revised[index]
+      : grade);
   } catch (error) {
-    if (initial && error instanceof GradingUnavailable) {
-      console.warn("[contest-writing]", { event: "quality-retry-failure", reason: error.reason, taskCount: tasks.length });
-      return initial;
-    }
-    if (!(error instanceof WritingGraderError) || (error.code !== "INVALID_RESPONSE" &&
-        !(initial && ["PROVIDER_ERROR", "PROVIDER_RATE_LIMITED", "TIMEOUT", "NETWORK_ERROR"].includes(error.code)))) throw error;
-    console.warn("[contest-writing]", {
-      event: initial ? "quality-retry-failure" : "legacy-fallback", reason: error.code, finishReason: error.finishReason, taskCount: tasks.length,
-    });
-    if (initial) return initial;
+    if (!initial || !(error instanceof GradingUnavailable || error instanceof WritingGraderError)) throw error;
+    if (error instanceof WritingGraderError && error.code === "CONTENT_BLOCKED") throw error;
+    console.warn("[contest-writing]", { event: "quality-retry-failure",
+      reason: error instanceof WritingGraderError ? error.code : error.reason, taskCount: tasks.length });
   }
-  await authorizeFallback?.();
-  return gradeLegacy(tasks, integer, provider);
+  if (initial) return initial;
+  throw new WritingGraderError("INVALID_RESPONSE", "Contest Writing bands failed validation");
 }
 
 class GradingUnavailable extends Error {
   constructor(readonly reason: PendingReason) { super(reason); }
 }
 
-export async function gradeMockWriting(slug: string, id: string, userId: string, regrade = false) {
+export async function gradeMockWriting(slug: string, id: string, userId: string) {
   const state = await changeMock(slug, id, userId, { operation: "read" });
-  if (!state.submittedAt || !state.result || (!regrade && !state.result.pending) || state.result.pending === "selection") return state;
+  if (!state.submittedAt || !state.result?.pending || state.result.pending === "selection") return state;
   const token = randomUUID();
   const claim = await prisma.$transaction(async tx => {
     const row = await lockMockAttempt(tx, id, userId);
     const now = await mockClock(tx);
     const result = row.result as MockResult;
+    if (!result.pending || result.pending === "selection" || (row.gradingUntil && row.gradingUntil > now)) return null;
     const admin = isContentAdminIdentity(await tx.user.findUnique({ where: { id: userId }, select: { role: true } }));
-    if (regrade && !admin) throw new MockConflict(403, "Chỉ quản trị viên có thể chấm lại bài đã có điểm.");
-    if ((!result.pending && !regrade) || result.pending === "selection" || (row.gradingUntil && row.gradingUntil > now)) return null;
     await tx.timedMockAttempt.update({
       where: { id }, data: { gradingToken: token, gradingUntil: new Date(now.getTime() + CLAIM_MS) },
     });
@@ -165,8 +143,7 @@ export async function gradeMockWriting(slug: string, id: string, userId: string,
     const row = await lockMockAttempt(tx, id, userId);
     const now = await mockClock(tx);
     if (row.gradingToken !== token || !row.gradingUntil || row.gradingUntil <= now) return projectAttempt(row, state.title, now);
-    const result = regrade && !grades.length ? row.result as MockResult
-      : scoreMock(claim.paper, claim.answers, regrade ? grades : [...claim.alreadyGraded, ...grades]);
+    const result = scoreMock(claim.paper, claim.answers, [...claim.alreadyGraded, ...grades]);
     if (reason && result.pending) result.pending = reason;
     const saved = await tx.timedMockAttempt.update({
       where: { id }, data: { result: result as Prisma.InputJsonValue, gradingToken: null, gradingUntil: null },
@@ -175,15 +152,11 @@ export async function gradeMockWriting(slug: string, id: string, userId: string,
   });
 
   const tasks = writingTasks(claim.paper, claim.answers).tasks
-    .filter(task => regrade || !claim.alreadyGraded.some(grade => grade.id === task.id));
+    .filter(task => !claim.alreadyGraded.some(grade => grade.id === task.id));
   if (!tasks.length) return finish([]);
 
   const dailyLimit = getWritingGlobalDailyLimit();
-  const fail = async (reason: PendingReason) => {
-    const previous = await finish([], reason);
-    if (regrade) throw new MockConflict(503, "Chưa thể chấm lại bài viết. Hãy thử lại sau.");
-    return previous;
-  };
+  const fail = (reason: PendingReason) => finish([], reason);
   if ((!dailyLimit && !claim.admin) || !isWritingGraderEnabled(claim.admin)) return fail("unconfigured");
 
   const authorizeRequest = () => prisma.$transaction(async tx => {

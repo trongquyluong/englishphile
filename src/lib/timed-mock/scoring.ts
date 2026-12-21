@@ -141,7 +141,10 @@ export function allocateMockPoints(paper: MockPaper, answers: MockAnswers, writi
       const answer = answers[question.id];
       if (question.type === "writing") {
         const grade = writing.find(item => item.id === question.id);
-        allocations.set(question.id, { points: grade?.criteria.reduce((sum, item) => sum + item.score, 0) ?? 0 });
+        const points = grade?.feedback?.promptVersion === "contest-writing-bands-v2"
+          ? grade.criteria.reduce((sum, item) => sum + Math.round(item.score * 100), 0) / 100
+          : grade?.criteria.reduce((sum, item) => sum + item.score, 0) ?? 0;
+        allocations.set(question.id, { points });
       } else if (question.type === "correction" && correctionKeys) {
         allocations.set(question.id, awardedCorrections.get(question.id) ?? { points: 0 });
       } else {
