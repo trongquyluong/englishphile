@@ -49,9 +49,16 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
       id, displayName: id, email: `${id}@example.invalid`, passwordHash: "synthetic",
       role: id === admin ? "ADMIN" : "STUDENT",
     })) });
+    const paper = testMockPaper();
+    const choice = paper.sections.at(-1)!.questions[2];
+    if (choice.type !== "writing") throw Error("Missing integration Writing task");
+    choice.choices[1].rubric = [
+      { id: "content", label: "Phát triển ý", max: 23, anchors: "Assess the relevance and development of the response." },
+      { id: "grammar-accuracy", label: "Ngữ pháp & độ chính xác", max: 7, anchors: "Assess grammar and accuracy." },
+    ];
     const contest = await prisma.contest.create({ data: {
       slug, title: "Đề thử kỹ thuật", durationMinutes: 150, contestType: "PAST_EXAM", status: "ENDED",
-      timedMockPaper: { create: { paper: testMockPaper() as Prisma.InputJsonValue } },
+      timedMockPaper: { create: { paper: paper as Prisma.InputJsonValue } },
     } });
     contestId = contest.id;
   });
@@ -175,6 +182,47 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     expect(await prisma.writingQuotaReservation.count({ where: { userId: users[2] } })).toBe(2);
     expect(await bucket()).toEqual(before);
     expect(await prisma.timedMockAttempt.findUnique({ where: { id: run.id } })).toMatchObject({ answers: { letter: { text: "Dear teacher..." } } });
+  });
+
+  it("persists the calibrated grammar score and matching Writing total", async () => {
+    vi.stubEnv("WRITING_GRADER_V2_ENABLED", "1");
+    try {
+      const learner = users[1];
+      const run = await startMock(slug, learner);
+      const text = "Students wants a garden. They has enough space. It is an good place. " +
+        "They can grow vegetables beside the school and share them with the local community. ".repeat(9);
+      await changeMock(slug, run.id, learner, { operation: "save", revision: 0, changes: { "long-task": { choice: "essay", text } } });
+      await changeMock(slug, run.id, learner, { operation: "submit" });
+      provider.mockResolvedValueOnce({ model: "test-model", value: { criteria: { "long-task:essay": {
+        annotations: [
+          { kind: "error", criterionId: "grammar-accuracy", evidence: { paragraphId: 1, excerpt: "Students wants" },
+            reason: "Chủ ngữ số nhiều nên dùng want.", revision: "Students want" },
+          { kind: "error", criterionId: "grammar-accuracy", evidence: { paragraphId: 1, excerpt: "They has" },
+            reason: "Sau they dùng have.", revision: "They have" },
+          { kind: "error", criterionId: "grammar-accuracy", evidence: { paragraphId: 1, excerpt: "an good place" },
+            reason: "Good bắt đầu bằng phụ âm nên dùng a.", revision: "a good place" },
+        ],
+        criteria: {
+          content: { score: 20, comment: "Bài nêu được lợi ích của việc làm vườn." },
+          "grammar-accuracy": { score: 7, comment: "Cần kiểm tra hòa hợp chủ vị và mạo từ." },
+        },
+        summary: "Cần sửa động từ theo chủ ngữ và chọn đúng mạo từ.",
+        requirements: { response: { status: "met", comment: "Bài nêu lý do chăm sóc vườn trường." } },
+        strengths: [], revisionPlan: ["Rà lại động từ và mạo từ."],
+      } } } });
+      const graded = await gradeMockWriting(slug, run.id, learner);
+      expect(graded.result).toMatchObject({ total: 25, pending: null });
+      const saved = await prisma.timedMockAttempt.findUniqueOrThrow({ where: { id: run.id } });
+      expect(saved.result).toMatchObject({ total: 25, writing: [{
+        criteria: [{ id: "content", score: 20 }, { id: "grammar-accuracy", score: 5 }],
+        feedback: { data: { criteria: { "grammar-accuracy": { score: 5 } } } },
+      }] });
+      expect((await getMockReview(slug, run.id, learner))?.items["long-task"]).toMatchObject({
+        points: 25, status: "graded", feedback: { annotations: [expect.anything(), expect.anything(), expect.anything()] },
+      });
+    } finally {
+      vi.stubEnv("WRITING_GRADER_V2_ENABLED", "0");
+    }
   });
 
   it("lets a stored Admin submit, grade, and regrade without consuming any Writing buckets or slots", async () => {

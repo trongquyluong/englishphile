@@ -70,6 +70,98 @@ function output() {
 
 const decode = (value: unknown) => decodeContestWriting(value, tasks, paper.version, false, "test-model");
 
+const errorSamples = [
+  ["Students wants to help", "Students want to help"],
+  ["They join in and learning", "They join in and learn"],
+  ["They ask friends help", "They ask friends to help"],
+  ["in the internet", "on the internet"],
+  ["a traditionnal story", "a traditional story"],
+  ["He record an interview", "He records an interview"],
+  ["She explained it clear", "She explained it clearly"],
+  ["yesterday and publish it", "yesterday and published it"],
+];
+
+function calibrationFixture(errorCount: number, words = 150) {
+  const exam = testMockPaper();
+  const question = exam.sections.at(-1)!.questions[2];
+  if (question.type !== "writing") throw Error("Missing calibration task");
+  question.points = 15;
+  question.rubric = [
+    { id: "content", label: "Phát triển ý", max: 8, anchors: "Assess relevant examples." },
+    { id: "grammar-accuracy", label: "Ngữ pháp & độ chính xác", max: 7, anchors: "Assess grammar and accuracy." },
+  ];
+  const snippets = errorSamples.slice(0, errorCount);
+  const sentences = snippets.map(([excerpt]) => `${excerpt}.`).join(" ");
+  const response = sentences + " words".repeat(words - countWords(sentences));
+  const submission = { "long-task": { choice: "story", text: response } };
+  const task = writingTasks(exam, submission).tasks[0];
+  const body = {
+    annotations: snippets.map(([excerpt, revision]) => ({
+      criterionId: "grammar-accuracy", kind: "error", evidence: { paragraphId: 1, excerpt },
+      reason: "Sửa dạng từ để phù hợp với cấu trúc câu.", revision,
+    })),
+    criteria: {
+      content: { score: 8, comment: "Bài có ví dụ về cách chia sẻ câu chuyện." },
+      "grammar-accuracy": { score: 7, comment: "Bài dùng các dạng câu với chủ ngữ khác nhau." },
+    },
+    summary: "Kiểm tra từng câu trước khi nộp bài.",
+    requirements: { response: { status: "met", comment: "Bài có câu trả lời theo đề." } },
+    strengths: [],
+    revisionPlan: ["Kiểm tra dạng động từ trong từng câu."],
+  };
+  return { exam, submission, task, body, decode: (integerPoints = false) =>
+    decodeContestWriting({ criteria: { "long-task:story": body } }, [task], exam.version, integerPoints, "test-model")! };
+}
+
+describe("contest Writing score calibration", () => {
+  it.each([
+    [0, 7], [1, 7], [2, 7], [3, 5], [4, 5], [5, 4], [6, 4], [7, 3.3], [8, 3.3],
+  ])("uses the grammar ceiling for %i errors and keeps the total in sync", (errorCount, score) => {
+    const { exam, submission, task, decode } = calibrationFixture(errorCount);
+    const grades = decode();
+    expect(grades[0].criteria.map(item => item.score)).toEqual([8, score]);
+    expect(grades[0].feedback?.data.criteria["grammar-accuracy"].score).toBe(score);
+    const result = scoreMock(exam, submission, grades);
+    expect(result).toMatchObject({ pending: null, total: 8 + score });
+    expect(projectMockReview(exam, submission, result, true).items[task.id]).toMatchObject({
+      points: 8 + score, feedback: { criteria: [expect.objectContaining({ id: "content" }), expect.objectContaining({ id: "grammar-accuracy" })] },
+    });
+  });
+
+  it.each([[99, 7], [100, 5], [220, 5], [221, 7]])("uses actual response length (%i words)", (words, score) => {
+    const { decode } = calibrationFixture(3, words);
+    const grade = decode()[0];
+    expect(grade.feedback?.wordCount).toBe(words);
+    expect(grade.criteria[1].score).toBe(score);
+  });
+
+  it("respects the paper's score step and leaves a score already below the ceiling intact", () => {
+    const { task, body, decode } = calibrationFixture(7);
+    expect(decode(true)[0].criteria[1].score).toBe(3);
+    task.description.scoreStep = 0.25;
+    expect(decode()[0].criteria[1].score).toBe(3.25);
+    body.criteria["grammar-accuracy"].score = 2.75;
+    expect(decode()[0].criteria[1].score).toBe(2.75);
+  });
+
+  it("counts only distinct verified errors and leaves previously saved grades intact", () => {
+    const { task, exam, body, decode } = calibrationFixture(1);
+    const [first] = body.annotations;
+    body.annotations.push(first, { ...first, kind: "improve", revision: "Students are willing to help" },
+      { ...first, evidence: { paragraphId: 1, excerpt: "Not in the response" } });
+    const [grade] = decode();
+    expect(grade.criteria[1].score).toBe(7);
+    expect(grade.feedback?.data.annotations.map(note => note.kind)).toEqual(["error", "improve"]);
+
+    const saved = calibrationFixture(3);
+    const [dense] = saved.decode();
+    dense.criteria[1].score = 7;
+    dense.feedback!.data.criteria["grammar-accuracy"].score = 7;
+    expect(projectWritingFeedback(dense.feedback, saved.task, saved.exam.version, dense.criteria)?.annotations).toHaveLength(3);
+    expect(projectWritingFeedback(grade.feedback, task, exam.version, grade.criteria)?.annotations).toHaveLength(2);
+  });
+});
+
 describe("contest Writing feedback validation", () => {
   it("uses the snapshot, isolates choices and computes the same word count independently", () => {
     const [first, second] = contestWritingPayload(tasks, false);
@@ -226,6 +318,24 @@ describe("contest Writing fallback", () => {
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+  });
+
+  it("sends annotations before scores and parses a Workers AI response in that order", async () => {
+    const { task, exam, body } = calibrationFixture(3);
+    expect(Object.keys(body).slice(0, 3)).toEqual(["annotations", "criteria", "summary"]);
+    const response = JSON.stringify({ criteria: { "long-task:story": body } });
+    const request = vi.fn(async (_url: string, init: RequestInit) => {
+      const payload = JSON.parse(String(init.body));
+      const taskFields = payload.response_format.json_schema.properties.criteria.properties["long-task:story"].properties;
+      expect(Object.keys(taskFields).slice(0, 3)).toEqual(["annotations", "criteria", "summary"]);
+      expect(payload.messages[0].content).toContain("scan every sentence in order");
+      return Response.json({ result: { response } });
+    });
+    vi.stubGlobal("fetch", request);
+    const [grade] = await gradeContestWriting([task], exam);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(grade.criteria[1].score).toBe(5);
+    expect(Object.keys(grade.feedback!.data).slice(0, 3)).toEqual(["summary", "strengths", "annotations"]);
   });
 
   it.each(["malformed JSON", "invalid schema"])("uses one legacy request after %s and authorizes it separately", async kind => {

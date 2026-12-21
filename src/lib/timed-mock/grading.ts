@@ -41,22 +41,34 @@ async function gradeLegacy(tasks: WritingTask[], integerPoints: boolean, provide
 
 const CONTEST_PROMPT_V2 = `Grade each response separately at the standard of Vietnamese Chuyên Anh entrance and HSG exams.
 ${TASK_ASSESSMENT}
-Use each task's own criterion IDs, maxima, anchors and score step. Report integer scores when a step of 1 is supplied.
-Deduct under Grammar and Vocabulary (or the matching language criteria) for repeated subject–verb disagreement, wrong verb forms,
-missing articles, wrong prepositions, imprecise word choice and misspellings. On a response around 150 words with 6–10 basic
-grammar or spelling errors, award at most roughly 70–75% of the applicable Grammar maximum, rounded down to the allowed score step.
-Use the actual rubric to assign deductions and explain them in the relevant criterion comments.
+For each task, write annotations first, then criteria, then summary. Before assigning any score, scan every sentence in order from
+the beginning to the end. Check tense and verb forms, subject–verb agreement, parallel structure ("join in ... and learning"),
+verb patterns ("ask someone to do", "help someone do"), articles, prepositions ("on the internet"), word forms and spelling ("traditionnal").
+- "error": a genuine mistake in grammar, spelling, articles, prepositions, word form or structure. Put each mistake in its own
+  annotation, even when a sentence contains two mistakes. Never group mistakes in an "improve" note.
+- "improve": wording that is already correct but uses simple or repetitive B1 vocabulary, such as "make nice videos", "a very good way"
+  or "many simple things". Offer a precise, natural B2/C1 alternative that preserves the intended meaning.
+- "praise": at most two annotations, each supported by a sentence or phrase free of grammar and spelling errors.
+For each "error" or "improve", quote exactly 2–8 words from the original in evidence.excerpt and provide its paragraph ID. Include
+nearby words when the error is a single word. Explain the specific issue in Vietnamese in reason and give the corrected or improved
+English in revision. For scores below 90%, include 3–5 genuine error notes when supported, and include more when needed to report
+separate mistakes. Add 1–2 improvements when supported and space remains. Use up to 8 annotations per essay or paragraph and 6 per
+letter. Give genuine errors priority when space is limited. Never invent errors to reach a count.
+
+Use the evidence from the full scan, including real mistakes beyond the annotation limit, to score the task's actual rubric. Apply
+these bands as percentages of each matching criterion's own maximum, with the supplied score step (round down to stay within a ceiling):
+- Task fulfillment and idea development: credit developed ideas that cover the assignment, respect the length policy and address the
+  required role and audience. Assess these independently of language accuracy.
+- Grammar and accuracy: 85–100% for 0–1 minor mistakes with varied structures, 68–78% for 2–3 clear mistakes, 50–60% for 4–5 basic
+  grammar or spelling mistakes in about 150 words, and at most 50% for 6 or more basic mistakes at that length. Consider error density.
+- Vocabulary: 80–100% for flexible B2/C1 vocabulary, natural collocations and accurate spelling. Use 55–68% for mostly basic or
+  repetitive B1 wording ("nice", "very good", "many things", "not too difficult") or spelling errors.
+- Coherence and cohesion: match the score to the evidence. If the comment identifies simplistic or unnatural linking, use 60–72%.
+Use the actual criterion IDs, maxima and anchors. Report integer scores when a step of 1 is supplied.
 Use the supplied word count. If openingMatches is false, the required opening was not copied exactly at the start.
 Use the exact task keys and criterion and requirement IDs in the JSON schema. The part after a colon identifies the selected option.
 Include all scores and requirement statuses. For each requirement, use "met", "partial" or "missing".
-For a score below 90%, prioritize 3–5 real "error" annotations (agreement, tense, articles, parallel structures, spelling,
-word form), followed by 1–2 "improve" annotations for vocabulary, collocation or natural sentence structure. Include at most
-1–2 "praise" annotations. Stay within 8 annotations per essay or paragraph and 6 per letter. Use fewer only when the text
-does not contain enough supported examples. Never invent a mistake or praise a sentence or phrase containing an error.
-For "error" and "improve", quote the exact affected phrase in evidence.excerpt, preferably 2–10 words, with its paragraph ID.
-Quote a whole sentence only if its overall structure is the issue. In "reason", explain exactly what is wrong and why in
-Vietnamese, and put the corrected English in "revision". For "praise", cite the exact phrase and give a concrete reason.
-Make every criterion comment consistent with these annotations and name at least one feature or example supporting the score.
+Make each criterion comment in Vietnamese consistent with the score and the annotations, citing at least one specific example.
 Use the requirements checklist for missing task elements, keep strengths empty, and give up to three actionable revision steps.
 Return only compact JSON within the schema bounds.`;
 
