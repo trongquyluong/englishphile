@@ -9,6 +9,7 @@ export const twelveTenses: WikiArticle = {
   level: "THCS và THPT",
   author: "Englishphile",
   readingTime: "13 phút",
+  publishedAt: "2026-12-21",
   sections: [
     {
       id: "intro",
