@@ -73,7 +73,8 @@ describe("timed mock result restoration", () => {
   });
 
   it("reads a submitted pending attempt on mount and a restored attempt on pageshow or tab visibility", async () => {
-    const request = vi.fn(async (_url: string, _options: RequestInit) => response(graded));
+    const request = vi.fn<(url: string, options: RequestInit) => Promise<Response>>()
+      .mockImplementation(async () => response(graded));
     vi.stubGlobal("fetch", request);
     await render(pending);
     expect(host.textContent).toContain("67");
