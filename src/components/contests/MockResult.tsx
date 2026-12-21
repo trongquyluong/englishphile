@@ -10,7 +10,7 @@ import styles from "./mock-desk.module.css";
 
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 2 });
 
-export function MockResult({ result, personalBest, writing, grading, href, busy, onGrade, onRefresh, onStart, onRegrade, scoreScale, excludedListening, durationMinutes, practice, originalPoints }: {
+export function MockResult({ result, personalBest, writing, grading, href, busy, onGrade, onRefresh, onStart, scoreScale, excludedListening, durationMinutes, practice, originalPoints }: {
   result: Result;
   personalBest?: ContestPersonalBest | null;
   writing: MockState["writing"];
@@ -25,7 +25,6 @@ export function MockResult({ result, personalBest, writing, grading, href, busy,
   onGrade: () => void;
   onRefresh: () => void;
   onStart: () => void;
-  onRegrade?: () => void;
 }) {
   const pointsText = (score: number) => formatMockPoints(score, scoreScale);
   const earned = result.sections.reduce((sum, section) => sum + section.points, 0);
@@ -77,7 +76,7 @@ export function MockResult({ result, personalBest, writing, grading, href, busy,
       </div>
       {grading ? <button type="button" className={styles.secondary} disabled={busy} onClick={onRefresh}>Cập nhật kết quả</button>
         : result.pending !== "selection" ? <button type="button" className={styles.secondary} disabled={busy} onClick={onGrade}>
-          {busy ? "Đang chấm…" : result.pending === "waiting" ? "Chấm phần Viết" : "Thử chấm lại"}
+          {busy ? "Đang chấm…" : "Chấm phần Viết"}
         </button> : null}
     </div> : null}
 
@@ -98,7 +97,7 @@ export function MockResult({ result, personalBest, writing, grading, href, busy,
       </section>
       {writing.length ? <section className="min-w-0 border-t border-line bg-panel p-4 sm:p-5">
         <h3 className="font-semibold">Chi tiết phần Viết</h3>
-        <p className="mt-1 text-sm text-ink-soft">{scoreScale === 10 ? "Bài tự luận được AI chấm theo Rubric Englishphile." : "Hai bài viết được AI chấm theo barem thi thử."}</p>
+        <p className="mt-1 text-sm text-ink-soft">Bài viết được nhận xét và tính điểm theo barem của đề.</p>
         {writing.map(task => {
           const description = task.summary ?? (task.status === "graded" ? "Lượt này chưa có nhận xét chi tiết."
             : task.status === "blank" ? "Bỏ trống." : task.status === "selection" ? "Thiếu lựa chọn đề." : "Chờ chấm.");
@@ -106,7 +105,7 @@ export function MockResult({ result, personalBest, writing, grading, href, busy,
             <h4 className="text-sm font-semibold">
               {task.title} · {task.points === null ? "Chưa có điểm" : `${writingPoints(task.points)} / ${writingPoints(task.max)}`}
             </h4>
-            {task.status === "graded" ? <p className="mt-1 text-xs text-ink-soft">Đã chấm AI</p> : null}
+            {task.status === "graded" ? <p className="mt-1 text-xs text-ink-soft">Đã chấm</p> : null}
             <p className="mt-2 break-words text-sm">{description}</p>
             {task.criteria.length ? <details className="mt-2 text-sm">
               <summary className="cursor-pointer">Điểm theo tiêu chí</summary>
@@ -124,10 +123,6 @@ export function MockResult({ result, personalBest, writing, grading, href, busy,
     </div>
     <div className="flex flex-wrap gap-2">
       <button type="button" className={styles.secondary} disabled={busy} onClick={onStart}>Bắt đầu lượt mới</button>
-      {final && onRegrade && writing.some(task => task.status === "graded") ?
-        <button type="button" className={styles.secondary} disabled={busy} onClick={onRegrade}>
-          {busy ? "Đang chấm lại…" : "Chấm lại phần Viết"}
-        </button> : null}
     </div>
   </section>;
 }

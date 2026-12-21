@@ -132,14 +132,13 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     await gradeMockWriting(slug, run.id, users[3]);
     expect(provider).toHaveBeenCalledTimes(callsBefore);
     await changeMock(slug, run.id, users[3], { operation: "submit" });
-    const reply = (score: number) => ({
+    const reply = (band: "strong" | "partial") => ({
       model: "test-model",
-      value: { criteria: { letter: {
-        summary: "Lá thư đã nêu mục đích.",
-        criteria: { content: { score, comment: "Cần nói rõ thời gian mượn." } },
-        requirements: { response: { status: "partial", comment: "Mục đích đã rõ." } },
-        strengths: [], annotations: [{ kind: "improve", criterionId: "content", evidence: { paragraphId: 2, excerpt: "use the garden" },
-          reason: "Nêu rõ hoạt động sẽ tổ chức tại vườn.", revision: "hold weekly reading sessions in the garden" }],
+      value: { tasks: { letter: {
+        bands: { task: band, coherence: "clear", vocabulary: "b2_solid", grammar: "clean_varied" },
+        comments: { summary: "Lá thư đã nêu mục đích.", task: "Cần nói rõ thời gian mượn." },
+        strengths: [], errors: [], improvements: [{ quote: "use the garden",
+          reason: "Nêu rõ hoạt động sẽ tổ chức tại vườn.", fix: "hold weekly reading sessions in the garden" }],
         revisionPlan: ["Thêm giờ bắt đầu câu lạc bộ."],
       } } },
     });
@@ -153,14 +152,14 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     expect(running).toMatchObject({ grading: true, result: { total: null } });
     expect(provider).toHaveBeenCalledTimes(callsBefore + 1);
     await prisma.timedMockAttempt.update({ where: { id: run.id }, data: { gradingUntil: new Date(0) } });
-    provider.mockResolvedValueOnce(reply(17));
+    provider.mockResolvedValueOnce(reply("strong"));
     await expect(gradeMockWriting(slug, run.id, users[3])).resolves.toMatchObject({
-      result: { total: 17, pending: null }, writing: [{ summary: "Lá thư đã nêu mục đích." }, expect.anything()],
+      result: { total: 16, pending: null }, writing: [{ summary: "Lá thư đã nêu mục đích." }, expect.anything()],
     });
-    release(reply(6));
-    await expect(late).resolves.toMatchObject({ result: { total: 17 } });
+    release(reply("partial"));
+    await expect(late).resolves.toMatchObject({ result: { total: 16 } });
     const reloaded = await getMockReview(slug, run.id, users[3]);
-    expect(reloaded?.items.letter).toMatchObject({ points: 17, feedback: { wordCount: 11 } });
+    expect(reloaded?.items.letter).toMatchObject({ points: 16, feedback: { wordCount: 11 } });
     expect(await getMockReview(slug, run.id, users[0])).toBeNull();
     expect(await getMockReview("hsg-tieng-anh-9-ha-noi-2025-2026", run.id, users[3])).toBeNull();
     expect(await prisma.writingQuotaReservation.count({ where: { userId: users[3] } })).toBe(1);
@@ -193,41 +192,40 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
         "They can grow vegetables beside the school and share them with the local community. ".repeat(9);
       await changeMock(slug, run.id, learner, { operation: "save", revision: 0, changes: { "long-task": { choice: "essay", text } } });
       await changeMock(slug, run.id, learner, { operation: "submit" });
-      provider.mockResolvedValueOnce({ model: "test-model", value: { criteria: { "long-task:essay": {
-        annotations: [
-          { kind: "error", criterionId: "grammar-accuracy", evidence: { paragraphId: 1, excerpt: "a fabricated quote" },
-            reason: "Cụm này không có trong bài.", revision: "a correct phrase" },
-          { kind: "error", criterionId: "grammar-accuracy", evidence: { paragraphId: 1, excerpt: "Students wants" },
-            reason: "Chủ ngữ số nhiều nên dùng want.", revision: "Students want" },
-          { kind: "error", criterionId: "grammar-accuracy", evidence: { paragraphId: 1, excerpt: "They has" },
-            reason: "Sau they dùng have.", revision: "They have" },
-          { kind: "error", criterionId: "grammar-accuracy", evidence: { paragraphId: 1, excerpt: "an good place" },
-            reason: "Good bắt đầu bằng phụ âm nên dùng a.", revision: "a good place" },
+      provider.mockResolvedValueOnce({ model: "test-model", value: { tasks: { "long-task:essay": {
+        errors: [
+          { category: "grammar", severity: "major", quote: "a fabricated quote",
+            reason: "Cụm này không có trong bài.", fix: "a correct phrase" },
+          { category: "grammar", severity: "major", quote: "Students wants",
+            reason: "Chủ ngữ số nhiều nên dùng want.", fix: "Students want" },
+          { category: "grammar", severity: "major", quote: "They has",
+            reason: "Sau they dùng have.", fix: "They have" },
+          { category: "grammar", severity: "major", quote: "an good place",
+            reason: "Good bắt đầu bằng phụ âm nên dùng a.", fix: "a good place" },
         ],
-        criteria: {
-          content: { score: 20, comment: "Bài nêu được lợi ích của việc làm vườn." },
-          "grammar-accuracy": { score: 7.03, comment: "Cần kiểm tra hòa hợp chủ vị và mạo từ." },
+        bands: { task: "strong", coherence: "clear", vocabulary: "b2_solid", grammar: "clean_varied" },
+        comments: {
+          task: "Bài nêu được lợi ích của việc làm vườn.", grammar: "Cần kiểm tra hòa hợp chủ vị và mạo từ.",
+          summary: "Cần sửa động từ theo chủ ngữ và chọn đúng mạo từ.",
         },
-        summary: "Cần sửa động từ theo chủ ngữ và chọn đúng mạo từ.",
-        requirements: { response: { status: "met", comment: "Bài nêu lý do chăm sóc vườn trường." } },
-        strengths: [], revisionPlan: ["Rà lại động từ và mạo từ."],
+        improvements: [], strengths: [], revisionPlan: ["Rà lại động từ và mạo từ."],
       } } } });
       const graded = await gradeMockWriting(slug, run.id, learner);
-      expect(graded.result).toMatchObject({ total: 25, pending: null });
+      expect(graded.result).toMatchObject({ total: 22.9, pending: null });
       const saved = await prisma.timedMockAttempt.findUniqueOrThrow({ where: { id: run.id } });
-      expect(saved.result).toMatchObject({ total: 25, writing: [{
-        criteria: [{ id: "content", score: 20 }, { id: "grammar-accuracy", score: 5 }],
-        feedback: { data: { criteria: { "grammar-accuracy": { score: 5 } } } },
+      expect(saved.result).toMatchObject({ total: 22.9, writing: [{
+        criteria: [{ id: "content", score: 18.4 }, { id: "grammar-accuracy", score: 4.5 }],
+        feedback: { data: { criteria: { "grammar-accuracy": { score: 4.5 } } } },
       }] });
       expect((await getMockReview(slug, run.id, learner))?.items["long-task"]).toMatchObject({
-        points: 25, status: "graded", feedback: { annotations: [expect.anything(), expect.anything(), expect.anything()] },
+        points: 22.9, status: "graded", feedback: { annotations: [expect.anything(), expect.anything(), expect.anything()] },
       });
     } finally {
       vi.stubEnv("WRITING_GRADER_V2_ENABLED", "0");
     }
   });
 
-  it("lets a stored Admin submit, grade, and regrade without consuming any Writing buckets or slots", async () => {
+  it("lets Admin grade new submissions without a quota and returns finalized Writing without calling the provider", async () => {
     const buckets = () => prisma.rateLimitBucket.findMany({
       where: { action: { startsWith: "writing-grade" } }, orderBy: [{ action: "asc" }, { subject: "asc" }],
     });
@@ -238,16 +236,16 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("timed mock on isola
     await changeMock(slug, run.id, admin, { operation: "submit" });
     provider.mockResolvedValueOnce({ value: { criteria: { letter: { content: 14 } } } });
     expect(await gradeMockWriting(slug, run.id, admin)).toMatchObject({ result: { total: 14, pending: null } });
+    const afterFirstGrade = provider.mock.calls.length;
+    expect(await gradeMockWriting(slug, run.id, admin)).toMatchObject({ result: { total: 14, pending: null } });
+    expect(provider).toHaveBeenCalledTimes(afterFirstGrade);
+    const second = await startMock(slug, admin);
+    expect(second.id).not.toBe(run.id);
+    await changeMock(slug, second.id, admin, { operation: "save", revision: 0, changes: { letter: { text: "Could we borrow more books?", choice: "" } } });
+    await changeMock(slug, second.id, admin, { operation: "submit" });
     provider.mockResolvedValueOnce({ value: { criteria: { letter: { content: 18 } } } });
-    expect(await gradeMockWriting(slug, run.id, admin, true)).toMatchObject({ result: { total: 18, pending: null } });
-    provider.mockRejectedValueOnce(new Error("synthetic provider failure"));
-    await expect(gradeMockWriting(slug, run.id, admin, true)).rejects.toMatchObject({ status: 503 });
-    expect(await changeMock(slug, run.id, admin, { operation: "read" })).toMatchObject({ result: { total: 18 } });
-    expect((await startMock(slug, admin)).id).not.toBe(run.id);
-
-    const learner = await startMock(slug, users[1]);
-    await changeMock(slug, learner.id, users[1], { operation: "submit" });
-    await expect(gradeMockWriting(slug, learner.id, users[1], true)).rejects.toMatchObject({ status: 403 });
+    expect(await gradeMockWriting(slug, second.id, admin)).toMatchObject({ result: { total: 18, pending: null } });
+    expect(provider).toHaveBeenCalledTimes(afterFirstGrade + 1);
     expect(await buckets()).toEqual(before);
     expect(await prisma.writingQuotaReservation.count()).toBe(count);
   });

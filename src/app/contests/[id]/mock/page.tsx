@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { MockRoom } from "@/components/contests/MockRoom";
 import { returnPath } from "@/lib/auth/return-destination";
-import { isContentAdminUser, requireUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/session";
 import { getTimedMockPersonalBestForState } from "@/lib/mastery/service";
 import { changeMock, getMockLanding, latestMock, MockConflict } from "@/lib/timed-mock/service";
 
@@ -28,5 +28,5 @@ export default async function MockPage({ params, searchParams }: Props) {
   const initial = retry && state?.submittedAt ? null : state;
   const personalBest = await getTimedMockPersonalBestForState(user.id, slug, initial);
   return <MockRoom key={initial?.id ?? (retry ? "retry" : "landing")} slug={slug} landing={landing}
-    initial={initial} initialPersonalBest={personalBest} retry={retry} canRegrade={isContentAdminUser(user)} />;
+    initial={initial} initialPersonalBest={personalBest} retry={retry} />;
 }

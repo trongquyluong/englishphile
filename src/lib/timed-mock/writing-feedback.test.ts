@@ -1,340 +1,210 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { countWords } from "@/lib/writing-grader-shared";
-import { writingParagraphs } from "@/lib/writing-task";
+import { truncateAtWordBoundary } from "@/lib/writing-task";
 import { contestWritingPayload, gradeContestWriting } from "./grading";
-import { formatMockWritingPoints } from "./paper";
 import { projectMockReview } from "./review";
 import { scoreMock, writingTasks } from "./scoring";
 import { testMockPaper } from "./test-paper";
-import { decodeContestWriting, needsContestWritingRetry, projectWritingFeedback } from "./writing-feedback";
-import type { WritingTaskMetadata } from "./writing-task";
+import { decodeContestWriting, projectWritingFeedback } from "./writing-feedback";
 
 vi.mock("server-only", () => ({}));
 
-const paper = testMockPaper();
-const letter = paper.sections.at(-1)!.questions[1];
-const choice = paper.sections.at(-1)!.questions[2];
-if (letter.type !== "writing" || choice.type !== "writing") throw Error("Missing test tasks");
-
-const text = "I’d start a roof garden.\r\n\r\nWe can use rain-water. We can use rain-water.";
-const answers = {
-  letter: { choice: "", text: "Dear Principal,\nOur science club would like to borrow the empty greenhouse.\nYours faithfully,\nMai" },
-  "long-task": { choice: "story", text },
+const basic = "Young people can help keep the culture of their hometown alive. First, there is several simple things we can do. We can ask older people tell us stories about the village and learning how to cook local dishes. We can put these stories in the internet so friends can read them at home. We can also make nice videos about traditionnal games and share them with people from other places. Our school can ask students takes part in a culture day. Students can bring old photos, teach a song, or show visitors how to make a small toy. At home, each family have a chance to talk about what they did in the past. This is a very good way to learn from our grandparents. In the end, even small actions can help keep local customs familiar to children for many years to come.";
+const clean = "Preserving local culture begins with giving young people a reason to practise it. A school might pair pupils with experienced craftspeople and invite each pair to document how an object is made. Recording the process would preserve techniques that a finished object alone cannot explain. With permission, the pupils could publish a short bilingual account, crediting the artisan and explaining when the object is used. The account would reach readers beyond the village, while the workshop would give local children a chance to learn by doing. Heritage also needs room to change. A dance performed at a school festival can remain recognisable even if a younger generation chooses a different arrangement. Asking elders which elements carry meaning helps pupils make that choice responsibly. By combining accurate records with regular participation, schools can keep traditions available to future generations and give those generations a voice in deciding how the traditions continue in ways they find meaningful.";
+const highestBands = { task: "excellent", coherence: "natural_varied", vocabulary: "c1_precise", grammar: "clean_varied" };
+const comments = {
+  summary: "Bài viết đề xuất các cách giữ gìn văn hóa địa phương.",
+  task: "Bài triển khai ý qua các hoạt động ở trường và tại nhà.",
+  coherence: "Các ý nối theo trình tự dễ theo dõi.",
+  vocabulary: "Một số cụm từ có thể diễn đạt cụ thể hơn.",
+  grammar: "Rà lại sự hòa hợp chủ vị trong từng câu.",
 };
-
-const letterSpec: WritingTaskMetadata = {
-  title: "Thư gửi hiệu trưởng", genre: "letter", audience: "Hiệu trưởng", register: "Trang trọng",
-  length: { kind: "target", min: 80, max: 100 },
-  requirements: [
-    { id: "purpose", label: "Nêu mục đích", required: true },
-    { id: "plan", label: "Nêu kế hoạch sử dụng", required: true },
-  ],
-};
-letter.writingTask = letterSpec;
-choice.choices[0].writingTask = {
-  title: "Lựa chọn 1 · Truyện", genre: "story", opening: "I’d start a roof garden.",
-  length: { kind: "range", min: 200, max: 250 },
-  requirements: [{ id: "opening", label: "Dùng câu mở bắt buộc", required: true }],
-  scoreStep: 0.5,
-};
-choice.choices[1].writingTask = {
-  title: "Lựa chọn 2 · Bài nghị luận", genre: "essay", length: { kind: "minimum", min: 250 },
-  requirements: [{ id: "stance", label: "Nêu lập trường", required: true }],
-};
-const tasks = writingTasks(paper, answers).tasks;
-
-function output() {
-  return { criteria: {
-    letter: {
-      criteria: { content: { score: 15, comment: "Thư nêu mục đích nhưng thiếu kế hoạch." } },
-      requirements: { purpose: { status: "met", comment: "Mục đích xuất hiện ở dòng hai." },
-        plan: { status: "missing", comment: "Chưa có thời điểm sử dụng." } },
-      summary: "Thêm thời điểm và người phụ trách.",
-      strengths: [{ comment: "Nêu lời đề nghị trực tiếp.", evidence: { paragraphId: 2, excerpt: "borrow the empty greenhouse" } }],
-      annotations: [{ kind: "improvement", criterionId: "content", requirementId: "plan",
-        evidence: { paragraphId: 2, excerpt: "borrow the empty greenhouse" },
-        reason: "Nêu ngày và giờ mượn sau lời đề nghị.", revision: "borrow the greenhouse on Friday afternoon" }],
-      revisionPlan: ["Thêm lịch mượn sau câu đề nghị."],
-    },
-    "long-task:story": {
-      criteria: { content: { score: 23, comment: "Lựa chọn của nhân vật đã rõ." } },
-      requirements: { opening: { status: "met", comment: "Giữ nguyên câu mở bắt buộc." } },
-      summary: "Phát triển hệ quả của lựa chọn.",
-      strengths: [] as Array<{ comment: string; evidence: { paragraphId: number; excerpt: string } }>,
-      annotations: [{ kind: "improvement", criterionId: "content", evidence: { paragraphId: 2, excerpt: "We can use rain-water." },
-        reason: "Thêm một hành động của nhân vật.", revision: "I dragged a barrel under the drainpipe." }],
-      revisionPlan: ["Nêu nhân vật làm gì sau khi chọn dùng nước mưa."],
-    },
-  } };
-}
-
-const decode = (value: unknown) => decodeContestWriting(value, tasks, paper.version, false, "test-model");
-
-const errorSamples = [
-  ["Students wants to help", "Students want to help"],
-  ["They join in and learning", "They join in and learn"],
-  ["They ask friends help", "They ask friends to help"],
-  ["in the internet", "on the internet"],
-  ["a traditionnal story", "a traditional story"],
-  ["He record an interview", "He records an interview"],
-  ["She explained it clear", "She explained it clearly"],
-  ["yesterday and publish it", "yesterday and published it"],
+const languageErrors = [
+  { quote: "there is several", category: "grammar", severity: "major", reason: "Chủ ngữ thực ở số nhiều.", fix: "there are several" },
+  { quote: "ask older people tell", category: "grammar", severity: "major", reason: "Sau tân ngữ cần động từ có to.", fix: "ask older people to tell" },
+  { quote: "and learning how", category: "grammar", severity: "major", reason: "Dùng dạng song song với động từ trước.", fix: "and learn how" },
+  { quote: "in the internet", category: "grammar", severity: "major", reason: "Dùng giới từ on trong cụm này.", fix: "on the internet" },
+  { quote: "traditionnal games", category: "spelling", severity: "major", reason: "Traditional chỉ có một chữ n ở phần cuối.", fix: "traditional games" },
+  { quote: "students takes part", category: "grammar", severity: "major", reason: "Chủ ngữ số nhiều cần động từ take.", fix: "students take part" },
+  { quote: "each family have", category: "grammar", severity: "major", reason: "Each family là chủ ngữ số ít.", fix: "each family has" },
 ];
 
-function calibrationFixture(errorCount: number, words = 150) {
-  const exam = testMockPaper();
-  const question = exam.sections.at(-1)!.questions[2];
-  if (question.type !== "writing") throw Error("Missing calibration task");
-  question.points = 15;
-  question.rubric = [
-    { id: "content", label: "Phát triển ý", max: 8, anchors: "Assess relevant examples." },
-    { id: "grammar-accuracy", label: "Ngữ pháp & độ chính xác", max: 7, anchors: "Assess grammar and accuracy." },
+function fixture(text: string, scoreStep: 0.1 | 0.25 | 0.5 | 1 = 0.1) {
+  const paper = testMockPaper();
+  const item = paper.sections.at(-1)!.questions[2];
+  if (item.type !== "writing") throw Error("Missing Writing fixture");
+  item.points = 15;
+  item.rubric = [
+    { id: "task-fulfillment", label: "Hoàn thành đề và phát triển ý", max: 4.5, anchors: "Develop relevant ideas." },
+    { id: "organization", label: "Mạch lạc và liên kết", max: 3.5, anchors: "Link relevant ideas." },
+    { id: "lexical-resource", label: "Vốn từ vựng", max: 3.5, anchors: "Use precise vocabulary." },
+    { id: "grammar-accuracy", label: "Ngữ pháp và độ chính xác", max: 3.5, anchors: "Use accurate structures." },
   ];
-  const snippets = errorSamples.slice(0, errorCount);
-  const sentences = snippets.map(([excerpt]) => `${excerpt}.`).join(" ");
-  const response = sentences + " words".repeat(words - countWords(sentences));
-  const submission = { "long-task": { choice: "story", text: response } };
-  const task = writingTasks(exam, submission).tasks[0];
-  const body = {
-    annotations: snippets.map(([excerpt, revision]) => ({
-      criterionId: "grammar-accuracy", kind: "error", evidence: { paragraphId: 1, excerpt },
-      reason: "Sửa dạng từ để phù hợp với cấu trúc câu.", revision,
-    })),
-    criteria: {
-      content: { score: 8, comment: "Bài có ví dụ về cách chia sẻ câu chuyện." },
-      "grammar-accuracy": { score: 7, comment: "Bài dùng các dạng câu với chủ ngữ khác nhau." },
-    },
-    summary: "Kiểm tra từng câu trước khi nộp bài.",
-    requirements: { response: { status: "met", comment: "Bài có câu trả lời theo đề." } },
-    strengths: [],
-    revisionPlan: ["Kiểm tra dạng động từ trong từng câu."],
+  item.choices[0].writingTask = {
+    title: "Bài viết", genre: "paragraph", opening: "Young people",
+    length: { kind: "target", min: 130, max: 180 }, scoreStep,
+    requirements: [{ id: "response", label: "Trả lời đề", required: true }],
   };
-  return { exam, submission, task, body, decode: (integerPoints = false) =>
-    decodeContestWriting({ criteria: { "long-task:story": body } }, [task], exam.version, integerPoints, "test-model")! };
+  const answers = { "long-task": { choice: "story", text } };
+  const [task] = writingTasks(paper, answers).tasks;
+  return { paper, task, answers };
 }
 
-describe("contest Writing score calibration", () => {
-  it.each([
-    [0, 7], [1, 7], [2, 7], [3, 5], [4, 5], [5, 4], [6, 4], [7, 3.3], [8, 3.3],
-  ])("uses the grammar ceiling for %i errors and keeps the total in sync", (errorCount, score) => {
-    const { exam, submission, task, decode } = calibrationFixture(errorCount);
-    const grades = decode();
-    expect(grades[0].criteria.map(item => item.score)).toEqual([8, score]);
-    expect(grades[0].feedback?.data.criteria["grammar-accuracy"].score).toBe(score);
-    const result = scoreMock(exam, submission, grades);
-    expect(result).toMatchObject({ pending: null, total: 8 + score });
-    expect(projectMockReview(exam, submission, result, true).items[task.id]).toMatchObject({
-      points: 8 + score, feedback: { criteria: [expect.objectContaining({ id: "content" }), expect.objectContaining({ id: "grammar-accuracy" })] },
-    });
+function reply(bands = highestBands, errors = languageErrors.slice(0, 0)) {
+  return {
+    errors, improvements: [] as { quote: string; reason: string; fix: string }[],
+    strengths: [] as { quote: string; reason: string }[], bands, comments: { ...comments },
+    revisionPlan: ["Kiểm tra động từ trong từng câu."],
+  };
+}
+
+function decode(f: ReturnType<typeof fixture>, data: ReturnType<typeof reply>) {
+  return decodeContestWriting({ tasks: { "long-task:story": data } }, [f.task], f.paper.version, false, "test-model")![0];
+}
+
+describe("deterministic Timed Mock Writing", () => {
+  it("scores a 144-word B1 response with seven verified errors at 9.3/15", () => {
+    const f = fixture(basic);
+    expect(countWords(f.task.text)).toBe(144);
+    const grade = decode(f, reply({ task: "strong", coherence: "mechanical_basic", vocabulary: "b1_simple", grammar: "noticeable_errors" }, languageErrors));
+    expect(grade.criteria.map(item => item.score)).toEqual([3.6, 2.2, 2, 1.5]);
+    expect(grade.feedback?.data.annotations).toHaveLength(7);
+    const result = scoreMock(f.paper, f.answers, [grade]);
+    expect(result.total).toBe(9.3);
+    expect(result.total).toBe(grade.criteria.reduce((sum, item) => sum + Math.round(item.score * 100), 0) / 100);
+    expect(projectMockReview(f.paper, f.answers, result, true).items["long-task"].feedback?.wordCount).toBe(144);
+    f.task.rubric.forEach(criterion => { criterion.max *= 10; });
+    f.task.description.scoreStep = 1;
+    expect(decode(f, reply({ task: "strong", coherence: "mechanical_basic", vocabulary: "b1_simple", grammar: "noticeable_errors" }, languageErrors))
+      .criteria.reduce((sum, item) => sum + item.score, 0)).toBe(93);
   });
 
-  it.each([[99, 7], [100, 5], [220, 5], [221, 7]])("uses actual response length (%i words)", (words, score) => {
-    const { decode } = calibrationFixture(3, words);
-    const grade = decode()[0];
-    expect(grade.feedback?.wordCount).toBe(words);
-    expect(grade.criteria[1].score).toBe(score);
+  it.each([false, true])("keeps a 155-word C1 response at 14.0/15 (isolated minor slip: %s)", withSlip => {
+    const f = fixture(withSlip ? clean.replace("a short bilingual account", "an short bilingual account") : clean);
+    expect(countWords(f.task.text)).toBe(155);
+    const grade = decode(f, reply(highestBands, withSlip ? [
+      { quote: "an short bilingual", category: "grammar", severity: "minor", reason: "Dùng a trước âm phụ âm.", fix: "a short bilingual" },
+    ] : []));
+    expect(grade.criteria.map(item => item.score)).toEqual([4.2, 3.2, 3.3, 3.3]);
+    expect(scoreMock(f.paper, f.answers, [grade]).total).toBeCloseTo(14);
   });
 
-  it("respects the paper's score step and leaves a score already below the ceiling intact", () => {
-    const { task, body, decode } = calibrationFixture(7);
-    expect(decode(true)[0].criteria[1].score).toBe(3);
-    task.description.scoreStep = 0.25;
-    expect(decode()[0].criteria[1].score).toBe(3.25);
-    body.criteria["grammar-accuracy"].score = 2.75;
-    expect(decode()[0].criteria[1].score).toBe(2.75);
+  it("keeps clean B2 vocabulary in its own band despite a single minor spelling slip", () => {
+    const f = fixture(clean.replace("short bilingual account", "short bilingual acount"));
+    const grade = decode(f, reply({ ...highestBands, vocabulary: "b2_solid" }, [
+      { quote: "short bilingual acount", category: "spelling", severity: "minor", reason: "Thêm chữ c trong account.", fix: "short bilingual account" },
+    ]));
+    expect(grade.criteria.map(item => item.score)).toEqual([4.2, 3.2, 2.7, 3.3]);
+    expect(scoreMock(f.paper, f.answers, [grade]).total).toBe(13.4);
   });
 
-  it("counts only distinct verified errors and leaves previously saved grades intact", () => {
-    const { task, exam, body, decode } = calibrationFixture(1);
-    const [first] = body.annotations;
-    body.annotations.push(first, { ...first, kind: "improve", revision: "Students are willing to help" },
-      { ...first, evidence: { paragraphId: 1, excerpt: "Not in the response" } });
-    const [grade] = decode();
-    expect(grade.criteria[1].score).toBe(7);
-    expect(grade.feedback?.data.annotations.map(note => note.kind)).toEqual(["error", "improve"]);
+  it.each([[0.1, 1.7, 2.2], [0.25, 1.75, 2.25], [0.5, 1.5, 2], [1, 1, 2]] as const)(
+    "rounds to step %s and never rounds above either grammar ceiling", (step, fiveErrors, threeErrors) => {
+      const f = fixture(basic, step);
+      const minor = languageErrors.map(item => ({ ...item, severity: "minor" }));
+      expect(decode(f, reply(highestBands, minor.slice(0, 5))).criteria[3].score).toBe(fiveErrors);
+      expect(decode(f, reply(highestBands, minor.slice(0, 3))).criteria[3].score).toBe(threeErrors);
+    },
+  );
 
-    const saved = calibrationFixture(3);
-    const [dense] = saved.decode();
-    dense.criteria[1].score = 7;
-    dense.feedback!.data.criteria["grammar-accuracy"].score = 7;
-    expect(projectWritingFeedback(dense.feedback, saved.task, saved.exam.version, dense.criteria)?.annotations).toHaveLength(3);
-    expect(projectWritingFeedback(grade.feedback, task, exam.version, grade.criteria)?.annotations).toHaveLength(2);
-  });
-});
-
-describe("contest Writing feedback validation", () => {
-  it("uses the snapshot, isolates choices and computes the same word count independently", () => {
-    const [first, second] = contestWritingPayload(tasks, false);
-    expect(first).toMatchObject({ genre: "letter", audience: "Hiệu trưởng", length: { kind: "target", min: 80, max: 100 } });
-    expect(second.prompt).toContain("Tell the story");
-    expect(second.prompt).not.toMatch(/Explain who|school garden/);
-    expect(second.openingMatches).toBe(true);
-    expect(contestWritingPayload(writingTasks(paper, { ...answers, "long-task": { choice: "story", text: "A different opening." } }).tasks, false)[1].openingMatches).toBe(false);
-    expect(contestWritingPayload(writingTasks(paper, { ...answers, "long-task": { choice: "essay", text: "I disagree with the plan." } }).tasks, false)[1])
-      .toMatchObject({ optionId: "essay", genre: "essay", length: { kind: "minimum", min: 250 } });
-    expect(second.wordCount).toBe(countWords(text));
-    expect(countWords(" \r\nI’d buy 2 well-made pens. ")).toBe(5);
-    expect([79, 80, 100, 101, 199, 200, 249, 250, 251].map(n => countWords("word ".repeat(n))))
-      .toEqual([79, 80, 100, 101, 199, 200, 249, 250, 251]);
-    expect(writingTasks(paper, { letter: { choice: "", text: " \r\n" } }).tasks).toEqual([]);
-    expect(scoreMock(paper, { "long-task": { choice: "unknown", text } })).toMatchObject({ pending: "selection", total: null });
+  it("penalizes density more strongly as verified major errors accumulate", () => {
+    const f = fixture(basic);
+    const scores = [1, 2, 3, 5, 7].map(count => decode(f, reply(highestBands, languageErrors.slice(0, count))).criteria[3].score);
+    expect(scores).toEqual([3.3, 2.9, 2.2, 1.7, 1.5]);
   });
 
-  it("validates together, keeps points, and projects only verified evidence with safe positions", () => {
-    const grades = decode(output())!;
-    const result = scoreMock(paper, answers, grades);
-    const review = projectMockReview(paper, answers, result, true);
-    expect(result).toMatchObject({ total: 38, max: 200, pending: null });
-    const feedback = review.items.letter.feedback!;
-    const evidence = feedback.strengths[0].evidence;
-    expect(answers.letter.text.slice(evidence.span!.start, evidence.span!.end)).toBe(evidence.excerpt);
-    expect(review.items["long-task"].feedback?.annotations[0].evidence).toMatchObject({ paragraphId: 2, span: null });
-    expect(JSON.stringify(review)).not.toMatch(/test-model|rubricVersion|promptVersion|schemaVersion/);
-    expect(review.items["long-task"].answer).toEqual(answers["long-task"]);
-    expect(writingParagraphs(text)[1].start).toBe(text.indexOf("We can"));
-    expect(formatMockWritingPoints(23, 10)).toBe("2,3");
-    expect(formatMockWritingPoints(30, 10)).toBe("3,0");
-    expect(formatMockWritingPoints(10, 10)).toBe("1,0");
-    const legacy = grades.map(({ id, criteria }) => ({ id, criteria }));
-    expect(projectMockReview(paper, answers, scoreMock(paper, answers, legacy), true).items["long-task"])
-      .toMatchObject({ grade: legacy[1], points: 23, status: "graded", feedback: undefined });
+  it("adjusts only task coverage for a response far below or above the target length", () => {
+    const normal = decode(fixture(clean), reply()).criteria;
+    for (const wordCount of [75, 375]) {
+      const shortOrLong = decode(fixture("text ".repeat(wordCount)), reply()).criteria;
+      expect(shortOrLong[0].score).toBeLessThan(normal[0].score);
+      expect(shortOrLong.slice(1)).toEqual(normal.slice(1));
+    }
+    const minimum = fixture("text ".repeat(375));
+    minimum.task.description.length = { kind: "minimum", min: 130 };
+    expect(decode(minimum, reply()).criteria).toEqual(normal);
   });
 
-  it("keeps older schemaVersion 2 requirement notes readable and requires a quote and revision for new notes", () => {
-    const grades = decode(output())!;
-    const stored = grades[0].feedback!;
-    const historical = { ...stored, data: { ...stored.data, annotations: [{
-      criterionId: "content", kind: "error", requirementId: "plan", reason: "Nêu thời điểm dự kiến.",
-    }] } };
-    expect(projectWritingFeedback(historical, tasks[0], paper.version, grades[0].criteria)?.annotations)
-      .toMatchObject([{ requirementId: "plan", evidence: null, revision: null }]);
-    const incoming = output();
-    Object.assign(incoming.criteria.letter.annotations[0], { revision: null });
-    expect(decode(incoming)?.[0].feedback?.data.annotations).toEqual([]);
-  });
-
-  it("resolves smart quotes and spacing to original offsets and keeps valid saved notes alongside damaged ones", () => {
-    const original = "I’d call it “our\t garden”.\n\nWe can use rain-water.";
-    const localTasks = writingTasks(paper, { ...answers, "long-task": { choice: "story", text: original } }).tasks;
-    const value = output();
-    const story = value.criteria["long-task:story"];
-    story.annotations[0].evidence = { paragraphId: 1, excerpt: `I'd call it "our   garden"` };
-    const grade = decodeContestWriting(value, localTasks, paper.version, false, "test-model")![1];
-    const data = grade.feedback!.data;
-    const [good] = data.annotations;
-    expect(good.evidence?.excerpt).toBe("I’d call it “our\t garden”");
-    data.annotations.push({ ...good, evidence: { paragraphId: 1, excerpt: "a nonexistent quote" } },
-      { ...good, criterionId: "invalid" }, { ...good, requirementId: "invalid" });
-    data.strengths.push({ comment: "Ví dụ cụ thể.", evidence: { paragraphId: 2, excerpt: "use rain-water" } },
-      { comment: "Dẫn chứng sai.", evidence: { paragraphId: 2, excerpt: "water the roof" } });
-    const feedback = projectWritingFeedback(grade.feedback, localTasks[1], paper.version, grade.criteria)!;
-    expect(feedback.annotations).toHaveLength(1);
-    const quote = feedback.annotations[0].evidence!;
-    expect(original.slice(quote.span!.start, quote.span!.end)).toBe(quote.excerpt);
-    expect(feedback.strengths).toHaveLength(1);
-  });
-
-  it("retains later errors ahead of improvements when over the annotation limit", () => {
-    const { body, decode } = calibrationFixture(6);
-    const [first] = body.annotations;
-    body.annotations.unshift(...Array.from({ length: 4 }, () => ({ ...first, kind: "improve" })));
-    expect(decode()[0].feedback?.data.annotations.map(note => note.kind)).toEqual([
-      "error", "error", "error", "error", "error", "error", "improve", "improve",
+  it("preserves criterion IDs and maxima while grouping language and mechanics by type", () => {
+    const f = fixture(clean);
+    f.task.rubric[1].id = "coherence-cohesion";
+    f.task.rubric[3].id = "language-use";
+    f.task.rubric.push({ id: "mechanics", label: "Chính tả và dấu câu", max: 1, anchors: "Check mechanics." });
+    const grade = decode(f, reply());
+    expect(grade.criteria.map(({ id, score }) => [id, score])).toEqual([
+      ["task-fulfillment", 4.2], ["coherence-cohesion", 3.2], ["lexical-resource", 3.3], ["language-use", 3.3], ["mechanics", 0.9],
     ]);
   });
 
-  it.each([
-    ["negative", -1, 0], ["above max", 31, 30], ["wrong step", 22.3, 22.5], ["NaN", NaN, null],
-  ])("normalizes a %s score when numeric and finite", (_name, score, expected) => {
-    const value = output();
-    value.criteria["long-task:story"].criteria.content.score = score;
-    const grades = decode(value);
-    if (expected === null) expect(grades).toBeNull();
-    else expect(grades?.[1].criteria[0].score).toBe(expected);
+  it("locates normalized quotes in the original text and discards fabricated, ambiguous and duplicate spans", () => {
+    const f = fixture("Context first.\n\nI’d call it “our\t garden”. There is several choices.\nA repeated line.\nA repeated line.");
+    const data = reply(highestBands, [
+      { ...languageErrors[0], quote: "There is several", severity: "minor" },
+      { ...languageErrors[0], quote: "There is several", severity: "major" },
+      { ...languageErrors[0], quote: "a fabricated phrase" },
+      { ...languageErrors[0], quote: "A repeated line" },
+    ]);
+    data.improvements.push({ quote: "There is several", reason: "Cụm này đang dùng sai.", fix: "There are several" },
+      { quote: "I'd call it \"our garden\"", reason: "Có thể dùng cách giới thiệu cụ thể hơn.", fix: "I’d call it our community garden" });
+    data.strengths.push({ quote: "several choices", reason: "Câu có ví dụ." });
+    const grade = decode(f, data);
+    const review = projectWritingFeedback(grade.feedback, f.task, f.paper.version, grade.criteria)!;
+    expect(review.annotations.map(item => item.kind)).toEqual(["error", "improve"]);
+    const quote = review.annotations[1].evidence!;
+    expect(quote.paragraphId).toBe(2);
+    expect(f.task.text.slice(quote.span!.start, quote.span!.end)).toBe("I’d call it “our\t garden”");
   });
 
-  it("uses the selected task and the trusted rubric, keeping optional fields independent", () => {
-    const value = output();
-    const story = value.criteria["long-task:story"];
-    expect(decode({ criteria: { letter: value.criteria.letter } })).toBeNull();
-    expect(decode({ criteria: { ...value.criteria, unknown: story } })).toHaveLength(2);
-    expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, criteria: {} } } })).toBeNull();
-    expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, requirements: {} } } })?.[1].feedback?.data.requirements).toEqual({});
-    expect(decode({ criteria: { ...value.criteria, "long-task:story": { ...story, optionId: "essay" } } })?.[1].feedback?.data.optionId).toBe("story");
-    expect(decode({ criteria: { letter: value.criteria.letter, "long-task:essay": story } })).toBeNull();
-    story.annotations[0].evidence.excerpt = "borrow the empty greenhouse";
-    const safe = decode(value)!;
-    expect(safe[1].feedback?.data.annotations).toEqual([]);
-    expect(JSON.stringify(safe[1])).not.toContain("borrow the empty greenhouse");
-    const linked = output();
-    const quote = linked.criteria["long-task:story"].annotations[0];
-    Object.assign(quote, { paragraphId: 999 });
-    const grades = decode(linked)!;
-    expect(grades[1].feedback?.data.annotations).toMatchObject([{ requirementId: null, paragraphId: 2 }]);
-    Object.assign(quote, { requirementId: "not-a-requirement" });
-    expect(decode(linked)![1].feedback?.data.annotations).toEqual([]);
-    Object.assign(quote, { requirementId: null });
-    quote.criterionId = "not-a-criterion";
-    expect(decode(linked)![1].feedback?.data.annotations).toEqual([]);
-    expect(projectWritingFeedback(grades[0].feedback, tasks[0], "different-paper", grades[0].criteria)).toBeNull();
+  it("prioritizes major errors and caps visible notes without ignoring hidden verified errors", () => {
+    const f = fixture(basic);
+    const samples = languageErrors.map((item, index) => ({ ...item, severity: index < 2 ? "minor" : "major" }));
+    const data = reply(highestBands, samples);
+    data.improvements.push({ quote: "a very good way", reason: "Dùng cách nói cụ thể hơn.", fix: "an effective approach" });
+    data.strengths.push({ quote: "give local children", reason: "Có ví dụ." });
+    const paragraph = decode(f, data);
+    expect(paragraph.feedback?.data.annotations.map(item => item.kind)).toEqual([
+      "error", "error", "error", "error", "error", "error", "error", "improve",
+    ]);
+    expect(paragraph.feedback?.data.annotations[0].evidence?.excerpt).toBe("and learning how");
+    f.task.description.genre = "letter";
+    const letter = decode(f, data);
+    expect(letter.feedback?.data.annotations).toHaveLength(6);
+    expect(letter.criteria).toEqual(paragraph.criteria);
   });
 
-  it("clips long strings at word boundaries and keeps the first valid entries within each limit", () => {
-    const longText = (size: number) => `bài viết ${"a".repeat(size - 9)} tiếp theo`;
-    const excerpt = longText(160);
-    const expandedTasks = writingTasks(paper, { ...answers, "long-task": { choice: "story", text: `${text}\n${excerpt}` } }).tasks;
-    const value = output();
-    const story = value.criteria["long-task:story"];
-    story.summary = longText(259);
-    story.criteria.content.comment = longText(220);
-    story.requirements.opening.comment = longText(180);
-    story.annotations = Array.from({ length: 10 }, () => ({
-      ...story.annotations[0], evidence: { paragraphId: 3, excerpt },
-      reason: longText(239), revision: longText(220),
-    }));
-    story.strengths = Array.from({ length: 3 }, () => ({
-      comment: longText(180), evidence: { paragraphId: 3, excerpt },
-    }));
-    story.strengths[0].evidence = { paragraphId: 1, excerpt: "not in the response" };
-    story.revisionPlan = [" ", ...Array.from({ length: 4 }, () => longText(180))];
-    value.criteria.letter.annotations = Array.from({ length: 8 }, () => value.criteria.letter.annotations[0]);
-
-    const grades = decodeContestWriting(value, expandedTasks, paper.version, false, "test-model")!;
-    expect(grades[0].feedback?.data.annotations).toHaveLength(6);
-    const feedback = projectWritingFeedback(grades[1].feedback, expandedTasks[1], paper.version, grades[1].criteria)!;
-    expect(feedback.annotations).toHaveLength(8);
-    expect(feedback.strengths).toHaveLength(2);
-    expect(feedback.revisionPlan).toHaveLength(3);
-    expect(feedback.summary).toBe(longText(259).slice(0, 259));
-    expect(feedback.criteria[0].comment).toBe(longText(220).slice(0, 220));
-    expect(feedback.requirements[0].comment).toBe(longText(180).slice(0, 180));
-    expect(feedback.annotations[0]).toMatchObject({ reason: longText(239).slice(0, 239), revision: longText(220).slice(0, 220),
-      evidence: { excerpt: excerpt.slice(0, 160) } });
-    expect(feedback.strengths[0].comment).toBe(longText(180).slice(0, 180));
-    expect(feedback.revisionPlan[0]).toBe(longText(180).slice(0, 180));
+  it("projects previously saved detailed feedback and leaves its scores intact", () => {
+    const f = fixture(basic);
+    const grade = decode(f, reply(highestBands, languageErrors));
+    const previous = {
+      ...grade.feedback, promptVersion: "contest-writing-v2",
+      data: { ...grade.feedback!.data, requirements: { response: { status: "partial", comment: "Cần phát triển thêm ý." } },
+        annotations: [{ criterionId: "task-fulfillment", kind: "improvement", requirementId: "response", reason: "Thêm ví dụ về nhà trường." }] },
+    };
+    const review = projectWritingFeedback(previous, f.task, f.paper.version, grade.criteria);
+    expect(review?.annotations).toMatchObject([{ kind: "improve", requirementId: "response", evidence: null }]);
+    expect(review?.requirements[0].status).toBe("partial");
+    expect(projectWritingFeedback(previous, f.task, "different-paper", grade.criteria)).toBeNull();
   });
 
-  it("drops unknown or missing kinds and discards praise on a sentence marked erroneous", () => {
-    const value = output();
-    const story = value.criteria["long-task:story"];
-    for (const kind of ["unknown", undefined]) {
-      expect(decode({ criteria: { ...value.criteria,
-        "long-task:story": { ...story, annotations: [{ ...story.annotations[0], kind }] },
-      } })?.[1].feedback?.data.annotations).toEqual([]);
-    }
-    story.annotations = [
-      { ...story.annotations[0], kind: "error" },
-      { ...story.annotations[0], kind: "praise" },
-      { ...story.annotations[0], kind: "praise", evidence: { paragraphId: 1, excerpt: "start a roof garden" } },
-    ];
-    const grades = decode(value)!;
-    expect(grades[1].feedback?.data.annotations.map(note => note.kind)).toEqual(["error", "praise"]);
-    expect(grades[1].feedback?.data.annotations[1].evidence?.paragraphId).toBe(1);
-    expect(needsContestWritingRetry(grades)).toBe(false);
+  it("truncates Vietnamese at word and punctuation boundaries, including a long unbroken token", () => {
+    const original = "Các bạn nên tham gia lễ hội, rồi ghi lại điều đã học.";
+    expect(truncateAtWordBoundary(original, original.indexOf("hội") + 2)).toBe("Các bạn nên tham gia lễ");
+    expect(truncateAtWordBoundary(original, original.indexOf(",") + 1)).toBe("Các bạn nên tham gia lễ hội,");
+    expect(truncateAtWordBoundary("chữ".repeat(400), 260)).toBe("");
+    const data = reply(highestBands, [{ ...languageErrors[0], reason: original.repeat(20) }]);
+    data.comments.summary = original.repeat(15);
+    data.comments.task = original.repeat(15);
+    data.revisionPlan = [" ", "Một", "Hai", "Ba", "Bốn"];
+    const f = fixture(basic);
+    const grade = decode(f, data);
+    expect(grade.feedback?.data.summary).toBe(truncateAtWordBoundary(data.comments.summary, 320));
+    expect(grade.feedback?.data.criteria["task-fulfillment"].comment).toBe(truncateAtWordBoundary(data.comments.task, 260));
+    expect(grade.feedback?.data.annotations[0].reason).toBe(truncateAtWordBoundary(data.errors[0].reason, 260));
+    expect(grade.feedback?.data.revisionPlan).toEqual(["Một", "Hai", "Ba"]);
   });
 });
 
-describe("contest Writing fallback", () => {
+describe("Timed Mock Writing provider contract", () => {
   beforeEach(() => {
     vi.stubEnv("VERCEL_ENV", "production");
     vi.stubEnv("WRITING_GRADER_V2_ENABLED", undefined);
@@ -349,134 +219,62 @@ describe("contest Writing fallback", () => {
     vi.restoreAllMocks();
   });
 
-  it("sends annotations before scores and parses a Workers AI response in that order", async () => {
-    const { task, exam, body } = calibrationFixture(3);
-    expect(Object.keys(body).slice(0, 3)).toEqual(["annotations", "criteria", "summary"]);
-    const response = JSON.stringify({ criteria: { "long-task:story": body } });
-    const request = vi.fn(async (_url: string, init: RequestInit) => {
-      const payload = JSON.parse(String(init.body));
-      expect(payload.max_tokens).toBe(4_200);
-      const taskFields = payload.response_format.json_schema.properties.criteria.properties["long-task:story"].properties;
-      expect(Object.keys(taskFields).slice(0, 3)).toEqual(["annotations", "criteria", "summary"]);
-      expect(payload.messages[0].content).toContain("scan every sentence in order");
-      return Response.json({ result: { response } });
+  const envelope = (value: unknown) => Response.json({ result: { response: JSON.stringify(value) } });
+
+  it("sends a flat qualitative schema and the selected prompt, with no numeric scores or positions", async () => {
+    const f = fixture(basic);
+    const [payload] = contestWritingPayload([f.task]);
+    expect(payload).toMatchObject({ id: "long-task:story", response: basic, openingMatches: true, wordCount: 144, genre: "paragraph" });
+    expect(payload.prompt).toContain("Tell the story");
+    expect(payload.prompt).not.toContain("Explain who");
+    const fetch = vi.fn(async (_url: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      const fields = body.response_format.json_schema.properties.tasks.properties["long-task:story"].properties;
+      expect(Object.keys(fields)).toEqual(["errors", "improvements", "strengths", "bands", "comments", "revisionPlan"]);
+      expect(fields.errors.maxItems).toBe(10);
+      expect(fields.bands.properties.grammar.enum).toContain("clean_varied");
+      expect(JSON.stringify(fields)).not.toMatch(/"score"|"paragraphId"|"start"|"end"/);
+      return envelope({ tasks: { "long-task:story": reply(highestBands, languageErrors) } });
     });
-    vi.stubGlobal("fetch", request);
-    const [grade] = await gradeContestWriting([task], exam);
-    expect(request).toHaveBeenCalledTimes(1);
-    expect(grade.criteria[1].score).toBe(5);
-    expect(Object.keys(grade.feedback!.data).slice(0, 3)).toEqual(["summary", "strengths", "annotations"]);
+    vi.stubGlobal("fetch", fetch);
+    const [grade] = await gradeContestWriting([f.task], f.paper);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(grade.feedback?.data.annotations).toHaveLength(7);
   });
 
-  it("keeps six verified notes, excludes the invented seventh from the cap and completes V2 in one request", async () => {
-    const { task, exam, submission, body } = calibrationFixture(6);
-    task.rubric[0].max = 4;
-    body.criteria.content.score = 4;
-    task.rubric.push({ id: "vocabulary", label: "Vốn từ", max: 2, anchors: "Assess vocabulary." },
-      { id: "cohesion", label: "Mạch lạc", max: 2, anchors: "Assess linking." });
-    Object.assign(body.criteria, {
-      vocabulary: { score: 2, comment: "Từ vựng đúng chủ đề." },
-      cohesion: { score: 1.96, comment: "Ý được nối theo trình tự." },
-    });
-    body.annotations.unshift({ ...body.annotations[0], evidence: { paragraphId: 1, excerpt: "not written by the student" } });
-    const request = vi.fn(async () => Response.json({ result: { response: JSON.stringify({ criteria: { "long-task:story": body } }) } }));
-    vi.stubGlobal("fetch", request);
-    const grades = await gradeContestWriting([task], exam);
-    expect(request).toHaveBeenCalledTimes(1);
-    expect(grades[0].feedback?.data.annotations).toHaveLength(6);
-    expect(grades[0].criteria.map(item => item.score)).toEqual([4, 4, 2, 2]);
-    expect(scoreMock(exam, submission, grades).total).toBe(12);
-  });
-
-  it.each(["malformed JSON", "missing criteria", "length"])("uses one legacy request after %s and authorizes it separately", async kind => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const request = vi.fn()
-      .mockResolvedValueOnce(Response.json({ result: { response: kind === "malformed JSON" ? "unreadable" : "{}",
-        finish_reason: kind === "length" ? "length" : "stop" } }))
-      .mockResolvedValueOnce(Response.json({ result: { response: JSON.stringify({ criteria: { letter: { content: 15 }, "long-task": { content: 23 } } }) } }));
-    vi.stubGlobal("fetch", request);
-    const authorize = vi.fn(async () => { expect(request).toHaveBeenCalledTimes(1); });
-    const grades = await gradeContestWriting(tasks, paper, authorize);
-    expect(request).toHaveBeenCalledTimes(2);
-    expect(authorize).toHaveBeenCalledTimes(1);
-    expect(grades.map(grade => grade.criteria[0].score)).toEqual([15, 23]);
-    expect(grades.every(grade => !grade.feedback)).toBe(true);
-    expect(warn).toHaveBeenCalledWith("[contest-writing]", expect.objectContaining({ event: "legacy-fallback" }));
-    if (kind === "length") expect(warn).toHaveBeenCalledWith("[contest-writing]", expect.objectContaining({ finishReason: "length" }));
-  });
-
-  it("propagates a provider rate limit after the 8B fallback without another grading request", async () => {
+  it("retries invalid labels once with the same schema and never accepts numerical marks in V2", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const request = vi.fn(async () => new Response(null, { status: 429 }));
-    vi.stubGlobal("fetch", request);
+    const f = fixture(clean);
+    const wrong = { tasks: { "long-task:story": { bands: { ...highestBands, task: 4.5 } } } };
+    const fetch = vi.fn().mockResolvedValueOnce(envelope(wrong)).mockResolvedValueOnce(envelope(wrong));
+    vi.stubGlobal("fetch", fetch);
     const authorize = vi.fn();
-    await expect(gradeContestWriting(tasks, paper, authorize)).rejects.toMatchObject({ code: "PROVIDER_RATE_LIMITED" });
-    expect(request).toHaveBeenCalledTimes(2);
+    await expect(gradeContestWriting([f.task], f.paper, authorize)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+    expect(fetch).toHaveBeenCalledTimes(2);
     expect(authorize).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(fetch.mock.calls[0][1].body)).response_format).toEqual(
+      JSON.parse(String(fetch.mock.calls[1][1].body)).response_format,
+    );
   });
 
-  it("skips the fallback provider call when its separate authorization is denied", async () => {
+  it("retains valid bands if the optional evidence retry fails", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const request = vi.fn().mockResolvedValueOnce(Response.json({ result: { response: "{}" } }));
-    vi.stubGlobal("fetch", request);
-    const denied = new Error("fallback quota exhausted");
-    await expect(gradeContestWriting(tasks, paper, async () => { throw denied; })).rejects.toBe(denied);
-    expect(request).toHaveBeenCalledTimes(1);
+    const f = fixture(basic);
+    const first = reply({ ...highestBands, task: "partial", coherence: "mechanical_basic" });
+    const fetch = vi.fn().mockResolvedValueOnce(envelope({ tasks: { "long-task:story": first } })).mockResolvedValueOnce(envelope({}));
+    vi.stubGlobal("fetch", fetch);
+    const [grade] = await gradeContestWriting([f.task], f.paper);
+    expect(grade.criteria[0].score).toBe(2.3);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
-  it.each([true, false])("retries low-scoring praise-only feedback once (repair succeeds: %s)", async corrected => {
-    const praiseOnly = output();
-    const story = praiseOnly.criteria["long-task:story"];
-    story.annotations = [{ ...story.annotations[0], kind: "praise" }];
-    expect(needsContestWritingRetry(decode(praiseOnly)!)).toBe(true);
-    story.criteria.content.score = 25.5;
-    expect(needsContestWritingRetry(decode(praiseOnly)!)).toBe(false);
-    story.criteria.content.score = 23;
-
-    const envelope = (value: unknown) => Response.json({ result: { response: JSON.stringify(value) } });
-    const request = vi.fn()
-      .mockResolvedValueOnce(envelope(praiseOnly))
-      .mockResolvedValueOnce(envelope(corrected ? output() : {}));
-    vi.stubGlobal("fetch", request);
-    const authorize = vi.fn(async () => {});
-    const grades = await gradeContestWriting(tasks, paper, authorize);
-    expect(request).toHaveBeenCalledTimes(2);
-    expect(authorize).toHaveBeenCalledTimes(1);
-    const retry = JSON.parse(String((request.mock.calls[1][1] as RequestInit).body));
-    expect(retry.messages[0].content).toContain("Recheck the original text specifically");
-    expect(grades[1].feedback?.data.annotations[0].kind).toBe(corrected ? "improve" : "praise");
+  it("retains the explicit legacy flag for operational rollback", async () => {
+    vi.stubEnv("WRITING_GRADER_V2_ENABLED", "0");
+    const f = fixture(clean);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(envelope({
+      criteria: { "long-task": { "task-fulfillment": 4, organization: 3, "lexical-resource": 3, "grammar-accuracy": 3 } },
+    })));
+    const [grade] = await gradeContestWriting([f.task], f.paper);
+    expect(grade.criteria.map(item => item.score)).toEqual([4, 3, 3, 3]);
   });
-});
-
-describe.skipIf(process.env.WRITING_PROVIDER_SMOKE !== "1")("Workers AI synthetic Writing smoke", () => {
-  beforeEach(() => {
-    vi.stubEnv("WRITING_GRADER_V2_ENABLED", "1");
-    vi.stubEnv("VERCEL_ENV", "preview");
-  });
-
-  it("grades two distinct tasks with one request within the existing token and time limits", async () => {
-    const start = Date.now();
-    const long = ("The council wanted to pave the garden. I asked for a trial before deciding. We agreed to collect rainwater and measure how much the vegetables grew. My friend doubted our plan, so I showed her the water meter. ").repeat(6);
-    const synthetic = { ...answers, "long-task": { choice: "story", text: `${text}\n\n${long}` } };
-    let measured: { requests: number; outputTokens?: number; finish?: string } = { requests: 0 };
-    const fetchReal = globalThis.fetch;
-    vi.stubGlobal("fetch", async (...args: Parameters<typeof fetch>) => {
-      measured.requests += 1;
-      const response = await fetchReal(...args);
-      try {
-        const data = await response.clone().json();
-        measured = { ...measured, outputTokens: data.result?.usage?.completion_tokens, finish: data.result?.finish_reason };
-      } catch { /* The application validates provider responses. */ }
-      return response;
-    });
-    try {
-      const grades = await gradeContestWriting(writingTasks(paper, synthetic).tasks, paper);
-      expect(grades.map(row => row.id)).toEqual(["letter", "long-task"]);
-    } finally {
-      console.info("Workers AI smoke", { ...measured, durationMs: Date.now() - start });
-      vi.unstubAllGlobals();
-      vi.unstubAllEnvs();
-    }
-    expect(measured.requests).toBe(1);
-  }, 55_000);
 });

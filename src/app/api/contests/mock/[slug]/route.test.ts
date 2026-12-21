@@ -31,14 +31,15 @@ beforeEach(() => {
   mocks.check.mockResolvedValue({ status: "rate-limited" });
 });
 
-it("uses the server role for start, submit and regrade without touching any bucket for Admin", async () => {
+it("lets Admin start, submit and grade without a bucket and rejects the retired regrade operation", async () => {
   mocks.user.mockResolvedValue({ id: "owner", role: "ADMIN" });
-  for (const operation of ["start", "submit", "grade", "regrade"])
+  for (const operation of ["start", "submit", "grade"])
     expect((await request(operation, { role: "STUDENT" })).status).toBe(200);
+  expect((await request("regrade")).status).toBe(400);
   expect(mocks.check).not.toHaveBeenCalled();
   expect(mocks.start).toHaveBeenCalledWith(slug, "owner");
   expect(mocks.change).toHaveBeenCalledWith(slug, "attempt", "owner", { operation: "submit", attempt: "attempt" });
-  expect(mocks.grade).toHaveBeenCalledWith(slug, "attempt", "owner", true);
+  expect(mocks.grade).toHaveBeenCalledExactlyOnceWith(slug, "attempt", "owner");
 });
 
 it("keeps learner limits and ignores a client-provided Admin role", async () => {
@@ -48,6 +49,6 @@ it("keeps learner limits and ignores a client-provided Admin role", async () => 
   expect(mocks.start).not.toHaveBeenCalled();
   expect(mocks.change).not.toHaveBeenCalled();
   mocks.check.mockResolvedValue({ status: "allowed" });
-  expect((await request("regrade", { admin: true })).status).toBe(403);
+  expect((await request("regrade", { admin: true })).status).toBe(400);
   expect(mocks.grade).not.toHaveBeenCalled();
 });
