@@ -29,6 +29,7 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false,
   const [selection, showSelection] = useOptimistic(committed);
   const [filtering, startFiltering] = useTransition();
   const latestSelection = useRef(committed);
+  const resultsStatus = useRef<HTMLParagraphElement>(null);
   const [focusedFilter, setFocusedFilter] = useState<string | null>(null);
 
   useEffect(() => {
@@ -132,15 +133,17 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false,
           </section>
           <section aria-label="Danh sách bài luyện" className="min-w-0">
             <div className="mb-3 flex min-h-11 flex-wrap items-center justify-between gap-x-4 text-sm">
-              <p className="font-medium tabular-nums text-ink-soft" aria-live="polite">
+              <p ref={resultsStatus} tabIndex={-1} className="font-medium tabular-nums text-ink-soft" aria-live="polite">
                 {quantity.format(selected.count)} / {quantity.format(counts[selected.filters.level])} bài {selected.filters.level}
               </p>
               <span role="status" className="text-ink-soft">{filtering ? "Đang lọc…" : ""}</span>
               {showProgress && selected.count > 0 && randomHref ? <button type="button" className="btn btn-secondary" disabled={filtering}
                 onClick={() => startFiltering(() => router.push(randomHref + "&pick=" + crypto.randomUUID()))}>Bài ngẫu nhiên</button> : null}
-              {canClear || focusedFilter === "clear" ? (
-                <button type="button" onClick={() => updateFilters({ level: selection.level, difficulty: [], format: [], genre: [], page: 1 })}
-                  onFocus={() => setFocusedFilter("clear")} onBlur={() => setFocusedFilter(null)}
+              {canClear ? (
+                <button type="button" onClick={() => {
+                  resultsStatus.current?.focus({ preventScroll: true });
+                  updateFilters({ level: selection.level, difficulty: [], format: [], genre: [], page: 1 });
+                }}
                   className="inline-flex min-h-11 items-center rounded-sm font-medium text-accent-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Xóa bộ lọc</button>
               ) : null}
             </div>
