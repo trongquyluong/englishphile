@@ -39,7 +39,7 @@ describe("random practice Listening boundary", () => {
     const query = mocks.findMany.mock.calls[0][0];
     const { metadata: _metadata, ...metadataFree } = actual.learnerQuestionPresentationSelect;
     void _metadata;
-    expect(query.select).toEqual(metadataFree);
+    expect(query.select).toEqual({ ...metadataFree, reviewRevision: true });
     expect(query.select).not.toHaveProperty("metadata");
     expect(query.select).not.toHaveProperty("problem");
     expect(query.select).not.toHaveProperty("answer");
@@ -54,6 +54,7 @@ describe("random practice Listening boundary", () => {
     await RandomPracticePage({ searchParams: Promise.resolve({ start: "1" }) });
     expect(mocks.findMany.mock.calls[0][0].select).toEqual({
       ...actual.learnerQuestionPresentationSelect,
+      reviewRevision: true,
       problem: { select: { skillType: true, questionType: true, questions: { select: { skillType: true, type: true, metadata: true } } } },
     });
     expect(mocks.dto.mock.calls.every(([value]) => !("problem" in value))).toBe(true);

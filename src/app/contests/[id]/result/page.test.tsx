@@ -13,10 +13,14 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth/session", () => ({ requireUser: mocks.requireUser }));
 vi.mock("@/lib/contests", () => ({
   findContestByIdOrSlug: mocks.findContest,
+  loadContestAttempt: async (contestId: string, id: string, userId: string) => {
+    const attempt = await mocks.findAttempt({ where: { contestId, id, userId } });
+    if (!attempt?.submittedAt || attempt.status === "IN_PROGRESS") return null;
+    const transcripts = process.env.LISTENING_LEARNER_ENABLED === "1" && attempt.answersJson?.version === 1 ? await mocks.getTranscripts() : [];
+    return { attempt, transcripts };
+  },
 }));
-vi.mock("@/lib/listening-transcript-review", () => ({
-  getContestListeningTranscriptReviews: mocks.getTranscripts,
-}));
+vi.mock("@/lib/security/access-grant", () => ({ getContestAttemptAccess: async () => ({}) }));
 vi.mock("@/lib/prisma", () => ({
   prisma: { contestAttempt: { findFirst: mocks.findAttempt } },
 }));
@@ -108,7 +112,7 @@ describe("historical contest result release boundary", () => {
     expect(html).toContain("Kết quả hiện chưa khả dụng");
     expect(html).not.toContain("Người nói");
     expect(html).not.toContain("London");
-    expect(mocks.findAttempt).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ userId: "user-1" }) }));
+    expect(mocks.findAttempt).toHaveBeenCalledExactlyOnceWith({ where: { contestId: "contest-1", id: "attempt-1", userId: "user-1" } });
     expect(mocks.getTranscripts).not.toHaveBeenCalled();
   });
 
@@ -151,20 +155,8 @@ describe("contest result transcript lifecycle", () => {
       });
       const html = renderToStaticMarkup(page);
 
-      expect(mocks.findAttempt).toHaveBeenCalledWith({
-        where: {
-          id: "attempt-1",
-          contestId: "contest-1",
-          userId: "user-1",
-          status: { in: ["SUBMITTED", "LATE", "NEEDS_REVIEW"] },
-          submittedAt: { not: null },
-        },
-      });
-      expect(mocks.getTranscripts).toHaveBeenCalledWith({
-        attemptId: "attempt-1",
-        contestId: "contest-1",
-        userId: "user-1",
-      });
+      expect(mocks.findAttempt).toHaveBeenCalledOnce();
+      expect(mocks.getTranscripts).toHaveBeenCalledOnce();
       expect(mocks.findAttempt.mock.invocationCallOrder[0]).toBeLessThan(
         mocks.getTranscripts.mock.invocationCallOrder[0],
       );

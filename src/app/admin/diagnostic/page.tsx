@@ -1,9 +1,10 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import type { Difficulty, SkillType } from "@prisma/client";
 import { Activity, CheckCircle2, Info, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { updateDiagnosticEligibilityAction } from "@/app/admin/diagnostic/actions";
 import { DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
 import { requireAdmin } from "@/lib/auth/session";
+import { diagnosticV2Enabled, reviewerSlot } from "@/lib/diagnostic-v2/feature";
 import { diagnosticBlueprint, getDiagnosticCoverage, getGymAreaForSkill } from "@/lib/diagnostic-blueprint";
 import { difficultyLabels, difficultyOrder, skillLabels, skillOrder } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
@@ -19,8 +20,8 @@ function getParam(params: Record<string, string | string[] | undefined>, key: st
 
 function statusTone(status: "enough" | "missing" | "empty") {
   if (status === "enough") return "bg-accent-soft text-accent-strong";
-  if (status === "missing") return "bg-amber-50 text-warning";
-  return "bg-red-50 text-danger";
+  if (status === "missing") return "bg-warning-soft text-warning";
+  return "bg-danger-soft text-danger";
 }
 
 function statusLabel(status: "enough" | "missing" | "empty") {
@@ -30,7 +31,7 @@ function statusLabel(status: "enough" | "missing" | "empty") {
 }
 
 export default async function AdminDiagnosticBankPage({ searchParams }: PageProps) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const params = await searchParams;
   const skill = getParam(params, "skill") as SkillType | undefined;
   const difficulty = getParam(params, "difficulty") as Difficulty | undefined;
@@ -70,7 +71,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-sm font-semibold text-accent">Quản trị diagnostic</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Diagnostic Bank</h1>
+            <h1 className="page-title">Kho câu hỏi đầu vào</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">
               Theo dõi độ phủ của bài kiểm tra đầu vào và đánh dấu problem đã publish làm nguồn diagnostic. Eligibility là tùy chọn, không ảnh hưởng QA.
             </p>
@@ -78,6 +79,9 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
           <Link href="/diagnostic" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-panel-muted px-3 text-sm font-semibold">
             Xem trang diagnostic
           </Link>
+          {diagnosticV2Enabled() && reviewerSlot(admin.id) ? (
+            <Link href="/admin/diagnostic-v2" className="btn btn-secondary">Chấm bài xếp lớp V2</Link>
+          ) : null}
         </div>
         {message ? <p className="mt-4 rounded-xl bg-accent-soft px-3 py-2 text-sm font-semibold text-accent-strong">{message}</p> : null}
       </header>
@@ -101,7 +105,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
           </div>
           <div className="mt-4 grid gap-2">
             {coverage.sections.map((section) => (
-              <div key={section.id} className="rounded-xl bg-white p-3 shadow-[var(--shadow-border)]">
+              <div key={section.id} className="rounded-xl bg-panel p-3 shadow-[var(--shadow-border)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold">{section.title}</span>
                   <span className={`rounded-md px-2 py-1 text-xs font-semibold ${statusTone(section.status)}`}>
@@ -125,7 +129,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
           <div className="mt-4 grid gap-2">
             {coverage.warnings.length ? (
               coverage.warnings.map((warning) => (
-                <p key={warning} className="rounded-xl bg-amber-50 px-3 py-3 text-sm font-medium text-warning">
+                <p key={warning} className="rounded-xl bg-warning-soft px-3 py-3 text-sm font-medium text-warning">
                   {warning}
                 </p>
               ))
@@ -145,16 +149,16 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
           {diagnosticBlueprint.map((section) => (
             <div key={section.id} className="rounded-xl bg-panel-muted p-3 text-sm">
               <p className="font-semibold">{section.title}</p>
-              <p className="mt-1 text-ink-soft">{section.items.map((item) => `${item.label}: ${item.targetCount}`).join(" Â· ")}</p>
+              <p className="mt-1 text-ink-soft">{section.items.map((item) => `${item.label}: ${item.targetCount}`).join(" · ")}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <form className="surface grid gap-3 rounded-2xl p-4 md:grid-cols-4">
+      <form className="form-sheet grid min-w-0 gap-3 p-4 md:grid-cols-4">
         <label className="grid gap-1.5 text-sm font-medium">
           Skill
-          <select name="skill" defaultValue={skill ?? ""} className="min-h-10 rounded-lg bg-white px-3 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+          <select name="skill" defaultValue={skill ?? ""} className="min-h-10 rounded-lg bg-panel px-3 shadow-[inset_0_0_0_1px_var(--control-line)]">
             <option value="">Tất cả</option>
             {skillOrder.map((item) => (
               <option key={item} value={item}>{skillLabels[item]}</option>
@@ -163,7 +167,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
         </label>
         <label className="grid gap-1.5 text-sm font-medium">
           Độ khó
-          <select name="difficulty" defaultValue={difficulty ?? ""} className="min-h-10 rounded-lg bg-white px-3 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+          <select name="difficulty" defaultValue={difficulty ?? ""} className="min-h-10 rounded-lg bg-panel px-3 shadow-[inset_0_0_0_1px_var(--control-line)]">
             <option value="">Tất cả</option>
             {difficultyOrder.map((item) => (
               <option key={item} value={item}>{difficultyLabels[item]}</option>
@@ -173,7 +177,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
         <button className="min-h-10 self-end rounded-lg bg-panel-muted px-3 text-sm font-semibold">Lọc problem</button>
       </form>
 
-      <form action={updateDiagnosticEligibilityAction} className="surface overflow-hidden rounded-2xl">
+      <form action={updateDiagnosticEligibilityAction} className="ruled-list min-w-0 bg-panel">
         <div className="flex flex-col gap-3 border-b border-line p-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="text-lg font-semibold">Published problems</h2>
@@ -182,18 +186,18 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
           <div className="grid gap-2 sm:grid-cols-5">
             <label className="grid gap-1 text-xs font-semibold text-ink-soft">
               Weight
-              <input name="diagnosticWeight" type="number" min="1" max="5" defaultValue="1" className="min-h-10 rounded-lg bg-white px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]" />
+              <input name="diagnosticWeight" type="number" min="1" max="5" defaultValue="1" className="min-h-10 rounded-lg bg-panel px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_var(--control-line)]" />
             </label>
             <label className="grid gap-1 text-xs font-semibold text-ink-soft">
               Min
-              <select name="recommendedMinLevel" className="min-h-10 rounded-lg bg-white px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+              <select name="recommendedMinLevel" className="min-h-10 rounded-lg bg-panel px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_var(--control-line)]">
                 <option value="">-</option>
                 {difficultyOrder.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
             </label>
             <label className="grid gap-1 text-xs font-semibold text-ink-soft">
               Max
-              <select name="recommendedMaxLevel" className="min-h-10 rounded-lg bg-white px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]">
+              <select name="recommendedMaxLevel" className="min-h-10 rounded-lg bg-panel px-3 text-sm text-foreground shadow-[inset_0_0_0_1px_var(--control-line)]">
                 <option value="">-</option>
                 {difficultyOrder.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
@@ -213,7 +217,7 @@ export default async function AdminDiagnosticBankPage({ searchParams }: PageProp
               <input type="checkbox" name="problemId" value={problem.id} className="mt-1 accent-[var(--accent)] lg:mt-0" />
               <div>
                 <p className="font-semibold">{problem.title}</p>
-                <p className="mt-1 text-xs text-ink-soft">{problem.sourceCollection?.name ?? "Manual"} Â· {problem._count.questions} cÃ¢u</p>
+                <p className="mt-1 text-xs text-ink-soft">{problem.sourceCollection?.name ?? "Manual"} · {problem._count.questions} câu</p>
               </div>
               <SkillBadge skill={problem.skillType} />
               <DifficultyBadge difficulty={problem.difficulty} />

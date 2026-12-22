@@ -113,6 +113,39 @@ describe("unchanged import duplicate-detection outcomes", () => {
     expect(database.questionFindMany).toHaveBeenCalledTimes(2);
   });
 
+  it.each([
+    { keyword: "SHARED" },
+    { targetSentence: "Such" },
+  ])("keeps different transformation constraints (%j)", async (changed) => {
+    const transform = {
+      ...importedQuestion(),
+      type: "SENTENCE_TRANSFORMATION" as const,
+      skillType: "SENTENCE_TRANSFORMATION" as const,
+      keyword: "POLLUTION",
+      targetSentence: "People find",
+    };
+    database.questionFindMany.mockResolvedValue([{ ...persistedCandidate(), ...transform, ...changed }]);
+    expect(await detectImportDuplicates(importedProblem(), transform)).toMatchObject({ action: "import" });
+  });
+
+  it("skips identical transformations across collections with normalized constraints", async () => {
+    const transform = {
+      ...importedQuestion(),
+      type: "SENTENCE_TRANSFORMATION" as const,
+      skillType: "SENTENCE_TRANSFORMATION" as const,
+      keyword: "POLLUTION",
+      targetSentence: "People find",
+    };
+    database.questionFindMany.mockResolvedValue([{
+      ...persistedCandidate(),
+      ...transform,
+      keyword: "pollution",
+      targetSentence: "  People   find ",
+      problem: { ...persistedCandidate().problem, title: "Other collection" },
+    }]);
+    expect(await detectImportDuplicates(importedProblem(), transform)).toMatchObject({ action: "skip", level: "EXACT" });
+  });
+
   it("keeps a possible match imported for review", async () => {
     const nearPrompt = "Select the answer that correctly completes this carefully written grammar sentence for focused revision.";
     database.questionFindMany.mockResolvedValue([

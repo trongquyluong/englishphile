@@ -4,6 +4,7 @@ import { Headphones } from "lucide-react";
 import { ListeningMediaPlayer } from "@/components/questions/ListeningMediaPlayer";
 import type { ClientQuestion } from "@/lib/problem-types";
 import {
+  isListeningTrueFalse,
   isReadyListeningPresentation,
   validateListeningMCQAnswerContract,
   type ListeningOption,
@@ -16,6 +17,10 @@ type Props = {
   onChange?: (questionId: string, value: string) => void;
   disabled?: boolean;
   inputName?: string;
+  inlineAudio?: boolean;
+  mediaUnavailable?: boolean;
+  english?: boolean;
+  number?: number;
 };
 
 type ListeningRenderModel =
@@ -62,6 +67,10 @@ export function ListeningQuestion({
   onChange,
   disabled = false,
   inputName,
+  inlineAudio = true,
+  mediaUnavailable = false,
+  english = false,
+  number,
 }: Props) {
   const model = getListeningRenderModel(question);
   const presentation = model.state === "READY" ? model.presentation : null;
@@ -72,26 +81,11 @@ export function ListeningQuestion({
     messageCode: "LISTENING_MEDIA_UNAVAILABLE",
   };
 
-  return (
-    <div className="grid gap-4 rounded-2xl bg-panel-muted p-4">
-      <div className="flex items-start gap-2">
-        <Headphones className="mt-0.5 size-5 text-accent" aria-hidden="true" />
-        <div className="grid gap-1">
-          <h3 className="text-sm font-semibold" id={headingId}>
-            Bài nghe
-          </h3>
-        </div>
-      </div>
-
-      <p className="text-sm font-semibold leading-6 whitespace-pre-line">
-        {question.prompt}
-      </p>
-
-      <ListeningMediaPlayer presentation={playerPresentation} disabled={disabled}>
-        {model.state === "READY" ? (
+  const controls = (
+    model.state === "READY" && !mediaUnavailable ? (
           question.type === "LISTENING_MCQ" ? (
             <fieldset className="grid gap-3">
-              <legend className="sr-only">Chọn một đáp án cho câu hỏi nghe</legend>
+              <legend className="sr-only" lang="vi">Chọn một đáp án cho câu hỏi nghe</legend>
               <div className="grid gap-2">
                 {model.options.map((option) => (
                   <label
@@ -113,7 +107,7 @@ export function ListeningQuestion({
                       className="mt-0.5 size-4 accent-[var(--accent)]"
                     />
                     <span>
-                      <span className="font-semibold">{option.id}.</span>{" "}
+                      {isListeningTrueFalse(model.options) ? null : <><span className="font-semibold">{option.id}.</span>{" "}</>}
                       {option.text}
                     </span>
                   </label>
@@ -125,8 +119,9 @@ export function ListeningQuestion({
               htmlFor={`listening-answer-${question.id}`}
               className="grid gap-2 text-sm font-medium"
             >
-              Câu trả lời
+              <span lang="vi">Câu trả lời</span>
               <input
+                lang="vi"
                 id={`listening-answer-${question.id}`}
                 name={answerName}
                 value={onChange && typeof value === "string" ? value : undefined}
@@ -144,8 +139,19 @@ export function ListeningQuestion({
               />
             </label>
           )
-        ) : null}
-      </ListeningMediaPlayer>
+        ) : null
+  );
+  return (
+    <div lang={english ? "en" : undefined} className="grid gap-3 rounded-xl bg-panel-muted p-4">
+      {inlineAudio ? <div className="flex items-center gap-2">
+        <Headphones className="size-5 text-accent" aria-hidden="true" />
+        <h3 className="text-sm font-semibold" id={headingId}>Bài nghe</h3>
+      </div> : null}
+      <p className="text-sm font-semibold leading-6 whitespace-pre-line">
+        {number ? <span className="mr-2 text-accent-strong">{number}.</span> : null}{question.prompt}
+      </p>
+      {inlineAudio ? <ListeningMediaPlayer presentation={playerPresentation} disabled={disabled}>{controls}</ListeningMediaPlayer>
+        : mediaUnavailable ? <p lang="vi" className="text-sm text-ink-soft">Bản ghi cho câu này chưa sẵn sàng.</p> : controls}
     </div>
   );
 }

@@ -75,7 +75,6 @@ describe("contest Server Action authorization ordering (production action with m
 
   it.each([
     ["stored ADMIN", { id: "admin-a", role: "ADMIN", email: "admin@example.test" }],
-    ["OWNER_EMAIL-equivalent current user", { id: "owner-a", role: "STUDENT", email: "owner@example.test" }],
   ])("allows %s through the same global-peer mutation path", async (_label, user) => {
     mocks.requireAdmin.mockResolvedValue(user);
     await expect(updateSectionAction(sectionForm())).rejects.toThrow("NEXT_REDIRECT");

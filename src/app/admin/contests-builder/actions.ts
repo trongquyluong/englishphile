@@ -18,7 +18,7 @@ import {
   updateContestQuestion,
   updateContestSection,
 } from "@/lib/admin/contest-mutations";
-import { ADMIN_RESOURCE_UNAVAILABLE, lockContestForAdminMutation } from "@/lib/admin/mutation-locks";
+import { ADMIN_RESOURCE_UNAVAILABLE, lockContestForAdminMutation, TIMED_MOCK_MANIFEST_REQUIRED } from "@/lib/admin/mutation-locks";
 import { prisma } from "@/lib/prisma";
 import { generateSlug } from "@/lib/import/duplicates";
 import type { ParsedContest } from "@/lib/import/excel-contest-parser";
@@ -476,6 +476,7 @@ export async function updateContestMetaAction(formData: FormData) {
     await requireContentAdminInTransaction(tx, user.id);
     const contest = await lockContestForAdminMutation(tx, contestId);
     if (!contest) return false;
+    if (contest.hasTimedMock) redirectBack(returnTo, false, TIMED_MOCK_MANIFEST_REQUIRED);
     const slug = await ensureUniqueSlug(baseSlug, contest.id, tx);
     await tx.contest.update({
       where: { id: contest.id },

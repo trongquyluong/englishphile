@@ -71,7 +71,7 @@ describe("problem client production preview guard", () => {
     expect(submissionHistorySummary("Đã đúng", "SINGLE_PROBLEM", 1, 1)).not.toContain("Luyện ngẫu nhiên");
   });
 
-  it("opens the solution tab immediately when an owned initialResult is provided", () => {
+  it("opens the review immediately when an owned initialResult is provided", () => {
     const html = renderToStaticMarkup(
       <ProblemClient
         problem={{

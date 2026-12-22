@@ -1,12 +1,11 @@
-/**
- * Static beta prompt bank for Writing Gym.
- * All 10 prompts are about technology/internet/family topics.
- * Used instead of DB Problems for the beta period.
- */
+import { hsgWritingPrompts } from "@/lib/hsg-writing-catalog";
 
 export type WritingPrompt = {
   slug: string;
   title: string;
+  sourceTitle?: string;
+  examOrigin?: string;
+  practiceNumber?: number;
   statement: string;
   essayType:
     | "Opinion essay"
@@ -16,11 +15,20 @@ export type WritingPrompt = {
     | "Cause/Effect/Solution essay"
     | "Double-question essay"
     | "Other";
-  targetWordCount: "250–300 từ";
-  difficulty: "Chuyên";
+  targetWordCount?: string;
+  writingFormat?: "paragraph" | "essay" | "letter" | "story" | "summary" | "report";
+  level?: "THCS" | "THPT";
+  formatLabel?: string;
+  source?: WritingSource;
+  audience?: string;
+  difficulty: "Chuyên" | "HSG";
 };
 
-export const WRITING_PROMPTS: WritingPrompt[] = [
+export type WritingSource =
+  | { kind: "text"; title: string; text: string }
+  | { kind: "data"; title: string; unit?: string; columns: string[]; rows: string[][] };
+
+const legacyWritingPrompts: WritingPrompt[] = [
   {
     slug: "machines-at-home",
     title: "Machines at home",
@@ -113,11 +121,35 @@ export const WRITING_PROMPTS: WritingPrompt[] = [
   },
 ];
 
+export function isReviewOnlyWritingPrompt(slug: string) {
+  return Boolean(getWritingPromptBySlug(slug));
+}
+
 /**
  * Find a prompt by slug. Returns undefined if not found.
  */
-export function getWritingPromptBySlug(slug: string): WritingPrompt | undefined {
-  return WRITING_PROMPTS.find((p) => p.slug === slug);
+export function getWritingPromptBySlug(slug: string) {
+  return hsgWritingPrompts.find((prompt) => prompt.slug === slug) ??
+    legacyWritingPrompts.find((prompt) => prompt.slug === slug);
+}
+
+export function toPublicWritingPrompt(prompt: WritingPrompt): WritingPrompt {
+  return {
+    slug: prompt.slug,
+    title: prompt.title,
+    sourceTitle: prompt.sourceTitle,
+    examOrigin: prompt.examOrigin,
+    practiceNumber: prompt.practiceNumber,
+    statement: prompt.statement,
+    essayType: prompt.essayType,
+    targetWordCount: prompt.targetWordCount,
+    writingFormat: prompt.writingFormat,
+    level: prompt.level,
+    formatLabel: prompt.formatLabel,
+    source: prompt.source,
+    audience: prompt.audience,
+    difficulty: prompt.difficulty,
+  };
 }
 
 /**

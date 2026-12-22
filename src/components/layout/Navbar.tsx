@@ -1,23 +1,28 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronDown, LogOut, Menu, UserRound } from "lucide-react";
 import { signOutAction } from "@/app/auth/actions";
+import { authUrl, returnPath } from "@/lib/auth/return-destination";
 import { BrandMark } from "@/components/layout/BrandMark";
+import { adminGroups } from "@/components/admin/AdminNavigation";
 import { NavLinks } from "@/components/layout/NavLinks";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { StreakPill } from "@/components/streak/StreakPill";
+import { useVocabularyDueCount } from "@/lib/vocabulary/use-vocabulary-due-count";
 import { roleLabels } from "@/lib/labels";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Role } from "@prisma/client";
+import { ThemeSwitch } from "./ThemePreference";
 
 type NavbarProps = {
   user: {
     id: string;
-    email: string;
-    username: string | null;
     displayName: string;
-    fullName: string | null;
     role: Role;
   } | null;
+  vocabularyDueCount?: number;
   canAdmin: boolean;
   showDiagnosticLink?: boolean;
 };
@@ -25,6 +30,7 @@ type NavbarProps = {
 const mainLinks = [
   { href: "/", label: "Trang chủ" },
   { href: "/gym", label: "Gym" },
+  { href: "/vocabulary", label: "Từ vựng" },
   { href: "/contests", label: "Contests" },
   { href: "/wiki", label: "Wiki" },
   { href: "/about", label: "Về Englishphile" },
@@ -38,20 +44,7 @@ const userLinks = [
   { href: "/profile", label: "Hồ sơ" },
 ];
 
-const adminLinks = [
-  { href: "/admin", label: "Admin Dashboard" },
-  { href: "/admin/import", label: "Import" },
-  { href: "/admin/content-packs", label: "Content Packs" },
-  { href: "/admin/content-qa", label: "Content QA" },
-  { href: "/admin/review", label: "Review" },
-  { href: "/admin/problems", label: "Problems" },
-  { href: "/admin/sources", label: "Sources" },
-  { href: "/admin/topics", label: "Topic" },
-  { href: "/admin/diagnostic", label: "Diagnostic Bank" },
-  { href: "/admin/contests-builder", label: "Contest Builder" },
-  { href: "/admin/wiki", label: "Wiki" },
-  { href: "/admin/beta-checklist", label: "Beta Checklist" },
-];
+const adminLinks = adminGroups.flatMap(({ links }) => links);
 
 const summaryPillClass =
   "flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-ink-soft transition-colors hover:bg-panel-muted hover:text-foreground";
@@ -141,22 +134,36 @@ function Dropdown({
   );
 }
 
-export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProps) {
+export function Navbar({ user, vocabularyDueCount = 0, canAdmin, showDiagnosticLink = true }: NavbarProps) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const destination = pathname === "/contests" ? returnPath(pathname, {
+    level: searchParams.get("level") ?? undefined,
+    tab: searchParams.get("tab") ?? undefined,
+  }) : undefined;
+  const signInHref = authUrl("/auth/sign-in", destination);
+  const signUpHref = authUrl("/auth/sign-up", destination);
+
   // Diagnostic is onboarding-only: once finished, it leaves the main nav.
   const visibleUserLinks = showDiagnosticLink
     ? userLinks
     : userLinks.filter((link) => link.href !== "/diagnostic");
+  const compactAccountLabel = canAdmin ? " min-[1440px]:sr-only" : "";
+  const dueCount = useVocabularyDueCount(user?.id, vocabularyDueCount, true);
+  const links = mainLinks.map((link) => link.href === "/vocabulary" && dueCount > 0
+    ? { ...link, badge: { text: dueCount > 99 ? "99+" : String(dueCount), description: `${dueCount.toLocaleString("vi-VN")} từ đến hạn ôn` } }
+    : link);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-panel">
-      <div className="mx-auto flex min-h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+    <header data-shell-header className="sticky top-0 z-40 border-b border-line bg-paper">
+      <div className="mx-auto flex min-h-(--nav-height) w-full max-w-7xl items-center gap-3 px-(--page-gutter)">
         <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg pr-2 font-semibold">
           <BrandMark />
-          <span className="text-base tracking-tight">Englishphile</span>
+          <span className="font-serif text-xl leading-tight tracking-tight max-[480px]:text-base max-[380px]:sr-only">Englishphile</span>
         </Link>
 
-        <nav className="hidden flex-wrap items-center gap-0.5 lg:flex" aria-label="Điều hướng chính">
-          <NavLinks links={mainLinks} />
+        <nav className="hidden shrink-0 flex-nowrap items-center gap-0.5 whitespace-nowrap [&>a]:px-2 min-[1440px]:flex" aria-label="Điều hướng chính">
+          <NavLinks links={links} />
           {user ? (
             <Dropdown trigger="Cá nhân" className="w-56">
               {visibleUserLinks.map((link) => (
@@ -177,20 +184,23 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
           ) : null}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
-          <div className="lg:hidden">
+        <div className="ml-auto flex min-w-0 shrink-0 items-center gap-1 sm:gap-2 min-[1440px]:shrink">
+          {user && <StreakPill vocabularyDueCount={dueCount} />}
+          <NotificationBell isAuthenticated={Boolean(user)} />
+          <ThemeSwitch />
+          <div className="min-[1440px]:hidden">
             <Dropdown
-              trigger={<><Menu className="size-5" aria-hidden="true" /><span>Menu</span></>}
+              trigger={<><Menu className="size-5 shrink-0" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Menu</span></>}
               ariaLabel="Menu chính"
               className="w-[min(15rem,calc(100vw-2rem))]"
               alignRight
             >
-              <nav className="grid gap-1" aria-label="Điều hướng chính">
-                <NavLinks links={mainLinks} />
+              <nav className="grid gap-1 border-t border-line pt-1" aria-label="Điều hướng chính">
+                <NavLinks links={links} />
               </nav>
               {user ? (
                 <>
-                  <Link href="/dashboard" className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted sm:hidden">
+                  <Link href="/dashboard" className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted lg:hidden">
                     Tiến độ học tập
                   </Link>
                   {[...visibleUserLinks, ...(canAdmin ? adminLinks : [])].map((link) => (
@@ -198,7 +208,7 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
                       {link.label}
                     </Link>
                   ))}
-                  <form action={signOutAction} className="border-t border-line pt-1 sm:hidden">
+                  <form action={signOutAction} className="border-t border-line pt-1 lg:hidden">
                     <button
                       type="submit"
                       className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-foreground hover:bg-panel-muted"
@@ -209,11 +219,11 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
                   </form>
                 </>
               ) : (
-                <div className="grid gap-1 border-t border-line pt-1 sm:hidden">
-                  <Link href="/auth/sign-in" className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
+                <div className="grid gap-1 border-t border-line pt-1 lg:hidden">
+                  <Link href={signInHref} className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
                     Đăng nhập
                   </Link>
-                  <Link href="/auth/sign-up" className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
+                  <Link href={signUpHref} className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
                     Tạo tài khoản
                   </Link>
                 </div>
@@ -225,27 +235,27 @@ export function Navbar({ user, canAdmin, showDiagnosticLink = true }: NavbarProp
             <>
               <Link
                 href="/dashboard"
-                className="hidden min-h-11 items-center gap-2 rounded-full px-3.5 text-sm text-ink-soft transition-[background-color,color] duration-150 hover:bg-panel-muted hover:text-foreground sm:flex"
+                className="hidden min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-2.5 text-sm text-ink-soft transition-[background-color,color] duration-150 hover:bg-panel-muted hover:text-foreground lg:flex"
               >
-                <UserRound className="size-4" aria-hidden="true" />
-                <span className="max-w-28 truncate">{user.displayName}</span>
-                <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong">
+                <UserRound className="size-4 shrink-0" aria-hidden="true" />
+                <span className={`max-w-28 truncate${compactAccountLabel}`}>{user.displayName}</span>
+                <span className={`shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong${compactAccountLabel}`}>
                   {roleLabels[user.role]}
                 </span>
               </Link>
-              <form action={signOutAction} className="hidden sm:block">
-                <button type="submit" className="btn btn-sm btn-secondary">
+              <form action={signOutAction} className="hidden lg:block">
+                <button type="submit" className="btn btn-sm btn-secondary whitespace-nowrap">
                   <LogOut className="size-4" aria-hidden="true" />
                   <span>Đăng xuất</span>
                 </button>
               </form>
             </>
           ) : (
-            <div className="hidden items-center gap-2 whitespace-nowrap sm:flex">
-              <Link href="/auth/sign-in" className="btn btn-sm btn-ghost text-ink-soft">
+            <div className="hidden items-center gap-2 whitespace-nowrap lg:flex">
+              <Link href={signInHref} className="btn btn-sm btn-ghost text-ink-soft">
                 Đăng nhập
               </Link>
-              <Link href="/auth/sign-up" className="btn btn-sm btn-primary">
+              <Link href={signUpHref} className="btn btn-sm btn-primary">
                 Tạo tài khoản
               </Link>
             </div>

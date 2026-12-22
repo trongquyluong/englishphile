@@ -1,5 +1,5 @@
 import { Prisma, type ContestStatus, type QuestionType, type SkillType } from "@prisma/client";
-import { ADMIN_RESOURCE_UNAVAILABLE, lockContestForAdminMutation } from "@/lib/admin/mutation-locks";
+import { ADMIN_RESOURCE_UNAVAILABLE, lockContestForAdminMutation, TIMED_MOCK_MANIFEST_REQUIRED } from "@/lib/admin/mutation-locks";
 import { requireContentAdminInTransaction } from "@/lib/auth/content-admin-transaction";
 import { prisma } from "@/lib/prisma";
 import {
@@ -68,6 +68,7 @@ async function withLockedDraftContest<T>(
     await requireContentAdminInTransaction(tx, userId);
     const contest = await lockContestForAdminMutation(tx, contestId);
     if (!contest) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
+    if (contest.hasTimedMock) return { ok: false, message: TIMED_MOCK_MANIFEST_REQUIRED };
     const state = await tx.contest.findUnique({ where: { id: contest.id }, select: { status: true } });
     if (state?.status !== "DRAFT") return { ok: false, message: DRAFT_CONTEST_MUTATION_REQUIRED };
     const value = await operation(tx);
@@ -296,6 +297,7 @@ export async function publishContestAtomically(contestId: string, userId: string
     await requireContentAdminInTransaction(tx, userId);
     const locked = await lockContestForAdminMutation(tx, contestId);
     if (!locked) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
+    if (locked.hasTimedMock) return { ok: false, message: TIMED_MOCK_MANIFEST_REQUIRED };
     const contest = await tx.contest.findUnique({
       where: { id: locked.id },
       include: { sections: { include: { questions: true }, orderBy: { orderIndex: "asc" } } },

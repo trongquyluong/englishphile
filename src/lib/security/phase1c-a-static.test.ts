@@ -54,12 +54,12 @@ describe("Phase 1C-A static authorization wiring", () => {
 
   it("reloads role and email from the database instead of a cookie role claim", () => {
     const session = source("src/lib/auth/session.ts");
-    const payload = session.slice(session.indexOf("type SessionPayload"), session.indexOf("export type CurrentUser"));
-    expect(payload).toContain("userId");
-    expect(payload).not.toContain("role");
-    expect(session).toContain("prisma.user.findUnique");
-    expect(session).toContain("role: true");
-    expect(session).toContain("email: true");
+    expect(session).toContain('FROM "AuthSession"');
+    expect(session).toContain('JOIN "User"');
+    expect(session).toContain('u."role"');
+    expect(session).toContain('u."email"');
+    expect(session).toContain('s."revokedAt" IS NULL');
+    expect(session).toContain('u."sessionVersion" = s."sessionVersion"');
   });
 
   it.each([
@@ -154,8 +154,10 @@ describe("Phase 1C-A static independent-practice persistence wiring", () => {
   });
 
   it.each([
-    ["src/app/api/submissions/route.ts", "tx.submission.create"],
-    ["src/app/api/submissions/route.ts", "tx.userProblemStatus.upsert"],
+    ["src/app/api/submissions/route.ts", "persistProblemSubmission(tx,"],
+    ["src/lib/problems/timed-practice.server.ts", "persistProblemSubmission(tx,"],
+    ["src/lib/problems/persist-submission.ts", "tx.submission.create"],
+    ["src/lib/problems/persist-submission.ts", "tx.userProblemStatus.upsert"],
     ["src/app/api/practice/random/route.ts", "tx.submission.create"],
     ["src/lib/contests.ts", "tx.contestAttempt.create"],
     ["src/lib/diagnostic.ts", "tx.diagnosticAttempt.create"],

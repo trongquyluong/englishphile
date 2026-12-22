@@ -1,9 +1,6 @@
 import {
-  countWords,
   targetWordCountValues,
   WRITING_GRADER_MAX_ESSAY_CHARS,
-  WRITING_GRADER_MAX_WORDS,
-  WRITING_GRADER_MIN_WORDS,
   type TargetWordCount,
 } from "@/lib/writing-grader-shared";
 
@@ -52,16 +49,12 @@ function isAllowedTargetWordCount(value: unknown): value is TargetWordCount {
 function isAllowedEssay(essayText: unknown): essayText is string {
   if (
     typeof essayText !== "string" ||
-    essayText.length === 0 ||
+    !essayText.trim() ||
     essayText.length > WRITING_GRADER_MAX_ESSAY_CHARS
   ) {
     return false;
   }
-  const wordCount = countWords(essayText);
-  return (
-    wordCount >= WRITING_GRADER_MIN_WORDS &&
-    wordCount <= WRITING_GRADER_MAX_WORDS
-  );
+  return true;
 }
 
 function removeDraft(storage: DraftStorage, storageKey: string): boolean {

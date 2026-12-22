@@ -1,3 +1,4 @@
+import { evaluateContentAdminDeploymentPreflight } from "@/lib/auth/content-admin-policy";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { access, readdir, stat } from "node:fs/promises";
@@ -108,7 +109,7 @@ export default async function AdminBetaChecklistPage() {
     pages,
     coverage,
   ] = await Promise.all([
-    ownerEmail ? prisma.user.findUnique({ where: { email: ownerEmail }, select: { id: true, email: true, role: true } }) : Promise.resolve(null),
+    ownerEmail ? prisma.user.findUnique({ where: { email: ownerEmail }, select: { role: true, emailVerifiedAt: true } }) : Promise.resolve(null),
     prisma.user.count(),
     prisma.problem.count({ where: { contentStatus: "PUBLISHED" } }),
     prisma.problem.count({ where: { contentStatus: "NEEDS_REVIEW" } }),
@@ -138,15 +139,15 @@ export default async function AdminBetaChecklistPage() {
   const diagnosticCoverageOk = requiredCoverage.every((section) => section.status === "enough" || section.publishedQuestions >= section.targetCount);
   const legalPagesOk = pages.every(Boolean);
 
+  const ownerReady = evaluateContentAdminDeploymentPreflight({
+    hasStoredAdmin: true, configuredOwnerEmail: process.env.OWNER_EMAIL, mapping: ownerUser,
+  }) === "ready";
+
   const checklist: ChecklistItem[] = [
     {
       label: "Đã cấu hình admin",
-      detail: ownerEmail
-        ? ownerUser
-          ? `OWNER_EMAIL khớp với ${ownerUser.email}.`
-          : "OWNER_EMAIL đã có nhưng chưa tìm thấy tài khoản. Hãy sign up bằng email này hoặc chạy script promote sau khi tạo tài khoản."
-        : "Chưa cấu hình OWNER_EMAIL.",
-      status: ownerEmail && ownerUser ? "ok" : "missing",
+      detail: ownerReady ? "Quyền quản trị được cấp qua vai trò đã lưu." : "Cấu hình email chủ trang cần được kiểm tra trước khi triển khai.",
+      status: ownerReady ? "ok" : "missing",
       href: "/admin",
     },
     {
@@ -246,7 +247,7 @@ export default async function AdminBetaChecklistPage() {
           </span>
           <div>
             <p className="text-sm font-semibold text-accent">Public beta</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Checklist trước khi mở beta</h1>
+            <h1 className="page-title">Kiểm tra trước khi mở beta</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft text-pretty">
               Trang này kiểm tra các điều kiện vận hành cơ bản trước khi cho người học thật sử dụng: admin, nội dung published, diagnostic, backup, pháp lý và contest.
             </p>
@@ -285,7 +286,7 @@ export default async function AdminBetaChecklistPage() {
                 : "(chưa cấu hình)",
             ],
             ["SESSION_SECRET", hasRealSecret ? "Đã đặt ✓" : "Placeholder ⚠"],
-            ["OWNER_EMAIL", ownerEmail || "(chưa cấu hình)"],
+            ["OWNER_EMAIL", ownerEmail ? "Đã cấu hình" : "Chưa cấu hình"],
             ["DIRECT_URL", process.env.DIRECT_URL ? "Đã cấu hình ✓" : "(chưa cấu hình — chỉ cần cho migration)"],
           ].map(([label, value]) => (
             <div key={label as string}>

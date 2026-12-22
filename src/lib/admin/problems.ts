@@ -1,4 +1,8 @@
-import { Prisma, type ContentStatus, type Difficulty, type QuestionType, type SkillType } from "@prisma/client";
+import { gymLevelForPractice, gymSetIssue } from "@/lib/gym/publication";
+import { readingPublicationIssues } from "@/lib/questions/reading-task";
+import { catalogSchoolLevel, catalogTopicIssue, gymBankForSkill } from "@/lib/gym/catalog";
+import { practiceRetirementKind } from "@/lib/problems/practice-retirement";
+import { CefrLevel, Prisma, type ContentStatus, type Difficulty, type QuestionType, type SkillType } from "@prisma/client";
 import { createContentAuditLog } from "@/lib/admin/audit";
 import { problemAuditSnapshots } from "@/lib/admin/audit-snapshots";
 import { questionPublishErrors, updateQuestion, validateQuestionEditPayload, type AdminResult, type QuestionEditPayload } from "@/lib/admin/questions";
@@ -24,6 +28,7 @@ export type ProblemEditPayload = {
   skillType: SkillType;
   questionType: QuestionType;
   difficulty: Difficulty;
+  cefrLevel?: CefrLevel | null;
   estimatedMinutes?: number | null;
   sourceCollectionId?: string | null;
   topicTags: string[];
@@ -88,7 +93,9 @@ export async function validateProblemCanPublish(
     return ["Không thể publish bài chưa có câu hỏi."];
   }
 
-  const errors: string[] = [];
+  const errors = readingPublicationIssues(questions).map(issue => issue.message);
+  const gymIssue = gymSetIssue(gymLevelForPractice(problem.gymLevel, [], questions), questions);
+  if (gymIssue) errors.push(gymIssue);
   for (const question of questions) {
     const questionErrors = questionPublishErrors(question);
     errors.push(...questionErrors.map((message) => `${question.prompt.slice(0, 40) || question.id}: ${message}`));
@@ -108,11 +115,17 @@ async function updateProblem(
   if (!payload.statement.trim()) return { ok: false, message: "Đề bài không được để trống." };
   if (!skillOrder.includes(payload.skillType)) return { ok: false, message: "Skill type không hợp lệ." };
   if (!difficultyOrder.includes(payload.difficulty)) return { ok: false, message: "Độ khó không hợp lệ." };
+  if (payload.cefrLevel && !Object.values(CefrLevel).includes(payload.cefrLevel)) return { ok: false, message: "Mức CEFR không hợp lệ." };
   if (!questionTypeIsValid(payload.questionType)) return { ok: false, message: "Question type không hợp lệ." };
   if (!contentStatusOrder.includes(payload.contentStatus)) return { ok: false, message: "Content status không hợp lệ." };
 
   const existingSlug = await db.problem.findFirst({ where: { slug, NOT: { id: payload.id } } });
   if (existingSlug) return { ok: false, message: "Slug đã tồn tại." };
+
+  if (payload.contentStatus === "PUBLISHED") {
+    const topicsIssue = catalogTopicIssue(payload.topicTags);
+    if (topicsIssue) return { ok: false, message: topicsIssue };
+  }
 
   if (payload.contentStatus === "PUBLISHED" && !options.skipPublishValidation) {
     const publishErrors = await validateProblemCanPublish(payload.id, undefined, db);
@@ -125,6 +138,14 @@ async function updateProblem(
   });
   if (!before) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
 
+  if (before.gymBank && gymBankForSkill(payload.skillType) !== before.gymBank) {
+    return { ok: false, message: "Kho luyện của bài đã đánh số trong Gym cần được giữ." };
+  }
+  const selectedGymLevel = catalogSchoolLevel(payload.topicTags);
+  if (before.gymLevel && selectedGymLevel && selectedGymLevel !== before.gymLevel) {
+    return { ok: false, message: "Cấp học của bài đã đánh số trong Gym cần được giữ." };
+  }
+
   const topics = await Promise.all(payload.topicTags.filter(Boolean).map((topic) => createOrReuseAdminTopic(topic, db)));
   const reviewedAt = payload.contentStatus === "PUBLISHED" || payload.contentStatus === "NEEDS_REVIEW" ? new Date() : null;
   const publishedAt = payload.contentStatus === "PUBLISHED" ? (before.publishedAt ?? new Date()) : payload.contentStatus === "ARCHIVED" ? before.publishedAt : null;
@@ -133,6 +154,7 @@ async function updateProblem(
     where: { id: payload.id },
     data: {
       title: payload.title.trim(),
+      gymLevel: before.gymLevel ?? selectedGymLevel,
       slug,
       statement: payload.statement.trim(),
       instructions: payload.instructions?.trim() || null,
@@ -152,6 +174,18 @@ async function updateProblem(
     },
     include: { problemTopics: true },
   });
+
+  if (payload.cefrLevel !== undefined) {
+    if (payload.cefrLevel === null) {
+      await db.diagnosticV2ProblemLevel.deleteMany({ where: { problemId: payload.id } });
+    } else {
+      await db.diagnosticV2ProblemLevel.upsert({
+        where: { problemId: payload.id },
+        create: { problemId: payload.id, level: payload.cefrLevel },
+        update: { level: payload.cefrLevel },
+      });
+    }
+  }
 
   const audit = problemAuditSnapshots(before, updated);
   await createContentAuditLog({
@@ -211,6 +245,10 @@ export async function updateProblemWithQuestions(
     if (normalizedProblemPayload.contentStatus === "PUBLISHED") {
       const submittedById = new Map(normalizedQuestionPayloads.map((question) => [question.id, question]));
       const candidateQuestions = stored.questions.map((question) => submittedById.get(question.id) ?? question);
+      const gymIssue = gymSetIssue(gymLevelForPractice(stored.gymLevel, normalizedProblemPayload.topicTags, candidateQuestions), candidateQuestions);
+      if (gymIssue) return { ok: false, message: gymIssue };
+      const groupIssue = readingPublicationIssues(candidateQuestions)[0];
+      if (groupIssue) return { ok: false, message: groupIssue.message };
       if (candidateQuestions.length === 0) return { ok: false, message: "Không thể publish bài chưa có câu hỏi." };
       for (const question of candidateQuestions) {
         const errors = questionPublishErrors(question);
@@ -244,7 +282,7 @@ export async function updateProblemWithQuestions(
   });
 }
 
-type ProblemStatusTarget = Prisma.ProblemGetPayload<{ include: { questions: true } }>;
+type ProblemStatusTarget = Prisma.ProblemGetPayload<{ include: { questions: true } }> & { problemTopics?: { topic: { name: string } }[] };
 
 function statusAuditSnapshot(problem: Pick<ProblemStatusTarget, "id" | "contentStatus" | "publishedAt" | "reviewedAt" | "reviewedById">) {
   return {
@@ -271,10 +309,17 @@ async function updateProblemStatusesInTransaction(
   targets: ProblemStatusTarget[],
   contentStatus: ContentStatus,
   userId: string,
+  preserveQuestionStatusesFor: readonly string[] = [],
 ) {
   if (contentStatus === "PUBLISHED") {
     for (const target of targets) {
+      const topicsIssue = catalogTopicIssue(target.problemTopics?.map(({ topic }) => topic.name) ?? []);
+      if (topicsIssue) return { ok: false as const, message: topicsIssue };
       if (!target.questions.length) return { ok: false as const, message: "Không thể publish bài chưa có câu hỏi." };
+      const gymIssue = gymSetIssue(gymLevelForPractice(target.gymLevel, target.problemTopics?.map(({ topic }) => topic.name) ?? [], target.questions), target.questions);
+      if (gymIssue) return { ok: false as const, message: gymIssue };
+      const groupIssue = readingPublicationIssues(target.questions)[0];
+      if (groupIssue) return { ok: false as const, message: groupIssue.message };
       for (const question of target.questions) {
         const errors = questionPublishErrors(question);
         if (errors.length) return { ok: false as const, message: errors[0] };
@@ -294,7 +339,7 @@ async function updateProblemStatusesInTransaction(
   const problemsUpdated = await tx.problem.updateMany({ where: { id: { in: ids } }, data: problemData });
   if (problemsUpdated.count !== ids.length) throw new Error("Scoped problem status update invariant failed.");
   await tx.question.updateMany({
-    where: { problemId: { in: ids } },
+    where: { problemId: { in: ids, ...(preserveQuestionStatusesFor.length ? { notIn: [...preserveQuestionStatusesFor] } : {}) } },
     data: { contentStatus, reviewedAt, reviewedById: reviewedAt ? userId : null },
   });
 
@@ -327,7 +372,7 @@ export async function setProblemContentStatus(
     await requireContentAdminInTransaction(tx, userId);
     const locked = await lockProblemsForAdminMutation(tx, [problemId]);
     if (locked.length !== 1) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
-    const targets = await tx.problem.findMany({ where: { id: problemId }, include: { questions: true } });
+    const targets = await tx.problem.findMany({ where: { id: problemId }, include: { questions: true, problemTopics: { select: { topic: { select: { name: true } } } } } });
     if (targets.length !== 1) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
     const result = await updateProblemStatusesInTransaction(tx, targets, contentStatus, userId);
     return result.ok ? { ok: true, message: "Đã cập nhật trạng thái nội dung." } : result;
@@ -354,7 +399,7 @@ export async function bulkUpdateProblemStatus(
   problemIds: string[],
   contentStatus: ContentStatus,
   userId: string,
-  options: { qaRequirement?: "safe" | "errors"; contentPackId?: string } = {},
+  options: { qaRequirement?: "safe" | "errors"; contentPackId?: string; practiceArchive?: boolean } = {},
 ): Promise<AdminResult> {
   const parsed = parseBoundedUniqueIds(problemIds);
   if (!parsed.ok) return parsed;
@@ -369,11 +414,19 @@ export async function bulkUpdateProblemStatus(
 
     // Validate every target before the first write so a public validation
     // failure cannot commit an earlier item in the batch.
-    const targets = await tx.problem.findMany({ where: { id: { in: parsed.ids } }, include: { questions: true } });
+    const targets = await tx.problem.findMany({ where: { id: { in: parsed.ids } }, include: { questions: true, problemTopics: { select: { topic: { select: { name: true } } } } } });
     if (targets.length !== parsed.ids.length) return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
     if (options.contentPackId && targets.some((target) => target.contentPackId !== options.contentPackId)) {
       return { ok: false, message: ADMIN_RESOURCE_UNAVAILABLE };
     }
+    if (options.practiceArchive && (contentStatus !== "ARCHIVED" || targets.some(target => !practiceRetirementKind(target)))) {
+      return { ok: false, message: "Có bài đã thay đổi từ lúc kiểm kê. Hãy chạy dry run lại." };
+    }
+    const contestQuestionParents = options.practiceArchive ? await tx.contestProblem.findMany({
+      where: { problemId: { in: parsed.ids } },
+      distinct: ["problemId"],
+      select: { problemId: true },
+    }) : [];
     const questionCount = targets.reduce((total, target) => total + target.questions.length, 0);
     if (questionCount > MAX_ADMIN_BULK_QUESTIONS) {
       return { ok: false, message: `Thao tác có quá ${MAX_ADMIN_BULK_QUESTIONS} câu hỏi liên quan.` };
@@ -389,7 +442,7 @@ export async function bulkUpdateProblemStatus(
         return { ok: false, message: "Một hoặc nhiều bài không còn khớp kết quả QA hiện tại." };
       }
     }
-    const result = await updateProblemStatusesInTransaction(tx, targets, contentStatus, userId);
+    const result = await updateProblemStatusesInTransaction(tx, targets, contentStatus, userId, contestQuestionParents.map(link => link.problemId));
     return result.ok ? { ok: true, message: `Đã cập nhật ${parsed.ids.length} bài.` } : result;
   });
 }

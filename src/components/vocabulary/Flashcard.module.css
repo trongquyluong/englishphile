@@ -1,0 +1,20 @@
+.scene {
+  min-width: 0;
+}
+
+.card {
+  display: grid;
+  min-height: 13rem;
+}
+
+.face {
+  grid-area: 1 / 1;
+  min-width: 0;
+  opacity: 1;
+  transition: opacity var(--interaction-duration) var(--interaction-ease);
+}
+
+.face[aria-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+}

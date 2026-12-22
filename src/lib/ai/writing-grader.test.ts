@@ -9,7 +9,10 @@ import {
   getCloudflareWritingModel,
   getWritingGlobalDailyLimit,
   gradeEssay,
+  requestWritingJson,
   isWritingGraderEnabled,
+  writingGraderV2Enabled,
+  writingPracticeV2Enabled,
 } from "@/lib/ai/writing-grader";
 
 const input = {
@@ -65,25 +68,82 @@ afterEach(() => {
 });
 
 describe("Cloudflare Writing grader configuration", () => {
+  it.each([undefined, "", "1", "0"])("uses Production V2 unless the flag is 0 (%s)", flag => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("WRITING_GRADER_V2_ENABLED", flag);
+    expect(writingGraderV2Enabled()).toBe(flag !== "0");
+    expect(writingPracticeV2Enabled()).toBe(flag !== "0");
+  });
+  it.each([
+    ["duplicate nested key", `{"success":true,"result":{"response":"{\\"criteria\\":{\\"x\\":1,\\"x\\":2}}"}}`],
+    ["duplicate escaped key", `{"success":true,"result":{"criteria":{"x":1,"\\u0078":2}}}`],
+    ["truncated despite valid JSON", JSON.stringify({ success: true, result: { response: "{}", finish_reason: "length" } })],
+    ["oversized response", "x".repeat(128_001)],
+  ])("rejects %s", async (_name, envelope) => {
+    configureEnvironment();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(envelope)));
+    await expect(requestWritingJson("test", "test", {})).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
+  });
+
+  it("classifies a timed-out provider response", async () => {
+    configureEnvironment();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new DOMException("synthetic timeout", "TimeoutError")));
+    await expect(requestWritingJson("test", "test", {})).rejects.toMatchObject({ code: "TIMEOUT" });
+  });
+
+  it("keeps the task genre and server bank target in v2, with the same practice result shape", async () => {
+    configureEnvironment();
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({
+      success: true,
+      result: { response: {
+        criteria: {
+          content: { score: 9, comment: "Đủ ý." },
+          organization: { score: 9, comment: "Một đoạn có mạch rõ." },
+          language: { score: 8.5, comment: "Diễn đạt rõ." },
+          mechanics: { score: 3, comment: "Dấu câu phù hợp." },
+        },
+        overallComment: "Đoạn văn đã đáp ứng đề.",
+        strengths: [], priorityIssues: [],
+        detailedFeedback: [{ quote: "Only in the prompt", issue: "Thiếu ý.", explanation: "", suggestedRevision: "" }],
+        nextPracticeTasks: ["Đọc lại đoạn.", "Kiểm tra ví dụ.", "Sửa dấu câu."], warnings: [],
+      } },
+    })));
+    vi.stubGlobal("fetch", fetchMock);
+    const result = await gradeEssay({
+      ...input, prompt: "Only in the prompt. Write one paragraph.", essayType: "other",
+      writingFormat: "paragraph", bankWordTarget: null,
+    });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(JSON.parse(body.messages[1].content)).toMatchObject({ genre: "paragraph", recommendedLength: null, taskType: null });
+    expect(body.messages[0].content).not.toContain("300–350");
+    expect(result).toMatchObject({ totalScore: 29.5, maxScore: 30, detailedFeedback: [], warnings: [
+      "Ngân hàng chưa nêu mục tiêu số từ. Điểm dựa trên yêu cầu có trong đề.",
+    ] });
+  });
+
   it("uses a conservative default global allowance", () => {
     expect(getWritingGlobalDailyLimit()).toBe(DEFAULT_WRITING_GLOBAL_DAILY_LIMIT);
   });
 
-  it("fails closed for unsupported models or unsafe allowance values", () => {
+  it("uses 70B by default, accepts Workers AI model IDs, and rejects unsafe configuration", () => {
     configureEnvironment();
+    vi.stubEnv("CLOUDFLARE_WRITING_MODEL", undefined);
     expect(DEFAULT_CLOUDFLARE_WRITING_MODEL).toBe(
-      "@cf/meta/llama-3.1-8b-instruct-fast",
+      "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     );
     expect(getCloudflareWritingModel()).toBe(DEFAULT_CLOUDFLARE_WRITING_MODEL);
     expect(isWritingGraderEnabled()).toBe(true);
 
-    vi.stubEnv("CLOUDFLARE_WRITING_MODEL", "@cf/qwen/qwen3-30b-a3b-fp8");
-    expect(getCloudflareWritingModel()).toBeNull();
-    expect(isWritingGraderEnabled()).toBe(false);
+    for (const model of ["@cf/meta/llama-3.1-8b-instruct-fast", "@cf/google/gemma-4-26b-a4b-it"]) {
+      vi.stubEnv("CLOUDFLARE_WRITING_MODEL", model);
+      expect(getCloudflareWritingModel()).toBe(model);
+    }
 
-    vi.stubEnv("CLOUDFLARE_WRITING_MODEL", "@cf/unsupported/model");
-    expect(getCloudflareWritingModel()).toBeNull();
-    expect(isWritingGraderEnabled()).toBe(false);
+    for (const invalid of ["@hf/model/name", "@cf/meta/../model", "@cf/meta/llama?override=1", "https://example.invalid/model"]) {
+      vi.stubEnv("CLOUDFLARE_WRITING_MODEL", invalid);
+      expect(getCloudflareWritingModel()).toBeNull();
+      expect(isWritingGraderEnabled()).toBe(false);
+    }
 
     vi.stubEnv("CLOUDFLARE_WRITING_MODEL", DEFAULT_CLOUDFLARE_WRITING_MODEL);
     vi.stubEnv("WRITING_AI_GLOBAL_DAILY_LIMIT", "101");
@@ -93,6 +153,33 @@ describe("Cloudflare Writing grader configuration", () => {
 });
 
 describe("Cloudflare Writing grader request boundary", () => {
+  it.each(["provider", "timeout", "rate limit"] as const)("authorizes one 8B fallback after a 70B %s failure", async failure => {
+    configureEnvironment();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const request = vi.fn();
+    if (failure === "timeout") request.mockRejectedValueOnce(new DOMException("Timed out", "TimeoutError"));
+    else request.mockResolvedValueOnce(new Response(null, { status: failure === "provider" ? 502 : 429 }));
+    request.mockResolvedValueOnce(Response.json({ result: { response: providerResult } }));
+    vi.stubGlobal("fetch", request);
+    const authorizeFallback = vi.fn(async () => { expect(request).toHaveBeenCalledTimes(1); });
+    await expect(gradeEssay(input, { authorizeFallback })).resolves.toMatchObject({
+      model: "@cf/meta/llama-3.1-8b-instruct-fast",
+    });
+    expect(request.mock.calls.map(([url]) => url.split("/ai/run/")[1])).toEqual([
+      DEFAULT_CLOUDFLARE_WRITING_MODEL, "@cf/meta/llama-3.1-8b-instruct-fast",
+    ]);
+    expect(authorizeFallback).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops after the fallback also fails", async () => {
+    configureEnvironment();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const request = vi.fn(async () => new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", request);
+    await expect(requestWritingJson("test", "test", {})).rejects.toMatchObject({ code: "PROVIDER_ERROR" });
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
   it("calls the direct Workers AI endpoint with structured output and normalizes scores", async () => {
     configureEnvironment();
     const fetchMock = vi.fn().mockResolvedValue(
@@ -114,7 +201,7 @@ describe("Cloudflare Writing grader request boundary", () => {
 
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(
-      "https://api.cloudflare.com/client/v4/accounts/account-id/ai/run/@cf/meta/llama-3.1-8b-instruct-fast",
+      "https://api.cloudflare.com/client/v4/accounts/account-id/ai/run/@cf/meta/llama-3.3-70b-instruct-fp8-fast",
     );
     expect(url).not.toContain("gateway");
     expect(new Headers(init.headers).get("Authorization")).toBe("Bearer secret-token");
@@ -250,6 +337,7 @@ describe("Cloudflare Writing grader request boundary", () => {
       "criteria",
       "detailedFeedback",
       "maxScore",
+      "model",
       "nextPracticeTasks",
       "overallComment",
       "priorityIssues",

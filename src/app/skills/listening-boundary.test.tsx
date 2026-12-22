@@ -23,7 +23,7 @@ describe("skill discovery Listening boundary", () => {
   it("preserves the skill list and counts when enabled", async () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     const html = renderToStaticMarkup(await SkillsPage());
-    expect(html).toContain("skill=LISTENING");
+    expect(html).toContain('href="/gym/listening"');
     expect(html).toContain("9 bài");
     expect(mocks.groupBy).toHaveBeenCalledOnce();
   });

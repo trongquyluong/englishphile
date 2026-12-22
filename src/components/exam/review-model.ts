@@ -1,7 +1,7 @@
 import type { AnswerMap, ClientQuestion, SubmissionResultPayload } from "@/lib/problem-types";
 import type { ReviewStudentAnswer } from "@/lib/submission-review-data";
 import { normalizeReviewStudentAnswer } from "@/lib/submission-review-data";
-import { isAnswered, optionDisplay, type ExamQuestion } from "./exam-questions";
+import { isAnswered, optionDisplay, questionNumber, type ExamQuestion } from "./exam-questions";
 
 export type ReviewStatus = "correct" | "wrong" | "blank" | "ungraded";
 export type ReviewFilter = "all" | ReviewStatus;
@@ -14,10 +14,12 @@ export type ReviewRow = {
   status: ReviewStatus;
   studentAnswer?: ReviewStudentAnswer;
   selectedId?: string;
+  selectedLabel?: string;
   correctOptionId?: string;
   correctAnswer?: string;
   feedback: string;
   explanation?: string;
+  reviewUnavailable?: boolean;
 };
 
 export const reviewStatusLabels: Record<ReviewStatus, string> = {
@@ -35,6 +37,12 @@ function matchOption(question: ReviewQuestion, value: unknown) {
   return matches?.length === 1 ? matches[0].id : undefined;
 }
 
+export function savedReviewQuestions(result: SubmissionResultPayload) {
+  return result.answers.flatMap(({ questionId, presentation }, index) => presentation
+    ? [{ id: questionId, number: questionNumber(presentation.prompt, index + 1), ...presentation }]
+    : []);
+}
+
 export function buildReviewRows(
   result: SubmissionResultPayload,
   questions: ReviewQuestion[],
@@ -49,18 +57,20 @@ export function buildReviewRows(
   return ids.map((id, index) => {
     const answer = results.get(id)!;
     const question = presentation.get(id) ?? { id, number: index + 1 };
-    const studentAnswer = answer.studentAnswer;
+    const studentAnswer = answer.studentAnswer === undefined ? answer.studentResponse : answer.studentAnswer;
     const status = answer.isCorrect === true ? "correct"
       : studentAnswer !== undefined && !isAnswered(studentAnswer) ? "blank"
         : answer.isCorrect === false ? "wrong" : "ungraded";
     const selectedId = matchOption(question, studentAnswer && typeof studentAnswer === "object" ? studentAnswer.part : studentAnswer);
     const correctOptionId = matchOption(question, answer.correctOptionId)
-      ?? (answer.correctAnswer === undefined && status === "correct" ? selectedId : undefined);
+      ?? (!answer.reviewUnavailable ? matchOption(question, answer.correctAnswer?.replace(/\. .+$/, "")) : undefined);
     return {
       question, status, studentAnswer, selectedId, correctOptionId,
+      selectedLabel: answer.correctOptionId && typeof studentAnswer === "string" && studentAnswer.length <= 18 ? studentAnswer : undefined,
       correctAnswer: answer.correctAnswer,
       feedback: answer.feedback,
       explanation: answer.explanation,
+      reviewUnavailable: answer.reviewUnavailable,
     };
   });
 }
@@ -82,7 +92,7 @@ export function reviewCounts(rows: ReviewRow[]) {
 }
 
 export function reviewOptionLabel(row: ReviewRow) {
-  return row.selectedId ? optionDisplay({ id: row.selectedId, text: "" }).display : undefined;
+  return row.selectedId ? optionDisplay({ id: row.selectedId, text: "" }).display : row.selectedLabel;
 }
 
 export function reviewKeyLabel(row: ReviewRow) {

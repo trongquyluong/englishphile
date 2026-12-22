@@ -112,7 +112,7 @@ export function discardWritingDraft(
 
 export function applySuccessfulWritingGrade(
   current: WritingFormContentState,
-  result: WritingGradeResult,
+  result: WritingGradeResult | null,
   reviewTimestamp: number,
 ): WritingFormContentState {
   const latestSuccessfulReview: WritingReviewData = {
@@ -126,6 +126,16 @@ export function applySuccessfulWritingGrade(
     result,
     reviewingStoredResult: false,
     latestSuccessfulReview,
+    draftActive: false,
+    draftRestored: false,
+  };
+}
+
+export function beginWritingRevision(current: WritingFormContentState): WritingFormContentState {
+  return {
+    ...current,
+    result: null,
+    reviewingStoredResult: false,
     draftActive: false,
     draftRestored: false,
   };

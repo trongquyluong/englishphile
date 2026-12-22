@@ -1,128 +1,160 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Headphones, PenLine, WholeWord } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import { publicMetadata, siteOrigin } from "@/lib/site-indexing";
+import { getWikiArticles } from "@/lib/wiki-content";
+
+const description = "Ôn Chuyên Anh và HSG cho THCS, THPT. Luyện từng dạng trong Gym, làm đề theo giờ và đọc cách giải trong Wiki.";
+
+const homeTitle = "Englishphile – Luyện thi Chuyên Anh và HSG";
+const homeMetadata = publicMetadata("/", homeTitle, description);
+const shareImage = {
+  url: siteOrigin + "/images/home/share.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Minh họa học tập của Englishphile",
+};
 
 export const metadata: Metadata = {
-  title: "Trang chủ",
-  description:
-    "Ôn thi chuyên Anh và học sinh giỏi với bài kiểm tra đầu vào, kho bài luyện theo kỹ năng và đề có bấm giờ.",
+  ...homeMetadata,
+  title: { absolute: homeTitle },
+  openGraph: { ...homeMetadata.openGraph, title: homeTitle, images: [shareImage] },
+  twitter: { card: "summary_large_image", title: homeTitle, description, images: [shareImage] },
 };
 
 const skills = [
-  { href: "/gym/use-of-english", title: "Use of English", detail: "Ngữ pháp, từ vựng, cloze và viết lại câu" },
-  { href: "/gym/reading", title: "Reading", detail: "Đọc hiểu, suy luận và từ vựng trong ngữ cảnh" },
-  { href: "/gym/listening", title: "Listening", detail: "Nghe bản thu và kiểm tra hiểu bài" },
-  { href: "/gym/writing", title: "Writing", detail: "Luyện viết theo đề và xem nhận xét" },
+  { href: "/gym/use-of-english", title: "Use of English", detail: "Word Formation, cloze và viết lại câu.", Icon: WholeWord },
+  { href: "/gym/reading", title: "Reading", detail: "Tìm ý chính, suy luận và đối chiếu thông tin.", Icon: BookOpen },
+  { href: "/gym/listening", title: "Listening", detail: "Nghe bản thu rồi điền từ hoặc chọn đáp án.", Icon: Headphones },
+  { href: "/gym/writing", title: "Writing", detail: "Viết thư, bài luận và xem nhận xét.", Icon: PenLine },
 ];
 
-const studyLinks = [
-  {
-    href: "/contests",
-    title: "Làm đề có bấm giờ",
-    detail: "Làm đề Chuyên trong thời gian quy định, rồi xem điểm và đáp án.",
-  },
-  {
-    href: "/wiki",
-    title: "Đọc chiến thuật làm bài",
-    detail: "Tra cách làm từng dạng trước khi quay lại bài luyện.",
-  },
-];
-
-const reviewLinks = [
-  {
-    href: "/wrong-questions",
-    title: "Ôn lại câu sai",
-    detail: "Làm lại các câu bạn từng trả lời sai.",
-  },
-  {
-    href: "/analytics",
-    title: "Xem thống kê",
-    detail: "Đối chiếu độ chính xác theo kỹ năng và theo dõi tiến độ.",
-  },
-];
+const featuredSlugs = ["cach-lam-phrasal-verbs-thi-chuyen-anh-hsg", "cach-lam-cloze-test-open-cloze-guided-cloze", "cach-viet-letter-hsg-thcs"];
+const textLink = "inline-flex min-h-11 items-center gap-2 font-semibold text-accent-strong underline decoration-accent/40 underline-offset-4 hover:decoration-current";
 
 export default async function Home() {
   const user = await getCurrentUser();
   const diagnosticCompleted = user ? await hasCompletedDiagnostic(user.id) : false;
-  const availableSkills = isListeningLearnerEnabled()
-    ? skills
-    : skills.filter(({ href }) => href !== "/gym/listening");
-  const studyOptions = user ? [...studyLinks, ...reviewLinks] : studyLinks;
+  const availableSkills = isListeningLearnerEnabled() ? skills : skills.filter(({ href }) => href !== "/gym/listening");
+  const articles = getWikiArticles();
+  const featuredArticles = featuredSlugs.flatMap((slug) => articles.filter((article) => article.slug === slug));
+
+  const topicArticle = featuredArticles[0];
 
   return (
-    <div className="pb-6">
-      <section
-        aria-labelledby="home-title"
-        className="grid gap-8 rounded-2xl border border-line bg-paper px-5 py-8 sm:px-8 sm:py-10 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:gap-12 lg:px-12 lg:py-14"
-      >
-        <div>
-          <p className="mb-4 text-sm font-semibold text-accent">
-            Ôn thi Chuyên Anh và Học sinh giỏi
-          </p>
-          <h1
-            id="home-title"
-            className="max-w-2xl font-serif text-[clamp(2.6rem,6vw,4.75rem)] leading-[1.06] tracking-tight text-foreground"
-          >
-            {diagnosticCompleted ? "Luyện tiếp phần bạn cần cải thiện." : "Biết mình đang ở đâu. Luyện đúng phần còn yếu."}
+    <div data-seasonal-page className="grid gap-(--page-gap) pb-8 sm:gap-12">
+      <section aria-labelledby="home-title" className="seasonal-paper grid min-w-0 items-center gap-7 border-y border-line bg-paper px-5 py-7 sm:px-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] lg:gap-12 lg:px-11 lg:py-10">
+        <div className="@container min-w-0">
+          <h1 id="home-title" aria-label="Welcome to Englishphile" lang="en" className="font-serif font-semibold leading-[1.15] tracking-tight">
+            <span className="block text-[clamp(2rem,12cqi,5.25rem)]">Welcome to</span>
+            <s aria-hidden="true" className="block text-[clamp(1.125rem,6cqi,2.25rem)] font-normal italic text-ink-soft decoration-(--index-rule) decoration-2">Summoners&apos; rift</s>
+            <span className="block text-[clamp(2.125rem,15.5cqi,6.65rem)] text-accent-strong">Englishphile</span>
           </h1>
-          <p className="mt-5 max-w-[42ch] text-base leading-7 text-ink-soft sm:text-lg sm:leading-8">
-            {diagnosticCompleted
-              ? "Chọn kỹ năng trong Gym hoặc xem gợi ý dựa trên kết quả đầu vào và các bài bạn đã làm."
-              : "Bắt đầu với bài kiểm tra đầu vào để biết trình độ và nhận gợi ý luyện tập theo từng kỹ năng."}
+          <p className="mt-4 max-w-[39ch] text-base leading-7 text-ink-soft sm:text-lg">
+            Luyện từng dạng bài, làm đề Chuyên Anh và HSG có bấm giờ, rồi xem lại lời giải.
           </p>
-          <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Link href={diagnosticCompleted ? "/recommendations" : "/diagnostic"} className="btn btn-primary rounded-lg">
-              {diagnosticCompleted ? "Xem gợi ý luyện tập" : "Làm bài kiểm tra đầu vào"}
-              <ArrowUpRight className="size-4 shrink-0" aria-hidden="true" />
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            <Link href={user ? "/gym" : "/auth/sign-up"} className="btn btn-primary">
+              {user ? "Vào Gym" : "Đăng ký"}
             </Link>
-            <Link href="/gym" className="inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-semibold text-accent-strong underline underline-offset-4">
-              Vào Gym
-              <ArrowRight className="size-4" aria-hidden="true" />
+            <Link href={user ? "/contests" : "/auth/sign-in"} className="btn btn-secondary">
+              {user ? "Xem đề thi" : "Đăng nhập"}
             </Link>
           </div>
+          {user ? (
+            <Link href={diagnosticCompleted ? "/recommendations" : "/diagnostic"} className={textLink + " mt-2 text-sm"}>
+              {diagnosticCompleted ? "Xem gợi ý luyện tập" : "Kiểm tra đầu vào"}
+            </Link>
+          ) : null}
         </div>
 
-        <section
-          aria-labelledby="home-skills"
-          className="min-w-0 rounded-xl bg-accent-strong px-4 pb-2 pt-5 text-on-accent sm:px-5 sm:pt-6"
-        >
-          <h2 id="home-skills" className="px-2 text-lg font-semibold">Chọn kỹ năng để luyện</h2>
-          <ul className="mt-3 divide-y divide-on-accent/20">
-            {availableSkills.map(({ href, title, detail }) => (
+        <figure className="w-full max-w-[34rem] justify-self-center border border-line bg-panel p-2 sm:p-3">
+          <Image
+            src="/images/home/hero-lux-gouache.webp"
+            alt="Lux chống cằm đọc sách trong thư viện."
+            width={1254}
+            height={1254}
+            sizes="(min-width: 1280px) 510px, (min-width: 768px) 42vw, (min-width: 600px) 500px, calc(100vw - 88px)"
+            loading="eager"
+            fetchPriority="high"
+            className="aspect-square h-auto w-full"
+          />
+        </figure>
+      </section>
+
+      <div className="grid items-start gap-(--page-gap) lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+        <section aria-labelledby="home-skills">
+          <h2 id="home-skills" className="section-title">Luyện theo kỹ năng</h2>
+          <ul className="ruled-list mt-4">
+            {availableSkills.map(({ href, title, detail, Icon }) => (
               <li key={href}>
-                <Link
-                  href={href}
-                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md px-2 py-3.5 transition-colors hover:bg-on-accent/10 focus-visible:outline-on-accent"
-                >
+                <Link href={href} className="grid min-h-14 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-1 py-3.5 hover:bg-panel-muted sm:px-3">
+                  <Icon className="size-5 text-accent" aria-hidden="true" />
                   <span>
-                    <span className="block text-sm font-semibold sm:text-base">{title}</span>
-                    <span className="mt-1 block text-sm leading-6 text-on-accent/80">{detail}</span>
+                    <strong className="block leading-6">{title}</strong>
+                    <span className="block text-sm leading-6 text-ink-soft">{detail}</span>
                   </span>
-                  <ArrowUpRight className="size-4 shrink-0 text-on-accent/80 group-hover:text-on-accent" aria-hidden="true" />
+                  <ArrowUpRight className="size-4 text-accent" aria-hidden="true" />
                 </Link>
               </li>
             ))}
           </ul>
         </section>
+
+        <section aria-labelledby="home-example" className="border-t-2 border-(--index-rule) bg-paper px-5 py-5 sm:px-7 sm:py-6">
+          <h2 id="home-example" className="section-title">Một câu trong Wiki</h2>
+          <p className="mt-3 text-sm leading-6 text-ink-soft">Điền tiểu từ để nói rằng pin đã hết.</p>
+          <blockquote lang="en" className="mt-3 border-y border-line py-4 font-serif text-2xl leading-snug">
+            run <span className="decoration-(--index-rule) underline underline-offset-4">___</span> of batteries
+          </blockquote>
+          <details className="mt-3">
+            <summary className="min-h-11 cursor-pointer content-center font-semibold text-accent-strong">Xem đáp án</summary>
+            <p className="pb-3 text-sm leading-6 text-ink-soft">Điền <strong lang="en">out</strong>. Cụm <em lang="en">run out of</em> có nghĩa là hết một thứ gì đó.</p>
+          </details>
+          {topicArticle ? <Link href={"/wiki/" + topicArticle.slug} className={textLink + " text-sm"}>
+            Đọc cách làm phrasal verbs <ArrowRight className="size-4" aria-hidden="true" />
+          </Link> : null}
+        </section>
+      </div>
+
+      <section aria-labelledby="home-contests" className="grid min-w-0 gap-5 border-y border-line py-5 md:grid-cols-2">
+        <div className="bg-forest-panel px-5 py-6 text-on-forest sm:px-7">
+          <h2 id="home-contests" className="section-title">Làm thử một đề</h2>
+          <p className="mt-2 leading-7 text-on-forest/85">Chọn cấp học và mở một đề Chuyên Anh hoặc HSG.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {[["thcs", "Đề THCS"], ["thpt", "Đề THPT"]].map(([level, label]) => (
+              <Link key={level} href={"/contests?level=" + level} className="inline-flex min-h-11 items-center gap-3 rounded border border-on-forest/45 px-3 font-semibold hover:bg-on-forest/10 focus-visible:outline-on-forest">
+                {label} <ArrowUpRight className="size-4" aria-hidden="true" />
+              </Link>
+            ))}
+          </div>
+        </div>
+        <div className="self-center px-2 sm:px-4">
+          <h2 className="section-title">Từ vựng B1–C2</h2>
+          <p className="mt-2 text-sm leading-6 text-ink-soft">Ôn bằng thẻ lật, ghép nghĩa và điền từ trong câu.</p>
+          <Link href="/vocabulary" className={textLink + " mt-2"}>Mở sổ từ vựng <ArrowRight className="size-4" aria-hidden="true" /></Link>
+          {user ? <div className="flex flex-wrap gap-x-4 text-sm">
+            <Link href="/wrong-questions" className={textLink}>Ôn lại câu sai</Link>
+            <Link href="/analytics" className={textLink}>Xem tiến độ</Link>
+          </div> : null}
+        </div>
       </section>
 
-      <section aria-labelledby="home-study" className="mt-9 grid gap-4 px-1 sm:mt-12 lg:grid-cols-[1fr_2fr] lg:gap-10 lg:px-3">
-        <h2 id="home-study" className="font-serif text-3xl tracking-tight sm:text-4xl">
-          Làm đề và ôn tập
-        </h2>
-        <ul className="divide-y divide-line border-y border-line">
-          {studyOptions.map(({ href, title, detail }) => (
-            <li key={href}>
-              <Link href={href} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-md px-2.5 py-4 transition-colors hover:bg-panel-muted sm:px-4">
-                <span>
-                  <span className="block font-semibold underline-offset-4 group-hover:underline">{title}</span>
-                  <span className="mt-1 block text-sm leading-6 text-ink-soft">{detail}</span>
-                </span>
-                <ArrowRight className="size-4 shrink-0 text-accent" aria-hidden="true" />
-              </Link>
+      <section aria-labelledby="home-wiki">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+          <h2 id="home-wiki" className="section-title">Đọc trong Wiki</h2>
+          <Link href="/wiki" className={textLink + " text-sm"}>Xem Wiki <ArrowRight className="size-4" aria-hidden="true" /></Link>
+        </div>
+        <ul className="mt-4 grid gap-6 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">
+          {featuredArticles.map(({ slug, title, description, readingTime }) => (
+            <li key={slug} className="border-t border-line pt-4">
+              {readingTime ? <p className="text-sm tabular-nums text-ink-soft">{readingTime} đọc</p> : null}
+              <Link href={"/wiki/" + slug} className="mt-1 inline-block font-serif text-2xl font-semibold leading-snug hover:text-accent-strong hover:underline">{title}</Link>
+              <p className="mt-2 text-sm leading-6 text-ink-soft">{description}</p>
             </li>
           ))}
         </ul>

@@ -2,7 +2,7 @@
 
 import type { SubmissionStatus } from "@prisma/client";
 import type { ListeningTranscriptReviewDTO } from "@/lib/listening-transcript-review";
-import { normalizeReviewAnswerKey, type ReviewAnswerKey, type ReviewStudentAnswer } from "@/lib/submission-review-data";
+import { normalizeReviewAnswerKey, type ReviewAnswerKey, type ReviewPresentation, type ReviewStudentAnswer } from "@/lib/submission-review-data";
 
 export interface SubmissionResultDTO {
   submissionId: string;
@@ -21,10 +21,16 @@ export interface QuestionResultDTO {
   /** Official, display-only answer released to the owner after finalization. */
   correctAnswer?: string;
   correctOptionId?: string;
+  presentation?: ReviewPresentation;
   /** Authored explanation shown only after submission when available */
   explanation?: string;
   /** Present only in an owned saved-attempt review. */
   studentAnswer?: ReviewStudentAnswer;
+  readingReview?: { selected: string | null; correct: string };
+  listeningKey?: string;
+  practiceReview?: { selected: string | null; correct: string | null };
+  reviewUnavailable?: boolean;
+  studentResponse?: string;
 }
 
 export const MAX_LEARNER_EXPLANATION_LENGTH = 4_000;
@@ -67,10 +73,11 @@ export interface RandomPracticeResultDTO {
 
 type SubmissionResultSource = {
   submissionId: string;
+  submittedAt?: string;
   status: SubmissionStatus;
   score: number;
   total: number;
-  answers: Array<{ questionId: string; isCorrect: boolean | null; explanation?: string | null; reviewKey?: ReviewAnswerKey }>;
+  answers: Array<Omit<QuestionResultDTO, "feedback" | "explanation"> & { explanation?: string | null; reviewKey?: ReviewAnswerKey }>;
   listeningTranscripts?: ListeningTranscriptReviewDTO[];
 };
 
@@ -95,12 +102,20 @@ export function toQuestionResult(
 export function toSubmissionResultDTO(source: SubmissionResultSource): SubmissionResultDTO {
   return {
     submissionId: source.submissionId,
+    ...(source.submittedAt ? { submittedAt: source.submittedAt } : {}),
     status: source.status,
     score: source.score,
     total: source.total,
-    answers: source.answers.map(({ questionId, isCorrect, explanation, reviewKey }) =>
-      toQuestionResult(questionId, isCorrect, explanation, reviewKey),
-    ),
+    answers: source.answers.map(({ questionId, isCorrect, explanation, reviewKey, studentAnswer, presentation, readingReview, listeningKey, practiceReview, reviewUnavailable, studentResponse }) => ({
+      ...toQuestionResult(questionId, isCorrect, explanation, reviewKey),
+      ...(presentation ? { presentation } : {}),
+      ...(studentAnswer !== undefined ? { studentAnswer } : {}),
+      ...(readingReview ? { readingReview } : {}),
+      ...(listeningKey ? { listeningKey } : {}),
+      ...(practiceReview ? { practiceReview } : {}),
+      ...(reviewUnavailable === true ? { reviewUnavailable: true } : {}),
+      ...(typeof studentResponse === "string" ? { studentResponse } : {}),
+    })),
     listeningTranscripts: source.listeningTranscripts?.map((transcript) => ({
       partLabel: transcript.partLabel,
       languageTag: transcript.languageTag,

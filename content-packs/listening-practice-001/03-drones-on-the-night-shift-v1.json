@@ -1,0 +1,539 @@
+{
+  "sourceCollection": {
+    "name": "Englishphile Listening Practice 001 · Drones on the Night Shift",
+    "sourceType": "OTHER",
+    "description": "THPT nâng cao",
+    "originalFileName": "03-drones-on-the-night-shift-v1.json",
+    "copyrightNote": "NASA APPEL · Small Steps, Giant Leaps, episode 157 · Andres Almeida and Patrick Hill · excerpt. Hồ sơ nguồn trong rights-evidence.json."
+  },
+  "problems": [
+    {
+      "title": "Drones on the Night Shift",
+      "slug": "drones-on-the-night-shift-v1",
+      "skillType": "LISTENING",
+      "questionType": "LISTENING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Listen to the recording and answer the questions below.",
+      "estimatedMinutes": 12,
+      "questions": [
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "Why are small pods dropped by drones in some operations?",
+          "options": [
+            {
+              "id": "A",
+              "text": "To send supplies to ground crews."
+            },
+            {
+              "id": "B",
+              "text": "To measure moisture in the soil."
+            },
+            {
+              "id": "C",
+              "text": "To light smaller fires as a planned measure."
+            },
+            {
+              "id": "D",
+              "text": "To mark where other aircraft should land."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Hill mô tả các đám cháy nhỏ có kiểm soát để quản lý đám cháy lớn hơn.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 1,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/drones-on-the-night-shift-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 1877804,
+                "durationMs": 156456
+              },
+              "transcript": {
+                "text": "Host: So, can you tell us some advantages of using drones in wildland fire scenarios?\n\nHill: Sure. Let me start by laying out how things are currently done today. So UAS, or drones, are currently used for aerial ignition, where they would drop small pods, which ignite on the ground and start control burns. This manages the larger burns. In some scenarios, you’ll also have aerial ignition from crewed aircraft. In the more severe wildfires, you’ll have crewed aircraft coming in and dropping in tons of water or fire retardant. All of these aircraft are usually guided by an air boss who acts as a type of local airspace manager.\n\nAn important note is that during most of the burns today, when crewed aircraft are flying, the drones are not and then when the drones are flying, the crewed aircraft are not. Now, I’m not saying that we’re trying to completely replace all the crewed aircraft. That’s not what we’re trying to do here. What the drones are great at is dull, dirty, and dangerous jobs. We don’t really relate to wildfires as dull, but there are times where we can orbit our aircraft above a mountain for hours so ground crews could have a constant radio communication with each other.\n\nUAS are also utilized to monitor critical information like local weather or the progression of the fire in real time. In the future, we plan on utilizing our systems in a second shift capability, or at night when the crewed aircraft are grounded. Low-flying aircraft around mountains at night don’t really jive together, and that’s a place where the UAS would really strive.\n\nHost: What types of sensors and technologies are equipped to aid in wildland fire management?\n\nHill: So, for the ACERO flight demonstration, the aircraft I was operating was equipped with the Doodle Labs radio, which acted as a key node in a mesh network of ground radios operated out of these PAM cases we were testing. We also utilize our multirotor aircraft to monitor local weather in real time, equipping an aircraft with a radiosonde, which is the same payload that you would see on a weather balloon (w hile other crews were flying UAS, utilizing cameras to monitor the progression of the burn).\n\nHost: I’d love to talk about the PAMS that you have. Can you talk about the Portable Airspace Management System?\n\nHill: Sure. So, the Portable Airspace Management Systems, or PAMS cases, because we love our acronyms here at NASA, is essentially a situational awareness gold mine for UAS and wildfire crews.\n\nIt allows crews to preserve a block of airspace to operate in during the flight demonstration, when given the green light from our airspace approver, who in this case, was performed by individuals from CAL FIRE the UAS crews were able to see all active flights. Crews were also notified of an aircraft if it was going non-conforming or straight outside of its pre-approved flight area. The case has also received ADS-B [Automatic Dependent Surveillance-Broadcast] in, which allows crews to monitor the local manned traffic in the area.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-157"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 157 · Andres Almeida and Patrick Hill · excerpt"
+              },
+              "partLabel": "Drones on the Night Shift",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "Who typically manages the aircraft operating locally?",
+          "options": [
+            {
+              "id": "A",
+              "text": "An air boss."
+            },
+            {
+              "id": "B",
+              "text": "A weather observer."
+            },
+            {
+              "id": "C",
+              "text": "A drone manufacturer."
+            },
+            {
+              "id": "D",
+              "text": "A member of each ground crew in turn."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Hill gọi người điều phối không phận địa phương là air boss.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 2,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/drones-on-the-night-shift-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 1877804,
+                "durationMs": 156456
+              },
+              "transcript": {
+                "text": "Host: So, can you tell us some advantages of using drones in wildland fire scenarios?\n\nHill: Sure. Let me start by laying out how things are currently done today. So UAS, or drones, are currently used for aerial ignition, where they would drop small pods, which ignite on the ground and start control burns. This manages the larger burns. In some scenarios, you’ll also have aerial ignition from crewed aircraft. In the more severe wildfires, you’ll have crewed aircraft coming in and dropping in tons of water or fire retardant. All of these aircraft are usually guided by an air boss who acts as a type of local airspace manager.\n\nAn important note is that during most of the burns today, when crewed aircraft are flying, the drones are not and then when the drones are flying, the crewed aircraft are not. Now, I’m not saying that we’re trying to completely replace all the crewed aircraft. That’s not what we’re trying to do here. What the drones are great at is dull, dirty, and dangerous jobs. We don’t really relate to wildfires as dull, but there are times where we can orbit our aircraft above a mountain for hours so ground crews could have a constant radio communication with each other.\n\nUAS are also utilized to monitor critical information like local weather or the progression of the fire in real time. In the future, we plan on utilizing our systems in a second shift capability, or at night when the crewed aircraft are grounded. Low-flying aircraft around mountains at night don’t really jive together, and that’s a place where the UAS would really strive.\n\nHost: What types of sensors and technologies are equipped to aid in wildland fire management?\n\nHill: So, for the ACERO flight demonstration, the aircraft I was operating was equipped with the Doodle Labs radio, which acted as a key node in a mesh network of ground radios operated out of these PAM cases we were testing. We also utilize our multirotor aircraft to monitor local weather in real time, equipping an aircraft with a radiosonde, which is the same payload that you would see on a weather balloon (w hile other crews were flying UAS, utilizing cameras to monitor the progression of the burn).\n\nHost: I’d love to talk about the PAMS that you have. Can you talk about the Portable Airspace Management System?\n\nHill: Sure. So, the Portable Airspace Management Systems, or PAMS cases, because we love our acronyms here at NASA, is essentially a situational awareness gold mine for UAS and wildfire crews.\n\nIt allows crews to preserve a block of airspace to operate in during the flight demonstration, when given the green light from our airspace approver, who in this case, was performed by individuals from CAL FIRE the UAS crews were able to see all active flights. Crews were also notified of an aircraft if it was going non-conforming or straight outside of its pre-approved flight area. The case has also received ADS-B [Automatic Dependent Surveillance-Broadcast] in, which allows crews to monitor the local manned traffic in the area.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-157"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 157 · Andres Almeida and Patrick Hill · excerpt"
+              },
+              "partLabel": "Drones on the Night Shift",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "What does Hill say about drones and crewed aircraft in most current burns?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Drones follow closely behind crewed aircraft."
+            },
+            {
+              "id": "B",
+              "text": "Their flights normally take place at different times."
+            },
+            {
+              "id": "C",
+              "text": "They use completely separate mountains."
+            },
+            {
+              "id": "D",
+              "text": "Crewed aircraft are used only after dark."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Trong đa số đợt đốt hiện tại, máy bay có người lái và drone hoạt động ở những thời điểm khác nhau.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 3,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/drones-on-the-night-shift-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 1877804,
+                "durationMs": 156456
+              },
+              "transcript": {
+                "text": "Host: So, can you tell us some advantages of using drones in wildland fire scenarios?\n\nHill: Sure. Let me start by laying out how things are currently done today. So UAS, or drones, are currently used for aerial ignition, where they would drop small pods, which ignite on the ground and start control burns. This manages the larger burns. In some scenarios, you’ll also have aerial ignition from crewed aircraft. In the more severe wildfires, you’ll have crewed aircraft coming in and dropping in tons of water or fire retardant. All of these aircraft are usually guided by an air boss who acts as a type of local airspace manager.\n\nAn important note is that during most of the burns today, when crewed aircraft are flying, the drones are not and then when the drones are flying, the crewed aircraft are not. Now, I’m not saying that we’re trying to completely replace all the crewed aircraft. That’s not what we’re trying to do here. What the drones are great at is dull, dirty, and dangerous jobs. We don’t really relate to wildfires as dull, but there are times where we can orbit our aircraft above a mountain for hours so ground crews could have a constant radio communication with each other.\n\nUAS are also utilized to monitor critical information like local weather or the progression of the fire in real time. In the future, we plan on utilizing our systems in a second shift capability, or at night when the crewed aircraft are grounded. Low-flying aircraft around mountains at night don’t really jive together, and that’s a place where the UAS would really strive.\n\nHost: What types of sensors and technologies are equipped to aid in wildland fire management?\n\nHill: So, for the ACERO flight demonstration, the aircraft I was operating was equipped with the Doodle Labs radio, which acted as a key node in a mesh network of ground radios operated out of these PAM cases we were testing. We also utilize our multirotor aircraft to monitor local weather in real time, equipping an aircraft with a radiosonde, which is the same payload that you would see on a weather balloon (w hile other crews were flying UAS, utilizing cameras to monitor the progression of the burn).\n\nHost: I’d love to talk about the PAMS that you have. Can you talk about the Portable Airspace Management System?\n\nHill: Sure. So, the Portable Airspace Management Systems, or PAMS cases, because we love our acronyms here at NASA, is essentially a situational awareness gold mine for UAS and wildfire crews.\n\nIt allows crews to preserve a block of airspace to operate in during the flight demonstration, when given the green light from our airspace approver, who in this case, was performed by individuals from CAL FIRE the UAS crews were able to see all active flights. Crews were also notified of an aircraft if it was going non-conforming or straight outside of its pre-approved flight area. The case has also received ADS-B [Automatic Dependent Surveillance-Broadcast] in, which allows crews to monitor the local manned traffic in the area.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-157"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 157 · Andres Almeida and Patrick Hill · excerpt"
+              },
+              "partLabel": "Drones on the Night Shift",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "How could a drone help crews communicate for an extended period?",
+          "options": [
+            {
+              "id": "A",
+              "text": "By dropping spare batteries at fixed points."
+            },
+            {
+              "id": "B",
+              "text": "By landing on the highest point of the mountain."
+            },
+            {
+              "id": "C",
+              "text": "By relaying signals through a crewed aircraft."
+            },
+            {
+              "id": "D",
+              "text": "By staying above a mountain for hours."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Hill lấy ví dụ drone bay vòng phía trên núi nhiều giờ để duy trì liên lạc vô tuyến.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 4,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/drones-on-the-night-shift-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 1877804,
+                "durationMs": 156456
+              },
+              "transcript": {
+                "text": "Host: So, can you tell us some advantages of using drones in wildland fire scenarios?\n\nHill: Sure. Let me start by laying out how things are currently done today. So UAS, or drones, are currently used for aerial ignition, where they would drop small pods, which ignite on the ground and start control burns. This manages the larger burns. In some scenarios, you’ll also have aerial ignition from crewed aircraft. In the more severe wildfires, you’ll have crewed aircraft coming in and dropping in tons of water or fire retardant. All of these aircraft are usually guided by an air boss who acts as a type of local airspace manager.\n\nAn important note is that during most of the burns today, when crewed aircraft are flying, the drones are not and then when the drones are flying, the crewed aircraft are not. Now, I’m not saying that we’re trying to completely replace all the crewed aircraft. That’s not what we’re trying to do here. What the drones are great at is dull, dirty, and dangerous jobs. We don’t really relate to wildfires as dull, but there are times where we can orbit our aircraft above a mountain for hours so ground crews could have a constant radio communication with each other.\n\nUAS are also utilized to monitor critical information like local weather or the progression of the fire in real time. In the future, we plan on utilizing our systems in a second shift capability, or at night when the crewed aircraft are grounded. Low-flying aircraft around mountains at night don’t really jive together, and that’s a place where the UAS would really strive.\n\nHost: What types of sensors and technologies are equipped to aid in wildland fire management?\n\nHill: So, for the ACERO flight demonstration, the aircraft I was operating was equipped with the Doodle Labs radio, which acted as a key node in a mesh network of ground radios operated out of these PAM cases we were testing. We also utilize our multirotor aircraft to monitor local weather in real time, equipping an aircraft with a radiosonde, which is the same payload that you would see on a weather balloon (w hile other crews were flying UAS, utilizing cameras to monitor the progression of the burn).\n\nHost: I’d love to talk about the PAMS that you have. Can you talk about the Portable Airspace Management System?\n\nHill: Sure. So, the Portable Airspace Management Systems, or PAMS cases, because we love our acronyms here at NASA, is essentially a situational awareness gold mine for UAS and wildfire crews.\n\nIt allows crews to preserve a block of airspace to operate in during the flight demonstration, when given the green light from our airspace approver, who in this case, was performed by individuals from CAL FIRE the UAS crews were able to see all active flights. Crews were also notified of an aircraft if it was going non-conforming or straight outside of its pre-approved flight area. The case has also received ADS-B [Automatic Dependent Surveillance-Broadcast] in, which allows crews to monitor the local manned traffic in the area.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-157"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 157 · Andres Almeida and Patrick Hill · excerpt"
+              },
+              "partLabel": "Drones on the Night Shift",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_SHORT_ANSWER",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "Drones can track the progress of the fire or observe local _____.",
+          "options": null,
+          "answer": {
+            "acceptedAnswers": [
+              "weather"
+            ]
+          },
+          "explanation": "Hill nêu thời tiết địa phương cùng diễn biến của đám cháy.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 5,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/drones-on-the-night-shift-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 1877804,
+                "durationMs": 156456
+              },
+              "transcript": {
+                "text": "Host: So, can you tell us some advantages of using drones in wildland fire scenarios?\n\nHill: Sure. Let me start by laying out how things are currently done today. So UAS, or drones, are currently used for aerial ignition, where they would drop small pods, which ignite on the ground and start control burns. This manages the larger burns. In some scenarios, you’ll also have aerial ignition from crewed aircraft. In the more severe wildfires, you’ll have crewed aircraft coming in and dropping in tons of water or fire retardant. All of these aircraft are usually guided by an air boss who acts as a type of local airspace manager.\n\nAn important note is that during most of the burns today, when crewed aircraft are flying, the drones are not and then when the drones are flying, the crewed aircraft are not. Now, I’m not saying that we’re trying to completely replace all the crewed aircraft. That’s not what we’re trying to do here. What the drones are great at is dull, dirty, and dangerous jobs. We don’t really relate to wildfires as dull, but there are times where we can orbit our aircraft above a mountain for hours so ground crews could have a constant radio communication with each other.\n\nUAS are also utilized to monitor critical information like local weather or the progression of the fire in real time. In the future, we plan on utilizing our systems in a second shift capability, or at night when the crewed aircraft are grounded. Low-flying aircraft around mountains at night don’t really jive together, and that’s a place where the UAS would really strive.\n\nHost: What types of sensors and technologies are equipped to aid in wildland fire management?\n\nHill: So, for the ACERO flight demonstration, the aircraft I was operating was equipped with the Doodle Labs radio, which acted as a key node in a mesh network of ground radios operated out of these PAM cases we were testing. We also utilize our multirotor aircraft to monitor local weather in real time, equipping an aircraft with a radiosonde, which is the same payload that you would see on a weather balloon (w hile other crews were flying UAS, utilizing cameras to monitor the progression of the burn).\n\nHost: I’d love to talk about the PAMS that you have. Can you talk about the Portable Airspace Management System?\n\nHill: Sure. So, the Portable Airspace Management Systems, or PAMS cases, because we love our acronyms here at NASA, is essentially a situational awareness gold mine for UAS and wildfire crews.\n\nIt allows crews to preserve a block of airspace to operate in during the flight demonstration, when given the green light from our airspace approver, who in this case, was performed by individuals from CAL FIRE the UAS crews were able to see all active flights. Crews were also notified of an aircraft if it was going non-conforming or straight outside of its pre-approved flight area. The case has also received ADS-B [Automatic Dependent Surveillance-Broadcast] in, which allows crews to monitor the local manned traffic in the area.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-157"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 157 · Andres Almeida and Patrick Hill · excerpt"
+              },
+              "partLabel": "Drones on the Night Shift",
+              "exerciseGroup": "NOTES_THREE_WORDS",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_SHORT_ANSWER",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "A network of connected devices used a _____ mounted on the aircraft to pass communications.",
+          "options": null,
+          "answer": {
+            "acceptedAnswers": [
+              "radio",
+              "Doodle Labs radio"
+            ]
+          },
+          "explanation": "Máy bay mang một thiết bị vô tuyến Doodle Labs, đóng vai trò nút kết nối trong mạng vô tuyến.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 6,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/drones-on-the-night-shift-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 1877804,
+                "durationMs": 156456
+              },
+              "transcript": {
+                "text": "Host: So, can you tell us some advantages of using drones in wildland fire scenarios?\n\nHill: Sure. Let me start by laying out how things are currently done today. So UAS, or drones, are currently used for aerial ignition, where they would drop small pods, which ignite on the ground and start control burns. This manages the larger burns. In some scenarios, you’ll also have aerial ignition from crewed aircraft. In the more severe wildfires, you’ll have crewed aircraft coming in and dropping in tons of water or fire retardant. All of these aircraft are usually guided by an air boss who acts as a type of local airspace manager.\n\nAn important note is that during most of the burns today, when crewed aircraft are flying, the drones are not and then when the drones are flying, the crewed aircraft are not. Now, I’m not saying that we’re trying to completely replace all the crewed aircraft. That’s not what we’re trying to do here. What the drones are great at is dull, dirty, and dangerous jobs. We don’t really relate to wildfires as dull, but there are times where we can orbit our aircraft above a mountain for hours so ground crews could have a constant radio communication with each other.\n\nUAS are also utilized to monitor critical information like local weather or the progression of the fire in real time. In the future, we plan on utilizing our systems in a second shift capability, or at night when the crewed aircraft are grounded. Low-flying aircraft around mountains at night don’t really jive together, and that’s a place where the UAS would really strive.\n\nHost: What types of sensors and technologies are equipped to aid in wildland fire management?\n\nHill: So, for the ACERO flight demonstration, the aircraft I was operating was equipped with the Doodle Labs radio, which acted as a key node in a mesh network of ground radios operated out of these PAM cases we were testing. We also utilize our multirotor aircraft to monitor local weather in real time, equipping an aircraft with a radiosonde, which is the same payload that you would see on a weather balloon (w hile other crews were flying UAS, utilizing cameras to monitor the progression of the burn).\n\nHost: I’d love to talk about the PAMS that you have. Can you talk about the Portable Airspace Management System?\n\nHill: Sure. So, the Portable Airspace Management Systems, or PAMS cases, because we love our acronyms here at NASA, is essentially a situational awareness gold mine for UAS and wildfire crews.\n\nIt allows crews to preserve a block of airspace to operate in during the flight demonstration, when given the green light from our airspace approver, who in this case, was performed by individuals from CAL FIRE the UAS crews were able to see all active flights. Crews were also notified of an aircraft if it was going non-conforming or straight outside of its pre-approved flight area. The case has also received ADS-B [Automatic Dependent Surveillance-Broadcast] in, which allows crews to monitor the local manned traffic in the area.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-157"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 157 · Andres Almeida and Patrick Hill · excerpt"
+              },
+              "partLabel": "Drones on the Night Shift",
+              "exerciseGroup": "NOTES_THREE_WORDS",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_SHORT_ANSWER",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "To collect weather information, the team used a device called a _____.",
+          "options": null,
+          "answer": {
+            "acceptedAnswers": [
+              "radiosonde"
+            ]
+          },
+          "explanation": "Hill gọi thiết bị thu thông tin thời tiết là radiosonde.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 7,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/drones-on-the-night-shift-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 1877804,
+                "durationMs": 156456
+              },
+              "transcript": {
+                "text": "Host: So, can you tell us some advantages of using drones in wildland fire scenarios?\n\nHill: Sure. Let me start by laying out how things are currently done today. So UAS, or drones, are currently used for aerial ignition, where they would drop small pods, which ignite on the ground and start control burns. This manages the larger burns. In some scenarios, you’ll also have aerial ignition from crewed aircraft. In the more severe wildfires, you’ll have crewed aircraft coming in and dropping in tons of water or fire retardant. All of these aircraft are usually guided by an air boss who acts as a type of local airspace manager.\n\nAn important note is that during most of the burns today, when crewed aircraft are flying, the drones are not and then when the drones are flying, the crewed aircraft are not. Now, I’m not saying that we’re trying to completely replace all the crewed aircraft. That’s not what we’re trying to do here. What the drones are great at is dull, dirty, and dangerous jobs. We don’t really relate to wildfires as dull, but there are times where we can orbit our aircraft above a mountain for hours so ground crews could have a constant radio communication with each other.\n\nUAS are also utilized to monitor critical information like local weather or the progression of the fire in real time. In the future, we plan on utilizing our systems in a second shift capability, or at night when the crewed aircraft are grounded. Low-flying aircraft around mountains at night don’t really jive together, and that’s a place where the UAS would really strive.\n\nHost: What types of sensors and technologies are equipped to aid in wildland fire management?\n\nHill: So, for the ACERO flight demonstration, the aircraft I was operating was equipped with the Doodle Labs radio, which acted as a key node in a mesh network of ground radios operated out of these PAM cases we were testing. We also utilize our multirotor aircraft to monitor local weather in real time, equipping an aircraft with a radiosonde, which is the same payload that you would see on a weather balloon (w hile other crews were flying UAS, utilizing cameras to monitor the progression of the burn).\n\nHost: I’d love to talk about the PAMS that you have. Can you talk about the Portable Airspace Management System?\n\nHill: Sure. So, the Portable Airspace Management Systems, or PAMS cases, because we love our acronyms here at NASA, is essentially a situational awareness gold mine for UAS and wildfire crews.\n\nIt allows crews to preserve a block of airspace to operate in during the flight demonstration, when given the green light from our airspace approver, who in this case, was performed by individuals from CAL FIRE the UAS crews were able to see all active flights. Crews were also notified of an aircraft if it was going non-conforming or straight outside of its pre-approved flight area. The case has also received ADS-B [Automatic Dependent Surveillance-Broadcast] in, which allows crews to monitor the local manned traffic in the area.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-157"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 157 · Andres Almeida and Patrick Hill · excerpt"
+              },
+              "partLabel": "Drones on the Night Shift",
+              "exerciseGroup": "NOTES_THREE_WORDS",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "During the demonstration, crews could see all active flights after clearance.",
+          "options": [
+            {
+              "id": "A",
+              "text": "TRUE"
+            },
+            {
+              "id": "B",
+              "text": "FALSE"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Sau khi được cấp phép, các nhóm vận hành nhìn được những chuyến bay đang hoạt động.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 8,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/drones-on-the-night-shift-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 1877804,
+                "durationMs": 156456
+              },
+              "transcript": {
+                "text": "Host: So, can you tell us some advantages of using drones in wildland fire scenarios?\n\nHill: Sure. Let me start by laying out how things are currently done today. So UAS, or drones, are currently used for aerial ignition, where they would drop small pods, which ignite on the ground and start control burns. This manages the larger burns. In some scenarios, you’ll also have aerial ignition from crewed aircraft. In the more severe wildfires, you’ll have crewed aircraft coming in and dropping in tons of water or fire retardant. All of these aircraft are usually guided by an air boss who acts as a type of local airspace manager.\n\nAn important note is that during most of the burns today, when crewed aircraft are flying, the drones are not and then when the drones are flying, the crewed aircraft are not. Now, I’m not saying that we’re trying to completely replace all the crewed aircraft. That’s not what we’re trying to do here. What the drones are great at is dull, dirty, and dangerous jobs. We don’t really relate to wildfires as dull, but there are times where we can orbit our aircraft above a mountain for hours so ground crews could have a constant radio communication with each other.\n\nUAS are also utilized to monitor critical information like local weather or the progression of the fire in real time. In the future, we plan on utilizing our systems in a second shift capability, or at night when the crewed aircraft are grounded. Low-flying aircraft around mountains at night don’t really jive together, and that’s a place where the UAS would really strive.\n\nHost: What types of sensors and technologies are equipped to aid in wildland fire management?\n\nHill: So, for the ACERO flight demonstration, the aircraft I was operating was equipped with the Doodle Labs radio, which acted as a key node in a mesh network of ground radios operated out of these PAM cases we were testing. We also utilize our multirotor aircraft to monitor local weather in real time, equipping an aircraft with a radiosonde, which is the same payload that you would see on a weather balloon (w hile other crews were flying UAS, utilizing cameras to monitor the progression of the burn).\n\nHost: I’d love to talk about the PAMS that you have. Can you talk about the Portable Airspace Management System?\n\nHill: Sure. So, the Portable Airspace Management Systems, or PAMS cases, because we love our acronyms here at NASA, is essentially a situational awareness gold mine for UAS and wildfire crews.\n\nIt allows crews to preserve a block of airspace to operate in during the flight demonstration, when given the green light from our airspace approver, who in this case, was performed by individuals from CAL FIRE the UAS crews were able to see all active flights. Crews were also notified of an aircraft if it was going non-conforming or straight outside of its pre-approved flight area. The case has also received ADS-B [Automatic Dependent Surveillance-Broadcast] in, which allows crews to monitor the local manned traffic in the area.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-157"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 157 · Andres Almeida and Patrick Hill · excerpt"
+              },
+              "partLabel": "Drones on the Night Shift",
+              "exerciseGroup": "TRUE_FALSE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "The system ignored aircraft that went beyond the area they had permission to use.",
+          "options": [
+            {
+              "id": "A",
+              "text": "TRUE"
+            },
+            {
+              "id": "B",
+              "text": "FALSE"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Hệ thống gửi thông báo về máy bay ra ngoài khu vực đã được phép.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 9,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/drones-on-the-night-shift-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 1877804,
+                "durationMs": 156456
+              },
+              "transcript": {
+                "text": "Host: So, can you tell us some advantages of using drones in wildland fire scenarios?\n\nHill: Sure. Let me start by laying out how things are currently done today. So UAS, or drones, are currently used for aerial ignition, where they would drop small pods, which ignite on the ground and start control burns. This manages the larger burns. In some scenarios, you’ll also have aerial ignition from crewed aircraft. In the more severe wildfires, you’ll have crewed aircraft coming in and dropping in tons of water or fire retardant. All of these aircraft are usually guided by an air boss who acts as a type of local airspace manager.\n\nAn important note is that during most of the burns today, when crewed aircraft are flying, the drones are not and then when the drones are flying, the crewed aircraft are not. Now, I’m not saying that we’re trying to completely replace all the crewed aircraft. That’s not what we’re trying to do here. What the drones are great at is dull, dirty, and dangerous jobs. We don’t really relate to wildfires as dull, but there are times where we can orbit our aircraft above a mountain for hours so ground crews could have a constant radio communication with each other.\n\nUAS are also utilized to monitor critical information like local weather or the progression of the fire in real time. In the future, we plan on utilizing our systems in a second shift capability, or at night when the crewed aircraft are grounded. Low-flying aircraft around mountains at night don’t really jive together, and that’s a place where the UAS would really strive.\n\nHost: What types of sensors and technologies are equipped to aid in wildland fire management?\n\nHill: So, for the ACERO flight demonstration, the aircraft I was operating was equipped with the Doodle Labs radio, which acted as a key node in a mesh network of ground radios operated out of these PAM cases we were testing. We also utilize our multirotor aircraft to monitor local weather in real time, equipping an aircraft with a radiosonde, which is the same payload that you would see on a weather balloon (w hile other crews were flying UAS, utilizing cameras to monitor the progression of the burn).\n\nHost: I’d love to talk about the PAMS that you have. Can you talk about the Portable Airspace Management System?\n\nHill: Sure. So, the Portable Airspace Management Systems, or PAMS cases, because we love our acronyms here at NASA, is essentially a situational awareness gold mine for UAS and wildfire crews.\n\nIt allows crews to preserve a block of airspace to operate in during the flight demonstration, when given the green light from our airspace approver, who in this case, was performed by individuals from CAL FIRE the UAS crews were able to see all active flights. Crews were also notified of an aircraft if it was going non-conforming or straight outside of its pre-approved flight area. The case has also received ADS-B [Automatic Dependent Surveillance-Broadcast] in, which allows crews to monitor the local manned traffic in the area.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-157"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 157 · Andres Almeida and Patrick Hill · excerpt"
+              },
+              "partLabel": "Drones on the Night Shift",
+              "exerciseGroup": "TRUE_FALSE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "The system could monitor local crewed aircraft.",
+          "options": [
+            {
+              "id": "A",
+              "text": "TRUE"
+            },
+            {
+              "id": "B",
+              "text": "FALSE"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Hill nói thiết bị ADS-B giúp các nhóm theo dõi máy bay có người lái trong khu vực.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 10,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/drones-on-the-night-shift-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 1877804,
+                "durationMs": 156456
+              },
+              "transcript": {
+                "text": "Host: So, can you tell us some advantages of using drones in wildland fire scenarios?\n\nHill: Sure. Let me start by laying out how things are currently done today. So UAS, or drones, are currently used for aerial ignition, where they would drop small pods, which ignite on the ground and start control burns. This manages the larger burns. In some scenarios, you’ll also have aerial ignition from crewed aircraft. In the more severe wildfires, you’ll have crewed aircraft coming in and dropping in tons of water or fire retardant. All of these aircraft are usually guided by an air boss who acts as a type of local airspace manager.\n\nAn important note is that during most of the burns today, when crewed aircraft are flying, the drones are not and then when the drones are flying, the crewed aircraft are not. Now, I’m not saying that we’re trying to completely replace all the crewed aircraft. That’s not what we’re trying to do here. What the drones are great at is dull, dirty, and dangerous jobs. We don’t really relate to wildfires as dull, but there are times where we can orbit our aircraft above a mountain for hours so ground crews could have a constant radio communication with each other.\n\nUAS are also utilized to monitor critical information like local weather or the progression of the fire in real time. In the future, we plan on utilizing our systems in a second shift capability, or at night when the crewed aircraft are grounded. Low-flying aircraft around mountains at night don’t really jive together, and that’s a place where the UAS would really strive.\n\nHost: What types of sensors and technologies are equipped to aid in wildland fire management?\n\nHill: So, for the ACERO flight demonstration, the aircraft I was operating was equipped with the Doodle Labs radio, which acted as a key node in a mesh network of ground radios operated out of these PAM cases we were testing. We also utilize our multirotor aircraft to monitor local weather in real time, equipping an aircraft with a radiosonde, which is the same payload that you would see on a weather balloon (w hile other crews were flying UAS, utilizing cameras to monitor the progression of the burn).\n\nHost: I’d love to talk about the PAMS that you have. Can you talk about the Portable Airspace Management System?\n\nHill: Sure. So, the Portable Airspace Management Systems, or PAMS cases, because we love our acronyms here at NASA, is essentially a situational awareness gold mine for UAS and wildfire crews.\n\nIt allows crews to preserve a block of airspace to operate in during the flight demonstration, when given the green light from our airspace approver, who in this case, was performed by individuals from CAL FIRE the UAS crews were able to see all active flights. Crews were also notified of an aircraft if it was going non-conforming or straight outside of its pre-approved flight area. The case has also received ADS-B [Automatic Dependent Surveillance-Broadcast] in, which allows crews to monitor the local manned traffic in the area.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-157"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 157 · Andres Almeida and Patrick Hill · excerpt"
+              },
+              "partLabel": "Drones on the Night Shift",
+              "exerciseGroup": "TRUE_FALSE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        }
+      ],
+      "instructions": "You may replay the recording as needed.",
+      "topics": [
+        "Emergency response",
+        "Technology"
+      ]
+    }
+  ]
+}

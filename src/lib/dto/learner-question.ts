@@ -1,3 +1,5 @@
+import { isSentenceRewrite } from "@/lib/gym/catalog";
+import { projectReadingTask } from "@/lib/questions/reading-task";
 import type {
   ContentStatus,
   Difficulty,
@@ -19,6 +21,7 @@ import {
 import type { WritingRubricPresentation } from "@/lib/questions/writing-rubric-contract";
 import {
   projectListeningPresentation,
+  validateListeningMCQAnswerContract,
   type ListeningPresentationDTO,
 } from "@/lib/questions/listening-contract";
 
@@ -39,6 +42,7 @@ export type LearnerQuestionDTO = {
   rootWord: string | null;
   keyword: string | null;
   targetSentence: string | null;
+  transformation?: "GAP" | "SENTENCE";
   lineNumber: number | null;
   orderIndex: number;
   problemTitle: string | null;
@@ -47,11 +51,13 @@ export type LearnerQuestionDTO = {
   triosSentences: TriosSentences | null;
   writingRubric: WritingRubricPresentation | null;
   listeningPresentation: ListeningPresentationDTO | null;
+  readingTask?: NonNullable<ReturnType<typeof projectReadingTask>>;
 };
 
 export type LearnerProblemDTO = {
   id: string;
   title: string;
+  sourceTitle?: string | null;
   slug: string;
   skillType: SkillType;
   questionType: QuestionType;
@@ -86,6 +92,7 @@ export type LearnerQuestionSource = {
 export type LearnerProblemSource = {
   id: string;
   title: string;
+  sourceTitle?: string | null;
   slug: string;
   skillType: SkillType;
   questionType: QuestionType;
@@ -163,32 +170,10 @@ export function normalizeLearnerQuestionOptions(
     });
   }
 
-  const options = normalizeLearnerOptions(value);
   if (questionType === "LISTENING_MCQ") {
-    if (options.length !== 3 && options.length !== 4) return [];
-    const validIds = ["A", "B", "C", "D"];
-    const normalizedOptions = options.map((option) => ({
-      id: option.id.trim().toUpperCase(),
-      text: option.text.trim(),
-    }));
-    const ids = normalizedOptions.map((option) => option.id);
-    const uniqueIds = new Set(ids);
-    if (
-      uniqueIds.size !== ids.length ||
-      !ids.every((id) => validIds.includes(id)) ||
-      normalizedOptions.some(
-        (option) =>
-          option.text.length < 1 ||
-          option.text.length > 500 ||
-          /[\x00-\x1F\x7F-\x9F]/.test(option.text),
-      )
-    ) {
-      return [];
-    }
-    return normalizedOptions;
+    return validateListeningMCQAnswerContract(value, { correctOptionId: "A" }).options;
   }
-
-  return options;
+  return normalizeLearnerOptions(value);
 }
 
 export function toLearnerQuestionDTO(
@@ -201,12 +186,14 @@ export function toLearnerQuestionDTO(
       ? validateTriosSentences(question.metadata).sentences
       : null;
 
+  const readingTask = question.skillType === "READING" ? projectReadingTask(question.metadata) : undefined;
   const listeningPresentation = projectListeningPresentation(
     question.metadata,
     question.options,
     question.type
   );
 
+  const transformation = isSentenceRewrite(question, question.skillType);
   let options = normalizeLearnerQuestionOptions(question.type, question.options);
   if (question.type === "LISTENING_MCQ" && (!listeningPresentation || listeningPresentation.state === "UNAVAILABLE")) {
     options = [];
@@ -218,11 +205,12 @@ export function toLearnerQuestionDTO(
     skillType: question.skillType,
     difficulty: question.difficulty,
     prompt: question.prompt,
-    passage: question.passage,
+    passage: question.type.startsWith("LISTENING_") ? null : question.passage,
     options,
     rootWord: question.rootWord,
     keyword: question.keyword,
-    targetSentence: question.targetSentence,
+    targetSentence: transformation && question.targetSentence && !/_{2,}/.test(question.targetSentence) ? null : question.targetSentence,
+    ...(transformation ? { transformation: metadata.transformationAnswerMode === "GAP" ? "GAP" as const : "SENTENCE" as const } : {}),
     lineNumber: question.lineNumber,
     orderIndex: question.orderIndex,
     problemTitle: question.problem?.title ?? null,
@@ -232,6 +220,7 @@ export function toLearnerQuestionDTO(
     writingRubric:
       question.type === "WRITING_PROMPT" ? writingRubric : null,
     listeningPresentation,
+    ...(readingTask ? { readingTask } : {}),
   };
 }
 
@@ -242,6 +231,7 @@ export function toLearnerProblemDTO(
   return {
     id: problem.id,
     title: problem.title,
+    ...(problem.sourceTitle ? { sourceTitle: problem.sourceTitle } : {}),
     slug: problem.slug,
     skillType: problem.skillType,
     questionType: problem.questionType,

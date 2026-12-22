@@ -1,5 +1,5 @@
 import type { SubmissionResultPayload } from "@/lib/problem-types";
-import { normalizeReviewAnswerKey, normalizeReviewStudentAnswer } from "@/lib/submission-review-data";
+import { normalizeReviewAnswerKey, normalizeReviewPresentation, normalizeReviewStudentAnswer } from "@/lib/submission-review-data";
 
 const MAX_EXPLANATION_LENGTH = 4_000;
 
@@ -56,6 +56,21 @@ function parseResultPayload(value: unknown, questionIds?: string[]): SubmissionR
       explanation = answer.explanation;
     }
     const studentAnswer = questionIds ? undefined : normalizeReviewStudentAnswer(answer.studentAnswer);
+    const review = answer.readingReview;
+    if (review !== undefined && (!review || typeof review !== "object" ||
+      typeof review.correct !== "string" || !/^[A-D]$/.test(review.correct) ||
+      (review.selected !== null && (typeof review.selected !== "string" || !/^[A-D]$/.test(review.selected))))) {
+      throw new Error("Invalid Reading review");
+    }
+    const listeningKey = answer.listeningKey;
+    if (listeningKey !== undefined && (typeof listeningKey !== "string" || !listeningKey.trim() || listeningKey.length > 120)) {
+      throw new Error("Invalid Listening review");
+    }
+    const practiceReview = answer.practiceReview;
+    const isReviewText = (value: unknown) => value === null || typeof value === "string" && value.length <= MAX_EXPLANATION_LENGTH;
+    if (practiceReview !== undefined && (!practiceReview || typeof practiceReview !== "object" ||
+      !isReviewText(practiceReview.selected) || !isReviewText(practiceReview.correct))) throw new Error("Invalid practice review");
+    const presentation = normalizeReviewPresentation(answer.presentation);
     normalizedAnswers.push({
       questionId: answer.questionId,
       isCorrect: answer.isCorrect,
@@ -63,6 +78,12 @@ function parseResultPayload(value: unknown, questionIds?: string[]): SubmissionR
       ...(explanation ? { explanation } : {}),
       ...(studentAnswer !== undefined ? { studentAnswer } : {}),
       ...normalizeReviewAnswerKey(answer),
+      ...(presentation ? { presentation } : {}),
+      ...(listeningKey ? { listeningKey } : {}),
+      ...(practiceReview ? { practiceReview: { selected: practiceReview.selected, correct: practiceReview.correct } } : {}),
+      ...(answer.reviewUnavailable === true ? { reviewUnavailable: true } : {}),
+      ...(typeof answer.studentResponse === "string" ? { studentResponse: answer.studentResponse } : {}),
+      ...(review ? { readingReview: { selected: review.selected, correct: review.correct } } : {}),
     });
   }
 

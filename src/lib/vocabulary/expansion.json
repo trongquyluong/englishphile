@@ -1,0 +1,928 @@
+[
+  {
+    "id": "c1-corroborate",
+    "level": "C1",
+    "kind": "word",
+    "topic": "Lập luận và học thuật",
+    "term": "corroborate",
+    "meaning": "xác nhận bằng chứng độc lập",
+    "gaps": [
+      {
+        "sentence": "The editor waited for a second witness to ___ the account.",
+        "answers": [
+          "corroborate"
+        ]
+      },
+      {
+        "sentence": "The lab ran another trial to ___ the initial findings.",
+        "answers": [
+          "corroborate"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-mitigate",
+    "level": "C1",
+    "kind": "word",
+    "topic": "Lập luận và học thuật",
+    "term": "mitigate",
+    "meaning": "giảm mức độ nghiêm trọng của tác động",
+    "gaps": [
+      {
+        "sentence": "Planting trees can ___ the effects of summer heat.",
+        "answers": [
+          "mitigate"
+        ]
+      },
+      {
+        "sentence": "The new barriers should ___ the noise from the motorway.",
+        "answers": [
+          "mitigate"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-scrutinise",
+    "level": "C1",
+    "kind": "word",
+    "topic": "Lập luận và học thuật",
+    "term": "scrutinise",
+    "meaning": "xem xét kỹ lưỡng để phát hiện vấn đề",
+    "gaps": [
+      {
+        "sentence": "The auditors will ___ every expense over the limit.",
+        "answers": [
+          "scrutinise",
+          "scrutinize"
+        ]
+      },
+      {
+        "sentence": "Before quoting the survey, journalists should ___ its methodology.",
+        "answers": [
+          "scrutinise",
+          "scrutinize"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-plausible",
+    "level": "C1",
+    "kind": "word",
+    "topic": "Lập luận và học thuật",
+    "term": "plausible",
+    "meaning": "có vẻ hợp lý, đáng tin",
+    "gaps": [
+      {
+        "sentence": "The witness offered a ___ explanation for the delay.",
+        "answers": [
+          "plausible"
+        ]
+      },
+      {
+        "sentence": "Of the three accounts, this is the most ___.",
+        "answers": [
+          "plausible"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-discrepancy",
+    "level": "C1",
+    "kind": "word",
+    "topic": "Lập luận và học thuật",
+    "term": "discrepancy",
+    "meaning": "sự chênh lệch giữa những thứ lẽ ra phải khớp",
+    "gaps": [
+      {
+        "sentence": "The accountant found a ___ between the two totals.",
+        "answers": [
+          "discrepancy"
+        ]
+      },
+      {
+        "sentence": "The report does not explain the ___ in the attendance figures.",
+        "answers": [
+          "discrepancy"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-tentative",
+    "level": "C1",
+    "kind": "word",
+    "topic": "Lập luận và học thuật",
+    "term": "tentative",
+    "meaning": "tạm thời, còn có thể thay đổi",
+    "gaps": [
+      {
+        "sentence": "The teachers agreed on a ___ date for the trial.",
+        "answers": [
+          "tentative"
+        ]
+      },
+      {
+        "sentence": "The researchers drew a ___ conclusion from the small sample.",
+        "answers": [
+          "tentative"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-address-a-concern",
+    "level": "C1",
+    "kind": "collocation",
+    "topic": "Phân tích và tranh luận",
+    "term": "address a concern",
+    "meaning": "giải đáp hoặc xử lý một mối lo ngại",
+    "gaps": [
+      {
+        "sentence": "The headteacher added a meeting to ___ raised by parents.",
+        "answers": [
+          "address a concern"
+        ]
+      },
+      {
+        "sentence": "The revised proposal must ___ about access for rural students.",
+        "answers": [
+          "address a concern"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-bear-in-mind",
+    "level": "C1",
+    "kind": "collocation",
+    "topic": "Phân tích và tranh luận",
+    "term": "bear in mind",
+    "meaning": "ghi nhớ, lưu ý khi cân nhắc",
+    "gaps": [
+      {
+        "sentence": "We should ___ that the figures exclude weekend journeys.",
+        "answers": [
+          "bear in mind"
+        ]
+      },
+      {
+        "sentence": "When comparing prices, ___ the cost of delivery.",
+        "answers": [
+          "bear in mind"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-draw-an-analogy",
+    "level": "C1",
+    "kind": "collocation",
+    "topic": "Phân tích và tranh luận",
+    "term": "draw an analogy",
+    "meaning": "nêu một phép so sánh tương đồng để minh hoạ",
+    "gaps": [
+      {
+        "sentence": "The lecturer tried to ___ between the immune system and a security team.",
+        "answers": [
+          "draw an analogy"
+        ]
+      },
+      {
+        "sentence": "You can ___ with cooking to explain why order matters.",
+        "answers": [
+          "draw an analogy"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-undermine-confidence",
+    "level": "C1",
+    "kind": "collocation",
+    "topic": "Phân tích và tranh luận",
+    "term": "undermine confidence",
+    "meaning": "làm suy giảm lòng tin",
+    "gaps": [
+      {
+        "sentence": "Repeated delays could ___ in the new service.",
+        "answers": [
+          "undermine confidence"
+        ]
+      },
+      {
+        "sentence": "Even a small accounting error can ___ in the report.",
+        "answers": [
+          "undermine confidence"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-strike-a-balance",
+    "level": "C1",
+    "kind": "collocation",
+    "topic": "Phân tích và tranh luận",
+    "term": "strike a balance",
+    "meaning": "đạt sự cân bằng giữa các nhu cầu",
+    "gaps": [
+      {
+        "sentence": "The policy must ___ between convenience and privacy.",
+        "answers": [
+          "strike a balance"
+        ]
+      },
+      {
+        "sentence": "The teacher tried to ___ between timely feedback and a manageable workload.",
+        "answers": [
+          "strike a balance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-shed-light-on",
+    "level": "C1",
+    "kind": "collocation",
+    "topic": "Phân tích và tranh luận",
+    "term": "shed light on",
+    "meaning": "làm sáng tỏ",
+    "gaps": [
+      {
+        "sentence": "The interviews may ___ why so many students left the club.",
+        "answers": [
+          "shed light on"
+        ]
+      },
+      {
+        "sentence": "The newly released letters ___ the origins of the agreement.",
+        "answers": [
+          "shed light on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-iron-out",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc và lập luận",
+    "term": "iron out",
+    "meaning": "giải quyết những vướng mắc còn lại",
+    "gaps": [
+      {
+        "sentence": "We need one more meeting to ___ the remaining differences.",
+        "answers": [
+          "iron out"
+        ]
+      },
+      {
+        "sentence": "The developers stayed late to ___ a few problems with the checkout.",
+        "answers": [
+          "iron out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-phase-out",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc và lập luận",
+    "term": "phase out",
+    "meaning": "loại bỏ dần",
+    "gaps": [
+      {
+        "sentence": "The city plans to ___ its old diesel buses by 2030.",
+        "answers": [
+          "phase out"
+        ]
+      },
+      {
+        "sentence": "The museum will ___ paper tickets once the new system works.",
+        "answers": [
+          "phase out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-stem-from",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc và lập luận",
+    "term": "stem from",
+    "meaning": "bắt nguồn từ",
+    "gaps": [
+      {
+        "sentence": "Many of the complaints ___ confusion about the new schedule.",
+        "answers": [
+          "stem from"
+        ]
+      },
+      {
+        "sentence": "The differences in cost ___ the way each team stores its data.",
+        "answers": [
+          "stem from"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-follow-through",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc và lập luận",
+    "term": "follow through",
+    "meaning": "thực hiện đến cùng điều đã bắt đầu hoặc hứa",
+    "gaps": [
+      {
+        "sentence": "The council has made a promise, but will it ___?",
+        "answers": [
+          "follow through"
+        ]
+      },
+      {
+        "sentence": "Making a plan is easy if you never have to ___.",
+        "answers": [
+          "follow through"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-branch-out",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc và lập luận",
+    "term": "branch out",
+    "meaning": "mở rộng sang một lĩnh vực mới",
+    "gaps": [
+      {
+        "sentence": "The bookshop decided to ___ into hosting language workshops.",
+        "answers": [
+          "branch out"
+        ]
+      },
+      {
+        "sentence": "After years of portraits, the artist wants to ___ into landscapes.",
+        "answers": [
+          "branch out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-brush-aside",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc và lập luận",
+    "term": "brush aside",
+    "meaning": "gạt đi mà không cân nhắc đúng mức",
+    "gaps": [
+      {
+        "sentence": "The chair tried to ___ the objections without discussing them.",
+        "answers": [
+          "brush aside"
+        ]
+      },
+      {
+        "sentence": "Experts warned the developers not to ___ residents' fears.",
+        "answers": [
+          "brush aside"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-obdurate",
+    "level": "C2",
+    "kind": "word",
+    "topic": "Sắc thái lập luận",
+    "term": "obdurate",
+    "meaning": "cứng đầu, khăng khăng không chịu thay đổi",
+    "gaps": [
+      {
+        "sentence": "The landlord remained ___ despite repeated offers of compromise.",
+        "answers": [
+          "obdurate"
+        ]
+      },
+      {
+        "sentence": "She grew more ___ as her colleagues urged her to reconsider.",
+        "answers": [
+          "obdurate"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-inchoate",
+    "level": "C2",
+    "kind": "word",
+    "topic": "Sắc thái lập luận",
+    "term": "inchoate",
+    "meaning": "mới manh nha, chưa định hình rõ",
+    "gaps": [
+      {
+        "sentence": "At that point the movement consisted of little more than an ___ set of grievances.",
+        "answers": [
+          "inchoate"
+        ]
+      },
+      {
+        "sentence": "The notes capture the poet's ___ ideas before they became a coherent argument.",
+        "answers": [
+          "inchoate"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-tendentious",
+    "level": "C2",
+    "kind": "word",
+    "topic": "Sắc thái lập luận",
+    "term": "tendentious",
+    "meaning": "thiên lệch nhằm cổ súy một lập trường",
+    "gaps": [
+      {
+        "sentence": "A ___ account of the dispute omits every fact that helps the other side.",
+        "answers": [
+          "tendentious"
+        ]
+      },
+      {
+        "sentence": "The historian criticised the documentary for its ___ use of quotations.",
+        "answers": [
+          "tendentious"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-circumspect",
+    "level": "C2",
+    "kind": "word",
+    "topic": "Sắc thái lập luận",
+    "term": "circumspect",
+    "meaning": "thận trọng, cân nhắc kỹ trước khi hành động",
+    "gaps": [
+      {
+        "sentence": "After two failed launches, investors were ___ about funding a third.",
+        "answers": [
+          "circumspect"
+        ]
+      },
+      {
+        "sentence": "The judge was deliberately ___ in her public remarks.",
+        "answers": [
+          "circumspect"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-recalcitrant",
+    "level": "C2",
+    "kind": "word",
+    "topic": "Sắc thái lập luận",
+    "term": "recalcitrant",
+    "meaning": "bất tuân hoặc khó kiểm soát dù đã nhiều lần can thiệp",
+    "gaps": [
+      {
+        "sentence": "The negotiator spent weeks trying to reach an agreement with the ___ faction.",
+        "answers": [
+          "recalcitrant"
+        ]
+      },
+      {
+        "sentence": "The trainer designed a separate routine for the most ___ dogs.",
+        "answers": [
+          "recalcitrant"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-ephemeral",
+    "level": "C2",
+    "kind": "word",
+    "topic": "Sắc thái lập luận",
+    "term": "ephemeral",
+    "meaning": "chỉ tồn tại trong thời gian rất ngắn",
+    "gaps": [
+      {
+        "sentence": "The artwork relied on shadows to create an ___ image.",
+        "answers": [
+          "ephemeral"
+        ]
+      },
+      {
+        "sentence": "Years of work went into a performance whose public fame proved ___.",
+        "answers": [
+          "ephemeral"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-invite-opprobrium",
+    "level": "C2",
+    "kind": "collocation",
+    "topic": "Chính sách và phản biện",
+    "term": "invite opprobrium",
+    "meaning": "chuốc lấy sự lên án công khai",
+    "gaps": [
+      {
+        "sentence": "A minister who mocks those affected by a crisis is likely to ___.",
+        "answers": [
+          "invite opprobrium"
+        ]
+      },
+      {
+        "sentence": "The board feared that defending the award would ___.",
+        "answers": [
+          "invite opprobrium"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-adduce-evidence",
+    "level": "C2",
+    "kind": "collocation",
+    "topic": "Chính sách và phản biện",
+    "term": "adduce evidence",
+    "meaning": "đưa ra chứng cứ để lập luận",
+    "gaps": [
+      {
+        "sentence": "The defendant may ___ in support of her version of events.",
+        "answers": [
+          "adduce evidence"
+        ]
+      },
+      {
+        "sentence": "The critic could ___ from the early drafts to substantiate the claim.",
+        "answers": [
+          "adduce evidence"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-repudiate-a-claim",
+    "level": "C2",
+    "kind": "collocation",
+    "topic": "Chính sách và phản biện",
+    "term": "repudiate a claim",
+    "meaning": "bác bỏ dứt khoát một tuyên bố",
+    "gaps": [
+      {
+        "sentence": "The spokesperson issued a statement to ___ made in the documentary.",
+        "answers": [
+          "repudiate a claim"
+        ]
+      },
+      {
+        "sentence": "The researchers were quick to ___ that their study had established causation.",
+        "answers": [
+          "repudiate a claim"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-engender-mistrust",
+    "level": "C2",
+    "kind": "collocation",
+    "topic": "Chính sách và phản biện",
+    "term": "engender mistrust",
+    "meaning": "gây ra sự ngờ vực",
+    "gaps": [
+      {
+        "sentence": "Secret negotiations can ___ among groups excluded from them.",
+        "answers": [
+          "engender mistrust"
+        ]
+      },
+      {
+        "sentence": "An inconsistent appeals process is likely to ___ across the organisation.",
+        "answers": [
+          "engender mistrust"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-betray-a-prejudice",
+    "level": "C2",
+    "kind": "collocation",
+    "topic": "Chính sách và phản biện",
+    "term": "betray a prejudice",
+    "meaning": "vô tình bộc lộ một định kiến",
+    "gaps": [
+      {
+        "sentence": "Passing remarks can ___ that speakers would never openly admit.",
+        "answers": [
+          "betray a prejudice"
+        ]
+      },
+      {
+        "sentence": "The reviewer's choice of examples seemed to ___ against practical subjects.",
+        "answers": [
+          "betray a prejudice"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-perpetuate-an-injustice",
+    "level": "C2",
+    "kind": "collocation",
+    "topic": "Chính sách và phản biện",
+    "term": "perpetuate an injustice",
+    "meaning": "duy trì hoặc kéo dài sự bất công",
+    "gaps": [
+      {
+        "sentence": "Keeping the old rules would ___ that the inquiry had already documented.",
+        "answers": [
+          "perpetuate an injustice"
+        ]
+      },
+      {
+        "sentence": "The authors warned that an apparently neutral procedure could ___ for another generation.",
+        "answers": [
+          "perpetuate an injustice"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-palm-off",
+    "level": "C2",
+    "kind": "phrasal",
+    "topic": "Sắc thái trong hành động",
+    "term": "palm off",
+    "meaning": "đẩy thứ kém chất lượng hoặc giả cho người khác",
+    "gaps": [
+      {
+        "sentence": "The broker tried to ___ a forged painting on an inexperienced collector.",
+        "answers": [
+          "palm off"
+        ]
+      },
+      {
+        "sentence": "They could not ___ the damaged goods on a customer who checked every item.",
+        "answers": [
+          "palm off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-eke-out",
+    "level": "C2",
+    "kind": "phrasal",
+    "topic": "Sắc thái trong hành động",
+    "term": "eke out",
+    "meaning": "chật vật xoay xở để duy trì",
+    "gaps": [
+      {
+        "sentence": "The villagers managed to ___ a living on the poor soil.",
+        "answers": [
+          "eke out"
+        ]
+      },
+      {
+        "sentence": "Unable to find steady work, he had to ___ an income by repairing bicycles.",
+        "answers": [
+          "eke out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-mull-over",
+    "level": "C2",
+    "kind": "phrasal",
+    "topic": "Sắc thái trong hành động",
+    "term": "mull over",
+    "meaning": "suy tính kỹ trong một thời gian",
+    "gaps": [
+      {
+        "sentence": "May I take the weekend to ___ your proposal?",
+        "answers": [
+          "mull over"
+        ]
+      },
+      {
+        "sentence": "The novelist liked to ___ a scene for days before writing it.",
+        "answers": [
+          "mull over"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-squirrel-away",
+    "level": "C2",
+    "kind": "phrasal",
+    "topic": "Sắc thái trong hành động",
+    "term": "squirrel away",
+    "meaning": "âm thầm cất dành để dùng sau",
+    "gaps": [
+      {
+        "sentence": "She would ___ a few coins each week for an emergency.",
+        "answers": [
+          "squirrel away"
+        ]
+      },
+      {
+        "sentence": "He tried to ___ enough cash to repair the roof before winter.",
+        "answers": [
+          "squirrel away"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-rake-up",
+    "level": "C2",
+    "kind": "phrasal",
+    "topic": "Sắc thái trong hành động",
+    "term": "rake up",
+    "meaning": "khơi lại chuyện cũ khó chịu",
+    "gaps": [
+      {
+        "sentence": "The opposition promised not to ___ grievances from the previous campaign.",
+        "answers": [
+          "rake up"
+        ]
+      },
+      {
+        "sentence": "There was no need to ___ a quarrel the families had settled years ago.",
+        "answers": [
+          "rake up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-peter-out",
+    "level": "C2",
+    "kind": "phrasal",
+    "topic": "Sắc thái trong hành động",
+    "term": "peter out",
+    "meaning": "yếu dần rồi dứt hẳn",
+    "gaps": [
+      {
+        "sentence": "Without volunteers, interest in the project began to ___.",
+        "answers": [
+          "peter out"
+        ]
+      },
+      {
+        "sentence": "The applause took several minutes to ___ after the final song.",
+        "answers": [
+          "peter out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-a-pyrrhic-victory",
+    "level": "C2",
+    "kind": "expression",
+    "topic": "Thành ngữ trong tranh luận",
+    "term": "a Pyrrhic victory",
+    "meaning": "chiến thắng phải trả giá quá đắt",
+    "gaps": [
+      {
+        "sentence": "The lawsuit was ___ because the firm won the case but lost its biggest client.",
+        "answers": [
+          "a Pyrrhic victory"
+        ]
+      },
+      {
+        "sentence": "Defending the outpost proved ___ after half the fleet was destroyed.",
+        "answers": [
+          "a Pyrrhic victory"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-the-fly-in-the-ointment",
+    "level": "C2",
+    "kind": "expression",
+    "topic": "Thành ngữ trong tranh luận",
+    "term": "the fly in the ointment",
+    "meaning": "điểm vướng làm hỏng một việc tưởng chừng suôn sẻ",
+    "gaps": [
+      {
+        "sentence": "The flat had everything we wanted, but the short lease was ___.",
+        "answers": [
+          "the fly in the ointment"
+        ]
+      },
+      {
+        "sentence": "Everyone supported the plan; ___ was that nobody could finance it.",
+        "answers": [
+          "the fly in the ointment"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-a-poisoned-chalice",
+    "level": "C2",
+    "kind": "expression",
+    "topic": "Thành ngữ trong tranh luận",
+    "term": "a poisoned chalice",
+    "meaning": "cơ hội hoặc trọng trách hấp dẫn nhưng dễ mang hoạ",
+    "gaps": [
+      {
+        "sentence": "The promotion was ___: she would inherit a failing business and no budget.",
+        "answers": [
+          "a poisoned chalice"
+        ]
+      },
+      {
+        "sentence": "For the incoming director, the prestigious post turned out to be ___.",
+        "answers": [
+          "a poisoned chalice"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-a-curate-s-egg",
+    "level": "C2",
+    "kind": "expression",
+    "topic": "Thành ngữ trong tranh luận",
+    "term": "a curate's egg",
+    "meaning": "thứ có phần hay nhưng xét chung còn nhiều khuyết điểm",
+    "gaps": [
+      {
+        "sentence": "The documentary was ___, with brilliant interviews and a confused ending.",
+        "answers": [
+          "a curate's egg"
+        ]
+      },
+      {
+        "sentence": "The festival proved ___: a few excellent performances amid long delays.",
+        "answers": [
+          "a curate's egg"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-sail-close-to-the-wind",
+    "level": "C2",
+    "kind": "expression",
+    "topic": "Thành ngữ trong tranh luận",
+    "term": "sail close to the wind",
+    "meaning": "hành động sát ranh giới có thể chấp nhận",
+    "gaps": [
+      {
+        "sentence": "The newspaper continued to ___ with reports based on anonymous accusations.",
+        "answers": [
+          "sail close to the wind"
+        ]
+      },
+      {
+        "sentence": "Their sales team knew it would ___ if it advertised results before the tests were complete.",
+        "answers": [
+          "sail close to the wind"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-throw-down-the-gauntlet",
+    "level": "C2",
+    "kind": "expression",
+    "topic": "Thành ngữ trong tranh luận",
+    "term": "throw down the gauntlet",
+    "meaning": "công khai thách thức ai đó",
+    "gaps": [
+      {
+        "sentence": "The union chose to ___ by demanding a public debate.",
+        "answers": [
+          "throw down the gauntlet"
+        ]
+      },
+      {
+        "sentence": "When the rival school invited them to defend their title, it decided to ___.",
+        "answers": [
+          "throw down the gauntlet"
+        ]
+      }
+    ]
+  }
+]

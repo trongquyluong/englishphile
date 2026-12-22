@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 import {
   getContestListeningTranscriptReviews,
   getDiagnosticListeningTranscriptReviews,
-  getPracticeListeningTranscriptReviews,
+  practiceSnapshotTranscripts,
   type ListeningTranscriptReviewDb,
 } from "@/lib/listening-transcript-review";
 
@@ -68,9 +68,12 @@ function contestSection(
   };
 }
 
+function snapshot(questionId: string, listeningMetadataValue = listeningMetadata()) {
+  return { questionId, reviewSnapshot: { version: 1, revision: questionId, listening: true, listeningMetadata: listeningMetadataValue } };
+}
+
 function createDb() {
   return {
-    submission: { findFirst: vi.fn().mockResolvedValue(null) },
     diagnosticAttempt: { findFirst: vi.fn().mockResolvedValue(null) },
     contestAttempt: { findFirst: vi.fn().mockResolvedValue(null) },
     question: { findMany: vi.fn().mockResolvedValue([]) },
@@ -85,89 +88,21 @@ describe("authorized Listening transcript review loaders", () => {
   it("does not read or disclose transcripts when learner Listening is disabled", async () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
     const db = createDb();
-    expect(await getPracticeListeningTranscriptReviews({ submissionId: "s", userId: "u" }, db)).toEqual([]);
+    expect(practiceSnapshotTranscripts("ACCEPTED", [snapshot("q")])).toEqual([]);
     expect(await getDiagnosticListeningTranscriptReviews({ attemptId: "a", userId: "u" }, db)).toEqual([]);
     expect(await getContestListeningTranscriptReviews({ attemptId: "a", contestId: "c", userId: "u" }, db)).toEqual([]);
-    expect(db.submission.findFirst).not.toHaveBeenCalled();
     expect(db.diagnosticAttempt.findFirst).not.toHaveBeenCalled();
     expect(db.contestAttempt.findFirst).not.toHaveBeenCalled();
   });
 
-  it("returns the exact safe DTO for an owned persisted practice submission", async () => {
-    const db = createDb();
-    db.submission.findFirst.mockResolvedValue({
-      id: "submission-1",
-      userId: "user-1",
-      problemId: "problem-1",
-      status: "ACCEPTED",
-      submissionAnswers: [{ questionId: "question-1" }],
-    });
-    db.question.findMany.mockResolvedValue([
-      publishedQuestion("question-1", "problem-1"),
-    ]);
-
-    const result = await getPracticeListeningTranscriptReviews(
-      { submissionId: "submission-1", userId: "user-1" },
-      db,
-    );
-
+  it("projects only saved listening metadata and never includes its private fields", () => {
+    const result = practiceSnapshotTranscripts("ACCEPTED", [snapshot("q")]);
     expect(result).toEqual([{
-      partLabel: "Part 1",
-      languageTag: "en",
-      transcript: "Speaker A: Hello.\nSpeaker B: Hi.",
+      partLabel: "Part 1", languageTag: "en", transcript: "Speaker A: Hello.\nSpeaker B: Hi.",
     }]);
-    expect(JSON.stringify(result)).not.toMatch(
-      /assetRef|evidenceRef|rights|answer|correct|byteLength|durationMs|attribution/i,
-    );
-    expect(db.submission.findFirst).toHaveBeenCalledWith({
-      where: { id: "submission-1", userId: "user-1" },
-      select: {
-        status: true,
-        problemId: true,
-        submissionAnswers: {
-          select: { questionId: true },
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-        },
-      },
-    });
-    expect(db.question.findMany).toHaveBeenCalledWith({
-      where: {
-        id: { in: ["question-1"] },
-        problemId: "problem-1",
-        type: { in: ["LISTENING_MCQ", "LISTENING_SHORT_ANSWER"] },
-        contentStatus: "PUBLISHED",
-        problem: { contentStatus: "PUBLISHED" },
-      },
-      select: {
-        id: true,
-        problemId: true,
-        type: true,
-        contentStatus: true,
-        metadata: true,
-        problem: { select: { contentStatus: true } },
-      },
-    });
-  });
-
-  it.each([
-    ["missing", null],
-    ["foreign", null],
-    ["incomplete", {
-      id: "submission-1",
-      userId: "user-1",
-      problemId: "problem-1",
-      status: "IN_PROGRESS",
-      submissionAnswers: [{ questionId: "question-1" }],
-    }],
-  ])("fails closed for a %s practice submission", async (_label, submission) => {
-    const db = createDb();
-    db.submission.findFirst.mockResolvedValue(submission);
-
-    await expect(getPracticeListeningTranscriptReviews(
-      { submissionId: "submission-1", userId: "user-1" },
-      db,
-    )).resolves.toEqual([]);
-    expect(db.question.findMany).not.toHaveBeenCalled();
+    expect(JSON.stringify(result)).not.toMatch(/assetRef|evidenceRef|rights|answer|correct|byteLength|durationMs|attribution/i);
+    expect(practiceSnapshotTranscripts("IN_PROGRESS", [snapshot("q")])).toEqual([]);
+    expect(practiceSnapshotTranscripts("ACCEPTED", [{ questionId: "legacy", reviewSnapshot: null }])).toEqual([]);
   });
 
   it("requires an owned finalized diagnostic attempt with completedAt", async () => {
@@ -321,28 +256,6 @@ describe("authorized Listening transcript review loaders", () => {
     expect(db.contestSection.findMany).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ["question", "ARCHIVED", "PUBLISHED"],
-    ["problem", "PUBLISHED", "NEEDS_REVIEW"],
-  ])("does not disclose an unavailable %s", async (_label, questionStatus, problemStatus) => {
-    const db = createDb();
-    db.submission.findFirst.mockResolvedValue({
-      status: "WRONG_ANSWER",
-      problemId: "problem-1",
-      submissionAnswers: [{ questionId: "question-1" }],
-    });
-    db.question.findMany.mockResolvedValue([{
-      ...publishedQuestion("question-1", "problem-1"),
-      contentStatus: questionStatus,
-      problem: { contentStatus: problemStatus },
-    }]);
-
-    await expect(getPracticeListeningTranscriptReviews(
-      { submissionId: "submission-1", userId: "user-1" },
-      db,
-    )).resolves.toEqual([]);
-  });
-
   it("deduplicates an identical asset and preserves first-recorded asset order", async () => {
     const db = createDb();
     db.diagnosticAttempt.findFirst.mockResolvedValue({
@@ -378,27 +291,13 @@ describe("authorized Listening transcript review loaders", () => {
     ["attribution", (metadata: ReturnType<typeof listeningMetadata>) => { metadata.listening.attribution.displayText = "Different attribution."; }],
     ["rights classification", (metadata: ReturnType<typeof listeningMetadata>) => { metadata.listening.rights.classification = "COMMISSIONED"; }],
     ["rights evidence", (metadata: ReturnType<typeof listeningMetadata>) => { metadata.listening.rights.evidenceRef = "rights:listening/other/v1"; }],
-  ])("fails the complete repeated-asset group on conflicting %s", async (_label, mutate) => {
-    const db = createDb();
-    db.submission.findFirst.mockResolvedValue({
-      status: "PARTIAL",
-      problemId: "problem-1",
-      submissionAnswers: [{ questionId: "q-1" }, { questionId: "q-2" }],
-    });
+  ])("fails the complete repeated-asset group on conflicting %s", (_label, mutate) => {
     const conflicting = listeningMetadata();
     mutate(conflicting);
-    db.question.findMany.mockResolvedValue([
-      publishedQuestion("q-1", "problem-1"),
-      publishedQuestion("q-2", "problem-1", conflicting),
-    ]);
-
-    await expect(getPracticeListeningTranscriptReviews(
-      { submissionId: "submission-1", userId: "user-1" },
-      db,
-    )).resolves.toEqual([]);
+    expect(practiceSnapshotTranscripts("PARTIAL", [snapshot("q-1"), snapshot("q-2", conflicting)])).toEqual([]);
   });
 
-  it("fails an unavailable repeated-asset group and never invokes inherited or accessor fields", async () => {
+  it("fails an unavailable repeated-asset group and never invokes inherited or accessor fields", () => {
     let getterCalls = 0;
     const invalidAudio = Object.create(listeningMetadata().listening.audio) as Record<string, unknown>;
     invalidAudio.assetRef = "/media/listening/pilot-001/dialogue-01-v1.mp3";
@@ -411,21 +310,7 @@ describe("authorized Listening transcript review loaders", () => {
     });
     const invalid = listeningMetadata();
     invalid.listening.audio = invalidAudio as typeof invalid.listening.audio;
-    const db = createDb();
-    db.submission.findFirst.mockResolvedValue({
-      status: "NEEDS_REVIEW",
-      problemId: "problem-1",
-      submissionAnswers: [{ questionId: "q-1" }, { questionId: "q-2" }],
-    });
-    db.question.findMany.mockResolvedValue([
-      publishedQuestion("q-1", "problem-1"),
-      publishedQuestion("q-2", "problem-1", invalid),
-    ]);
-
-    await expect(getPracticeListeningTranscriptReviews(
-      { submissionId: "submission-1", userId: "user-1" },
-      db,
-    )).resolves.toEqual([]);
+    expect(practiceSnapshotTranscripts("NEEDS_REVIEW", [snapshot("q-1"), snapshot("q-2", invalid)])).toEqual([]);
     expect(getterCalls).toBe(0);
   });
 

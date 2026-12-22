@@ -1,3 +1,5 @@
+import { readBoundedRequestBytes } from "@/lib/security/request-body";
+import { hasRepeatedReadingChoice } from "@/lib/questions/reading-task";
 import type { QuestionType } from "@prisma/client";
 
 type FormEntry = readonly [string, FormDataEntryValue];
@@ -12,6 +14,8 @@ export const PRACTICE_INPUT_LIMITS = {
   maxAnswerBytes: 16 * 1024,
   maxAnswersBytes: 64 * 1024,
 } as const;
+
+export const MINIMIZED_SUBMISSION_ANSWERS = Object.freeze({ version: 1 as const });
 
 const FORBIDDEN_PROPERTY_NAMES = new Set(["__proto__", "prototype", "constructor"]);
 
@@ -37,56 +41,10 @@ function parseIdentifier(value: unknown): string {
   return value;
 }
 
-async function cancelReader(reader: ReadableStreamDefaultReader<Uint8Array>) {
-  try {
-    await reader.cancel();
-  } catch {
-    // Cancellation is best-effort; the request still fails closed.
-  }
-}
-
 /** Read and UTF-8 decode a request body without buffering beyond maxBodyBytes. */
-export async function readBoundedPracticeRequestBody(request: Request): Promise<string> {
-  const declaredLength = request.headers.get("content-length")?.trim();
-  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > PRACTICE_INPUT_LIMITS.maxBodyBytes) {
-    if (request.body) {
-      try {
-        await request.body.cancel();
-      } catch {
-        // Cancellation is best-effort; no body bytes are consumed here.
-      }
-    }
-    return invalid();
-  }
-
-  const reader = request.body?.getReader();
-  if (!reader) return invalid();
-  const chunks: Uint8Array[] = [];
-  let totalBytes = 0;
+export async function readBoundedPracticeRequestBody(request: Request, maxBodyBytes = PRACTICE_INPUT_LIMITS.maxBodyBytes): Promise<string> {
   try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!(value instanceof Uint8Array)) return invalid();
-      totalBytes += value.byteLength;
-      if (totalBytes > PRACTICE_INPUT_LIMITS.maxBodyBytes) {
-        await cancelReader(reader);
-        return invalid();
-      }
-      chunks.push(value);
-    }
-  } catch {
-    return invalid();
-  }
-
-  const bytes = new Uint8Array(totalBytes);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true }).decode(await readBoundedRequestBytes(request, maxBodyBytes));
   } catch {
     return invalid();
   }
@@ -119,7 +77,7 @@ export function normalizeBoundedPracticeJson(value: unknown, depth = 0): unknown
   return output;
 }
 
-function parseAnswerMap(value: unknown): Record<string, unknown> {
+export function parsePracticeAnswerMap(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return invalid();
   const keys = Object.keys(value);
   if (keys.length > PRACTICE_INPUT_LIMITS.maxAnswerEntries) return invalid();
@@ -166,20 +124,21 @@ export function parseSingleProblemSubmissionBody(rawBody: string) {
   return {
     problemId: parseIdentifier(body.problemId),
     questionSetVersion: body.questionSetVersion,
-    answers: parseAnswerMap(body.answers ?? {}),
+    answers: parsePracticeAnswerMap(body.answers ?? {}),
     attemptId: body.attemptId as string | undefined,
   };
 }
 
 export function parseRandomPracticeSubmissionBody(rawBody: string) {
   const body = parseBody(rawBody);
-  requireOnlyKeys(body, new Set(["questionIds", "answers"]));
+  requireOnlyKeys(body, new Set(["questionIds", "questionSetVersion", "answers"]));
+  if (typeof body.questionSetVersion !== "string" || !/^[a-f0-9]{64}$/.test(body.questionSetVersion)) return invalid();
   if (!Array.isArray(body.questionIds) || body.questionIds.length === 0 || body.questionIds.length > PRACTICE_INPUT_LIMITS.maxRandomQuestionIds) {
     return invalid();
   }
   const questionIds = body.questionIds.map(parseIdentifier);
   if (new Set(questionIds).size !== questionIds.length) return invalid();
-  return { questionIds, answers: parseAnswerMap(body.answers ?? {}) };
+  return { questionIds, questionSetVersion: body.questionSetVersion, answers: parsePracticeAnswerMap(body.answers ?? {}) };
 }
 
 export function requireExactQuestionSet(
@@ -212,7 +171,7 @@ function requireStringObject(value: unknown, allowedFields: ReadonlySet<string>)
 /** Enforce the answer shape actually rendered for each persisted QuestionType. */
 export function requireSupportedQuestionAnswerShapes(
   answers: Record<string, unknown>,
-  questions: ReadonlyArray<{ id: string; type: QuestionType }>,
+  questions: ReadonlyArray<{ id: string; problemId?: string; type: QuestionType; skillType?: string; metadata?: unknown }>,
 ) {
   const questionById = new Map(questions.map((question) => [question.id, question]));
   for (const [questionId, answer] of Object.entries(answers)) {
@@ -226,6 +185,7 @@ export function requireSupportedQuestionAnswerShapes(
       return invalid();
     }
   }
+  if (hasRepeatedReadingChoice(questions, answers)) return invalid();
 }
 
 export function parseDiagnosticAnswerEntries(

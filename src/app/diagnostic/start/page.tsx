@@ -99,24 +99,17 @@ export default async function DiagnosticStartPage({ searchParams }: PageProps) {
       </Link>
 
       {/* Progress header */}
-      <LearnerCard className="p-5">
+      <header className="page-intro">
         <div>
           <p className="text-sm font-semibold text-accent">Bài kiểm tra đầu vào</p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-balance">
+          <h1 className="page-title">
             {totalQuestions} câu hỏi — làm theo thứ tự
           </h1>
           <p className="mt-1 text-sm text-ink-soft">
             Làm từ đầu đến cuối, không cần nhanh. Một số câu tự luận sẽ được xem lại sau, không tính vào điểm tự động.
           </p>
         </div>
-        <div
-          className="mt-5 h-2 overflow-hidden rounded-full bg-panel-muted"
-          role="progressbar"
-          aria-label={`Tiến độ: ${totalQuestions} câu`}
-        >
-          <div className="h-full rounded-full bg-accent" />
-        </div>
-      </LearnerCard>
+      </header>
 
       {/* Questions form */}
       <form action={submitDiagnosticAction} className="grid gap-5">
@@ -131,7 +124,7 @@ export default async function DiagnosticStartPage({ searchParams }: PageProps) {
         {visibleSections.map((section, sectionIndex) => (
           <LearnerCard key={section.id} className="overflow-hidden p-0">
             {/* Section header */}
-            <div className="border-b border-line bg-panel-muted/55 px-5 py-4">
+            <div className="border-b border-line bg-paper px-4 py-4 sm:px-5">
               <div className="flex flex-col gap-1 md:flex-row md:items-start md:justify-between">
                 <div>
                   <p className="text-sm font-semibold text-accent">{section.title}</p>
@@ -339,7 +332,7 @@ export default async function DiagnosticStartPage({ searchParams }: PageProps) {
         ))}
 
         {/* Sticky submit bar */}
-        <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-panel/95 p-3 shadow-[var(--shadow-float)] backdrop-blur-sm">
+        <div className="exam-action-bar">
           <Link href="/diagnostic" className="btn btn-ghost bg-panel-muted">
             <ArrowLeft className="size-4" aria-hidden="true" />
             Rời bài

@@ -287,7 +287,7 @@ function CurrentReviewDesk({
           onSelectQuestion={chooseTarget}
           onSelectCell={chooseTarget}
         />
-        <main>
+        <div>
           {question ? (
             <ContentReviewPanel
               key={currentDraft.reviewIdempotencyKey}
@@ -315,7 +315,7 @@ function CurrentReviewDesk({
               submitAction={submitDeliveryCheck ?? submitDeliveryCheckAction}
             />
           ) : null}
-        </main>
+        </div>
         <EvidencePanel
           key={currentDraft.uploadIdempotencyKey}
           sessionId={view.sessionId}

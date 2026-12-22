@@ -155,14 +155,14 @@ export default async function AdaptivePracticePage({ searchParams }: PageProps) 
 
   return (
     <div className="grid gap-6">
-      <section className="surface-mint rounded-[2rem] p-6 sm:p-8">
+      <section className="page-intro">
         <div className="flex items-start gap-4">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent-strong">
             <SlidersHorizontal className="size-5" aria-hidden="true" />
           </span>
           <div>
             <p className="text-sm font-semibold text-accent">Luyện tập</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Tạo buổi luyện theo mục tiêu</h1>
+            <h1 className="page-title">Tạo buổi luyện theo mục tiêu</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">
               Chọn thời lượng và trọng tâm. Hệ thống chỉ đề xuất bài đã xuất bản và ưu tiên bài bạn chưa giải.
             </p>
@@ -170,7 +170,7 @@ export default async function AdaptivePracticePage({ searchParams }: PageProps) 
         </div>
       </section>
 
-      <form className="surface grid gap-3 rounded-3xl p-5 md:grid-cols-4">
+      <form className="form-sheet grid gap-4 p-4 lg:grid-cols-4">
         <label className="grid gap-2 text-sm">
           <span className="font-semibold">Thời lượng</span>
           <select name="minutes" defaultValue={minutes} className="field min-h-11">
@@ -200,7 +200,7 @@ export default async function AdaptivePracticePage({ searchParams }: PageProps) 
           Đã tìm thấy {problems.length}/{take} bài. Danh sách có thể chưa đầy đủ vì hệ thống chưa kiểm tra hết ngân hàng bài.
         </p>
       ) : null}
-      <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <section className="ruled-list bg-panel">
         {problems.map((problem) => (
           <Link key={problem.id} href={`/problems/${problem.slug}`} className="surface surface-hover rounded-3xl p-6">
             <div className="flex items-start justify-between gap-3">

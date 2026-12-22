@@ -1,0 +1,3372 @@
+{
+  "sourceCollection": {
+    "name": "Cô Giang · Practice Test on Phrasal Verbs",
+    "description": "Bộ 8 bài tập Phrasal Verbs (140 câu) chuyển hóa từ gv_01_phrasal_verbs.pdf, đã dọn sạch đáp án điền sẵn và hiệu đính đáp án chuẩn.",
+    "originalFileName": "01-phrasal-verbs.json",
+    "sourceType": "PDF",
+    "copyrightNote": "Tài liệu luyện tập Phrasal Verbs nội bộ (gv_01_phrasal_verbs.pdf), trạng thái chờ duyệt."
+  },
+  "problems": [
+    {
+      "title": "Phrasal Verbs Practice · Part I: Word Bank Completion (Set 1)",
+      "slug": "cogiang-gym-pack-001-phrasal-verbs-part-01",
+      "skillType": "PHRASAL_VERBS",
+      "questionType": "SHORT_ANSWER",
+      "difficulty": "CHUYEN",
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "statement": "Hoàn thành các câu sau bằng cụm động từ thích hợp trong danh sách, chia đúng thì và dạng thức.",
+      "instructions": "Ngân hàng từ: carry out, cut down, get on, hold up, dip into, make up, bring out, break out, cut off, get over, put out, work out, let down, turn out, lead to. Với cụm động từ tách đôi có tân ngữ ở giữa (ví dụ: _____ us _____), điền hai phần của cụm động từ cách nhau bằng dấu cách (ví dụ: let down).",
+      "estimatedMinutes": 15,
+      "topics": [
+        "Phrasal Verbs"
+      ],
+      "questions": [
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Now, don't _____ us _____. We're counting on you to cook something really special for the party this Saturday.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "let down",
+              "let us down"
+            ],
+            "display": "let down"
+          },
+          "explanation": "Let someone down nghĩa là làm ai đó thất vọng; sau don't dùng động từ nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 1
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Overeating and lack of exercise can _____ serious health problems in later life.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "lead to"
+            ],
+            "display": "lead to"
+          },
+          "explanation": "Lead to nghĩa là dẫn đến, gây ra; sau động từ khuyết thiếu can dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 2
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Giving up my job to go and live abroad _____ to be the biggest mistake I've ever made.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "turned out",
+              "has turned out"
+            ],
+            "display": "turned out"
+          },
+          "explanation": "Turn out to be nghĩa là hóa ra là; sự việc đã xảy ra nên chia quá khứ đơn turned out.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 3
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "He _____ some story about catching the wrong train to explain his lateness.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "made up"
+            ],
+            "display": "made up"
+          },
+          "explanation": "Make up a story nghĩa là bịa đặt một câu chuyện; ngữ cảnh quá khứ nên chia made up.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 4
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "If you want to lose weight, you should _____ on the amount of dairy products you eat.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "cut down"
+            ],
+            "display": "cut down"
+          },
+          "explanation": "Cut down on something nghĩa là cắt giảm lượng gì đó; sau should dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 5
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Modern computers are capable of _____ the most complex operations in micro-seconds.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "carrying out"
+            ],
+            "display": "carrying out"
+          },
+          "explanation": "Carry out nghĩa là tiến hành, thực hiện; sau giới từ of dùng dạng V-ing carrying out.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 6
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "It's not the sort of book you'd want to read from cover to cover, but it's quite interesting to _____ now and then.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "dip into"
+            ],
+            "display": "dip into"
+          },
+          "explanation": "Dip into a book nghĩa là đọc lướt, thỉnh thoảng mở ra xem vài trang; sau to dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 7
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "The start of the concert was _____ by the late arrival of the group.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "held up"
+            ],
+            "display": "held up"
+          },
+          "explanation": "Hold up nghĩa là làm trì hoãn; câu bị động quá khứ đơn (was + V3) nên dùng held up.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 8
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "The gas supply was _____ for about four hours as they had to repair some leaking pipes.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "cut off"
+            ],
+            "display": "cut off"
+          },
+          "explanation": "Cut off nghĩa là cắt nguồn cung cấp (điện, nước, ga); câu bị động (was + V3) dùng cut off.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 9
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Toby's _____ really well at his new job. He's already been promoted twice.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "getting on"
+            ],
+            "display": "getting on"
+          },
+          "explanation": "Get on well nghĩa là tiến triển tốt, làm việc suôn sẻ; thì hiện tại tiếp diễn dùng getting on.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 10
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Quick action by the police prevented fighting from _____ between rival groups of fans after the football match.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "breaking out"
+            ],
+            "display": "breaking out"
+          },
+          "explanation": "Break out nghĩa là bùng phát (đánh nhau, chiến tranh, hỏa hoạn); sau prevent ... from dùng V-ing.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 11
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "I hear FIAT have _____ a new model, but I haven't seen it yet.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "brought out"
+            ],
+            "display": "brought out"
+          },
+          "explanation": "Bring out a new model nghĩa là tung ra, ra mắt mẫu sản phẩm mới; sau have dùng V3 brought out.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 12
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "She _____ the problem of lack of time by hiring a house-cleaner.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "got over"
+            ],
+            "display": "got over"
+          },
+          "explanation": "Get over a problem nghĩa là vượt qua, khắc phục vấn đề; chia quá khứ đơn got over.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 13
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Herbie asked them to _____ their cigarettes as he is allergic to smoke.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "put out"
+            ],
+            "display": "put out"
+          },
+          "explanation": "Put out a cigarette nghĩa là dập tắt điếu thuốc; sau ask someone to dùng động từ nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 14
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "It is said that Isaac Newton _____ the law of gravity after he'd been hit on the head by an apple!",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "worked out"
+            ],
+            "display": "worked out"
+          },
+          "explanation": "Work out nghĩa là tìm ra, tính toán ra quy luật; chia quá khứ đơn worked out cho sự kiện lịch sử.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 15
+          }
+        }
+      ]
+    },
+    {
+      "title": "Phrasal Verbs Practice · Part II: Three-Word Phrasal Verbs",
+      "slug": "cogiang-gym-pack-001-phrasal-verbs-part-02",
+      "skillType": "PHRASAL_VERBS",
+      "questionType": "SHORT_ANSWER",
+      "difficulty": "C1",
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "statement": "Điền cụm động từ ba từ thích hợp vào mỗi chỗ trống, điều chỉnh thì/dạng nếu cần.",
+      "instructions": "Ngân hàng từ: brought up against, face up to, get round to, go out into, look forward to, looks out over, went back on, put up with, take up on, looks up to, cut back on, come in for, make up for, go through with, look down on. Với cụm tách đôi như _____ you _____, điền phần cụm động từ (ví dụ: take up on).",
+      "estimatedMinutes": 15,
+      "topics": [
+        "Phrasal Verbs"
+      ],
+      "questions": [
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "The government's economic policies have _____ a lot of criticism.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "come in for"
+            ],
+            "display": "come in for"
+          },
+          "explanation": "Come in for criticism nghĩa là hứng chịu chỉ trích; sau have dùng phân từ hai come (không dùng came).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 1
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "You'll have to work very hard today to _____ the time you wasted yesterday.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "make up for"
+            ],
+            "display": "make up for"
+          },
+          "explanation": "Make up for nghĩa là bù đắp cho (thời gian đã lãng phí); sau to chỉ mục đích dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 2
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I should _____ my problems and not try to avoid them.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "face up to"
+            ],
+            "display": "face up to"
+          },
+          "explanation": "Face up to nghĩa là dũng cảm đối mặt với vấn đề thay vì né tránh; sau should dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 3
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Do you think he's really likely to _____ his threat?",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "go through with"
+            ],
+            "display": "go through with"
+          },
+          "explanation": "Go through with nghĩa là thực hiện đến cùng (một kế hoạch hay lời đe dọa); sau be likely to dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 4
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "It was so stuffy indoors that I had to _____ the fresh air.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "go out into"
+            ],
+            "display": "go out into"
+          },
+          "explanation": "Go out into the fresh air nghĩa là đi ra ngoài hít thở không khí trong lành; sau had to dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 5
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I'm feeling nervous. I'm not _____ giving my presentation.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "looking forward to"
+            ],
+            "display": "looking forward to"
+          },
+          "explanation": "Look forward to + V-ing nghĩa là mong đợi điều gì; câu ở thì hiện tại tiếp diễn nên chia looking forward to.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 6
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "The government is to _____ spending on the armed forces.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "cut back on"
+            ],
+            "display": "cut back on"
+          },
+          "explanation": "Cut back on spending nghĩa là cắt giảm chi tiêu; cấu trúc be to + V-inf dùng nguyên mẫu cut back on.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 7
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "He really _____ his older brother.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "looks up to"
+            ],
+            "display": "looks up to"
+          },
+          "explanation": "Look up to someone nghĩa là kính trọng, ngưỡng mộ ai đó; chủ ngữ ngôi thứ ba số ít he chia looks up to.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 8
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "He _____ his promise to tell nobody about this.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "went back on"
+            ],
+            "display": "went back on"
+          },
+          "explanation": "Go back on one's promise nghĩa là thất hứa, nuốt lời; chia quá khứ đơn went back on.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 9
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I meant to do the ironing, but I didn't _____ it.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "get round to",
+              "get around to"
+            ],
+            "display": "get round to"
+          },
+          "explanation": "Get round to something nghĩa là thu xếp được thời gian để làm việc gì; sau didn't dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 10
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "The house is on the top of the cliff and _____ the English Channel.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "looks out over"
+            ],
+            "display": "looks out over"
+          },
+          "explanation": "Look out over nghĩa là có tầm nhìn hướng ra (biển, eo biển); chủ ngữ the house chia looks out over.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 11
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I left the job because I couldn't _____ my boss a moment longer.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "put up with"
+            ],
+            "display": "put up with"
+          },
+          "explanation": "Put up with someone nghĩa là chịu đựng ai đó; sau couldn't dùng động từ nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 12
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Actually, can I _____ you _____ your offer of a bed for the night?",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "take up on",
+              "take you up on"
+            ],
+            "display": "take up on"
+          },
+          "explanation": "Take someone up on an offer nghĩa là chấp nhận lời đề nghị của ai đó; sau can dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 13
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Small boys often _____ little girls and refuse to play with them.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "look down on"
+            ],
+            "display": "look down on"
+          },
+          "explanation": "Look down on someone nghĩa là coi thường ai đó; chủ ngữ số nhiều small boys chia nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 14
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I had big ideas until I was _____ the reality of the situation.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "brought up against"
+            ],
+            "display": "brought up against"
+          },
+          "explanation": "Be brought up against something nghĩa là bị buộc phải đối diện trực tiếp với thực tế khó khăn.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 15
+          }
+        }
+      ]
+    },
+    {
+      "title": "Phrasal Verbs Practice · Part III: Everyday Phrasal Verbs",
+      "slug": "cogiang-gym-pack-001-phrasal-verbs-part-03",
+      "skillType": "PHRASAL_VERBS",
+      "questionType": "SHORT_ANSWER",
+      "difficulty": "CHUYEN",
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "statement": "Chọn cụm động từ phù hợp từ danh sách để hoàn thành mỗi câu.",
+      "instructions": "Ngân hàng từ: let in, get off, throw away, stay in, come back, cross out, pay back, get on, turn up, fall over, take back, go off, lie down, go away, put off. Với cụm tách đôi có tân ngữ ở giữa, điền hai phần cụm động từ cách nhau bởi dấu cách.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "Phrasal Verbs"
+      ],
+      "questions": [
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "I didn't have a key, but luckily someone was there to _____ me _____.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "let in",
+              "let me in"
+            ],
+            "display": "let in"
+          },
+          "explanation": "Let someone in nghĩa là mở cửa cho ai đó vào nhà; tân ngữ đại từ me đứng giữa động từ và tiểu từ.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 1
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Can't we go out somewhere? I don't want to _____ all evening.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "stay in"
+            ],
+            "display": "stay in"
+          },
+          "explanation": "Stay in nghĩa là ở trong nhà, không đi ra ngoài; đối lập trực tiếp với go out trong câu trước.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 2
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Could you lend me ten pounds? I'll _____ you _____ on Friday.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "pay back",
+              "pay you back"
+            ],
+            "display": "pay back"
+          },
+          "explanation": "Pay someone back nghĩa là trả lại tiền đã vay cho ai đó; đại từ you đặt giữa pay và back.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 3
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "The sidewalk is very icy. Be careful you don't _____.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "fall over"
+            ],
+            "display": "fall over"
+          },
+          "explanation": "Fall over nghĩa là trượt ngã, té ngã trên mặt đường trơn đóng băng; sau don't dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 4
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "I was feeling so tired I had to _____ on the bed for a while.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "lie down"
+            ],
+            "display": "lie down"
+          },
+          "explanation": "Lie down nghĩa là nằm nghỉ xuống giường một lát; sau had to dùng động từ nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 5
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "I saw Martin _____ the bus and go straight home.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "get off"
+            ],
+            "display": "get off"
+          },
+          "explanation": "Get off the bus nghĩa là xuống xe buýt (rồi đi thẳng về nhà); cấu trúc see somebody + V-inf.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 6
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Mark's gone out, and I don't know when he is going to _____.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "come back"
+            ],
+            "display": "come back"
+          },
+          "explanation": "Come back nghĩa là quay trở về; phù hợp ngữ cảnh Mark đã đi ra ngoài và chưa biết khi nào về.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 7
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "The driver unlocked the coach so that the passengers were able to _____.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "get on"
+            ],
+            "display": "get on"
+          },
+          "explanation": "Get on nghĩa là bước lên xe khách/xe buýt sau khi tài xế mở khóa cửa xe; sau be able to dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 8
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "I'll have to _____ these books _____ to the library.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "take back",
+              "take these books back"
+            ],
+            "display": "take back"
+          },
+          "explanation": "Take something back to the library nghĩa là mang sách trả lại cho thư viện; sau have to dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 9
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Your brother was being a nuisance, so I told him to _____.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "go away"
+            ],
+            "display": "go away"
+          },
+          "explanation": "Go away nghĩa là đi chỗ khác, biến đi; phù hợp khi ai đó đang quấy rầy (being a nuisance).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 10
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Don't _____ that box. We can use it again.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "throw away"
+            ],
+            "display": "throw away"
+          },
+          "explanation": "Throw away nghĩa là vứt bỏ đi; ngữ cảnh khuyên giữ lại chiếc hộp để tái sử dụng.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 11
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "If you make a mistake on the form, just _____ it _____.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "cross out",
+              "cross it out"
+            ],
+            "display": "cross out"
+          },
+          "explanation": "Cross something out nghĩa là gạch bỏ chữ viết sai trên biểu mẫu; đại từ it đặt giữa cross và out.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 12
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "I can't hear the radio. Could you _____ it _____ a little?",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "turn up",
+              "turn it up"
+            ],
+            "display": "turn up"
+          },
+          "explanation": "Turn something up nghĩa là vặn to âm lượng (radio, TV) lên vì không nghe rõ.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 13
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "I was late for school this morning because my alarm clock didn't _____.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "go off"
+            ],
+            "display": "go off"
+          },
+          "explanation": "Go off nghĩa là reo vang (đồng hồ báo thức, chuông báo động); sau didn't dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 14
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Never _____ until tomorrow what you can do today.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "put off"
+            ],
+            "display": "put off"
+          },
+          "explanation": "Put off nghĩa là trì hoãn việc gì sang lúc khác; câu tục ngữ 'Việc hôm nay chớ để ngày mai'.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 15
+          }
+        }
+      ]
+    },
+    {
+      "title": "Phrasal Verbs Practice · Part IV: Phrasal Verb from Meaning Clue",
+      "slug": "cogiang-gym-pack-001-phrasal-verbs-part-04",
+      "skillType": "PHRASAL_VERBS",
+      "questionType": "SHORT_ANSWER",
+      "difficulty": "CHUYEN",
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "statement": "Hoàn thành mỗi câu bằng một cụm động từ đồng nghĩa với cụm từ trong ngoặc (chia đúng thì/dạng).",
+      "instructions": "Nếu cụm gợi ý có tân ngữ it (ví dụ: invented it, delay it), nhớ đưa đại từ it vào đúng vị trí trong cụm động từ.",
+      "estimatedMinutes": 15,
+      "topics": [
+        "Phrasal Verbs"
+      ],
+      "questions": [
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "The football match had to be _____ because of the weather. (cancelled)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "called off"
+            ],
+            "display": "called off"
+          },
+          "explanation": "Call off nghĩa là hủy bỏ (= cancel); cấu trúc bị động had to be + V3 nên dùng called off.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 1
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "The story Kate told wasn't true. She _____. (invented it)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "made it up"
+            ],
+            "display": "made it up"
+          },
+          "explanation": "Make something up nghĩa là bịa chuyện (= invent); đại từ it đứng giữa made và up, chia quá khứ đơn.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 2
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "A bomb _____ near the station, but no one was injured. (exploded)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "went off",
+              "blew up"
+            ],
+            "display": "went off"
+          },
+          "explanation": "Go off (hoặc blow up) nghĩa là phát nổ (= explode); câu ở thì quá khứ đơn nên chia went off.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 3
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "How long are you going to _____ working? (continue)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "carry on",
+              "go on",
+              "keep on"
+            ],
+            "display": "carry on"
+          },
+          "explanation": "Carry on / go on / keep on + V-ing nghĩa là tiếp tục làm việc gì (= continue).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 4
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "George finally _____ nearly an hour late. (arrived)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "turned up",
+              "showed up"
+            ],
+            "display": "turned up"
+          },
+          "explanation": "Turn up (hoặc show up) nghĩa là đến, xuất hiện (= arrive); chia quá khứ đơn turned up.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 5
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "We are going to _____ an outing for our group. (arrange)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "fix up",
+              "set up"
+            ],
+            "display": "fix up"
+          },
+          "explanation": "Fix up (hoặc set up) nghĩa là sắp xếp, thu xếp, tổ chức một chuyến đi chơi (= arrange).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 6
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "A number of buildings are going to be _____ to make way for the new road. (demolished)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "pulled down",
+              "knocked down",
+              "torn down"
+            ],
+            "display": "pulled down"
+          },
+          "explanation": "Pull down / knock down / tear down nghĩa là phá dỡ tòa nhà (= demolish); bị động be + V3.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 7
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "We need to make a decision today at the latest. We can't _____ any longer. (delay it)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "put it off"
+            ],
+            "display": "put it off"
+          },
+          "explanation": "Put something off nghĩa là trì hoãn (= delay); đại từ it bắt buộc đặt giữa put và off.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 8
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "You can hardly _____ on £100 a week. (manage to live)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "get by"
+            ],
+            "display": "get by"
+          },
+          "explanation": "Get by (on + số tiền) nghĩa là xoay xở đủ sống qua ngày với khoản tiền ít ỏi (= manage to live).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 9
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "The noise is terrible. I can't _____. (tolerate it)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "put up with it"
+            ],
+            "display": "put up with it"
+          },
+          "explanation": "Put up with something nghĩa là chịu đựng điều gì (= tolerate); cụm không tách nên it đứng sau with.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 10
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "For the sake of your health, you ought to _____ alcohol. (stop)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "give up"
+            ],
+            "display": "give up"
+          },
+          "explanation": "Give up something nghĩa là từ bỏ hẳn một thói quen xấu (= stop); sau ought to dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 11
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Teachers should encourage kids to _____ for themselves. (discover things)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "find out",
+              "find things out"
+            ],
+            "display": "find out"
+          },
+          "explanation": "Find out nghĩa là tự tìm hiểu, khám phá ra thông tin (= discover things); sau to dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 12
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "I'm afraid the machine has _____. (stopped working)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "broken down"
+            ],
+            "display": "broken down"
+          },
+          "explanation": "Break down nghĩa là bị hỏng hóc, ngừng hoạt động (máy móc, xe cộ); sau has dùng V3 broken down.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 13
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Our phone has been _____, so ring me on my mobile. (disconnected)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "cut off"
+            ],
+            "display": "cut off"
+          },
+          "explanation": "Cut off nghĩa là bị cắt kết nối điện thoại/điện/nước (= disconnect); bị động has been + V3.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 14
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "We need to _____ the situation. (fully discuss)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "talk over",
+              "talk through"
+            ],
+            "display": "talk over"
+          },
+          "explanation": "Talk over (hoặc talk through) nghĩa là bàn bạc, thảo luận kỹ lưỡng về tình huống (= fully discuss).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 15
+          }
+        }
+      ]
+    },
+    {
+      "title": "Phrasal Verbs Practice · Part V: Match Phrasal Verbs with Single-Word Synonyms",
+      "slug": "cogiang-gym-pack-001-phrasal-verbs-part-05",
+      "skillType": "PHRASAL_VERBS",
+      "questionType": "SHORT_ANSWER",
+      "difficulty": "C1",
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "statement": "Tìm động từ đơn đồng nghĩa trong danh sách để thay thế cụm động từ in đậm trong mỗi câu (chia đúng thì nếu cần).",
+      "instructions": "Ngân hàng từ đồng nghĩa: appear, cancel, consider, continue, delay, delete, demolish, discover, discuss, display, erect, examine, execute, occupy, omit, postpone, prepare, reduce, reject, represent, explode, resemble, return, stop, select, review, calculate, tolerate. Nếu câu có 2 cụm động từ in đậm, ghi 2 từ đồng nghĩa ngăn cách bởi dấu chấm phẩy (ví dụ: examine; delete).",
+      "estimatedMinutes": 20,
+      "topics": [
+        "Phrasal Verbs"
+      ],
+      "questions": [
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "You'll have to **cut down** your living expenses a little.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "reduce"
+            ],
+            "display": "reduce"
+          },
+          "explanation": "Cut down đồng nghĩa với reduce (cắt giảm chi tiêu sinh hoạt); sau have to giữ nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 1
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I must **think** that matter **over** carefully before I answer you.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "consider"
+            ],
+            "display": "consider"
+          },
+          "explanation": "Think something over đồng nghĩa với consider (cân nhắc, suy nghĩ kỹ lưỡng một vấn đề).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 2
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "That company is going to **put up** a new building on this corner.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "erect"
+            ],
+            "display": "erect"
+          },
+          "explanation": "Put up a building đồng nghĩa với erect (xây dựng, dựng lên một tòa nhà mới).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 3
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "The two girls **take after** their mother very much in appearance.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "resemble"
+            ],
+            "display": "resemble"
+          },
+          "explanation": "Take after someone đồng nghĩa với resemble (giống ai đó về ngoại hình hoặc tính cách).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 4
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "**Look** each sentence **over** carefully. **Cross out** the incorrect words.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "examine; delete",
+              "examine, delete",
+              "examine / delete",
+              "examine - delete"
+            ],
+            "display": "examine; delete"
+          },
+          "explanation": "Look over đồng nghĩa với examine (xem xét kỹ); cross out đồng nghĩa với delete (gạch bỏ, xóa).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 5
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Mr. Lam's job seems to **take up** all of his spare time.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "occupy"
+            ],
+            "display": "occupy"
+          },
+          "explanation": "Take up time đồng nghĩa với occupy (chiếm hết thời gian rảnh rỗi của ai đó).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 6
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "They are going to **pull** that building **down**.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "demolish"
+            ],
+            "display": "demolish"
+          },
+          "explanation": "Pull a building down đồng nghĩa với demolish (phá sập, tháo dỡ một công trình).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 7
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "We had to **call off** the picnic because of the bad weather.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "cancel"
+            ],
+            "display": "cancel"
+          },
+          "explanation": "Call off đồng nghĩa với cancel (hủy bỏ hoàn toàn, khác với put off là postpone/hoãn lại).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 8
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "We heard the bomb **go off** five miles away.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "explode"
+            ],
+            "display": "explode"
+          },
+          "explanation": "Go off (dùng cho bom, mìn) đồng nghĩa với explode (phát nổ); sau hear + O dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 9
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "These books are overdue. When are you going to **take** them **back**?",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "return"
+            ],
+            "display": "return"
+          },
+          "explanation": "Take something back đồng nghĩa với return (mang trả lại sách quá hạn cho thư viện).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 10
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "When you **make up** that list for me, don't **leave** any names **out**.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "prepare; omit",
+              "prepare, omit",
+              "prepare / omit",
+              "prepare - omit"
+            ],
+            "display": "prepare; omit"
+          },
+          "explanation": "Make up a list đồng nghĩa với prepare (lập, chuẩn bị danh sách); leave out đồng nghĩa với omit (bỏ sót).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 11
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "We **worked out** how much of our salaries we would have to save each year.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "calculated",
+              "calculate"
+            ],
+            "display": "calculated"
+          },
+          "explanation": "Work out đồng nghĩa với calculate (tính toán số tiền cần tiết kiệm); chia quá khứ đơn calculated.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 12
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "That woman certainly tried hard to **show off** her abilities.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "display"
+            ],
+            "display": "display"
+          },
+          "explanation": "Show off đồng nghĩa với display (phô trương, thể hiện khả năng của bản thân).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 13
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "When I was looking through my papers, I **came across** this picture.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "discovered",
+              "discover"
+            ],
+            "display": "discovered"
+          },
+          "explanation": "Come across đồng nghĩa với discover (tình cờ tìm thấy, phát hiện ra); chia quá khứ đơn discovered.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 14
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I suggest that you **talk** the matter **over** with your boss first of all.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "discuss"
+            ],
+            "display": "discuss"
+          },
+          "explanation": "Talk something over đồng nghĩa với discuss (thảo luận, trao đổi vấn đề với cấp trên).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 15
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Did the workers **carry out** the foreman's instructions carefully?",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "execute"
+            ],
+            "display": "execute"
+          },
+          "explanation": "Carry out instructions đồng nghĩa với execute (thực thi, thi hành chỉ thị của quản đốc).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 16
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Is the committee going to **turn down** his application for admission?",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "reject"
+            ],
+            "display": "reject"
+          },
+          "explanation": "Turn down an application đồng nghĩa với reject (từ chối, bác bỏ hồ sơ xin nhập học).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 17
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Should we **go over** the lesson now or **put** it **off** until later tonight?",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "review; postpone",
+              "review, postpone",
+              "review / postpone",
+              "review - postpone"
+            ],
+            "display": "review; postpone"
+          },
+          "explanation": "Go over the lesson đồng nghĩa với review (ôn lại bài); put off đồng nghĩa với postpone (trì hoãn).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 18
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "How many people do you expect to **show up** at the meeting tonight?",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "appear"
+            ],
+            "display": "appear"
+          },
+          "explanation": "Show up đồng nghĩa với appear (xuất hiện, có mặt tại cuộc họp).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 19
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I think this storm will **hold up** the flights.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "delay"
+            ],
+            "display": "delay"
+          },
+          "explanation": "Hold up flights đồng nghĩa với delay (làm chậm trễ, hoãn các chuyến bay).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 20
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "There are some pens here. Why don't you **pick out** one or two?",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "select"
+            ],
+            "display": "select"
+          },
+          "explanation": "Pick out đồng nghĩa với select (chọn lựa ra một hoặc hai cây bút).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 21
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I tried to interrupt the two men, but they **went on** arguing anyway.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "continued",
+              "continue"
+            ],
+            "display": "continued"
+          },
+          "explanation": "Go on + V-ing đồng nghĩa với continue (tiếp tục tranh cãi); chia quá khứ đơn continued.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 22
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Trevor **gave up** playing football years ago.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "stopped",
+              "stop"
+            ],
+            "display": "stopped"
+          },
+          "explanation": "Give up + V-ing đồng nghĩa với stop (ngừng, từ bỏ chơi bóng đá); chia quá khứ đơn stopped.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 23
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Those three letters are an abbreviation. They **stand for** something.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "represent"
+            ],
+            "display": "represent"
+          },
+          "explanation": "Stand for đồng nghĩa với represent (viết tắt cho, đại diện/tượng trưng cho điều gì).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 24
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I don't see how you can **put up with** such bad working conditions.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "tolerate"
+            ],
+            "display": "tolerate"
+          },
+          "explanation": "Put up with đồng nghĩa với tolerate (chịu đựng điều kiện làm việc tồi tệ).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 25
+          }
+        }
+      ]
+    },
+    {
+      "title": "Phrasal Verbs Practice · Part VI: Replace Formal Verbs with Phrasal Verbs",
+      "slug": "cogiang-gym-pack-001-phrasal-verbs-part-06",
+      "skillType": "PHRASAL_VERBS",
+      "questionType": "SHORT_ANSWER",
+      "difficulty": "C1",
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "statement": "Thay thế từ/cụm từ in đậm bằng cụm động từ tương đương (chia đúng thì và dạng thức).",
+      "instructions": "Điền đúng dạng của cụm động từ thay thế. Nếu câu có 2 từ in đậm (câu 9), ngăn cách hai đáp án bằng dấu chấm phẩy.",
+      "estimatedMinutes": 15,
+      "topics": [
+        "Phrasal Verbs"
+      ],
+      "questions": [
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "We've **arranged** a meeting for next Tuesday.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "fixed up",
+              "set up"
+            ],
+            "display": "fixed up"
+          },
+          "explanation": "Fix up (hoặc set up) nghĩa là sắp xếp, thu xếp một cuộc họp; sau have dùng V3 fixed up.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 1
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "**Be careful**! There's a car coming.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "Look out",
+              "Watch out"
+            ],
+            "display": "Look out"
+          },
+          "explanation": "Look out! (hoặc Watch out!) là câu mệnh lệnh cảnh báo nguy hiểm, dùng động từ nguyên mẫu (không dùng V-ing).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 2
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "The government is **introducing** a new tax on computers.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "bringing in"
+            ],
+            "display": "bringing in"
+          },
+          "explanation": "Bring in a new tax/law nghĩa là ban hành, đưa vào áp dụng luật hoặc sắc thuế mới; thì tiếp diễn dùng bringing in.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 3
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I was always nervous as the plane **went into the air**.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "took off"
+            ],
+            "display": "took off"
+          },
+          "explanation": "Take off nghĩa là cất cánh (máy bay bay lên không trung); chia quá khứ đơn took off cho khớp was.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 4
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "The problem isn't going to just **disappear**.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "go away"
+            ],
+            "display": "go away"
+          },
+          "explanation": "Go away nghĩa là biến mất, tan biến đi (= disappear); sau be going to dùng động từ nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 5
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Everything is so expensive. Prices seem to be **increasing** all the time.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "going up"
+            ],
+            "display": "going up"
+          },
+          "explanation": "Go up nghĩa là tăng lên về giá cả (= increase); cấu trúc seem to be + V-ing dùng going up.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 6
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "How did the accident **happen**?",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "come about"
+            ],
+            "display": "come about"
+          },
+          "explanation": "Come about nghĩa là xảy ra (= happen); trong câu hỏi quá khứ có trợ động từ did nên dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 7
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "There used to be a restaurant here, but it **went out of business** a year ago.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "closed down",
+              "shut down"
+            ],
+            "display": "closed down"
+          },
+          "explanation": "Close down (hoặc shut down) nghĩa là đóng cửa ngừng kinh doanh hẳn; chia quá khứ đơn closed down.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 8
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "A: They're going to **demolish** this beautiful old building. / B: I know. Some protesters were **distributing** leaflets about it.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "pull down; giving out",
+              "pull down, giving out",
+              "pull down; handing out",
+              "pull down, handing out",
+              "knock down; giving out",
+              "knock down, giving out",
+              "knock down; handing out",
+              "knock down, handing out",
+              "tear down; giving out",
+              "tear down, giving out",
+              "tear down; handing out",
+              "tear down, handing out"
+            ],
+            "display": "pull down; giving out"
+          },
+          "explanation": "Pull down/knock down nghĩa là phá dỡ (= demolish); give out/hand out nghĩa là phân phát tờ rơi (= distribute).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 9
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Tom often **pays us short visits** without warning.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "drops in on us",
+              "calls in on us",
+              "pops in on us",
+              "drops by"
+            ],
+            "display": "drops in on us"
+          },
+          "explanation": "Drop in on / call in on someone nghĩa là ghé thăm ngắn bất ngờ (không dùng call for vì call for nghĩa là ghé đón/lấy).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 10
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I didn't expect to win the competition. I only **entered** it for a joke.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "went in for"
+            ],
+            "display": "went in for"
+          },
+          "explanation": "Go in for a competition nghĩa là tham gia một cuộc thi (= enter); chia quá khứ đơn went in for.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 11
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Before you accept this offer, please **consider it carefully**.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "think it over"
+            ],
+            "display": "think it over"
+          },
+          "explanation": "Think something over nghĩa là cân nhắc kỹ lưỡng; đại từ it đặt giữa think và over.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 12
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "We can't **continue** if you don't co-operate.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "go on",
+              "carry on"
+            ],
+            "display": "go on"
+          },
+          "explanation": "Go on (hoặc carry on) nghĩa là tiếp tục (= continue); sau can't dùng động từ nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 13
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "He was offered a new job, but he **refused** it because he didn't want to move house.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "turned down",
+              "turned it down"
+            ],
+            "display": "turned down"
+          },
+          "explanation": "Turn down an offer nghĩa là từ chối lời mời làm việc (= refuse); chia quá khứ đơn turned down.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 14
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "I'm sure we'll all **remember** this holiday with great pleasure.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "look back on"
+            ],
+            "display": "look back on"
+          },
+          "explanation": "Look back on something nghĩa là hồi tưởng, nhớ lại một kỷ niệm trong quá khứ (= remember).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 15
+          }
+        }
+      ]
+    },
+    {
+      "title": "Phrasal Verbs Practice · Part VII: Sentence Transformation with Phrasal Verbs",
+      "slug": "cogiang-gym-pack-001-phrasal-verbs-part-07",
+      "skillType": "PHRASAL_VERBS",
+      "questionType": "SENTENCE_TRANSFORMATION",
+      "difficulty": "C1",
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "statement": "Viết lại câu sao cho nghĩa không đổi, sử dụng từ gợi ý trong ngoặc.",
+      "instructions": "Sử dụng đúng từ khóa gợi ý trong ngoặc để hoàn chỉnh câu mới tương đương nghĩa với câu gốc.",
+      "estimatedMinutes": 20,
+      "topics": [
+        "Phrasal Verbs"
+      ],
+      "questions": [
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: I'm trying to find my diary. (looking)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "I'm looking for my diary.",
+              "I am looking for my diary."
+            ],
+            "display": "I'm looking for my diary.",
+            "manualReview": true
+          },
+          "explanation": "Look for something đồng nghĩa với try to find something (tìm kiếm đồ vật).",
+          "rootWord": null,
+          "keyword": "LOOKING",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "I'm trying to find my diary.",
+            "modelAnswer": "I'm looking for my diary.",
+            "questionNumber": 1
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: You're too young to stop working. (give)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "You're too young to give up working.",
+              "You are too young to give up working."
+            ],
+            "display": "You're too young to give up working.",
+            "manualReview": true
+          },
+          "explanation": "Give up + V-ing đồng nghĩa với stop + V-ing (từ bỏ, nghỉ làm việc).",
+          "rootWord": null,
+          "keyword": "GIVE",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "You're too young to stop working.",
+            "modelAnswer": "You're too young to give up working.",
+            "questionNumber": 2
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: This bag is Janet's. (belongs)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "This bag belongs to Janet."
+            ],
+            "display": "This bag belongs to Janet.",
+            "manualReview": true
+          },
+          "explanation": "Belong to someone diễn tả sự sở hữu, tương đương cấu trúc sở hữu cách Janet's.",
+          "rootWord": null,
+          "keyword": "BELONGS",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "This bag is Janet's.",
+            "modelAnswer": "This bag belongs to Janet.",
+            "questionNumber": 3
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: The police continued to watch the house. (carried)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "The police carried on watching the house."
+            ],
+            "display": "The police carried on watching the house.",
+            "manualReview": true
+          },
+          "explanation": "Carry on + V-ing đồng nghĩa với continue to V (tiếp tục theo dõi ngôi nhà).",
+          "rootWord": null,
+          "keyword": "CARRIED",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "The police continued to watch the house.",
+            "modelAnswer": "The police carried on watching the house.",
+            "questionNumber": 4
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: They talked about the plan. (discussed)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "They discussed the plan."
+            ],
+            "display": "They discussed the plan.",
+            "manualReview": true
+          },
+          "explanation": "Discuss là ngoại động từ đi trực tiếp với tân ngữ (không dùng giới từ about), đồng nghĩa talk about.",
+          "rootWord": null,
+          "keyword": "DISCUSSED",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "They talked about the plan.",
+            "modelAnswer": "They discussed the plan.",
+            "questionNumber": 5
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: I haven't got any money left. (run)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "I've run out of money.",
+              "I have run out of money."
+            ],
+            "display": "I've run out of money.",
+            "manualReview": true
+          },
+          "explanation": "Run out of something nghĩa là hết sạch, cạn kiệt thứ gì đó; chia hiện tại hoàn thành have run out of.",
+          "rootWord": null,
+          "keyword": "RUN",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "I haven't got any money left.",
+            "modelAnswer": "I've run out of money.",
+            "questionNumber": 6
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: The staff all have great respect for their boss. (look)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "The staff all look up to their boss.",
+              "All the staff look up to their boss."
+            ],
+            "display": "The staff all look up to their boss.",
+            "manualReview": true
+          },
+          "explanation": "Look up to someone đồng nghĩa với have great respect for someone (kính trọng ai đó).",
+          "rootWord": null,
+          "keyword": "LOOK",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "The staff all have great respect for their boss.",
+            "modelAnswer": "The staff all look up to their boss.",
+            "questionNumber": 7
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: I wouldn't tolerate such terrible conditions. (put)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "I wouldn't put up with such terrible conditions.",
+              "I would not put up with such terrible conditions."
+            ],
+            "display": "I wouldn't put up with such terrible conditions.",
+            "manualReview": true
+          },
+          "explanation": "Put up with something đồng nghĩa với tolerate (chịu đựng điều kiện tồi tệ).",
+          "rootWord": null,
+          "keyword": "PUT",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "I wouldn't tolerate such terrible conditions.",
+            "modelAnswer": "I wouldn't put up with such terrible conditions.",
+            "questionNumber": 8
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: They'll have to postpone the game. (off)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "They'll have to put off the game.",
+              "They will have to put off the game.",
+              "They'll have to put the game off.",
+              "They will have to put the game off."
+            ],
+            "display": "They'll have to put off the game.",
+            "manualReview": true
+          },
+          "explanation": "Put off something đồng nghĩa với postpone (trì hoãn trận đấu).",
+          "rootWord": null,
+          "keyword": "OFF",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "They'll have to postpone the game.",
+            "modelAnswer": "They'll have to put off the game.",
+            "questionNumber": 9
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: I visited some old friends while I was in Manchester. (called)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "I called on some old friends while I was in Manchester.",
+              "I called in on some old friends while I was in Manchester."
+            ],
+            "display": "I called on some old friends while I was in Manchester.",
+            "manualReview": true
+          },
+          "explanation": "Call on (hoặc call in on) someone nghĩa là ghé thăm ai đó (không dùng call for vì nghĩa là đón/yêu cầu).",
+          "rootWord": null,
+          "keyword": "CALLED",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "I visited some old friends while I was in Manchester.",
+            "modelAnswer": "I called on some old friends while I was in Manchester.",
+            "questionNumber": 10
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: I'm trying to reduce the amount of coffee I drink. (cut)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "I'm trying to cut down on the amount of coffee I drink.",
+              "I am trying to cut down on the amount of coffee I drink.",
+              "I'm trying to cut down the amount of coffee I drink.",
+              "I am trying to cut down the amount of coffee I drink."
+            ],
+            "display": "I'm trying to cut down on the amount of coffee I drink.",
+            "manualReview": true
+          },
+          "explanation": "Cut down (on) something đồng nghĩa với reduce (cắt giảm lượng cà phê tiêu thụ).",
+          "rootWord": null,
+          "keyword": "CUT",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "I'm trying to reduce the amount of coffee I drink.",
+            "modelAnswer": "I'm trying to cut down on the amount of coffee I drink.",
+            "questionNumber": 11
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: We're trying to arrange a holiday together. (up)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "We're trying to fix up a holiday together.",
+              "We are trying to fix up a holiday together.",
+              "We're trying to set up a holiday together.",
+              "We are trying to set up a holiday together."
+            ],
+            "display": "We're trying to fix up a holiday together.",
+            "manualReview": true
+          },
+          "explanation": "Fix up (hoặc set up) a holiday nghĩa là thu xếp, sắp đặt kỳ nghỉ (không dùng put up).",
+          "rootWord": null,
+          "keyword": "UP",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "We're trying to arrange a holiday together.",
+            "modelAnswer": "We're trying to fix up a holiday together.",
+            "questionNumber": 12
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: The teacher was dictating so fast, we couldn't go as fast as her. (keep)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "The teacher was dictating so fast, we couldn't keep up with her.",
+              "The teacher was dictating so fast that we couldn't keep up with her.",
+              "The teacher was dictating so fast, we could not keep up with her.",
+              "The teacher was dictating so fast that we could not keep up with her."
+            ],
+            "display": "The teacher was dictating so fast, we couldn't keep up with her.",
+            "manualReview": true
+          },
+          "explanation": "Keep up with someone đồng nghĩa với go as fast as someone (theo kịp tốc độ đọc của cô giáo).",
+          "rootWord": null,
+          "keyword": "KEEP",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "The teacher was dictating so fast, we couldn't go as fast as her.",
+            "modelAnswer": "The teacher was dictating so fast, we couldn't keep up with her.",
+            "questionNumber": 13
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: I always like to enter quiz competitions. (go)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "I always like to go in for quiz competitions."
+            ],
+            "display": "I always like to go in for quiz competitions.",
+            "manualReview": true
+          },
+          "explanation": "Go in for a competition đồng nghĩa với enter a competition (tham gia cuộc thi đố vui).",
+          "rootWord": null,
+          "keyword": "GO",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "I always like to enter quiz competitions.",
+            "modelAnswer": "I always like to go in for quiz competitions.",
+            "questionNumber": 14
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: We got some money from the insurance company, but nothing could compensate for losing my wedding ring. (make)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "We got some money from the insurance company, but nothing could make up for losing my wedding ring."
+            ],
+            "display": "We got some money from the insurance company, but nothing could make up for losing my wedding ring.",
+            "manualReview": true
+          },
+          "explanation": "Make up for something đồng nghĩa với compensate for (bù đắp cho mất mát).",
+          "rootWord": null,
+          "keyword": "MAKE",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "We got some money from the insurance company, but nothing could compensate for losing my wedding ring.",
+            "modelAnswer": "We got some money from the insurance company, but nothing could make up for losing my wedding ring.",
+            "questionNumber": 15
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: I found this film quite disappointing. (let)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "This film let me down.",
+              "This film really let me down.",
+              "This film quite let me down.",
+              "I felt let down by this film.",
+              "I felt quite let down by this film."
+            ],
+            "display": "This film let me down.",
+            "manualReview": true
+          },
+          "explanation": "Let someone down nghĩa là làm ai thất vọng; chuyển chủ ngữ sang this film để câu tự nhiên và chuẩn ngữ pháp.",
+          "rootWord": null,
+          "keyword": "LET",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "I found this film quite disappointing.",
+            "modelAnswer": "This film let me down.",
+            "questionNumber": 16
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: I don't think Jack's story about seeing the ghost was true. (made)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "I think Jack made up the story about seeing the ghost.",
+              "I think Jack made up his story about seeing the ghost."
+            ],
+            "display": "I think Jack made up the story about seeing the ghost.",
+            "manualReview": true
+          },
+          "explanation": "Make up a story nghĩa là bịa đặt câu chuyện không có thật; dùng xác định the/his story cho khớp câu gốc.",
+          "rootWord": null,
+          "keyword": "MADE",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "I don't think Jack's story about seeing the ghost was true.",
+            "modelAnswer": "I think Jack made up the story about seeing the ghost.",
+            "questionNumber": 17
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: I'm bored with waiting for her to telephone. (fed)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "I'm fed up with waiting for her to telephone.",
+              "I am fed up with waiting for her to telephone."
+            ],
+            "display": "I'm fed up with waiting for her to telephone.",
+            "manualReview": true
+          },
+          "explanation": "Be fed up with + V-ing đồng nghĩa với be bored with (chán ngấy việc phải chờ đợi).",
+          "rootWord": null,
+          "keyword": "FED",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "I'm bored with waiting for her to telephone.",
+            "modelAnswer": "I'm fed up with waiting for her to telephone.",
+            "questionNumber": 18
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: The fire suddenly started in the early hours of the morning. (broke)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "The fire suddenly broke out in the early hours of the morning.",
+              "The fire broke out suddenly in the early hours of the morning."
+            ],
+            "display": "The fire suddenly broke out in the early hours of the morning.",
+            "manualReview": true
+          },
+          "explanation": "Break out nghĩa là bùng phát đột ngột (dùng cho hỏa hoạn, dịch bệnh, chiến tranh).",
+          "rootWord": null,
+          "keyword": "BROKE",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "The fire suddenly started in the early hours of the morning.",
+            "modelAnswer": "The fire suddenly broke out in the early hours of the morning.",
+            "questionNumber": 19
+          }
+        },
+        {
+          "type": "SENTENCE_TRANSFORMATION",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "C1",
+          "prompt": "Complete the second sentence so that it has a similar meaning to the first. Use the word in brackets: If you don't know the number, you can find it in the phone book. (up)",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "If you don't know the number, you can look it up in the phone book.",
+              "If you do not know the number, you can look it up in the phone book."
+            ],
+            "display": "If you don't know the number, you can look it up in the phone book.",
+            "manualReview": true
+          },
+          "explanation": "Look something up nghĩa là tra cứu thông tin trong danh bạ/từ điển; đại từ it đặt giữa look và up.",
+          "rootWord": null,
+          "keyword": "UP",
+          "targetSentence": "______________________________",
+          "lineNumber": null,
+          "metadata": {
+            "originalSentence": "If you don't know the number, you can find it in the phone book.",
+            "modelAnswer": "If you don't know the number, you can look it up in the phone book.",
+            "questionNumber": 20
+          }
+        }
+      ]
+    },
+    {
+      "title": "Phrasal Verbs Practice · Part VIII: Word Bank Completion (Set 2)",
+      "slug": "cogiang-gym-pack-001-phrasal-verbs-part-08",
+      "skillType": "PHRASAL_VERBS",
+      "questionType": "SHORT_ANSWER",
+      "difficulty": "CHUYEN",
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "statement": "Hoàn thành các câu sau bằng cụm động từ trong danh sách (chia đúng thì và dạng thức).",
+      "instructions": "Ngân hàng từ: go on, cross out, turn up, break into, put off, come across, make up, wear out, set up, see off, give up, show round, run out of, carry out, put out, catch up, turn down, take off, cut down, blow up. Với cụm tách đôi có tân ngữ ở giữa, điền hai phần của cụm động từ cách nhau bằng dấu cách.",
+      "estimatedMinutes": 18,
+      "topics": [
+        "Phrasal Verbs"
+      ],
+      "questions": [
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Would you like to see the factory? Would you like me to _____ you _____?",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "show round",
+              "show you round",
+              "show around",
+              "show you around"
+            ],
+            "display": "show round"
+          },
+          "explanation": "Show someone round/around nghĩa là dẫn ai đó đi tham quan một địa điểm.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 1
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "The children _____ a little poem and wrote it in the card.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "made up"
+            ],
+            "display": "made up"
+          },
+          "explanation": "Make up a poem nghĩa là tự sáng tác một bài thơ ngắn; chia quá khứ đơn made up cho khớp wrote.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 2
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Sue was offered a job as a translator, but she _____ it _____.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "turned down",
+              "turned it down"
+            ],
+            "display": "turned down"
+          },
+          "explanation": "Turn something down nghĩa là từ chối lời mời làm việc; chia quá khứ đơn turned down cho khớp was offered.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 3
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "His shoes are quite _____. He'll have to get a new pair.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "worn out"
+            ],
+            "display": "worn out"
+          },
+          "explanation": "Worn out (tính từ phân từ hai của wear out) nghĩa là đã sờn rách, mòn hỏng không dùng được nữa.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 4
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "They have had to _____ the football match _____ because of snow.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "put off",
+              "put the football match off"
+            ],
+            "display": "put off"
+          },
+          "explanation": "Put something off nghĩa là hoãn trận đấu lại do thời tiết xấu; sau have had to dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 5
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Kathy is going to Australia tomorrow. I'm going to the airport to _____ her _____.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "see off",
+              "see her off"
+            ],
+            "display": "see off"
+          },
+          "explanation": "See someone off nghĩa là ra sân bay/nhà ga tiễn ai đó lên đường.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 6
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "He's missed so much school that he's going to find it very hard to _____.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "catch up"
+            ],
+            "display": "catch up"
+          },
+          "explanation": "Catch up nghĩa là theo kịp, bắt kịp bài vở sau khi nghỉ học nhiều buổi (không dùng take off).",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 7
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "It took firefighters three hours to _____ the blaze.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "put out"
+            ],
+            "display": "put out"
+          },
+          "explanation": "Put out a blaze/fire nghĩa là dập tắt đám cháy lớn; cấu trúc It took + time + to V-inf.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 8
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Rachel knew that Rose would be worried if she didn't _____.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "turn up"
+            ],
+            "display": "turn up"
+          },
+          "explanation": "Turn up nghĩa là xuất hiện, có mặt; sau trợ động từ didn't dùng động từ nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 9
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "They never seemed to _____ things to say to each other.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "run out of"
+            ],
+            "display": "run out of"
+          },
+          "explanation": "Run out of something nghĩa là cạn kiệt, hết sạch chuyện để nói với nhau.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 10
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Terrorists had threatened to _____ the embassy.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "blow up"
+            ],
+            "display": "blow up"
+          },
+          "explanation": "Blow up nghĩa là cho nổ tung, phá hủy bằng bom hoặc chất nổ; sau threaten to dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 11
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Can you imagine who I _____ while I was in Paris?",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "came across"
+            ],
+            "display": "came across"
+          },
+          "explanation": "Come across someone nghĩa là tình cờ bắt gặp ai đó; chia quá khứ đơn came across cho khớp was.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 12
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "An investigation was _____ by the local police.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "carried out"
+            ],
+            "display": "carried out"
+          },
+          "explanation": "Carry out an investigation nghĩa là tiến hành điều tra; câu bị động quá khứ đơn dùng carried out.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 13
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "A house in our neighborhood was _____ last night.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "broken into"
+            ],
+            "display": "broken into"
+          },
+          "explanation": "Break into a house nghĩa là đột nhập trái phép vào nhà; câu bị động (was + V3) dùng broken into.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 14
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "The doctor advised him to _____ his working hours.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "cut down",
+              "cut down on"
+            ],
+            "display": "cut down"
+          },
+          "explanation": "Cut down (on) working hours nghĩa là cắt giảm giờ làm việc; sau advise someone to dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 15
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "If you make a mistake on the application form, just _____ it _____.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "cross out",
+              "cross it out"
+            ],
+            "display": "cross out"
+          },
+          "explanation": "Cross something out nghĩa là gạch bỏ chỗ viết sai trên biểu mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 16
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Burton smiled and _____ with his work.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "went on"
+            ],
+            "display": "went on"
+          },
+          "explanation": "Go on with something nghĩa là tiếp tục công việc đang làm; chia quá khứ đơn went on cho khớp smiled.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 17
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "He's been feeling much better since he _____ smoking.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "gave up"
+            ],
+            "display": "gave up"
+          },
+          "explanation": "Give up smoking nghĩa là bỏ hút thuốc; mệnh đề sau since chia quá khứ đơn gave up.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 18
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "She _____ her clothes _____ and got into bed.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "took off",
+              "took her clothes off"
+            ],
+            "display": "took off"
+          },
+          "explanation": "Take clothes off nghĩa là cởi quần áo ra trước khi đi ngủ; chia quá khứ đơn took off cho khớp got.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 19
+          }
+        },
+        {
+          "type": "SHORT_ANSWER",
+          "skillType": "PHRASAL_VERBS",
+          "difficulty": "CHUYEN",
+          "prompt": "Zedco wants to _____ a new sales office in Germany.",
+          "passage": null,
+          "options": null,
+          "answer": {
+            "accepted": [
+              "set up"
+            ],
+            "display": "set up"
+          },
+          "explanation": "Set up an office nghĩa là thành lập, mở văn phòng kinh doanh mới; sau want to dùng nguyên mẫu.",
+          "rootWord": null,
+          "keyword": null,
+          "targetSentence": null,
+          "lineNumber": null,
+          "metadata": {
+            "questionNumber": 20
+          }
+        }
+      ]
+    }
+  ]
+}

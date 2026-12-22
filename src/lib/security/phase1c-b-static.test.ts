@@ -144,7 +144,7 @@ describe("Phase 1C-B static structural checks (not runtime authorization or Post
       const auth = source.indexOf("requireContentAdminApi()");
       expect(auth).toBeGreaterThan(-1);
       expect(auth).toBeLessThan(source.indexOf("checkConfiguredRateLimit(", auth));
-      const parse = [source.indexOf("request.json()", auth), source.indexOf("req.formData()", auth)].find((index) => index >= 0) ?? -1;
+      const parse = [source.indexOf("readTextImportRequest(request)", auth), source.indexOf("readBoundedRequestBytes(req", auth)].find((index) => index >= 0) ?? -1;
       expect(parse).toBeGreaterThan(-1);
       expect(auth).toBeLessThan(parse);
     }

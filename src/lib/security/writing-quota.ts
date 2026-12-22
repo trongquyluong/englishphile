@@ -13,32 +13,38 @@ import type { CleanupOperationResult } from "@/lib/security/cleanup-core";
 
 export type { WritingReservationResult as ReservationResult } from "@/lib/security/writing-quota-core";
 
-const writingSlotStore: WritingSlotStore = {
-  async tryCreateSlot({ userId, quotaKey, slotNumber, expiresAt }) {
-    const rows = await prisma.$queryRaw<Array<{ id: string }>>`
-      INSERT INTO "WritingQuotaReservation" (
-        "userId",
-        "quota_date",
-        "slot_number",
-        "expires_at"
-      )
-      VALUES (${userId}, ${quotaKey}::date, ${slotNumber}, ${expiresAt})
-      ON CONFLICT ("userId", "quota_date", "slot_number") DO UPDATE
-      SET
-        "status" = 'PENDING',
-        "provider_started_at" = NULL,
-        "completed_at" = NULL,
-        "failure_code" = NULL,
-        "expires_at" = EXCLUDED."expires_at"
-      WHERE "WritingQuotaReservation"."status" = 'FAILED'
-      RETURNING "id"
-    `;
-    return rows[0] ?? null;
-  },
-};
+function writingSlotStore(db: Pick<Prisma.TransactionClient, "$queryRaw">): WritingSlotStore {
+  return {
+    async tryCreateSlot({ userId, quotaKey, slotNumber, expiresAt }) {
+      const rows = await db.$queryRaw<Array<{ id: string }>>`
+        INSERT INTO "WritingQuotaReservation" (
+          "userId",
+          "quota_date",
+          "slot_number",
+          "expires_at"
+        )
+        VALUES (${userId}, ${quotaKey}::date, ${slotNumber}, ${expiresAt})
+        ON CONFLICT ("userId", "quota_date", "slot_number") DO UPDATE
+        SET
+          "status" = 'PENDING',
+          "provider_started_at" = NULL,
+          "completed_at" = NULL,
+          "failure_code" = NULL,
+          "expires_at" = EXCLUDED."expires_at"
+        WHERE "WritingQuotaReservation"."status" = 'FAILED'
+        RETURNING "id"
+      `;
+      return rows[0] ?? null;
+    },
+  };
+}
 
 export const reserveWritingQuota: (userId: string) => Promise<WritingReservationResult> =
-  createWritingQuotaReserver(writingSlotStore);
+  createWritingQuotaReserver(writingSlotStore(prisma));
+
+export function reserveWritingQuotaInTransaction(tx: Prisma.TransactionClient, userId: string, now: Date) {
+  return createWritingQuotaReserver(writingSlotStore(tx), { now: () => now })(userId);
+}
 
 export async function markProviderStarted(reservationId: string, userId: string): Promise<boolean> {
   try {

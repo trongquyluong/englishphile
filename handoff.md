@@ -1077,11 +1077,33 @@ PR22 vẫn cần ủy quyền riêng và chưa hoàn tất; `BLOCKED_OTHER` khô
 
 Không truy cập hoặc thay đổi Englishphile Production hiện hữu; mã nguồn vẫn fail-closed nên workflow không khả dụng ở Production.
 
+### Diagnostic V2 · pilot bốn kỹ năng
+
+[Đặc tả Diagnostic V2](docs/DIAGNOSTIC_V2.md) ghi ma trận CEFR, điều kiện kết luận,
+nguồn đề Nghe, quy trình chấm đôi, cấu hình local/Preview và các điều kiện mở mức.
+Migration bổ sung mô hình pilot riêng và nhãn CEFR cho Gym. Bản pilot mặc định tắt.
+Xem [báo cáo kiểm thử V2](docs/DIAGNOSTIC_V2_TEST_REPORT.md) để biết phạm vi đã xác minh.
+
+
+### Thi thử HSG Tiếng Anh THPT Hải Phòng 2026–2027
+
+Đề Bảng B, mã 906, hỗ trợ chọn THCS/THPT trên `/contests` và chỉnh độ rộng
+ngữ liệu trong phòng thi. Xem [hồ sơ nguồn và quy trình nạp](docs/HSG_HAI_PHONG_2026_2027_MOCK.md).
+
+### Nhập đề Blog Chuyên Anh theo manifest
+
+Xem [quy trình nạp đề lưu trữ](docs/BLOG_CONTEST_INTAKE.md) để chạy dry run, đối
+chiếu trùng, nạp nháp và mở đề sau QA. Đề, khóa và hồ sơ quyền sử dụng giữ trong
+kho biên tập riêng.
+
 ### Post-submission answer review
 
-Gym, random practice, and Contests release display-only official answers on the
-learner's finalized results. Version 2 attempt snapshots store the graded key
-in the existing JSON fields. Taking payloads use the existing learner
-presentation DTOs. Older attempts use a retained grading key when available,
-or resolve keys when the current published revision matches the submission. The Listening availability
-gate still applies, including to legacy contest attempts without a classification.
+Gym, Random Practice, and Contests reveal display-only official keys for
+finalized attempts to their authorized learner. Taking payloads still use
+learner presentation DTOs. Gym and Random Practice extend the immutable
+per-answer `SubmissionAnswer.reviewSnapshot` with the graded key and safe
+review presentation. Contest version 2 results retain the graded key and
+Listening classification in `ContestAttempt.answersJson`. For older attempts
+without authoritative grading data, show the saved score and learner responses
+with a review-unavailable message. The learner Listening access gate still
+applies. The workspace adds no schema or deployment configuration changes.

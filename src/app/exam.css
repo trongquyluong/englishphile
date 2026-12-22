@@ -1,12 +1,14 @@
-.site-shell:has(> main > :is([data-exam-shell], .exam-contest)) {
+[data-problem-page]:has([data-exam-shell]) > [data-gym-page-heading] { display: none; }
+
+.site-shell:has(> main > :is([data-exam-shell], .exam-contest, [data-problem-page]:has([data-exam-shell]))) {
   min-height: 100dvh;
 }
 
-.site-shell:has(> main > :is([data-exam-shell], .exam-contest)) > :is(.site-navigation, footer) {
+.site-shell:has(> main > :is([data-exam-shell], .exam-contest, [data-problem-page]:has([data-exam-shell]))) > :is([data-shell-navigation], [data-shell-verification], [data-shell-footer]) {
   display: none;
 }
 
-.site-shell > main:has(> :is([data-exam-shell], .exam-contest)) {
+.site-shell > main:has(> :is([data-exam-shell], .exam-contest, [data-problem-page]:has([data-exam-shell]))) {
   max-width: none;
   padding: 0;
 }
@@ -16,50 +18,21 @@
   --exam-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --exam-backdrop: rgb(15 24 18 / 55%);
   --exam-control-border: color-mix(in srgb, var(--ink-soft) 75%, var(--panel));
-  --review-correct-ink: #25543b;
-  --review-correct-fill: #e2f5e9;
-  --review-correct-line: #54816a;
-  --review-wrong-ink: #8b2f3b;
-  --review-wrong-fill: #fce9eb;
-  --review-wrong-line: #ae5a66;
-  --review-blank-ink: #75521c;
-  --review-blank-fill: #fbf0d9;
-  --review-blank-line: #957140;
+  --review-correct-ink: light-dark(#25543b, #c3ebcf);
+  --review-correct-fill: light-dark(#e2f5e9, #29483a);
+  --review-correct-line: light-dark(#54816a, #75ad8c);
+  --review-wrong-ink: light-dark(#8b2f3b, #ffced3);
+  --review-wrong-fill: light-dark(#fce9eb, #512f36);
+  --review-wrong-line: light-dark(#ae5a66, #cf8792);
+  --review-blank-ink: light-dark(#75521c, #f3d59d);
+  --review-blank-fill: light-dark(#fbf0d9, #493a25);
+  --review-blank-line: light-dark(#957140, #bf9e66);
   position: relative;
   min-height: 100dvh;
 }
 
 [data-exam-size="sm"] .exam-shell { --exam-font-size: 0.875rem; }
 [data-exam-size="lg"] .exam-shell { --exam-font-size: 1.125rem; }
-
-[data-exam-theme="dark"] .exam-shell {
-  color-scheme: dark;
-  --background: #16231b;
-  --foreground: #e3efe5;
-  --panel: #1f3026;
-  --paper: #272c23;
-  --panel-muted: #293e31;
-  --ink-soft: #b3c7b8;
-  --line: #40584a;
-  --line-strong: #5e7c69;
-  --accent: #99d8aa;
-  --accent-strong: #bcecc7;
-  --accent-soft: #304e3b;
-  --on-accent: #142b1c;
-  --warning: #ffd49b;
-  --warning-soft: #493922;
-  --danger: #ffc4bc;
-  --danger-soft: #50312d;
-  --review-correct-ink: #c3ebcf;
-  --review-correct-fill: #29483a;
-  --review-correct-line: #75ad8c;
-  --review-wrong-ink: #ffced3;
-  --review-wrong-fill: #512f36;
-  --review-wrong-line: #cf8792;
-  --review-blank-ink: #f3d59d;
-  --review-blank-fill: #493a25;
-  --review-blank-line: #bf9e66;
-}
 
 [data-review-tone="correct"] {
   --review-ink: var(--review-correct-ink);
@@ -98,8 +71,6 @@
 .review-gap[data-review-tone]:hover { border-color: var(--review-ink); }
 .review-gap { white-space: normal; }
 
-.exam-sun, [data-exam-theme="dark"] .exam-moon { display: none; }
-[data-exam-theme="dark"] .exam-sun { display: block; }
 .exam-shell dialog::backdrop { background: var(--exam-backdrop); }
 .exam-topbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.25rem; }
 .exam-topbar h1 { text-wrap: nowrap; }
@@ -126,7 +97,6 @@
   white-space: nowrap;
 }
 
-[data-exam-theme="dark"] .exam-submit:hover { color: var(--on-accent); }
 .exam-pane {
   min-width: 0;
   min-height: 0;
@@ -198,7 +168,7 @@
 .exam-separator { display: none; }
 
 @media (width < 48rem) {
-  html:has(.site-shell > main > :is([data-exam-shell], .exam-contest)) { scroll-padding-top: 52px; }
+  html:has(.site-shell > main > :is([data-exam-shell], .exam-contest, [data-problem-page]:has([data-exam-shell]))) { scroll-padding-top: 52px; }
   .exam-choice[data-density="token"] { min-width: 2.25rem; }
   .exam-body .field { font-size: 1rem; }
   .exam-split[data-mobile-view="questions"] > .exam-stimulus,
@@ -207,7 +177,7 @@
 }
 
 @media (width >= 48rem) {
-  html:has(.site-shell > main > :is([data-exam-shell], .exam-contest)) { overflow: hidden; }
+  html:has(.site-shell > main > :is([data-exam-shell], .exam-contest, [data-problem-page]:has([data-exam-shell]))) { overflow: hidden; }
 
   .site-shell > main > [data-exam-shell],
   .site-shell > main > .exam-contest > [data-exam-shell] {

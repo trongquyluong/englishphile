@@ -15,7 +15,7 @@ export function OpenClozeQuestion({ question, value, onChange, disabled }: {
       disabled={disabled}
       onChange={(event) => onChange(question.id, event.target.value)}
       className="field min-h-11 w-full max-w-xs"
-      placeholder="Điền một từ"
+      placeholder="Nhập câu trả lời"
     />
   );
 }

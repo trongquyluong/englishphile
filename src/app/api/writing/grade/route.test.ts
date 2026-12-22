@@ -1,18 +1,25 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { projectionFixture } from "@/lib/gym/contest-projection.fixture";
+
+vi.mock("server-only", () => ({}));
 
 const mocks = vi.hoisted(() => ({
   gradeEssay: vi.fn(),
+  requestWritingJson: vi.fn(),
   getWritingGlobalDailyLimit: vi.fn(),
   isWritingGraderEnabled: vi.fn(),
   getCurrentUser: vi.fn(),
   validateRequestOrigin: vi.fn(),
   checkConfiguredRateLimit: vi.fn(),
+  reserveRateLimits: vi.fn(),
   reserveWritingQuota: vi.fn(),
   markProviderStarted: vi.fn(),
   releaseProviderStartedWritingReservation: vi.fn(),
   cancelWritingReservation: vi.fn(),
   getWritingQuotaStatus: vi.fn(),
   persistCompletedWritingSubmission: vi.fn(),
+  createWritingSubmission: vi.fn(),
+  findContests: vi.fn(),
 }));
 
 vi.mock("@/lib/ai/writing-grader", () => {
@@ -26,6 +33,8 @@ vi.mock("@/lib/ai/writing-grader", () => {
   }
   return {
     gradeEssay: mocks.gradeEssay,
+    requestWritingJson: mocks.requestWritingJson,
+    writingPracticeV2Enabled: () => process.env.WRITING_GRADER_V2_ENABLED === "1",
     getWritingGlobalDailyLimit: mocks.getWritingGlobalDailyLimit,
     isWritingGraderEnabled: mocks.isWritingGraderEnabled,
     WritingGraderError,
@@ -35,6 +44,10 @@ vi.mock("@/lib/ai/writing-grader", () => {
 vi.mock("@/lib/auth/session", () => ({
   getCurrentUser: mocks.getCurrentUser,
 }));
+vi.mock("@/lib/prisma", () => ({
+  prisma: { writingSubmission: { create: mocks.createWritingSubmission }, contest: { findMany: mocks.findContests } },
+}));
+vi.mock("@/lib/streak/service", () => ({ recordSubmissionActivity: vi.fn() }));
 
 vi.mock("@/lib/security/request-origin", () => ({
   validateRequestOrigin: mocks.validateRequestOrigin,
@@ -43,6 +56,7 @@ vi.mock("@/lib/security/request-origin", () => ({
 
 vi.mock("@/lib/security/rate-limit", () => ({
   checkConfiguredRateLimit: mocks.checkConfiguredRateLimit,
+  reserveRateLimits: mocks.reserveRateLimits,
   RATE_LIMITS: {
     WRITING_GRADE: (userId: string) => ({ action: "writing-grade", subject: userId }),
     WRITING_GRADE_GLOBAL: { action: "writing-grade-global", subject: "global" },
@@ -63,6 +77,17 @@ vi.mock("@/lib/security/writing-quota", () => ({
   getWritingQuotaStatus: mocks.getWritingQuotaStatus,
   persistCompletedWritingSubmission: mocks.persistCompletedWritingSubmission,
 }));
+
+vi.mock("@/lib/writing-prompts", async original => {
+  const actual = await original<typeof import("@/lib/writing-prompts")>();
+  const baseFixture = actual.getWritingPromptBySlug("machines-at-home");
+  return {
+    ...actual,
+    getWritingPromptBySlug: (slug: string) => slug === "active-writing-fixture" && baseFixture
+      ? { ...baseFixture, slug }
+      : actual.getWritingPromptBySlug(slug),
+  };
+});
 
 import { POST } from "@/app/api/writing/grade/route";
 import {
@@ -88,13 +113,13 @@ const gradeResult = {
 };
 const persistedReviewTimestamp = Date.parse("2026-07-28T12:00:00.000Z");
 
-function request() {
+function request(targetWordCount = "250-300", promptSlug = "active-writing-fixture") {
   return new Request("http://localhost/api/writing/grade", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      promptSlug: "machines-at-home",
-      targetWordCount: "250-300",
+      promptSlug,
+      targetWordCount,
       essayText: "Machines can save time for families and reduce repetitive household work. ".repeat(
         14,
       ),
@@ -103,8 +128,31 @@ function request() {
 }
 
 describe("Writing grade route daily quota boundaries", () => {
+  it("persists an Admin grade without consuming a Writing reservation or rate-limit bucket", async () => {
+    mocks.getCurrentUser.mockResolvedValue({ id: "admin-qa", role: "ADMIN" });
+    mocks.reserveRateLimits.mockResolvedValue({ status: "rate-limited" });
+    mocks.checkConfiguredRateLimit.mockResolvedValue({ status: "rate-limited" });
+    mocks.reserveWritingQuota.mockResolvedValue({ allowed: false, reason: "quota-exceeded", remaining: 0 });
+    mocks.gradeEssay.mockImplementationOnce(async (_input, options) => {
+      expect(options).toMatchObject({ rateLimitExempt: true, authorizeFallback: undefined });
+      return { ...gradeResult, model: "synthetic-fallback-model" };
+    });
+    mocks.createWritingSubmission.mockResolvedValue({ createdAt: new Date(persistedReviewTimestamp) });
+    const response = await POST(request());
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ result: gradeResult, reviewTimestamp: persistedReviewTimestamp });
+    for (const spy of [mocks.reserveRateLimits, mocks.checkConfiguredRateLimit, mocks.reserveWritingQuota,
+      mocks.markProviderStarted, mocks.persistCompletedWritingSubmission, mocks.getWritingQuotaStatus]) {
+      expect(spy).not.toHaveBeenCalled();
+    }
+    expect(mocks.createWritingSubmission).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({
+      userId: "admin-qa", resultJson: expect.objectContaining({ grader: expect.objectContaining({ model: "synthetic-fallback-model" }) }),
+    }) }));
+  });
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    vi.stubEnv("WRITING_GRADER_V2_ENABLED", "1");
+    mocks.reserveRateLimits.mockResolvedValue({ status: "allowed" });
     mocks.validateRequestOrigin.mockResolvedValue({ valid: true });
     mocks.getCurrentUser.mockResolvedValue({ id: "user-1", role: "STUDENT" });
     mocks.isWritingGraderEnabled.mockReturnValue(true);
@@ -126,26 +174,40 @@ describe("Writing grade route daily quota boundaries", () => {
       remaining: 1,
       total: 2,
     });
-    mocks.gradeEssay.mockResolvedValue(gradeResult);
+    mocks.gradeEssay.mockResolvedValue({ ...gradeResult, model: "synthetic-model" });
     mocks.persistCompletedWritingSubmission.mockResolvedValue({
       id: "submission-1",
       createdAt: new Date(persistedReviewTimestamp),
     });
   });
 
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("rejects retired beta prompts before quota reservation, provider, or persistence", async () => {
+    expect((await POST(request("250-300", "machines-at-home"))).status).toBe(410);
+    expect(mocks.checkConfiguredRateLimit).not.toHaveBeenCalled();
+    expect(mocks.reserveWritingQuota).not.toHaveBeenCalled();
+    expect(mocks.gradeEssay).not.toHaveBeenCalled();
+    expect(mocks.persistCompletedWritingSubmission).not.toHaveBeenCalled();
+  });
+
   it("checks the global UTC-day allowance after reserving and before starting the provider", async () => {
     const response = await POST(request());
 
     expect(response.status).toBe(200);
-    expect(mocks.checkConfiguredRateLimit).toHaveBeenCalledTimes(3);
-    expect(mocks.checkConfiguredRateLimit.mock.calls[2][0]).toMatchObject({
+    expect(mocks.reserveRateLimits).toHaveBeenCalledTimes(1);
+    expect(mocks.reserveRateLimits.mock.calls[0][0]).toMatchObject([
+      { action: "writing-grade", subject: "user-1" }, { action: "writing-grade-global", subject: "global" },
+    ]);
+    expect(mocks.checkConfiguredRateLimit).toHaveBeenCalledTimes(1);
+    expect(mocks.checkConfiguredRateLimit.mock.calls[0][0]).toMatchObject({
       action: "writing-grade-daily-global",
       limit: 100,
     });
     expect(mocks.reserveWritingQuota.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.checkConfiguredRateLimit.mock.invocationCallOrder[2],
+      mocks.checkConfiguredRateLimit.mock.invocationCallOrder[0],
     );
-    expect(mocks.checkConfiguredRateLimit.mock.invocationCallOrder[2]).toBeLessThan(
+    expect(mocks.checkConfiguredRateLimit.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.markProviderStarted.mock.invocationCallOrder[0],
     );
     expect(mocks.markProviderStarted.mock.invocationCallOrder[0]).toBeLessThan(
@@ -162,10 +224,26 @@ describe("Writing grade route daily quota boundaries", () => {
     ).not.toHaveBeenCalled();
   });
 
+  it("uses the server bank's target and keeps grader metadata out of the learner response", async () => {
+    vi.stubEnv("WRITING_GRADER_V2_ENABLED", "1");
+    try {
+      const response = await POST(request("300-350"));
+      expect(response.status).toBe(200);
+      expect(mocks.gradeEssay).toHaveBeenCalledWith(expect.objectContaining({
+        bankWordTarget: "250–300 từ", targetWordCount: "250-300",
+      }), expect.objectContaining({ authorizeFallback: expect.any(Function), rateLimitExempt: false }));
+      expect(mocks.persistCompletedWritingSubmission.mock.calls[0][2]).toMatchObject({
+        targetWordCount: "250-300",
+        resultJson: { totalScore: 20, grader: { schemaVersion: 2, rubricVersion: "practice-30-v1", model: "synthetic-model" } },
+      });
+      expect(await response.json()).toEqual({ result: gradeResult, reviewTimestamp: persistedReviewTimestamp, remaining: 1 });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("releases an unstarted user reservation when the site-wide free allowance is exhausted", async () => {
     mocks.checkConfiguredRateLimit
-      .mockResolvedValueOnce({ status: "allowed" })
-      .mockResolvedValueOnce({ status: "allowed" })
       .mockResolvedValueOnce({
         status: "rate-limited",
         remaining: 0,
@@ -189,8 +267,6 @@ describe("Writing grade route daily quota boundaries", () => {
 
   it("fails closed and releases the reservation when the global allowance store fails", async () => {
     mocks.checkConfiguredRateLimit
-      .mockResolvedValueOnce({ status: "allowed" })
-      .mockResolvedValueOnce({ status: "allowed" })
       .mockResolvedValueOnce({
         status: "infrastructure-error",
         retryAfterSeconds: 30,
@@ -220,22 +296,40 @@ describe("Writing grade route daily quota boundaries", () => {
       error: "Bạn đã dùng hết 2 lượt chấm Writing hôm nay. Hãy quay lại vào ngày mai.",
       remaining: 0,
     });
-    expect(mocks.checkConfiguredRateLimit).toHaveBeenCalledTimes(2);
+    expect(mocks.checkConfiguredRateLimit).not.toHaveBeenCalled();
     expect(mocks.gradeEssay).not.toHaveBeenCalled();
   });
 
-  it("returns authoritative remaining data on a pre-provider recoverable error", async () => {
-    mocks.checkConfiguredRateLimit.mockResolvedValueOnce({
-      status: "rate-limited",
-      remaining: 0,
-      retryAfterSeconds: 60,
-    });
+  it.each([null, "32", "999999"])("rejects actual oversized bodies with Content-Length %s before decoding", async (length) => {
+    const headers = length ? { "Content-Length": length } : undefined;
+    const body = "x".repeat(190_000);
+    const req = new Request("http://localhost/api/writing/grade", { method: "POST", headers, body });
+    const parse = vi.spyOn(JSON, "parse");
+    try {
+      expect((await POST(req)).status).toBe(413);
+      expect(parse).not.toHaveBeenCalled();
+    } finally {
+      parse.mockRestore();
+    }
+    expect(mocks.reserveWritingQuota).not.toHaveBeenCalled();
+    expect(mocks.gradeEssay).not.toHaveBeenCalled();
+  });
 
-    const response = await POST(request());
+  it.each([401, 429])("returns %s before acquiring the body reader", async (status) => {
+    if (status === 401) mocks.getCurrentUser.mockResolvedValueOnce(null);
+    else mocks.reserveRateLimits.mockResolvedValueOnce({ status: "rate-limited", retryAfterSeconds: 60 });
+    const req = request();
+    const getReader = vi.spyOn(req.body!, "getReader");
+    expect((await POST(req)).status).toBe(status);
+    expect(getReader).not.toHaveBeenCalled();
+    expect(mocks.reserveWritingQuota).not.toHaveBeenCalled();
+    expect(mocks.gradeEssay).not.toHaveBeenCalled();
+  });
 
-    expect(response.status).toBe(429);
-    expect(await response.json()).toMatchObject({ remaining: 1 });
-    expect(mocks.getWritingQuotaStatus).toHaveBeenCalledWith("user-1");
+  it("rejects malformed input without reserving a grade or calling the provider", async () => {
+    const req = new Request("http://localhost/api/writing/grade", { method: "POST", body: "{" });
+    expect((await POST(req)).status).toBe(400);
+    expect(mocks.reserveRateLimits).toHaveBeenCalledTimes(1);
     expect(mocks.reserveWritingQuota).not.toHaveBeenCalled();
     expect(mocks.gradeEssay).not.toHaveBeenCalled();
   });
@@ -353,5 +447,49 @@ describe("Writing grade route daily quota boundaries", () => {
     expect(
       mocks.persistCompletedWritingSubmission.mock.calls.map(([reservationId]) => reservationId),
     ).toEqual(["reservation-1", "reservation-2"]);
+  });
+
+  it("runs proofreading then assessment on a projected report and persists a new learner-safe grade without admin quota", async () => {
+    const slug = "contest-writing:archive-thpt:report";
+    mocks.findContests.mockResolvedValue([projectionFixture("THPT")]);
+    const proofread = { tasks: { [slug]: {
+      errors: [{ quote: "Machines is useful", fix: "Machines are useful", category: "grammar", severity: "major", reason: "Cần chia động từ số nhiều." }],
+      improvements: [{ quote: "A nice outcome", fix: "A favourable outcome", reason: "Dùng từ cụ thể hơn." }],
+    } } };
+    const assessment = { tasks: { [slug]: {
+      strengths: [{ quote: "Household participation grew", reason: "Nêu được xu hướng." }],
+      bands: { task: "adequate", coherence: "clear", vocabulary: "b2_solid", grammar: "noticeable_errors" },
+      comments: { summary: "Xem lại độ chính xác.", task: "Có tổng quan.", coherence: "Bố cục rõ.", vocabulary: "Từ đúng.", grammar: "Chú ý số nhiều." },
+      revisionPlan: ["Sửa hòa hợp chủ vị."],
+    } } };
+    mocks.getCurrentUser.mockResolvedValue({ id: "admin", role: "ADMIN" });
+    mocks.isWritingGraderEnabled.mockReturnValue(true);
+    mocks.validateRequestOrigin.mockResolvedValue({ valid: true });
+    mocks.createWritingSubmission.mockResolvedValue({ createdAt: new Date(persistedReviewTimestamp) });
+    mocks.requestWritingJson.mockReset();
+    mocks.requestWritingJson
+      .mockResolvedValueOnce({ value: proofread, model: "synthetic-70b", finishReason: "stop" })
+      .mockResolvedValueOnce({ value: assessment, model: "synthetic-70b", finishReason: "stop" });
+    const essayText = "Machines is useful. A nice outcome followed. Household participation grew. " +
+      "The table compares results across several districts and years. ".repeat(12).trimEnd();
+
+    const response = await POST(new Request("http://localhost/api/writing/grade", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ promptSlug: slug, essayText, targetWordCount: "150-200" }),
+    }));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(mocks.requestWritingJson).toHaveBeenCalledTimes(2);
+    expect(mocks.requestWritingJson.mock.calls[1][1]).toContain("verifiedErrors");
+    expect(mocks.requestWritingJson.mock.calls[1][1]).toContain("District");
+    expect(mocks.reserveWritingQuota).not.toHaveBeenCalled();
+    expect(body.result.annotations.map((note: { kind: string }) => note.kind)).toEqual(["error", "improve", "praise"]);
+    expect(body).not.toHaveProperty("rubric");
+    expect(JSON.stringify(body)).not.toContain("synthetic-70b");
+    expect(mocks.createWritingSubmission).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ essayText, promptText: "", resultJson: expect.objectContaining({
+        grader: expect.objectContaining({ promptVersion: "practice-writing-bands-v2" }),
+      }) }),
+    }));
   });
 });

@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updateSourceCollectionAction } from "@/app/admin/actions";
 import { ContentStatusBadge, DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
@@ -17,7 +17,7 @@ function getParam(params: Record<string, string | string[] | undefined>, key: st
 }
 
 function inputClass() {
-  return "min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2";
+  return "min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2";
 }
 
 export default async function AdminSourceDetailPage({ params, searchParams }: PageProps) {
@@ -44,12 +44,12 @@ export default async function AdminSourceDetailPage({ params, searchParams }: Pa
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Nguồn tài liệu</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{source.name}</h1>
+        <h1 className="page-title">{source.name}</h1>
         <p className="mt-2 text-sm text-ink-soft">{source.description}</p>
       </div>
 
       {message ? <p className="rounded-md bg-accent-soft px-3 py-2 text-sm font-medium text-accent-strong">{message}</p> : null}
-      {error ? <p className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+      {error ? <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
       <section className="surface rounded-lg p-5">
         <h2 className="text-lg font-semibold">Chỉnh sửa source</h2>
@@ -82,7 +82,7 @@ export default async function AdminSourceDetailPage({ params, searchParams }: Pa
             <textarea
               name="description"
               defaultValue={source.description}
-              className="min-h-24 rounded-md bg-white p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2"
+              className="min-h-24 rounded-md bg-panel p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2"
             />
           </label>
           <button type="submit" className="min-h-10 rounded-md bg-foreground px-4 text-sm font-semibold text-background md:col-span-2">
@@ -91,7 +91,7 @@ export default async function AdminSourceDetailPage({ params, searchParams }: Pa
         </form>
       </section>
 
-      <section className="surface overflow-hidden rounded-lg">
+      <section className="ruled-list min-w-0 bg-panel">
         <div className="border-b border-line px-5 py-4">
           <h2 className="text-lg font-semibold">Problems từ nguồn này</h2>
         </div>

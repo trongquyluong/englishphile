@@ -1,0 +1,540 @@
+{
+  "sourceCollection": {
+    "name": "Englishphile Listening Practice 001 · Observing Earth from Orbit",
+    "sourceType": "OTHER",
+    "description": "THPT nâng cao",
+    "originalFileName": "04-observing-earth-from-orbit-v1.json",
+    "copyrightNote": "NASA APPEL · Small Steps, Giant Leaps, episode 83 · Deana Nunley and Kate Calvin · excerpt. Hồ sơ nguồn trong rights-evidence.json."
+  },
+  "problems": [
+    {
+      "title": "Observing Earth from Orbit",
+      "slug": "observing-earth-from-orbit-v1",
+      "skillType": "LISTENING",
+      "questionType": "LISTENING_MCQ",
+      "difficulty": "HSG",
+      "statement": "Listen to the recording and answer the questions below.",
+      "estimatedMinutes": 14,
+      "questions": [
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "What advantage does Calvin associate with observing Earth from space?",
+          "options": [
+            {
+              "id": "A",
+              "text": "Researchers can see many aspects of the entire planet."
+            },
+            {
+              "id": "B",
+              "text": "The equipment can explain every change immediately."
+            },
+            {
+              "id": "C",
+              "text": "Scientists no longer need any ground observations."
+            },
+            {
+              "id": "D",
+              "text": "Only places where people are at risk need monitoring."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Calvin nêu khả năng quan sát cả Trái Đất và nhiều đặc điểm của hành tinh từ quỹ đạo.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 1,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/observing-earth-from-orbit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2569552,
+                "durationMs": 214100
+              },
+              "transcript": {
+                "text": "Host: What’s unique about NASA’s role in climate research?\n\nCalvin: We have this unique vantage point of space where we can see Earth. We have more than two dozen satellites and instruments in orbit, so we can see all of Earth and we can see different aspects of it like vegetation and carbon dioxide, clouds and precipitation, changes in the massive ice sheets and so much more. We also live and work in space, the International Space Station. And by doing that, that sort of makes us think about sustainability. Everything on the International Space Station we have to bring with us, so we are thoughtful about that. Everything on the International Space Station we have to bring with us. And so, we are thoughtful about that.\n\nHost: What are some of the current NASA climate-related missions that best assist decision makers?\n\nCalvin: Yeah. We have a variety of missions and instruments in orbit right now that can show us everything from land surface changes to night lights and beyond. And we provide that information. We work with local decision makers and first responders and governments to provide that information in near real time. So just as an example, for something like wildfires we can see where fires are burning. We can look at emissions associated with fire and the air quality concerns that might emerge from that, whether they’re close to the fire or further afield. We can look at burn scars and burn perimeters. We also can give a sense of fuel for fire by looking at how dry the conditions are and try to get a sense of what fuel for fire is available. And we do this for not just wildfires, but other sorts of natural disasters. We’re always working with local responders and decision makers there with our Earth observations and our Applied Science tools.\n\nWe have a lot of instruments in orbit that can look at different things. So, like I said, we can look at carbon dioxide, which is really important as a driver of climate change. And so, we can see how that’s changed over time. We have instruments that will help us understand precipitation. We can look at how that’s changed. And what we’re seeing with climate change is increases in heavy precipitation events in some places. And so, we can look at that there.\n\nHost: Could you fill us in on missions planned for the future?\n\nCalvin: Yeah, so we have a lot of exciting missions coming up. Just in 2022, we have missions that’ll help us better understand mineral dust, tropical cyclones, surface waters. I’ll just go through a little bit more on each of those. So, in terms of mineral dust, mineral dust is really important for regional climate and air quality. And air quality has impacts for both ecosystems and human health. And so, we have an instrument called EMIT that’s going to on the International Space Station this summer that’ll help us better understand that. And what EMIT will help us try to understand is the sources of mineral dust and the color of mineral dust. Because mineral dust reflects sunlight, so better understanding its properties gives us a better sense of how is it doing on inflecting sunlight? What does that mean for regional and local climate?\n\nFor the mission we have launching in November called SWOT, this is going to help us look at surface waters. It’ll give us a global survey of the amount of water that’s running through rivers and lakes, which is really important for human systems. We use water to grow crops. We use water to produce energy. And knowing how much water we have available now and how that changes over time is really important when we’re trying to understand water scarcity. SWOT’s also going to give us a better sense of the oceans, so we’ll be able to understand the role of oceans in climate change. Oceans absorb a lot of heat and carbon on their surfaces, and then ocean circulation mixes that up. And so how much more carbon and heat we can absorb in the future depends on those patterns. And SWOT’s going to give us a better understanding of the oceans going forward.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-83"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 83 · Deana Nunley and Kate Calvin · excerpt"
+              },
+              "partLabel": "Observing Earth from Orbit",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "Why does Calvin mention supplies on the International Space Station?",
+          "options": [
+            {
+              "id": "A",
+              "text": "To explain why experiments use materials from several countries."
+            },
+            {
+              "id": "B",
+              "text": "To compare the cost of transporting different instruments."
+            },
+            {
+              "id": "C",
+              "text": "To show how relying on brought-in supplies prompts careful use of resources."
+            },
+            {
+              "id": "D",
+              "text": "To show how supplies can be made from local raw materials."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Calvin lấy việc phải mang mọi thứ lên trạm làm ví dụ cho cách cân nhắc sử dụng tài nguyên.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 2,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/observing-earth-from-orbit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2569552,
+                "durationMs": 214100
+              },
+              "transcript": {
+                "text": "Host: What’s unique about NASA’s role in climate research?\n\nCalvin: We have this unique vantage point of space where we can see Earth. We have more than two dozen satellites and instruments in orbit, so we can see all of Earth and we can see different aspects of it like vegetation and carbon dioxide, clouds and precipitation, changes in the massive ice sheets and so much more. We also live and work in space, the International Space Station. And by doing that, that sort of makes us think about sustainability. Everything on the International Space Station we have to bring with us, so we are thoughtful about that. Everything on the International Space Station we have to bring with us. And so, we are thoughtful about that.\n\nHost: What are some of the current NASA climate-related missions that best assist decision makers?\n\nCalvin: Yeah. We have a variety of missions and instruments in orbit right now that can show us everything from land surface changes to night lights and beyond. And we provide that information. We work with local decision makers and first responders and governments to provide that information in near real time. So just as an example, for something like wildfires we can see where fires are burning. We can look at emissions associated with fire and the air quality concerns that might emerge from that, whether they’re close to the fire or further afield. We can look at burn scars and burn perimeters. We also can give a sense of fuel for fire by looking at how dry the conditions are and try to get a sense of what fuel for fire is available. And we do this for not just wildfires, but other sorts of natural disasters. We’re always working with local responders and decision makers there with our Earth observations and our Applied Science tools.\n\nWe have a lot of instruments in orbit that can look at different things. So, like I said, we can look at carbon dioxide, which is really important as a driver of climate change. And so, we can see how that’s changed over time. We have instruments that will help us understand precipitation. We can look at how that’s changed. And what we’re seeing with climate change is increases in heavy precipitation events in some places. And so, we can look at that there.\n\nHost: Could you fill us in on missions planned for the future?\n\nCalvin: Yeah, so we have a lot of exciting missions coming up. Just in 2022, we have missions that’ll help us better understand mineral dust, tropical cyclones, surface waters. I’ll just go through a little bit more on each of those. So, in terms of mineral dust, mineral dust is really important for regional climate and air quality. And air quality has impacts for both ecosystems and human health. And so, we have an instrument called EMIT that’s going to on the International Space Station this summer that’ll help us better understand that. And what EMIT will help us try to understand is the sources of mineral dust and the color of mineral dust. Because mineral dust reflects sunlight, so better understanding its properties gives us a better sense of how is it doing on inflecting sunlight? What does that mean for regional and local climate?\n\nFor the mission we have launching in November called SWOT, this is going to help us look at surface waters. It’ll give us a global survey of the amount of water that’s running through rivers and lakes, which is really important for human systems. We use water to grow crops. We use water to produce energy. And knowing how much water we have available now and how that changes over time is really important when we’re trying to understand water scarcity. SWOT’s also going to give us a better sense of the oceans, so we’ll be able to understand the role of oceans in climate change. Oceans absorb a lot of heat and carbon on their surfaces, and then ocean circulation mixes that up. And so how much more carbon and heat we can absorb in the future depends on those patterns. And SWOT’s going to give us a better understanding of the oceans going forward.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-83"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 83 · Deana Nunley and Kate Calvin · excerpt"
+              },
+              "partLabel": "Observing Earth from Orbit",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "How is NASA’s information shared with emergency responders and local decision makers?",
+          "options": [
+            {
+              "id": "A",
+              "text": "As an annual summary."
+            },
+            {
+              "id": "B",
+              "text": "Close to the time the events happen."
+            },
+            {
+              "id": "C",
+              "text": "Only after it has appeared in the media."
+            },
+            {
+              "id": "D",
+              "text": "Only when it concerns events near a NASA centre."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "NASA cung cấp thông tin gần như theo thời gian thực cho các nhóm ứng phó và người ra quyết định.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 3,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/observing-earth-from-orbit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2569552,
+                "durationMs": 214100
+              },
+              "transcript": {
+                "text": "Host: What’s unique about NASA’s role in climate research?\n\nCalvin: We have this unique vantage point of space where we can see Earth. We have more than two dozen satellites and instruments in orbit, so we can see all of Earth and we can see different aspects of it like vegetation and carbon dioxide, clouds and precipitation, changes in the massive ice sheets and so much more. We also live and work in space, the International Space Station. And by doing that, that sort of makes us think about sustainability. Everything on the International Space Station we have to bring with us, so we are thoughtful about that. Everything on the International Space Station we have to bring with us. And so, we are thoughtful about that.\n\nHost: What are some of the current NASA climate-related missions that best assist decision makers?\n\nCalvin: Yeah. We have a variety of missions and instruments in orbit right now that can show us everything from land surface changes to night lights and beyond. And we provide that information. We work with local decision makers and first responders and governments to provide that information in near real time. So just as an example, for something like wildfires we can see where fires are burning. We can look at emissions associated with fire and the air quality concerns that might emerge from that, whether they’re close to the fire or further afield. We can look at burn scars and burn perimeters. We also can give a sense of fuel for fire by looking at how dry the conditions are and try to get a sense of what fuel for fire is available. And we do this for not just wildfires, but other sorts of natural disasters. We’re always working with local responders and decision makers there with our Earth observations and our Applied Science tools.\n\nWe have a lot of instruments in orbit that can look at different things. So, like I said, we can look at carbon dioxide, which is really important as a driver of climate change. And so, we can see how that’s changed over time. We have instruments that will help us understand precipitation. We can look at how that’s changed. And what we’re seeing with climate change is increases in heavy precipitation events in some places. And so, we can look at that there.\n\nHost: Could you fill us in on missions planned for the future?\n\nCalvin: Yeah, so we have a lot of exciting missions coming up. Just in 2022, we have missions that’ll help us better understand mineral dust, tropical cyclones, surface waters. I’ll just go through a little bit more on each of those. So, in terms of mineral dust, mineral dust is really important for regional climate and air quality. And air quality has impacts for both ecosystems and human health. And so, we have an instrument called EMIT that’s going to on the International Space Station this summer that’ll help us better understand that. And what EMIT will help us try to understand is the sources of mineral dust and the color of mineral dust. Because mineral dust reflects sunlight, so better understanding its properties gives us a better sense of how is it doing on inflecting sunlight? What does that mean for regional and local climate?\n\nFor the mission we have launching in November called SWOT, this is going to help us look at surface waters. It’ll give us a global survey of the amount of water that’s running through rivers and lakes, which is really important for human systems. We use water to grow crops. We use water to produce energy. And knowing how much water we have available now and how that changes over time is really important when we’re trying to understand water scarcity. SWOT’s also going to give us a better sense of the oceans, so we’ll be able to understand the role of oceans in climate change. Oceans absorb a lot of heat and carbon on their surfaces, and then ocean circulation mixes that up. And so how much more carbon and heat we can absorb in the future depends on those patterns. And SWOT’s going to give us a better understanding of the oceans going forward.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-83"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 83 · Deana Nunley and Kate Calvin · excerpt"
+              },
+              "partLabel": "Observing Earth from Orbit",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "What gives researchers an idea of how much material may be available to burn?",
+          "options": [
+            {
+              "id": "A",
+              "text": "The size of the affected community."
+            },
+            {
+              "id": "B",
+              "text": "The number of aircraft nearby."
+            },
+            {
+              "id": "C",
+              "text": "The colour of the smoke."
+            },
+            {
+              "id": "D",
+              "text": "How dry the conditions are."
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Calvin nói có thể dùng điều kiện khô hạn để ước lượng lượng vật liệu dễ cháy.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 4,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/observing-earth-from-orbit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2569552,
+                "durationMs": 214100
+              },
+              "transcript": {
+                "text": "Host: What’s unique about NASA’s role in climate research?\n\nCalvin: We have this unique vantage point of space where we can see Earth. We have more than two dozen satellites and instruments in orbit, so we can see all of Earth and we can see different aspects of it like vegetation and carbon dioxide, clouds and precipitation, changes in the massive ice sheets and so much more. We also live and work in space, the International Space Station. And by doing that, that sort of makes us think about sustainability. Everything on the International Space Station we have to bring with us, so we are thoughtful about that. Everything on the International Space Station we have to bring with us. And so, we are thoughtful about that.\n\nHost: What are some of the current NASA climate-related missions that best assist decision makers?\n\nCalvin: Yeah. We have a variety of missions and instruments in orbit right now that can show us everything from land surface changes to night lights and beyond. And we provide that information. We work with local decision makers and first responders and governments to provide that information in near real time. So just as an example, for something like wildfires we can see where fires are burning. We can look at emissions associated with fire and the air quality concerns that might emerge from that, whether they’re close to the fire or further afield. We can look at burn scars and burn perimeters. We also can give a sense of fuel for fire by looking at how dry the conditions are and try to get a sense of what fuel for fire is available. And we do this for not just wildfires, but other sorts of natural disasters. We’re always working with local responders and decision makers there with our Earth observations and our Applied Science tools.\n\nWe have a lot of instruments in orbit that can look at different things. So, like I said, we can look at carbon dioxide, which is really important as a driver of climate change. And so, we can see how that’s changed over time. We have instruments that will help us understand precipitation. We can look at how that’s changed. And what we’re seeing with climate change is increases in heavy precipitation events in some places. And so, we can look at that there.\n\nHost: Could you fill us in on missions planned for the future?\n\nCalvin: Yeah, so we have a lot of exciting missions coming up. Just in 2022, we have missions that’ll help us better understand mineral dust, tropical cyclones, surface waters. I’ll just go through a little bit more on each of those. So, in terms of mineral dust, mineral dust is really important for regional climate and air quality. And air quality has impacts for both ecosystems and human health. And so, we have an instrument called EMIT that’s going to on the International Space Station this summer that’ll help us better understand that. And what EMIT will help us try to understand is the sources of mineral dust and the color of mineral dust. Because mineral dust reflects sunlight, so better understanding its properties gives us a better sense of how is it doing on inflecting sunlight? What does that mean for regional and local climate?\n\nFor the mission we have launching in November called SWOT, this is going to help us look at surface waters. It’ll give us a global survey of the amount of water that’s running through rivers and lakes, which is really important for human systems. We use water to grow crops. We use water to produce energy. And knowing how much water we have available now and how that changes over time is really important when we’re trying to understand water scarcity. SWOT’s also going to give us a better sense of the oceans, so we’ll be able to understand the role of oceans in climate change. Oceans absorb a lot of heat and carbon on their surfaces, and then ocean circulation mixes that up. And so how much more carbon and heat we can absorb in the future depends on those patterns. And SWOT’s going to give us a better understanding of the oceans going forward.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-83"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 83 · Deana Nunley and Kate Calvin · excerpt"
+              },
+              "partLabel": "Observing Earth from Orbit",
+              "exerciseGroup": "MULTIPLE_CHOICE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_SHORT_ANSWER",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "Orbiting instruments can track changes in _____, a driver of climate change.",
+          "options": null,
+          "answer": {
+            "acceptedAnswers": [
+              "carbon dioxide",
+              "CO2"
+            ]
+          },
+          "explanation": "Calvin nêu carbon dioxide là một tác nhân của biến đổi khí hậu và nói có thể theo dõi nó theo thời gian.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 5,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/observing-earth-from-orbit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2569552,
+                "durationMs": 214100
+              },
+              "transcript": {
+                "text": "Host: What’s unique about NASA’s role in climate research?\n\nCalvin: We have this unique vantage point of space where we can see Earth. We have more than two dozen satellites and instruments in orbit, so we can see all of Earth and we can see different aspects of it like vegetation and carbon dioxide, clouds and precipitation, changes in the massive ice sheets and so much more. We also live and work in space, the International Space Station. And by doing that, that sort of makes us think about sustainability. Everything on the International Space Station we have to bring with us, so we are thoughtful about that. Everything on the International Space Station we have to bring with us. And so, we are thoughtful about that.\n\nHost: What are some of the current NASA climate-related missions that best assist decision makers?\n\nCalvin: Yeah. We have a variety of missions and instruments in orbit right now that can show us everything from land surface changes to night lights and beyond. And we provide that information. We work with local decision makers and first responders and governments to provide that information in near real time. So just as an example, for something like wildfires we can see where fires are burning. We can look at emissions associated with fire and the air quality concerns that might emerge from that, whether they’re close to the fire or further afield. We can look at burn scars and burn perimeters. We also can give a sense of fuel for fire by looking at how dry the conditions are and try to get a sense of what fuel for fire is available. And we do this for not just wildfires, but other sorts of natural disasters. We’re always working with local responders and decision makers there with our Earth observations and our Applied Science tools.\n\nWe have a lot of instruments in orbit that can look at different things. So, like I said, we can look at carbon dioxide, which is really important as a driver of climate change. And so, we can see how that’s changed over time. We have instruments that will help us understand precipitation. We can look at how that’s changed. And what we’re seeing with climate change is increases in heavy precipitation events in some places. And so, we can look at that there.\n\nHost: Could you fill us in on missions planned for the future?\n\nCalvin: Yeah, so we have a lot of exciting missions coming up. Just in 2022, we have missions that’ll help us better understand mineral dust, tropical cyclones, surface waters. I’ll just go through a little bit more on each of those. So, in terms of mineral dust, mineral dust is really important for regional climate and air quality. And air quality has impacts for both ecosystems and human health. And so, we have an instrument called EMIT that’s going to on the International Space Station this summer that’ll help us better understand that. And what EMIT will help us try to understand is the sources of mineral dust and the color of mineral dust. Because mineral dust reflects sunlight, so better understanding its properties gives us a better sense of how is it doing on inflecting sunlight? What does that mean for regional and local climate?\n\nFor the mission we have launching in November called SWOT, this is going to help us look at surface waters. It’ll give us a global survey of the amount of water that’s running through rivers and lakes, which is really important for human systems. We use water to grow crops. We use water to produce energy. And knowing how much water we have available now and how that changes over time is really important when we’re trying to understand water scarcity. SWOT’s also going to give us a better sense of the oceans, so we’ll be able to understand the role of oceans in climate change. Oceans absorb a lot of heat and carbon on their surfaces, and then ocean circulation mixes that up. And so how much more carbon and heat we can absorb in the future depends on those patterns. And SWOT’s going to give us a better understanding of the oceans going forward.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-83"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 83 · Deana Nunley and Kate Calvin · excerpt"
+              },
+              "partLabel": "Observing Earth from Orbit",
+              "exerciseGroup": "NOTES_FORMULA",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_SHORT_ANSWER",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "The EMIT instrument was intended to help identify where mineral dust comes from and what _____ it is.",
+          "options": null,
+          "answer": {
+            "acceptedAnswers": [
+              "colour",
+              "color"
+            ]
+          },
+          "explanation": "Thiết bị EMIT giúp tìm hiểu nguồn gốc và màu sắc của bụi khoáng.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 6,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/observing-earth-from-orbit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2569552,
+                "durationMs": 214100
+              },
+              "transcript": {
+                "text": "Host: What’s unique about NASA’s role in climate research?\n\nCalvin: We have this unique vantage point of space where we can see Earth. We have more than two dozen satellites and instruments in orbit, so we can see all of Earth and we can see different aspects of it like vegetation and carbon dioxide, clouds and precipitation, changes in the massive ice sheets and so much more. We also live and work in space, the International Space Station. And by doing that, that sort of makes us think about sustainability. Everything on the International Space Station we have to bring with us, so we are thoughtful about that. Everything on the International Space Station we have to bring with us. And so, we are thoughtful about that.\n\nHost: What are some of the current NASA climate-related missions that best assist decision makers?\n\nCalvin: Yeah. We have a variety of missions and instruments in orbit right now that can show us everything from land surface changes to night lights and beyond. And we provide that information. We work with local decision makers and first responders and governments to provide that information in near real time. So just as an example, for something like wildfires we can see where fires are burning. We can look at emissions associated with fire and the air quality concerns that might emerge from that, whether they’re close to the fire or further afield. We can look at burn scars and burn perimeters. We also can give a sense of fuel for fire by looking at how dry the conditions are and try to get a sense of what fuel for fire is available. And we do this for not just wildfires, but other sorts of natural disasters. We’re always working with local responders and decision makers there with our Earth observations and our Applied Science tools.\n\nWe have a lot of instruments in orbit that can look at different things. So, like I said, we can look at carbon dioxide, which is really important as a driver of climate change. And so, we can see how that’s changed over time. We have instruments that will help us understand precipitation. We can look at how that’s changed. And what we’re seeing with climate change is increases in heavy precipitation events in some places. And so, we can look at that there.\n\nHost: Could you fill us in on missions planned for the future?\n\nCalvin: Yeah, so we have a lot of exciting missions coming up. Just in 2022, we have missions that’ll help us better understand mineral dust, tropical cyclones, surface waters. I’ll just go through a little bit more on each of those. So, in terms of mineral dust, mineral dust is really important for regional climate and air quality. And air quality has impacts for both ecosystems and human health. And so, we have an instrument called EMIT that’s going to on the International Space Station this summer that’ll help us better understand that. And what EMIT will help us try to understand is the sources of mineral dust and the color of mineral dust. Because mineral dust reflects sunlight, so better understanding its properties gives us a better sense of how is it doing on inflecting sunlight? What does that mean for regional and local climate?\n\nFor the mission we have launching in November called SWOT, this is going to help us look at surface waters. It’ll give us a global survey of the amount of water that’s running through rivers and lakes, which is really important for human systems. We use water to grow crops. We use water to produce energy. And knowing how much water we have available now and how that changes over time is really important when we’re trying to understand water scarcity. SWOT’s also going to give us a better sense of the oceans, so we’ll be able to understand the role of oceans in climate change. Oceans absorb a lot of heat and carbon on their surfaces, and then ocean circulation mixes that up. And so how much more carbon and heat we can absorb in the future depends on those patterns. And SWOT’s going to give us a better understanding of the oceans going forward.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-83"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 83 · Deana Nunley and Kate Calvin · excerpt"
+              },
+              "partLabel": "Observing Earth from Orbit",
+              "exerciseGroup": "NOTES_FORMULA",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_SHORT_ANSWER",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "The amount of water available over time is relevant to the problem of _____.",
+          "options": null,
+          "answer": {
+            "acceptedAnswers": [
+              "water scarcity"
+            ]
+          },
+          "explanation": "Calvin liên hệ lượng nước sẵn có và sự thay đổi theo thời gian với tình trạng khan hiếm nước.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 7,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/observing-earth-from-orbit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2569552,
+                "durationMs": 214100
+              },
+              "transcript": {
+                "text": "Host: What’s unique about NASA’s role in climate research?\n\nCalvin: We have this unique vantage point of space where we can see Earth. We have more than two dozen satellites and instruments in orbit, so we can see all of Earth and we can see different aspects of it like vegetation and carbon dioxide, clouds and precipitation, changes in the massive ice sheets and so much more. We also live and work in space, the International Space Station. And by doing that, that sort of makes us think about sustainability. Everything on the International Space Station we have to bring with us, so we are thoughtful about that. Everything on the International Space Station we have to bring with us. And so, we are thoughtful about that.\n\nHost: What are some of the current NASA climate-related missions that best assist decision makers?\n\nCalvin: Yeah. We have a variety of missions and instruments in orbit right now that can show us everything from land surface changes to night lights and beyond. And we provide that information. We work with local decision makers and first responders and governments to provide that information in near real time. So just as an example, for something like wildfires we can see where fires are burning. We can look at emissions associated with fire and the air quality concerns that might emerge from that, whether they’re close to the fire or further afield. We can look at burn scars and burn perimeters. We also can give a sense of fuel for fire by looking at how dry the conditions are and try to get a sense of what fuel for fire is available. And we do this for not just wildfires, but other sorts of natural disasters. We’re always working with local responders and decision makers there with our Earth observations and our Applied Science tools.\n\nWe have a lot of instruments in orbit that can look at different things. So, like I said, we can look at carbon dioxide, which is really important as a driver of climate change. And so, we can see how that’s changed over time. We have instruments that will help us understand precipitation. We can look at how that’s changed. And what we’re seeing with climate change is increases in heavy precipitation events in some places. And so, we can look at that there.\n\nHost: Could you fill us in on missions planned for the future?\n\nCalvin: Yeah, so we have a lot of exciting missions coming up. Just in 2022, we have missions that’ll help us better understand mineral dust, tropical cyclones, surface waters. I’ll just go through a little bit more on each of those. So, in terms of mineral dust, mineral dust is really important for regional climate and air quality. And air quality has impacts for both ecosystems and human health. And so, we have an instrument called EMIT that’s going to on the International Space Station this summer that’ll help us better understand that. And what EMIT will help us try to understand is the sources of mineral dust and the color of mineral dust. Because mineral dust reflects sunlight, so better understanding its properties gives us a better sense of how is it doing on inflecting sunlight? What does that mean for regional and local climate?\n\nFor the mission we have launching in November called SWOT, this is going to help us look at surface waters. It’ll give us a global survey of the amount of water that’s running through rivers and lakes, which is really important for human systems. We use water to grow crops. We use water to produce energy. And knowing how much water we have available now and how that changes over time is really important when we’re trying to understand water scarcity. SWOT’s also going to give us a better sense of the oceans, so we’ll be able to understand the role of oceans in climate change. Oceans absorb a lot of heat and carbon on their surfaces, and then ocean circulation mixes that up. And so how much more carbon and heat we can absorb in the future depends on those patterns. And SWOT’s going to give us a better understanding of the oceans going forward.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-83"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 83 · Deana Nunley and Kate Calvin · excerpt"
+              },
+              "partLabel": "Observing Earth from Orbit",
+              "exerciseGroup": "NOTES_FORMULA",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "Calvin says SWOT could improve understanding of the ocean’s role in climate change.",
+          "options": [
+            {
+              "id": "A",
+              "text": "TRUE"
+            },
+            {
+              "id": "B",
+              "text": "FALSE"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Calvin nói SWOT giúp hiểu rõ hơn vai trò của đại dương trong biến đổi khí hậu.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 8,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/observing-earth-from-orbit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2569552,
+                "durationMs": 214100
+              },
+              "transcript": {
+                "text": "Host: What’s unique about NASA’s role in climate research?\n\nCalvin: We have this unique vantage point of space where we can see Earth. We have more than two dozen satellites and instruments in orbit, so we can see all of Earth and we can see different aspects of it like vegetation and carbon dioxide, clouds and precipitation, changes in the massive ice sheets and so much more. We also live and work in space, the International Space Station. And by doing that, that sort of makes us think about sustainability. Everything on the International Space Station we have to bring with us, so we are thoughtful about that. Everything on the International Space Station we have to bring with us. And so, we are thoughtful about that.\n\nHost: What are some of the current NASA climate-related missions that best assist decision makers?\n\nCalvin: Yeah. We have a variety of missions and instruments in orbit right now that can show us everything from land surface changes to night lights and beyond. And we provide that information. We work with local decision makers and first responders and governments to provide that information in near real time. So just as an example, for something like wildfires we can see where fires are burning. We can look at emissions associated with fire and the air quality concerns that might emerge from that, whether they’re close to the fire or further afield. We can look at burn scars and burn perimeters. We also can give a sense of fuel for fire by looking at how dry the conditions are and try to get a sense of what fuel for fire is available. And we do this for not just wildfires, but other sorts of natural disasters. We’re always working with local responders and decision makers there with our Earth observations and our Applied Science tools.\n\nWe have a lot of instruments in orbit that can look at different things. So, like I said, we can look at carbon dioxide, which is really important as a driver of climate change. And so, we can see how that’s changed over time. We have instruments that will help us understand precipitation. We can look at how that’s changed. And what we’re seeing with climate change is increases in heavy precipitation events in some places. And so, we can look at that there.\n\nHost: Could you fill us in on missions planned for the future?\n\nCalvin: Yeah, so we have a lot of exciting missions coming up. Just in 2022, we have missions that’ll help us better understand mineral dust, tropical cyclones, surface waters. I’ll just go through a little bit more on each of those. So, in terms of mineral dust, mineral dust is really important for regional climate and air quality. And air quality has impacts for both ecosystems and human health. And so, we have an instrument called EMIT that’s going to on the International Space Station this summer that’ll help us better understand that. And what EMIT will help us try to understand is the sources of mineral dust and the color of mineral dust. Because mineral dust reflects sunlight, so better understanding its properties gives us a better sense of how is it doing on inflecting sunlight? What does that mean for regional and local climate?\n\nFor the mission we have launching in November called SWOT, this is going to help us look at surface waters. It’ll give us a global survey of the amount of water that’s running through rivers and lakes, which is really important for human systems. We use water to grow crops. We use water to produce energy. And knowing how much water we have available now and how that changes over time is really important when we’re trying to understand water scarcity. SWOT’s also going to give us a better sense of the oceans, so we’ll be able to understand the role of oceans in climate change. Oceans absorb a lot of heat and carbon on their surfaces, and then ocean circulation mixes that up. And so how much more carbon and heat we can absorb in the future depends on those patterns. And SWOT’s going to give us a better understanding of the oceans going forward.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-83"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 83 · Deana Nunley and Kate Calvin · excerpt"
+              },
+              "partLabel": "Observing Earth from Orbit",
+              "exerciseGroup": "TRUE_FALSE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "Calvin describes surface seawater as unable to absorb carbon.",
+          "options": [
+            {
+              "id": "A",
+              "text": "TRUE"
+            },
+            {
+              "id": "B",
+              "text": "FALSE"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Theo Calvin, bề mặt đại dương hấp thụ nhiều nhiệt và carbon.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 9,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/observing-earth-from-orbit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2569552,
+                "durationMs": 214100
+              },
+              "transcript": {
+                "text": "Host: What’s unique about NASA’s role in climate research?\n\nCalvin: We have this unique vantage point of space where we can see Earth. We have more than two dozen satellites and instruments in orbit, so we can see all of Earth and we can see different aspects of it like vegetation and carbon dioxide, clouds and precipitation, changes in the massive ice sheets and so much more. We also live and work in space, the International Space Station. And by doing that, that sort of makes us think about sustainability. Everything on the International Space Station we have to bring with us, so we are thoughtful about that. Everything on the International Space Station we have to bring with us. And so, we are thoughtful about that.\n\nHost: What are some of the current NASA climate-related missions that best assist decision makers?\n\nCalvin: Yeah. We have a variety of missions and instruments in orbit right now that can show us everything from land surface changes to night lights and beyond. And we provide that information. We work with local decision makers and first responders and governments to provide that information in near real time. So just as an example, for something like wildfires we can see where fires are burning. We can look at emissions associated with fire and the air quality concerns that might emerge from that, whether they’re close to the fire or further afield. We can look at burn scars and burn perimeters. We also can give a sense of fuel for fire by looking at how dry the conditions are and try to get a sense of what fuel for fire is available. And we do this for not just wildfires, but other sorts of natural disasters. We’re always working with local responders and decision makers there with our Earth observations and our Applied Science tools.\n\nWe have a lot of instruments in orbit that can look at different things. So, like I said, we can look at carbon dioxide, which is really important as a driver of climate change. And so, we can see how that’s changed over time. We have instruments that will help us understand precipitation. We can look at how that’s changed. And what we’re seeing with climate change is increases in heavy precipitation events in some places. And so, we can look at that there.\n\nHost: Could you fill us in on missions planned for the future?\n\nCalvin: Yeah, so we have a lot of exciting missions coming up. Just in 2022, we have missions that’ll help us better understand mineral dust, tropical cyclones, surface waters. I’ll just go through a little bit more on each of those. So, in terms of mineral dust, mineral dust is really important for regional climate and air quality. And air quality has impacts for both ecosystems and human health. And so, we have an instrument called EMIT that’s going to on the International Space Station this summer that’ll help us better understand that. And what EMIT will help us try to understand is the sources of mineral dust and the color of mineral dust. Because mineral dust reflects sunlight, so better understanding its properties gives us a better sense of how is it doing on inflecting sunlight? What does that mean for regional and local climate?\n\nFor the mission we have launching in November called SWOT, this is going to help us look at surface waters. It’ll give us a global survey of the amount of water that’s running through rivers and lakes, which is really important for human systems. We use water to grow crops. We use water to produce energy. And knowing how much water we have available now and how that changes over time is really important when we’re trying to understand water scarcity. SWOT’s also going to give us a better sense of the oceans, so we’ll be able to understand the role of oceans in climate change. Oceans absorb a lot of heat and carbon on their surfaces, and then ocean circulation mixes that up. And so how much more carbon and heat we can absorb in the future depends on those patterns. And SWOT’s going to give us a better understanding of the oceans going forward.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-83"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 83 · Deana Nunley and Kate Calvin · excerpt"
+              },
+              "partLabel": "Observing Earth from Orbit",
+              "exerciseGroup": "TRUE_FALSE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        },
+        {
+          "type": "LISTENING_MCQ",
+          "skillType": "LISTENING",
+          "difficulty": "HSG",
+          "prompt": "Calvin links future uptake of heat and carbon to patterns of ocean circulation.",
+          "options": [
+            {
+              "id": "A",
+              "text": "TRUE"
+            },
+            {
+              "id": "B",
+              "text": "FALSE"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Calvin giải thích kiểu lưu thông của nước ảnh hưởng khả năng hấp thụ thêm nhiệt và carbon trong tương lai.",
+          "metadata": {
+            "reviewStatus": "EDITORIAL_QA_COMPLETE",
+            "questionNumber": 10,
+            "listening": {
+              "version": 1,
+              "audio": {
+                "assetRef": "/media/listening/listening-practice-001/observing-earth-from-orbit-v1.mp3",
+                "availability": "AVAILABLE",
+                "mimeType": "audio/mpeg",
+                "byteLength": 2569552,
+                "durationMs": 214100
+              },
+              "transcript": {
+                "text": "Host: What’s unique about NASA’s role in climate research?\n\nCalvin: We have this unique vantage point of space where we can see Earth. We have more than two dozen satellites and instruments in orbit, so we can see all of Earth and we can see different aspects of it like vegetation and carbon dioxide, clouds and precipitation, changes in the massive ice sheets and so much more. We also live and work in space, the International Space Station. And by doing that, that sort of makes us think about sustainability. Everything on the International Space Station we have to bring with us, so we are thoughtful about that. Everything on the International Space Station we have to bring with us. And so, we are thoughtful about that.\n\nHost: What are some of the current NASA climate-related missions that best assist decision makers?\n\nCalvin: Yeah. We have a variety of missions and instruments in orbit right now that can show us everything from land surface changes to night lights and beyond. And we provide that information. We work with local decision makers and first responders and governments to provide that information in near real time. So just as an example, for something like wildfires we can see where fires are burning. We can look at emissions associated with fire and the air quality concerns that might emerge from that, whether they’re close to the fire or further afield. We can look at burn scars and burn perimeters. We also can give a sense of fuel for fire by looking at how dry the conditions are and try to get a sense of what fuel for fire is available. And we do this for not just wildfires, but other sorts of natural disasters. We’re always working with local responders and decision makers there with our Earth observations and our Applied Science tools.\n\nWe have a lot of instruments in orbit that can look at different things. So, like I said, we can look at carbon dioxide, which is really important as a driver of climate change. And so, we can see how that’s changed over time. We have instruments that will help us understand precipitation. We can look at how that’s changed. And what we’re seeing with climate change is increases in heavy precipitation events in some places. And so, we can look at that there.\n\nHost: Could you fill us in on missions planned for the future?\n\nCalvin: Yeah, so we have a lot of exciting missions coming up. Just in 2022, we have missions that’ll help us better understand mineral dust, tropical cyclones, surface waters. I’ll just go through a little bit more on each of those. So, in terms of mineral dust, mineral dust is really important for regional climate and air quality. And air quality has impacts for both ecosystems and human health. And so, we have an instrument called EMIT that’s going to on the International Space Station this summer that’ll help us better understand that. And what EMIT will help us try to understand is the sources of mineral dust and the color of mineral dust. Because mineral dust reflects sunlight, so better understanding its properties gives us a better sense of how is it doing on inflecting sunlight? What does that mean for regional and local climate?\n\nFor the mission we have launching in November called SWOT, this is going to help us look at surface waters. It’ll give us a global survey of the amount of water that’s running through rivers and lakes, which is really important for human systems. We use water to grow crops. We use water to produce energy. And knowing how much water we have available now and how that changes over time is really important when we’re trying to understand water scarcity. SWOT’s also going to give us a better sense of the oceans, so we’ll be able to understand the role of oceans in climate change. Oceans absorb a lot of heat and carbon on their surfaces, and then ocean circulation mixes that up. And so how much more carbon and heat we can absorb in the future depends on those patterns. And SWOT’s going to give us a better understanding of the oceans going forward.",
+                "languageTag": "en",
+                "availabilityPolicy": "AFTER_SUBMISSION"
+              },
+              "rights": {
+                "classification": "PUBLIC_DOMAIN",
+                "evidenceRef": "listening-practice-001:nasa-episode-83"
+              },
+              "unavailableBehavior": "BLOCK_PROBLEM",
+              "attribution": {
+                "displayText": "NASA APPEL · Small Steps, Giant Leaps, episode 83 · Deana Nunley and Kate Calvin · excerpt"
+              },
+              "partLabel": "Observing Earth from Orbit",
+              "exerciseGroup": "TRUE_FALSE",
+              "practiceLevel": "UPPER_SECONDARY_ADVANCED"
+            }
+          }
+        }
+      ],
+      "instructions": "You may replay the recording as needed.",
+      "topics": [
+        "Climate research",
+        "Earth observation"
+      ]
+    }
+  ]
+}

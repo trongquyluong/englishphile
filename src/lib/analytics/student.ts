@@ -1,4 +1,6 @@
-import type { SkillType } from "@prisma/client";
+import { gymPracticeProblemWhere } from "@/lib/gym/publication";
+import type { Prisma, SkillType } from "@prisma/client";
+import { cache } from "react";
 import { learnerFeedbackForCorrectness } from "@/lib/dto/submission";
 import { difficultyOrder, skillLabels, skillOrder } from "@/lib/labels";
 import { prisma } from "@/lib/prisma";
@@ -16,27 +18,54 @@ export type StudentTopicStat = ReturnType<typeof finalizeBucket> & {
   recommendedAction: string;
 };
 
-export async function getStudentOverview(userId: string) {
-  const [statuses, submissions, answers] = await Promise.all([
-    prisma.userProblemStatus.findMany({ where: { userId } }),
-    prisma.submission.findMany({
-      where: { userId },
-      include: { problem: { select: { title: true, slug: true } } },
+export const visibleHistoryProblemWhere = {
+  ...gymPracticeProblemWhere,
+  contentStatus: "PUBLISHED",
+  questions: { some: { contentStatus: "PUBLISHED" } },
+} satisfies Prisma.ProblemWhereInput;
+
+const visibleHistoryQuestionWhere = {
+  contentStatus: "PUBLISHED",
+  problem: visibleHistoryProblemWhere,
+} satisfies Prisma.QuestionWhereInput;
+
+export async function getRecentStudentSubmissions(userId: string, take: number, skillType?: SkillType) {
+  return prisma.$transaction(async (tx) => {
+    const attempts = await tx.submission.findMany({
+      where: { userId, ...(skillType ? { problem: { skillType } } : {}) },
+      select: { id: true, problemId: true, status: true, mode: true, score: true, total: true, createdAt: true },
       orderBy: { createdAt: "desc" },
-      take: 12,
-    }),
+      take,
+    });
+    if (!attempts.length) return [];
+    const visible = await tx.problem.findMany({
+      where: { id: { in: attempts.map(({ problemId }) => problemId) }, ...visibleHistoryProblemWhere },
+      select: { id: true, title: true, slug: true },
+    });
+    const byId = new Map(visible.map(({ id, ...problem }) => [id, problem]));
+    return attempts.map(({ problemId, ...attempt }) => ({ ...attempt, problem: byId.get(problemId) ?? null }));
+  }, { isolationLevel: "RepeatableRead" });
+}
+
+const manualGradeSelect = { correctness: true, score: true, maxScore: true } as const;
+
+export async function getStudentOverview(userId: string) {
+  const [statuses, submissions, answers, totalSubmissions] = await Promise.all([
+    prisma.userProblemStatus.findMany({ where: { userId }, select: { status: true } }),
+    getRecentStudentSubmissions(userId, 12),
     prisma.submissionAnswer.findMany({
       where: { submission: { userId } },
-      include: { manualGrade: true },
+      select: { isCorrect: true, createdAt: true, manualGrade: { select: manualGradeSelect } },
     }),
+    prisma.submission.count({ where: { userId } }),
   ]);
 
   const bucket = emptyBucket();
   answers.forEach((answer) => addAnswer(bucket, answer));
   const recentProgress = submissions.map((submission) => ({
     id: submission.id,
-    problemTitle: submission.problem.title,
-    problemSlug: submission.problem.slug,
+    problemTitle: submission.problem?.title ?? null,
+    problemSlug: submission.problem?.slug ?? null,
     status: submission.status,
     score: submission.score,
     total: submission.total,
@@ -60,7 +89,7 @@ export async function getStudentOverview(userId: string) {
   return {
     attemptedProblems: statuses.length,
     solvedProblems: statuses.filter((status) => status.status === "SOLVED").length,
-    totalSubmissions: await prisma.submission.count({ where: { userId } }),
+    totalSubmissions,
     questionsNeedingReview: bucket.needsReview,
     answerStats: finalizeBucket(bucket),
     recentProgress,
@@ -71,10 +100,10 @@ export async function getStudentOverview(userId: string) {
   };
 }
 
-export async function getStudentSkillStats(userId: string): Promise<StudentSkillStat[]> {
+export const getStudentSkillStats = cache(async (userId: string): Promise<StudentSkillStat[]> => {
   const answers = await prisma.submissionAnswer.findMany({
     where: { submission: { userId } },
-    include: { manualGrade: true, question: true },
+    select: { isCorrect: true, manualGrade: { select: manualGradeSelect }, question: { select: { skillType: true } } },
   });
   const buckets = new Map<SkillType, ReturnType<typeof emptyBucket>>();
   skillOrder.forEach((skill) => buckets.set(skill, emptyBucket()));
@@ -90,14 +119,17 @@ export async function getStudentSkillStats(userId: string): Promise<StudentSkill
     label: skillDisplayName(skillType),
     ...finalizeBucket(buckets.get(skillType) ?? emptyBucket()),
   }));
-}
+});
 
 export async function getStudentTopicStats(userId: string): Promise<StudentTopicStat[]> {
   const answers = await prisma.submissionAnswer.findMany({
-    where: { submission: { userId } },
-    include: {
-      manualGrade: true,
-      question: { include: { problem: { include: { problemTopics: { include: { topic: true } } } } } },
+    where: { submission: { userId }, question: visibleHistoryQuestionWhere },
+    select: {
+      isCorrect: true,
+      manualGrade: { select: manualGradeSelect },
+      question: { select: { problem: { select: { problemTopics: {
+        select: { topic: { select: { id: true, name: true, slug: true } } },
+      } } } } },
     },
   });
   const buckets = new Map<string, ReturnType<typeof emptyBucket> & { topicName: string; topicSlug: string }>();
@@ -129,68 +161,47 @@ export async function getStudentTopicStats(userId: string): Promise<StudentTopic
     });
 }
 
-export async function getStudentWrongQuestionStats(userId: string, take = 8) {
-  const wrongAnswers = await prisma.submissionAnswer.findMany({
-    where: {
-      submission: { userId },
-      OR: [
-        { isCorrect: false },
-        { manualGrade: { correctness: { in: ["INCORRECT", "NEEDS_REVISION"] } } },
-      ],
-    },
-    select: {
-      id: true,
-      studentAnswer: true,
-      isCorrect: true,
-      createdAt: true,
-      manualGrade: true,
-      submission: { select: { problemId: true, problem: { select: { title: true, slug: true } } } },
-      question: {
-        select: {
-          skillType: true,
-          type: true,
-          prompt: true,
-          rootWord: true,
-          problem: {
-            select: { problemTopics: { select: { topic: { select: { name: true } } } } },
-          },
-        },
+export async function getStudentWrongQuestionStats(userId: string, take = 8, skillType?: SkillType) {
+  return prisma.$transaction(async (tx) => {
+    const wrongAnswers = await tx.submissionAnswer.findMany({
+      where: {
+        submission: { userId },
+        ...(skillType ? { question: { skillType } } : {}),
+        OR: [
+          { isCorrect: false },
+          { manualGrade: { correctness: { in: ["INCORRECT", "NEEDS_REVISION"] } } },
+        ],
       },
-    },
-    orderBy: { createdAt: "desc" },
-    take,
-  });
-
-  return wrongAnswers.map((answer) => ({
-    id: answer.id,
-    problemId: answer.submission.problemId,
-    problemTitle: answer.submission.problem.title,
-    problemSlug: answer.submission.problem.slug,
-    skillType: answer.question.skillType,
-    questionType: answer.question.type,
-    prompt: answer.question.prompt,
-    rootWord: answer.question.rootWord,
-    topics: answer.question.problem.problemTopics.map(({ topic }) => topic.name),
-    studentAnswer: answer.studentAnswer,
-    feedback: learnerFeedbackForCorrectness(false),
-    createdAt: answer.createdAt,
-  }));
+      select: { id: true, questionId: true, submissionId: true, studentAnswer: true, createdAt: true },
+      orderBy: { createdAt: "desc" },
+      take,
+    });
+    if (!wrongAnswers.length) return [];
+    const visible = await tx.question.findMany({
+      where: { id: { in: wrongAnswers.map(({ questionId }) => questionId) }, ...visibleHistoryQuestionWhere },
+      select: {
+        id: true, skillType: true, difficulty: true, type: true, prompt: true, rootWord: true,
+        problem: { select: {
+          id: true, title: true, slug: true, problemTopics: { select: { topic: { select: { id: true, name: true } } } },
+        } },
+      },
+    });
+    const byId = new Map(visible.map(({ id, ...question }) => [id, question]));
+    return wrongAnswers.map(({ questionId, ...answer }) => ({
+      ...answer, current: byId.get(questionId) ?? null, feedback: learnerFeedbackForCorrectness(false),
+    }));
+  }, { isolationLevel: "RepeatableRead" });
 }
 
 export async function getStudentSkillDetail(userId: string, skillType: SkillType) {
   const [skillStats, topicStats, wrongQuestions, recentSubmissions, recommendedProblems] = await Promise.all([
     getStudentSkillStats(userId),
     getStudentTopicStats(userId),
-    getStudentWrongQuestionStats(userId, 20),
-    prisma.submission.findMany({
-      where: { userId, problem: { skillType } },
-      include: { problem: true },
-      orderBy: { createdAt: "desc" },
-      take: 8,
-    }),
+    getStudentWrongQuestionStats(userId, 8, skillType),
+    getRecentStudentSubmissions(userId, 8, skillType),
     prisma.problem.findMany({
       where: {
-        contentStatus: "PUBLISHED",
+        ...visibleHistoryProblemWhere,
         skillType,
         userStatuses: { none: { userId, status: "SOLVED" } },
       },
@@ -207,7 +218,7 @@ export async function getStudentSkillDetail(userId: string, skillType: SkillType
       ...finalizeBucket(emptyBucket()),
     },
     relatedTopics: topicStats.filter((topic) => topic.attempted > 0).slice(0, 8),
-    wrongQuestions: wrongQuestions.filter((answer) => answer.skillType === skillType).slice(0, 8),
+    wrongQuestions,
     recentSubmissions,
     recommendedProblems: recommendedProblems.sort(
       (a, b) => difficultyOrder.indexOf(a.difficulty) - difficultyOrder.indexOf(b.difficulty),

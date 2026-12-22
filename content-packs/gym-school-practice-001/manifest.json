@@ -1,0 +1,51 @@
+{
+  "packName": "Englishphile Gym theo cấp học 001",
+  "version": "1.0.0",
+  "copyrightPolicy": "Ngữ liệu và câu hỏi do Englishphile biên soạn.",
+  "importNote": "Bản cần duyệt. Đối chiếu dry run, QA và thử nộp trên Preview trước khi xuất bản.",
+  "totalIndividualFiles": 4,
+  "totalProblems": 16,
+  "totalQuestions": 123,
+  "files": [
+    {
+      "file": "01-reading-thcs.json",
+      "sourceCollection": "Englishphile biên soạn · Đọc hiểu THCS",
+      "problems": 1,
+      "questions": 6,
+      "skills": [
+        "READING"
+      ],
+      "sha256": "c52f34adffa7e54b3bf8c19fae9caaa1b6db525896e712f571e46fe31a20c9ad"
+    },
+    {
+      "file": "02-reading-thpt.json",
+      "sourceCollection": "Englishphile biên soạn · Đọc hiểu THPT",
+      "problems": 1,
+      "questions": 5,
+      "skills": [
+        "READING"
+      ],
+      "sha256": "b6706ac37c118a2ea97d239ccfbd9c7d05ee85c016182ff96e1ef5bc340c3086"
+    },
+    {
+      "file": "03-lexico-thcs.json",
+      "sourceCollection": "Englishphile biên soạn · Ngữ pháp và từ vựng THCS",
+      "problems": 7,
+      "questions": 56,
+      "skills": [
+        "USE_OF_ENGLISH"
+      ],
+      "sha256": "ca28cc3f0dd893d21d47ca1a4a71c151e63f82bf58a69939ee327a6cc928d304"
+    },
+    {
+      "file": "04-lexico-thpt.json",
+      "sourceCollection": "Englishphile biên soạn · Ngữ pháp và từ vựng THPT",
+      "problems": 7,
+      "questions": 56,
+      "skills": [
+        "USE_OF_ENGLISH"
+      ],
+      "sha256": "657eda26a6835c6a78ac7cefb6965c8789935d3eb3e03d42b7d7accbb370650e"
+    }
+  ]
+}

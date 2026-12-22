@@ -199,6 +199,7 @@ enum ContestAttemptStatus {
   SUBMITTED
   LATE
   NEEDS_REVIEW
+  CONTENT_CHANGED
 }
 
 enum WritingQuotaReservationStatus {
@@ -252,7 +253,26 @@ enum ListeningEvidenceUploadStatus {
   ORPHANED
 }
 
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+}
+
+enum AuthTokenPurpose {
+  SIGNUP_VERIFY
+  EXISTING_ACCOUNT_VERIFY
+  PASSWORD_RESET
+}
+
+enum AuthTokenDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
 model User {
+  timedPracticeAttempts TimedPracticeAttempt[]
   id                 String              @id @default(cuid())
   email              String              @unique
   username           String?             @unique
@@ -260,7 +280,16 @@ model User {
   displayName        String
   fullName           String?
   role               Role                @default(STUDENT)
+  emailVerifiedAt    DateTime?
+  sessionVersion     Int                 @default(1)
+  passwordUpdatedAt  DateTime?
+  authTokens         AuthToken[]
+  authSessions       AuthSession[]
   profile            UserProfile?
+  streak             UserStreak?
+  dailyActivities    UserDailyActivity[]
+  vocabularyProgress UserVocabularyProgress[]
+  dailyChallengeCompletions DailyChallengeCompletion[]
   submissions        Submission[]
   problemStatuses    UserProblemStatus[]
   importBatches      ImportBatch[]
@@ -274,11 +303,13 @@ model User {
   manualGradesGiven ManualGrade[]         @relation("ManualGradeGradedBy")
   contentPacksImported ContentPack[]       @relation("ContentPackImportedBy")
   diagnosticAttempts DiagnosticAttempt[]
+  diagnosticV2Attempts DiagnosticV2Attempt[]
   skillProfiles     UserSkillProfile[]
   topicProfiles     UserTopicProfile[]
   learningRecommendations LearningRecommendation[]
   contestsCreated   Contest[]            @relation("ContestCreatedBy")
   contestAttempts   ContestAttempt[]
+  timedMockAttempts TimedMockAttempt[]
   writingSubmissions WritingSubmission[]
   contestAccessGrants ContestAccessGrant[]
   writingQuotaReservations WritingQuotaReservation[]
@@ -292,13 +323,90 @@ model User {
   listeningEvidenceUploads ListeningEvidenceUpload[] @relation("ListeningEvidenceUploadUploader")
   listeningEvidenceRefs ListeningEvidenceRef[] @relation("ListeningEvidenceRefUploader")
   listeningReviewIdempotencyRecords ListeningReviewIdempotency[] @relation("ListeningReviewIdempotencyActor")
+  adminAnnouncementsCreated AdminAnnouncement[] @relation("AdminAnnouncementCreatedBy")
+  adminAnnouncementsUpdated AdminAnnouncement[] @relation("AdminAnnouncementUpdatedBy")
+  notificationReads UserNotificationRead[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
+}
+
+model UserStreak {
+  id                  String   @id @default(cuid())
+  userId              String   @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  currentStreak       Int      @default(0)
+  longestStreak       Int      @default(0)
+  totalActiveDays     Int      @default(0)
+  lastActiveDate      String?  // YYYY-MM-DD in Asia/Ho_Chi_Minh
+  freezeRemaining     Int      @default(2)
+  freezeCap           Int      @default(2)
+  lastFreezeGrantWeek String?  // ISO week YYYY-Www in Asia/Ho_Chi_Minh
+  weeklyGoalDays      Int      @default(5)
+  weeklyGoalsHit      Int      @default(0)
+  lastWeeklyGoalAwardedWeek String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model UserDailyActivity {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activityDate  String   // YYYY-MM-DD in Asia/Ho_Chi_Minh
+  gymCount      Int      @default(0)
+  vocabSessions Int      @default(0)
+  contestCount  Int      @default(0)
+  writingCount  Int      @default(0)
+  totalUnits    Int      @default(0)
+  freezeUsed    Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, activityDate])
+  @@index([userId, activityDate])
+}
+
+model DailyChallenge {
+  challengeDate String                     @id // YYYY-MM-DD in Asia/Ho_Chi_Minh
+  problemId     String
+  problem       Problem                    @relation(fields: [problemId], references: [id], onDelete: Restrict)
+  selectedBy    String                     @default("AUTO")
+  createdAt     DateTime                   @default(now())
+  completions   DailyChallengeCompletion[]
+}
+
+model DailyChallengeCompletion {
+  id            String         @id @default(cuid())
+  challengeDate String
+  challenge     DailyChallenge @relation(fields: [challengeDate], references: [challengeDate], onDelete: Cascade)
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  submissionId  String?
+  score         Float?
+  total         Float?
+  completedAt   DateTime       @default(now())
+
+  @@unique([userId, challengeDate])
+  @@index([challengeDate])
+}
+
+model UserVocabularyProgress {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  itemId    String
+  stage     Int
+  dueAt     DateTime
+  attempts  Int
+  updatedAt DateTime @updatedAt
+
+  @@id([userId, itemId])
+  @@index([userId, dueAt])
 }
 
 model UserProfile {
   id           String   @id @default(cuid())
   userId       String   @unique
+  leaderboardName String?
   targetExam   String?
   schoolTarget String?
   school       String?
@@ -340,13 +448,41 @@ model Topic {
   updatedAt      DateTime       @updatedAt
 }
 
+enum GymSchoolLevel {
+  THCS
+  THPT
+}
+
+enum GymBank {
+  LISTENING
+  READING
+  WRITING
+  LEXICO
+}
+
+model GymNumberCounter {
+  level      GymSchoolLevel
+  bank       GymBank
+  lastNumber Int
+
+  @@id([level, bank])
+}
+
 model Problem {
+  timedPracticeAttempts TimedPracticeAttempt[]
   id                 String              @id @default(cuid())
   title              String
+  sourceTitle        String?
+  gymLevel           GymSchoolLevel?
+  gymBank            GymBank?
+  gymNumber          Int?
+  gymRetirementReason String?
+  gymReplacementSlug String?
   slug               String              @unique
   skillType          SkillType
   questionType       QuestionType
   difficulty         Difficulty
+  diagnosticV2Level  DiagnosticV2ProblemLevel?
   sourceCollectionId String?
   sourceCollection   SourceCollection?   @relation(fields: [sourceCollectionId], references: [id], onDelete: SetNull)
   statement          String
@@ -375,8 +511,11 @@ model Problem {
   assignmentProblemSubmissions AssignmentProblemSubmission[]
   learningRecommendations LearningRecommendation[]
   contestProblems   ContestProblem[]
+  dailyChallenges   DailyChallenge[]
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
+
+  @@unique([gymLevel, gymBank, gymNumber])
 }
 
 model Question {
@@ -402,6 +541,7 @@ model Question {
   reviewedBy        User?               @relation("QuestionReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
   orderIndex        Int                @default(0)
   submissionAnswers SubmissionAnswer[]
+  reviewRevision    String             @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 }
@@ -428,6 +568,24 @@ model TheoryNote {
   updatedAt  DateTime   @updatedAt
 }
 
+model TimedPracticeAttempt {
+  id                 String   @id @default(uuid())
+  userId             String
+  problemId          String
+  questionSetVersion String
+  startedAt          DateTime
+  deadline           DateTime
+  answers            Json
+  revision           Int      @default(0)
+  closedAt           DateTime?
+  submissionId       String?
+  user               User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  problem            Problem   @relation(fields: [problemId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, problemId])
+  @@index([closedAt, deadline])
+}
+
 model Submission {
   id                String             @id @default(cuid())
   userId            String
@@ -451,6 +609,7 @@ model SubmissionAnswer {
   studentAnswer Json
   isCorrect     Boolean?
   feedback      String?
+  reviewSnapshot Json?
   submission    Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   question      Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
   manualGrade   ManualGrade?
@@ -622,10 +781,39 @@ model Contest {
   sections             ContestSection[]
   attempts             ContestAttempt[]
   accessGrants        ContestAccessGrant[]
+  timedMockPaper      TimedMockPaper?
   createdAt            DateTime            @default(now())
   updatedAt            DateTime            @updatedAt
 
   @@index([accessCodeUpdatedAt], map: "Contest_accessCodeUpdatedAt_idx")
+}
+
+model TimedMockPaper {
+  contestId String         @id
+  paper     Json
+  contest   Contest        @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  attempts  TimedMockAttempt[]
+}
+
+model TimedMockAttempt {
+  id            String         @id @default(cuid())
+  contestId     String
+  userId        String
+  startedAt     DateTime
+  deadline      DateTime
+  submittedAt   DateTime?
+  paper         Json
+  answers       Json
+  revision      Int            @default(0)
+  result        Json?
+  quotaId       String?
+  gradingToken  String?
+  gradingUntil  DateTime?
+  paperRecord   TimedMockPaper @relation(fields: [contestId], references: [contestId], onDelete: Restrict)
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([contestId, userId, startedAt])
+  @@index([submittedAt, deadline])
 }
 
 model ContestProblem {
@@ -647,6 +835,10 @@ model ContestAttempt {
   userId           String
   status           ContestAttemptStatus @default(IN_PROGRESS)
   startedAt        DateTime             @default(now())
+  deadline         DateTime?
+  draftFields      Json?
+  draftRevision    Int                   @default(0)
+  questionVersion  String?
   submittedAt      DateTime?
   score            Float?
   total            Float?
@@ -656,6 +848,8 @@ model ContestAttempt {
   user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt        DateTime             @default(now())
   updatedAt        DateTime             @updatedAt
+
+  @@index([status, deadline])
 }
 
 // Admin-built contest structure: sections + questions (standalone, not linked to Problem).
@@ -1052,4 +1246,157 @@ model ListeningReviewIdempotency {
   @@unique([actorUserId, idempotencyKey], map: "ListeningReviewIdempotency_actorUserId_idempotencyKey_key")
   @@index([actorUserId, createdAt], map: "ListeningReviewIdempotency_actorUserId_createdAt_idx")
   @@index([sessionId], map: "ListeningReviewIdempotency_sessionId_idx")
+}
+
+// Security: Single-use, digest-only tokens for email verification and password reset.
+// Raw cryptographic tokens are never persisted; only SHA-256 hex digests are stored.
+model AuthSession {
+  tokenHash      String   @id @db.Char(64)
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionVersion Int
+  expiresAt      DateTime
+  revokedAt      DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuthToken {
+  id             String                  @id @default(dbgenerated("gen_random_uuid()::text"))
+  purpose        AuthTokenPurpose
+  tokenHash      String                  @unique(map: "AuthToken_tokenHash_key") @db.Char(64)
+  email          String
+  userId         String?
+  returnTo       String?
+  deliveryStatus AuthTokenDeliveryStatus @default(PENDING)
+  deliveryKey    String?                 @unique(map: "AuthToken_deliveryKey_key")
+  expiresAt      DateTime
+  consumedAt     DateTime?
+  invalidatedAt  DateTime?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  user           User?                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email, purpose, createdAt], map: "AuthToken_email_purpose_createdAt_idx")
+  @@index([userId, purpose, createdAt], map: "AuthToken_userId_purpose_createdAt_idx")
+  @@index([expiresAt], map: "AuthToken_expiresAt_idx")
+}
+
+model AdminAnnouncement {
+  id          String             @id @default(cuid())
+  title       String             @db.VarChar(140)
+  body        String             @db.VarChar(500)
+  href        String?            @db.VarChar(255)
+  status      AnnouncementStatus @default(DRAFT)
+  publishedAt DateTime?
+  createdById String?
+  updatedById String?
+  createdBy   User?              @relation("AdminAnnouncementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy   User?              @relation("AdminAnnouncementUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([status, publishedAt], map: "AdminAnnouncement_status_publishedAt_idx")
+}
+
+model UserNotificationRead {
+  id              String   @id @default(cuid())
+  userId          String
+  notificationKey String   @db.VarChar(120)
+  readAt          DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, notificationKey], map: "UserNotificationRead_userId_notificationKey_key")
+  @@index([userId, readAt], map: "UserNotificationRead_userId_readAt_idx")
+}
+
+enum CefrLevel {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
+enum DiagnosticV2Skill {
+  LISTENING
+  SPEAKING
+  READING
+  WRITING
+}
+
+enum DiagnosticV2Status {
+  IN_PROGRESS
+  SKIPPED
+  RECORD_AGAIN
+  PENDING
+  INSUFFICIENT
+  ESTIMATE
+}
+
+enum DiagnosticV2ReviewerSlot {
+  FIRST
+  SECOND
+  ADJUDICATOR
+}
+
+model DiagnosticV2Attempt {
+  id           String             @id @default(cuid())
+  userId       String
+  user         User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skill        DiagnosticV2Skill
+  status       DiagnosticV2Status @default(IN_PROGRESS)
+  formVersion  String
+  form         Json
+  progress     Json
+  revision     Int                @default(0)
+  round        Int                @default(0)
+  lastMutation String?
+  recordings   DiagnosticV2Recording[]
+  reviews      DiagnosticV2Review[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@unique([userId, skill])
+  @@index([status, updatedAt])
+}
+
+model DiagnosticV2Recording {
+  attemptId String
+  attempt   DiagnosticV2Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  taskId    String
+  uploadId  String
+  mimeType  String
+  audio     Bytes
+  expiresAt DateTime
+
+  @@id([attemptId, taskId])
+  @@index([expiresAt])
+}
+
+model DiagnosticV2Review {
+  attemptId  String
+  attempt    DiagnosticV2Attempt     @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  round      Int
+  slot       DiagnosticV2ReviewerSlot
+  reviewerId String
+  mutationId String
+  ratings    Json
+  outcome    Json
+  rationale  String
+  createdAt  DateTime               @default(now())
+
+  @@id([attemptId, round, slot])
+  @@unique([attemptId, round, reviewerId], map: "DiagnosticV2Review_one_vote_per_identity")
+}
+
+model DiagnosticV2ProblemLevel {
+  problemId String @id
+  problem   Problem @relation(fields: [problemId], references: [id], onDelete: Cascade)
+  level     CefrLevel
+
+  @@index([level])
 }

@@ -448,7 +448,7 @@ describe("PrismaListeningReviewRepository", () => {
 
     const statements = queryRaw.mock.calls.map(normalizedSql);
     expect(statements).toHaveLength(6);
-    expect(statements[0]).toMatch(/^SELECT "id", "email", "role" FROM "User"/);
+    expect(statements[0]).toMatch(/^SELECT "id", "role" FROM "User"/);
     expect(statements[1]).toContain('FROM "ListeningReviewSession"');
     expect(statements[2]).toContain('FROM "ListeningReviewAssignment"');
     expect(statements[3]).toContain('FROM "ListeningQuestionReview"');

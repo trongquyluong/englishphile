@@ -16,6 +16,8 @@ import { parseJsonField, type QuestionEditPayload } from "@/lib/admin/questions"
 import { updateSourceCollection } from "@/lib/admin/sources";
 import { updateTopic } from "@/lib/admin/topics";
 import { requireAdmin } from "@/lib/auth/session";
+import { diagnosticV2Enabled } from "@/lib/diagnostic-v2/feature";
+import { levels } from "@/lib/diagnostic-v2/types";
 import { contentStatusOrder, difficultyOrder, skillOrder } from "@/lib/labels";
 
 function text(formData: FormData, key: string) {
@@ -59,6 +61,9 @@ export async function updateProblemWithQuestionsAction(formData: FormData) {
   const user = await requireAdmin();
   const problemId = text(formData, "problemId");
   const returnTo = `/admin/problems/${problemId}/edit`;
+  const cefr = diagnosticV2Enabled() && formData.has("cefrLevel") ? text(formData, "cefrLevel") : undefined;
+  const cefrLevel = levels.find(level => level === cefr);
+  if (cefr && !cefrLevel) redirectBack(returnTo, { ok: false, message: "Mức CEFR không hợp lệ." });
 
   const problemPayload: ProblemEditPayload = {
     id: problemId,
@@ -69,6 +74,7 @@ export async function updateProblemWithQuestionsAction(formData: FormData) {
     skillType: parseSkillType(text(formData, "skillType")),
     questionType: parseQuestionType(text(formData, "questionType")),
     difficulty: parseDifficulty(text(formData, "difficulty")),
+    ...(cefr !== undefined ? { cefrLevel: cefrLevel ?? null } : {}),
     estimatedMinutes: numberOrNull(formData, "estimatedMinutes"),
     sourceCollectionId: nullableText(formData, "sourceCollectionId"),
     topicTags: text(formData, "topicTags")

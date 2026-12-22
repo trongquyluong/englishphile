@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, Moon, Sun } from "lucide-react";
-import { useId, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { ArrowLeft } from "lucide-react";
+import { ThemeSwitch } from "@/components/layout/ThemePreference";
+import { useId, useRef, useSyncExternalStore, type ReactNode, type Ref } from "react";
 import {
-  getExamTheme, getReadingSize, readingSizes, setExamTheme, setReadingSize, subscribeToExamPreferences,
+  getReadingSize, readingSizes, setReadingSize, subscribeToExamPreferences,
 } from "./exam-preferences";
 
 export function ExamShell({
-  title, exitHref, exitLabel = "Về kho bài luyện", answered, total, confirmExit, action, timer, result, children,
+  title, exitHref, exitLabel = "Về kho bài luyện", answered, total, confirmExit, action, timer, result, children, headingRef,
 }: {
   title: string;
   exitHref: string;
@@ -20,12 +21,12 @@ export function ExamShell({
   timer?: ReactNode;
   result?: { score: number; total: number };
   children: ReactNode;
+  headingRef?: Ref<HTMLHeadingElement>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const exit = useRef<HTMLAnchorElement>(null);
   const dialogId = useId();
   const size = useSyncExternalStore(subscribeToExamPreferences, getReadingSize, () => "base" as const);
-  const theme = useSyncExternalStore(subscribeToExamPreferences, getExamTheme, () => "light" as const);
   const sizeIndex = readingSizes.indexOf(size);
   const accuracy = result && result.total > 0 ? Math.round(100 * result.score / result.total) : null;
   const resultTone = accuracy === null ? "ungraded" : accuracy >= 80 ? "correct" : accuracy >= 50 ? "blank" : "wrong";
@@ -54,7 +55,7 @@ export function ExamShell({
           ) : <span>Thoát</span>}
         </Link>
         <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-center sm:gap-3">
-          <h1 title={title} className="min-w-0 truncate text-xs font-semibold sm:text-sm">{title}</h1>
+          <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined} title={title} className="min-w-0 truncate text-xs font-semibold sm:text-sm">{title}</h1>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {result ? (
               <span role="status" data-review-tone={resultTone} className="review-tint shrink-0 rounded-md px-1 py-0.5 text-xs font-semibold whitespace-nowrap tabular-nums sm:px-1.5 sm:py-1">
@@ -75,17 +76,7 @@ export function ExamShell({
             <button type="button" className="exam-tool w-8 sm:w-10" aria-label="Giảm cỡ chữ" title="Giảm cỡ chữ" disabled={sizeIndex === 0} onClick={() => setReadingSize(readingSizes[sizeIndex - 1])}>A−</button>
             <button type="button" className="exam-tool w-8 sm:w-10" aria-label="Tăng cỡ chữ" title="Tăng cỡ chữ" disabled={sizeIndex === readingSizes.length - 1} onClick={() => setReadingSize(readingSizes[sizeIndex + 1])}>A+</button>
           </div>
-          <button
-            type="button"
-            className="exam-tool w-9 sm:w-11"
-            aria-label="Giao diện tối"
-            aria-pressed={theme === "dark"}
-            title={theme === "dark" ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}
-            onClick={() => setExamTheme(theme === "dark" ? "light" : "dark")}
-          >
-            <Moon className="exam-moon size-4" aria-hidden="true" />
-            <Sun className="exam-sun size-4" aria-hidden="true" />
-          </button>
+          <ThemeSwitch className="theme-switch exam-tool w-9 sm:w-11" />
           {action}
         </div>
         {!result ? <div className="absolute inset-x-0 -bottom-px h-0.5 overflow-hidden" aria-hidden="true">

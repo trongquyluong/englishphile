@@ -1,3 +1,7 @@
+import { gymLevelForPractice, gymSetIssue } from "@/lib/gym/publication";
+import { readingLayoutFindings } from "@/lib/questions/reading-layout";
+import { readingPublicationIssues } from "@/lib/questions/reading-task";
+import { catalogTopicIssue } from "@/lib/gym/catalog";
 import type { Prisma, Problem, Question } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { validateErrorIdentificationContract } from "@/lib/questions/error-identification-contract";
@@ -161,6 +165,7 @@ function checkQuestion(problem: ProblemForQa, question: Question, issues: QaIssu
     const contract = validateErrorIdentificationContract(
       question.options,
       question.answer,
+      question.prompt,
     );
     contract.issues.forEach((contractIssue) => {
       pushIssue(issues, problem, {
@@ -313,6 +318,15 @@ function checkQuestion(problem: ProblemForQa, question: Question, issues: QaIssu
 
 function checkProblem(problem: ProblemForQa): QaIssue[] {
   const issues: QaIssue[] = [];
+  for (const issue of readingPublicationIssues(problem.questions)) {
+    pushIssue(issues, problem, {
+      severity: "ERROR",
+      entityType: "Question",
+      entityId: problem.questions[issue.index].id,
+      path: "metadata.readingGroupId",
+      message: issue.message,
+    });
+  }
 
   if (!problem.statement.trim()) {
     pushIssue(issues, problem, {
@@ -341,6 +355,19 @@ function checkProblem(problem: ProblemForQa): QaIssue[] {
       entityId: problem.id,
       path: "questions",
       message: "Problem chưa có câu hỏi.",
+    });
+  }
+
+  const topicNames = problem.problemTopics.map(({ topic }) => topic.name);
+  const activeQuestions = problem.questions.filter(question => question.contentStatus !== "ARCHIVED");
+  const gymIssue = gymSetIssue(gymLevelForPractice(problem.gymLevel, topicNames, activeQuestions), activeQuestions);
+  if (gymIssue) pushIssue(issues, problem, {
+    severity: "ERROR", code: "GYM_SET_INVALID", entityType: "Problem", entityId: problem.id, path: "questions", message: gymIssue,
+  });
+  const topicIssue = catalogTopicIssue(topicNames);
+  if (topicIssue) {
+    pushIssue(issues, problem, {
+      severity: "ERROR", entityType: "Problem", entityId: problem.id, path: "topics", message: topicIssue,
     });
   }
 
@@ -394,6 +421,15 @@ function checkProblem(problem: ProblemForQa): QaIssue[] {
     });
   }
 
+  for (const { code, message, path, questionIndex } of readingLayoutFindings(problem)) {
+    const question = questionIndex === undefined ? undefined : problem.questions[questionIndex];
+    pushIssue(issues, problem, {
+      severity: "WARNING",
+      entityType: question ? "Question" : "Problem",
+      entityId: question?.id ?? problem.id,
+      code, message, path,
+    });
+  }
   problem.questions.forEach((question) => checkQuestion(problem, question, issues));
 
   const structurallyInvalidQuestionIds = new Set(

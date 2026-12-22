@@ -1,3 +1,4 @@
+import { gymPracticeProblemWhere } from "@/lib/gym/publication";
 import "server-only";
 
 import { Prisma, QuestionType, type Difficulty, type SkillType } from "@prisma/client";
@@ -40,6 +41,7 @@ import { validateListeningMCQContract, validateListeningShortAnswerContract } fr
 import { validatePronunciationContract } from "@/lib/questions/pronunciation-contract";
 import { validateTriosContract } from "@/lib/questions/trios-contract";
 import { signDiagnosticSafety, verifyDiagnosticSafety } from "@/lib/diagnostic-safety-proof";
+import { hasDiagnosticAnswer } from "@/lib/admin-analytics/answer-evidence";
 
 const diagnosticSelectionQuestionSelect = {
   id: true,
@@ -565,6 +567,7 @@ export async function scoreDiagnosticAttempt(attemptId: string, userId: string, 
         return {
           questionId: question.id, problemId: question.problemId, skillType: question.skillType,
           difficulty: question.difficulty, isCorrect: result.isCorrect,
+          hasNonBlankAnswer: hasDiagnosticAnswer(question.type, studentAnswer),
           diagnosticWeight: question.problem.diagnosticWeight,
           topics: question.problem.problemTopics.map(({ topic }) => topic),
         };
@@ -575,6 +578,7 @@ export async function scoreDiagnosticAttempt(attemptId: string, userId: string, 
       scoring = { scoreSummary, estimatedLevel };
       const completedAt = new Date();
       const recommendationJson = JSON.parse(JSON.stringify({
+        hasNonBlankAnswer: results.some(result => result.hasNonBlankAnswer),
         questionIds: existingMetadata.questionIds,
         sections: existingMetadata.sections,
         coverageWarnings: existingMetadata.coverageWarnings,
@@ -709,6 +713,7 @@ async function createDiagnosticRecommendationsTx(
     const problem = await tx.problem.findFirst({
       where: {
         contentStatus: "PUBLISHED",
+        ...gymPracticeProblemWhere,
         skillType: skill.skillType,
         id: { notIn: solvedIds },
       },
@@ -733,6 +738,7 @@ async function createDiagnosticRecommendationsTx(
     const problem = await tx.problem.findFirst({
       where: {
         contentStatus: "PUBLISHED",
+        ...gymPracticeProblemWhere,
         id: { notIn: solvedIds },
         problemTopics: { some: { topicId: topic.topicId } },
       },
@@ -753,6 +759,7 @@ async function createDiagnosticRecommendationsTx(
   const levelProblem = await tx.problem.findFirst({
     where: {
       contentStatus: "PUBLISHED",
+        ...gymPracticeProblemWhere,
       difficulty: estimatedLevel,
       id: { notIn: solvedIds },
     },
@@ -872,7 +879,7 @@ export async function getActiveLearningRecommendations(userId: string, take = 6)
     where: {
       userId,
       status: "ACTIVE",
-      OR: [{ problemId: null }, { problem: { contentStatus: "PUBLISHED" } }],
+      OR: [{ problemId: null }, { problem: { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere } }],
     },
     include: {
       problem: {

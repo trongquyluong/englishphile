@@ -1,3 +1,5 @@
+import { readTextImportRequest } from "@/lib/import/request-input";
+import { assertImportFileSize, ImportTextLimitExceeded } from "@/lib/import/text-resource-limits";
 import { NextResponse } from "next/server";
 import { validateCsvRows } from "@/lib/import/csv-importer";
 import { validateJsonImport } from "@/lib/import/json-importer";
@@ -24,13 +26,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: `Bạn kiểm tra dữ liệu quá nhanh. Hãy đợi ${limit.retryAfterSeconds} giây rồi thử lại.` }, { status: 429 });
   }
 
-  const body = (await request.json()) as {
-    importType?: "JSON" | "CSV";
-    content?: string;
-  };
+  const input = await readTextImportRequest(request);
+  if (!input.ok) return NextResponse.json({ error: input.message }, { status: input.status });
+  const { body } = input;
 
-  if (!body.content?.trim()) {
+  if (typeof body.content !== "string" || !body.content.trim()) {
     return NextResponse.json({ error: "Nội dung import đang trống." }, { status: 400 });
+  }
+
+  try {
+    assertImportFileSize(body.content);
+  } catch (error) {
+    if (!(error instanceof ImportTextLimitExceeded)) throw error;
+    return NextResponse.json({ error: error.message }, { status: 413 });
   }
 
   const plan = body.importType === "CSV" ? await validateCsvRows(body.content) : await validateJsonImport(body.content);

@@ -69,6 +69,7 @@ export function questionPublishErrors(question: {
     const contract = validateErrorIdentificationContract(
       question.options,
       question.answer,
+      question.prompt,
     );
     errors.push(...contract.issues.map((contractIssue) => contractIssue.message));
     return errors;

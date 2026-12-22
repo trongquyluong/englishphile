@@ -1,3 +1,4 @@
+import { isSentenceRewrite } from "@/lib/gym/catalog";
 import type { Question, SubmissionStatus } from "@prisma/client";
 import {
   canonicalizeErrorIdentificationPart,
@@ -12,6 +13,7 @@ import {
   validatePronunciationContract,
 } from "@/lib/questions/pronunciation-contract";
 import {
+  isListeningTrueFalse,
   validateListeningMCQAnswerContract,
   validateListeningShortAnswerAnswerContract,
 } from "@/lib/questions/listening-contract";
@@ -134,12 +136,17 @@ export function summarizeCorrectAnswer(question: Pick<Question, "answer" | "type
 export function checkQuestionAnswer(
   question: Pick<Question, "type" | "answer" | "explanation"> & {
     options?: unknown;
+    skillType?: Question["skillType"];
+    metadata?: unknown;
+    prompt?: string;
+    targetSentence?: string | null;
   },
   studentAnswer: unknown,
 ): QuestionCheckResult {
   const answer = asObject(question.answer);
   const correctAnswer = summarizeCorrectAnswer(question as Pick<Question, "answer" | "type">);
   const explanation = question.explanation ?? "Không có giải thích cho câu này.";
+  const legacyRewrite = question.type === "SHORT_ANSWER" && question.skillType && isSentenceRewrite(question, question.skillType);
 
   if (
     question.type === "MCQ" ||
@@ -169,11 +176,14 @@ export function checkQuestionAnswer(
       contract.options.some((option) => option.id === learnerOptionId) &&
       learnerOptionId === contract.correctOptionId;
     const listeningCorrectAnswer = contract.correctOptionId ?? "—";
+    const displayAnswer = isListeningTrueFalse(contract.options)
+      ? contract.options.find(({ id }) => id === contract.correctOptionId)?.text ?? listeningCorrectAnswer
+      : listeningCorrectAnswer;
     return {
       isCorrect,
       feedback: isCorrect
         ? `Chính xác. ${explanation}`
-        : `Chưa đúng. Đáp án đúng là ${listeningCorrectAnswer}. ${explanation}`,
+        : `Chưa đúng. Đáp án đúng là ${displayAnswer}. ${explanation}`,
       correctAnswer: listeningCorrectAnswer,
     };
   }
@@ -202,7 +212,7 @@ export function checkQuestionAnswer(
   if (
     question.type === "OPEN_CLOZE" ||
     question.type === "WORD_FORMATION" ||
-    question.type === "SHORT_ANSWER"
+    (question.type === "SHORT_ANSWER" && !legacyRewrite)
   ) {
     const acceptedAnswers = getAcceptedAnswers(answer);
     const isCorrect = checkTextAnswer(studentAnswer, acceptedAnswers);
@@ -252,7 +262,7 @@ export function checkQuestionAnswer(
     };
   }
 
-  if (question.type === "SENTENCE_TRANSFORMATION") {
+  if (question.type === "SENTENCE_TRANSFORMATION" || legacyRewrite) {
     const acceptedAnswers = getAcceptedAnswers(answer);
     const isExact = checkTextAnswer(studentAnswer, acceptedAnswers);
     return {

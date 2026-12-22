@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
 import { requireAdmin } from "@/lib/auth/session";
@@ -29,7 +29,7 @@ export default async function AdminContestDetailPage({ params, searchParams }: P
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent">Quản trị / Contest</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{contest.title}</h1>
+          <h1 className="page-title">{contest.title}</h1>
           <p className="mt-2 text-sm text-ink-soft">{contest.description ?? "Chưa có mô tả."}</p>
         </div>
         <Link href={`/admin/contests/${contest.id}/edit`} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-foreground px-3 text-sm font-semibold text-background">
@@ -57,9 +57,9 @@ export default async function AdminContestDetailPage({ params, searchParams }: P
         <h2 className="text-lg font-semibold">Problems</h2>
         <div className="mt-4 grid gap-2">
           {contest.problems.map((item) => (
-            <Link key={item.id} href={`/admin/problems/${item.problemId}`} className="rounded-xl bg-white p-3 text-sm shadow-[var(--shadow-border)]">
+            <Link key={item.id} href={`/admin/problems/${item.problemId}`} className="rounded-xl bg-panel p-3 text-sm shadow-[var(--shadow-border)]">
               <span className="font-semibold">{item.problem.title}</span>
-              <span className="text-ink-soft"> Â· {item.section}</span>
+              <span className="text-ink-soft"> · {item.section}</span>
             </Link>
           ))}
         </div>
@@ -69,9 +69,9 @@ export default async function AdminContestDetailPage({ params, searchParams }: P
         <h2 className="text-lg font-semibold">Attempts gần đây</h2>
         <div className="mt-4 grid gap-2">
           {contest.attempts.map((attempt) => (
-            <div key={attempt.id} className="rounded-xl bg-white p-3 text-sm shadow-[var(--shadow-border)]">
+            <div key={attempt.id} className="rounded-xl bg-panel p-3 text-sm shadow-[var(--shadow-border)]">
               <span className="font-semibold">{attempt.user.displayName}</span>
-              <span className="text-ink-soft"> Â· {attempt.score ?? "â€”"}/{attempt.total ?? "â€”"} Â· {attempt.createdAt.toLocaleString("vi-VN")}</span>
+              <span className="text-ink-soft"> · {attempt.score ?? "—"}/{attempt.total ?? "—"} · {attempt.createdAt.toLocaleString("vi-VN")}</span>
             </div>
           ))}
           {!contest.attempts.length ? <p className="rounded-xl bg-panel-muted p-4 text-sm text-ink-soft">Chưa có lượt làm.</p> : null}

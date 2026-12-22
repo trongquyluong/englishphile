@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  MAX_FILE_SIZE_BYTES, MAX_IMPORT_FILENAME_LENGTH, MAX_TEXT_IMPORT_FILES, MAX_TEXT_IMPORT_REQUEST_BYTES,
+  MAX_TEXT_IMPORT_TOTAL_FILE_BYTES,
+} from "@/lib/import/resource-limits";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -173,7 +177,7 @@ function StatusBadge({ status }: { status: string }) {
     status === "IMPORTED"
       ? "bg-accent-soft text-accent-strong"
       : status === "FAILED"
-        ? "bg-red-50 text-danger"
+        ? "bg-danger-soft text-danger"
         : "bg-panel-muted text-ink-soft";
 
   return <span className={cn("rounded-md px-2 py-1 text-xs font-semibold", tone)}>{status}</span>;
@@ -185,7 +189,7 @@ function formatSimilarity(value: number) {
 
 function IssueCard({ issue }: { issue: ImportPlan["issues"][number] }) {
   return (
-    <div className="rounded-md bg-white p-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+    <div className="rounded-md bg-panel p-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
       <div className="flex items-center gap-2">
         {issue.level === "error" ? (
           <TriangleAlert className="size-4 text-danger" aria-hidden="true" />
@@ -252,6 +256,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
   const [isWorking, setIsWorking] = useState(false);
   const [publishImmediately, setPublishImmediately] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const readingFiles = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const importKind: ImportKind = activeTab === "csv" ? "CSV" : "JSON";
@@ -377,21 +382,47 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
   };
 
   const handleFiles = async (fileList: FileList | null) => {
-    if (!fileList?.length) return;
+    if (readingFiles.current || isWorking || !fileList?.length) return;
+    setSelectedFiles([]);
+    setFilePlan(null);
+    setFileImportResult(null);
+    if (fileList.length > MAX_TEXT_IMPORT_FILES) {
+      setMessage("Mỗi lần chỉ được chọn tối đa 24 file.");
+      return;
+    }
     const files = Array.from(fileList);
     const accepted = files.filter((file) => /\.(json|csv)$/i.test(file.name));
     const zipCount = files.filter((file) => /\.zip$/i.test(file.name)).length;
     const rejectedCount = files.length - accepted.length;
-    const nextFiles = await Promise.all(
-      accepted.map(async (file) => ({
-        fileName: file.name,
-        content: await file.text(),
-        size: file.size,
-      })),
-    );
+    if (accepted.some((file) => file.size > MAX_FILE_SIZE_BYTES || file.name.length > MAX_IMPORT_FILENAME_LENGTH)) {
+      setMessage("Mỗi file JSON/CSV chỉ được tối đa 2 MiB và tên file tối đa 180 ký tự.");
+      return;
+    }
+    if (accepted.reduce((total, file) => total + file.size, 0) > MAX_TEXT_IMPORT_TOTAL_FILE_BYTES) {
+      setMessage("Tổng kích thước file vượt 3 MiB. Hãy chia gói thành nhiều lượt.");
+      return;
+    }
+
+    readingFiles.current = true;
+    const nextFiles: { fileName: string; content: string; size: number }[] = [];
+    setIsWorking(true);
+    try {
+      for (const file of accepted) {
+        nextFiles.push({ fileName: file.name, content: await file.text(), size: file.size });
+      }
+      const payload = JSON.stringify({ files: nextFiles });
+      if (new TextEncoder().encode(payload).byteLength + 32 > MAX_TEXT_IMPORT_REQUEST_BYTES) {
+        setMessage("Dữ liệu gửi vượt 4 MiB. Hãy chia gói thành nhiều lượt.");
+        return;
+      }
+    } catch {
+      setMessage("Không đọc được file. Vui lòng chọn lại.");
+      return;
+    } finally {
+      readingFiles.current = false;
+      setIsWorking(false);
+    }
     setSelectedFiles(nextFiles);
-    setFilePlan(null);
-    setFileImportResult(null);
     setMessage(
       rejectedCount > 0
         ? `Đã chọn ${nextFiles.length} file JSON/CSV. ${zipCount ? "ZIP chưa hỗ trợ trực tiếp; hãy giải nén rồi chọn nhiều file. " : ""}${rejectedCount} file không hỗ trợ đã bị bỏ qua.`
@@ -422,8 +453,8 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
       </div>
 
       {(activeTab === "json" || activeTab === "csv") && (
-        <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="surface rounded-lg p-5">
+        <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(14rem,0.55fr)]">
+          <div className="form-sheet p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p className="text-sm font-semibold text-accent">Chế độ nâng cao</p>
@@ -460,7 +491,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
                 setPlan(null);
               }}
               spellCheck={false}
-              className="mt-5 min-h-[420px] w-full rounded-lg bg-white p-4 font-mono text-xs leading-6 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2"
+              className="mt-5 min-h-[420px] w-full rounded-lg bg-panel p-4 font-mono text-xs leading-6 shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2"
             />
 
             <label className="mt-4 flex min-h-10 items-start gap-3 rounded-lg bg-panel-muted px-3 py-3 text-sm">
@@ -482,12 +513,12 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
           </div>
 
           <aside className="grid h-fit gap-4">
-            <div className="surface rounded-lg p-5">
+            <div className="form-sheet p-4 sm:p-5">
               <h3 className="text-lg font-semibold">Tóm tắt dry-run</h3>
               {plan ? (
                 <div className="mt-4 grid gap-2">
                   {summaryCards.map(([label, value]) => (
-                    <div key={label} className="flex items-center justify-between rounded-md bg-white px-3 py-2 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+                    <div key={label} className="flex items-center justify-between rounded-md bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                       <span className="text-ink-soft">{label}</span>
                       <span className="tabular font-semibold">{value}</span>
                     </div>
@@ -499,7 +530,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
             </div>
 
             {plan ? (
-              <div className="surface rounded-lg p-5">
+              <div className="form-sheet p-4 sm:p-5">
                 <h3 className="text-lg font-semibold">Lỗi và cảnh báo</h3>
                 <div className="mt-4 grid max-h-96 gap-2 overflow-auto">
                   {plan.issues.length ? (
@@ -515,7 +546,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
           </aside>
 
           {plan ? (
-            <div className="surface overflow-hidden rounded-lg lg:col-span-2">
+            <div className="ruled-list min-w-0 bg-panel lg:col-span-2">
               <div className="border-b border-line px-5 py-4">
                 <h3 className="text-lg font-semibold">Xem trước</h3>
               </div>
@@ -526,8 +557,8 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
       )}
 
       {activeTab === "files" && (
-        <section className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="surface rounded-lg p-5">
+        <section className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(14rem,0.55fr)]">
+          <div className="form-sheet p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <p className="text-sm font-semibold text-accent">Upload-first import</p>
@@ -607,7 +638,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
               }}
               className={cn(
                 "mt-5 grid cursor-pointer gap-3 rounded-xl border border-dashed px-5 py-8 text-center transition-[background-color,border-color,box-shadow] duration-150",
-                isDragging ? "border-accent bg-accent-soft shadow-[var(--shadow-border-hover)]" : "border-line bg-white hover:bg-panel-muted",
+                isDragging ? "border-accent bg-accent-soft shadow-[var(--shadow-border-hover)]" : "border-line bg-panel hover:bg-panel-muted",
               )}
             >
               <Upload className="mx-auto size-8 text-accent" aria-hidden="true" />
@@ -622,7 +653,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
             {selectedFiles.length ? (
               <div className="mt-4 grid gap-2">
                 {selectedFiles.map((file) => (
-                  <div key={file.fileName} className="flex items-center justify-between rounded-md bg-white px-3 py-2 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+                  <div key={file.fileName} className="flex items-center justify-between rounded-md bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                     <span className="font-medium">{file.fileName}</span>
                     <span className="tabular text-xs text-ink-soft">{Math.max(1, Math.round(file.size / 1024))} KB</span>
                   </div>
@@ -634,16 +665,16 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
           </div>
 
           <aside className="grid h-fit gap-4">
-            <div className="surface rounded-lg p-5">
+            <div className="form-sheet p-4 sm:p-5">
               <h3 className="text-lg font-semibold">Tóm tắt gói dữ liệu</h3>
               {filePlan ? (
                 <div className="mt-4 grid gap-2">
-                  <div className="rounded-md bg-white px-3 py-2 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+                  <div className="rounded-md bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                     <p className="font-semibold">{filePlan.packName}</p>
                     <p className="mt-1 text-xs text-ink-soft">{filePlan.version ? `Version ${filePlan.version}` : "Chưa có version"}</p>
                   </div>
                   {fileSummaryCards.map(([label, value]) => (
-                    <div key={label} className="flex items-center justify-between rounded-md bg-white px-3 py-2 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+                    <div key={label} className="flex items-center justify-between rounded-md bg-panel px-3 py-2 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
                       <span className="text-ink-soft">{label}</span>
                       <span className="tabular font-semibold">{value}</span>
                     </div>
@@ -655,7 +686,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
             </div>
 
             {fileImportResult ? (
-              <div className="surface rounded-lg p-5">
+              <div className="form-sheet p-4 sm:p-5">
                 <h3 className="text-lg font-semibold">Sau import</h3>
                 <div className="mt-4 grid gap-2">
                   <Link href={`/admin/content-packs/${fileImportResult.contentPack.id}`} className="rounded-md bg-foreground px-3 py-2 text-sm font-semibold text-background">
@@ -678,7 +709,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
           {filePlan ? (
             <div className="grid gap-4 lg:col-span-2">
               {filePlan.ignoredFiles.length ? (
-                <div className="surface rounded-lg p-5">
+                <div className="form-sheet p-4 sm:p-5">
                   <h3 className="text-lg font-semibold">File được bỏ qua</h3>
                   <p className="mt-2 text-sm leading-6 text-ink-soft">
                     Các file này không import vì đã có split files 01-10. Muốn dùng all-in-one, chỉ chọn riêng file đó.
@@ -694,7 +725,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
               ) : null}
 
               {fileImportResult ? (
-                <div className="surface overflow-hidden rounded-lg">
+                <div className="ruled-list min-w-0 bg-panel">
                   <div className="border-b border-line px-5 py-4">
                     <h3 className="text-lg font-semibold">Kết quả import</h3>
                   </div>
@@ -712,7 +743,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
               ) : null}
 
               {filePlan.files.map((file) => (
-                <article key={file.identity.entryId} className="surface overflow-hidden rounded-lg">
+                <article key={file.identity.entryId} className="ruled-list min-w-0 bg-panel">
                   <div className="flex flex-col gap-3 border-b border-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <h3 className="font-semibold">{file.fileName}</h3>
@@ -723,11 +754,11 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
                     {file.plan?.ok ? (
                       <span className="rounded-md bg-accent-soft px-2 py-1 text-xs font-semibold text-accent-strong">File hợp lệ</span>
                     ) : (
-                      <span className="rounded-md bg-red-50 px-2 py-1 text-xs font-semibold text-danger">File lỗi</span>
+                      <span className="rounded-md bg-danger-soft px-2 py-1 text-xs font-semibold text-danger">File lỗi</span>
                     )}
                   </div>
                   {file.errors.length ? (
-                    <div className="grid gap-2 border-b border-line bg-red-50/60 px-5 py-4 text-sm text-danger">
+                    <div className="grid gap-2 border-b border-line bg-danger-soft/60 px-5 py-4 text-sm text-danger">
                       {file.errors.map((error, index) => (
                         <p key={`${file.fileName}-error-${index}`}>{error}</p>
                       ))}
@@ -752,7 +783,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
       )}
 
       {activeTab === "history" && (
-        <section className="surface overflow-hidden rounded-lg">
+        <section className="ruled-list min-w-0 bg-panel">
           <div className="border-b border-line px-5 py-4">
             <h2 className="text-xl font-semibold">Lịch sử import</h2>
           </div>
@@ -781,12 +812,12 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
 
       {activeTab === "templates" && (
         <section className="grid gap-4">
-          <div className="surface rounded-lg p-5">
+          <div className="form-sheet p-4 sm:p-5">
             <h2 className="text-xl font-semibold">Tải template mẫu</h2>
             <p className="mt-2 text-sm text-ink-soft">Các mẫu dưới đây dùng nội dung ngắn tự viết. Có thể copy trực tiếp vào ô import.</p>
           </div>
           {templates.map((template) => (
-            <article key={template.title} className="surface rounded-lg p-5">
+            <article key={template.title} className="form-sheet p-4 sm:p-5">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <h3 className="text-lg font-semibold">{template.title}</h3>
@@ -801,7 +832,7 @@ export function ImportCenter({ history, templates }: ImportCenterProps) {
                   Copy
                 </button>
               </div>
-              <textarea readOnly value={template.content} className="mt-4 min-h-64 w-full rounded-lg bg-white p-4 font-mono text-xs leading-6 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]" />
+              <textarea readOnly value={template.content} className="mt-4 min-h-64 w-full rounded-lg bg-panel p-4 font-mono text-xs leading-6 shadow-[inset_0_0_0_1px_var(--control-line)]" />
             </article>
           ))}
         </section>

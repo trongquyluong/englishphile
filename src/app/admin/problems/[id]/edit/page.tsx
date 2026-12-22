@@ -1,10 +1,12 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { updateProblemWithQuestionsAction } from "@/app/admin/actions";
 import { QuestionEditorSwitch } from "@/components/admin/QuestionEditors";
 import { ContentStatusBadge } from "@/components/ui/Badges";
 import { requireAdmin } from "@/lib/auth/session";
 import { contentStatusLabels, contentStatusOrder, difficultyLabels, difficultyOrder, questionTypeLabels, skillLabels, skillOrder } from "@/lib/labels";
+import { diagnosticV2Enabled } from "@/lib/diagnostic-v2/feature";
+import { levels } from "@/lib/diagnostic-v2/types";
 import { prisma } from "@/lib/prisma";
 
 type PageProps = {
@@ -18,11 +20,11 @@ function getParam(params: Record<string, string | string[] | undefined>, key: st
 }
 
 function inputClass() {
-  return "min-h-10 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2";
+  return "min-h-10 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2";
 }
 
 function textareaClass() {
-  return "min-h-28 rounded-md bg-white p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)] focus-visible:outline-2";
+  return "min-h-28 rounded-md bg-panel p-3 text-sm leading-6 shadow-[inset_0_0_0_1px_var(--control-line)] focus-visible:outline-2";
 }
 
 export default async function AdminProblemEditPage({ params, searchParams }: PageProps) {
@@ -31,7 +33,8 @@ export default async function AdminProblemEditPage({ params, searchParams }: Pag
   const query = await searchParams;
   const error = getParam(query, "error");
 
-  const [problem, sources] = await Promise.all([
+  const pilotEnabled = diagnosticV2Enabled();
+  const [problem, sources, pilotLevel] = await Promise.all([
     prisma.problem.findUnique({
       where: { id },
       include: {
@@ -41,6 +44,7 @@ export default async function AdminProblemEditPage({ params, searchParams }: Pag
       },
     }),
     prisma.sourceCollection.findMany({ orderBy: { name: "asc" } }),
+    pilotEnabled ? prisma.diagnosticV2ProblemLevel.findUnique({ where: { problemId: id }, select: { level: true } }) : null,
   ]);
 
   if (!problem) notFound();
@@ -52,7 +56,7 @@ export default async function AdminProblemEditPage({ params, searchParams }: Pag
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent">Chỉnh sửa</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{problem.title}</h1>
+          <h1 className="page-title">{problem.title}</h1>
           <div className="mt-3">
             <ContentStatusBadge status={problem.contentStatus} />
           </div>
@@ -67,7 +71,7 @@ export default async function AdminProblemEditPage({ params, searchParams }: Pag
         </div>
       </div>
 
-      {error ? <p className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+      {error ? <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
       <form action={updateProblemWithQuestionsAction} className="grid gap-5">
         <input type="hidden" name="problemId" value={problem.id} />
@@ -77,7 +81,7 @@ export default async function AdminProblemEditPage({ params, searchParams }: Pag
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <label className="grid gap-1.5 text-sm font-medium">
               Tiêu đề
-              <input name="title" defaultValue={problem.title} className={inputClass()} />
+              <input name="title" defaultValue={problem.sourceTitle ?? problem.title} className={inputClass()} />
             </label>
             <label className="grid gap-1.5 text-sm font-medium">
               Slug
@@ -113,6 +117,13 @@ export default async function AdminProblemEditPage({ params, searchParams }: Pag
                 ))}
               </select>
             </label>
+            {pilotEnabled ? <label className="grid gap-1.5 text-sm font-medium">
+              Mức CEFR đã đối chiếu
+              <select name="cefrLevel" defaultValue={pilotLevel?.level ?? ""} className={inputClass()}>
+                <option value="">Chưa gắn mức</option>
+                {levels.map(level => <option key={level} value={level}>{level}</option>)}
+              </select>
+            </label> : null}
             <label className="grid gap-1.5 text-sm font-medium">
               Content status
               <select name="contentStatus" defaultValue={problem.contentStatus} className={inputClass()}>

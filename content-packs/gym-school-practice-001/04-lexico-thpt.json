@@ -1,0 +1,1240 @@
+{
+  "sourceCollection": {
+    "name": "Englishphile biên soạn · Ngữ pháp và từ vựng THPT",
+    "description": "Ngữ liệu và câu hỏi nguyên bản. Bản chờ duyệt theo ma trận Gym.",
+    "originalFileName": "04-lexico-thpt.json",
+    "sourceType": "MANUAL",
+    "copyrightNote": "Englishphile tự biên soạn."
+  },
+  "problems": [
+    {
+      "slug": "gym-lexico-thpt-working-with-records-v1",
+      "title": "Working with records",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "MCQ",
+      "difficulty": "B2",
+      "statement": "Đọc yêu cầu từng câu và trả lời.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THPT",
+        "Dễ",
+        "Hồ sơ"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "Repeated repairs will not _____ the need for a full inspection of the bridge.",
+          "options": [
+            {
+              "id": "A",
+              "text": "enlarge"
+            },
+            {
+              "id": "B",
+              "text": "remove"
+            },
+            {
+              "id": "C",
+              "text": "dispute"
+            },
+            {
+              "id": "D",
+              "text": "compile"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Remove the need for nghĩa là khiến việc đó không còn cần thiết."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "The office will _____ applications submitted after the deadline only in exceptional cases.",
+          "options": [
+            {
+              "id": "A",
+              "text": "consider"
+            },
+            {
+              "id": "B",
+              "text": "confirm"
+            },
+            {
+              "id": "C",
+              "text": "consult"
+            },
+            {
+              "id": "D",
+              "text": "conserve"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Consider applications là xem xét đơn."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "A second, independent lab was asked to _____ the original measurements.",
+          "options": [
+            {
+              "id": "A",
+              "text": "defer"
+            },
+            {
+              "id": "B",
+              "text": "designate"
+            },
+            {
+              "id": "C",
+              "text": "verify"
+            },
+            {
+              "id": "D",
+              "text": "omit"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Verify là kiểm chứng độ chính xác của phép đo."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "The note is _____ at visitors who arrive by bicycle, although drivers can use it too.",
+          "options": [
+            {
+              "id": "A",
+              "text": "raised"
+            },
+            {
+              "id": "B",
+              "text": "struck"
+            },
+            {
+              "id": "C",
+              "text": "drawn"
+            },
+            {
+              "id": "D",
+              "text": "aimed"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Be aimed at chỉ đối tượng thiết kế thông tin."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "The director asked staff to place special _____ on admitting any uncertainty in the figures.",
+          "options": [
+            {
+              "id": "A",
+              "text": "emphasis"
+            },
+            {
+              "id": "B",
+              "text": "consequence"
+            },
+            {
+              "id": "C",
+              "text": "influence"
+            },
+            {
+              "id": "D",
+              "text": "priority"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Place emphasis on là nhấn mạnh."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "It was not until the second week _____ the new bus timetable reached every stop.",
+          "options": [
+            {
+              "id": "A",
+              "text": "what"
+            },
+            {
+              "id": "B",
+              "text": "that"
+            },
+            {
+              "id": "C",
+              "text": "where"
+            },
+            {
+              "id": "D",
+              "text": "which"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Cấu trúc chẻ It was not until … that …."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "The first estimate was rough. The final figure was based _____ data from each individual meter.",
+          "options": [
+            {
+              "id": "A",
+              "text": "against"
+            },
+            {
+              "id": "B",
+              "text": "to"
+            },
+            {
+              "id": "C",
+              "text": "among"
+            },
+            {
+              "id": "D",
+              "text": "on"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Be based on nghĩa là dựa trên dữ liệu."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "MCQ",
+          "prompt": "Before the collection opens, visitors can request advance _____ to the digital catalogue.",
+          "options": [
+            {
+              "id": "A",
+              "text": "advice"
+            },
+            {
+              "id": "B",
+              "text": "entry"
+            },
+            {
+              "id": "C",
+              "text": "access"
+            },
+            {
+              "id": "D",
+              "text": "attitude"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Access to a catalogue là quyền truy cập vào danh mục."
+        }
+      ]
+    },
+    {
+      "slug": "gym-lexico-thpt-archive-at-work-v1",
+      "title": "The archive at work",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "WORD_FORMATION",
+      "difficulty": "B2",
+      "statement": "Điền dạng đúng của từ gợi ý.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THPT",
+        "Dễ",
+        "Tài liệu"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "WORD_FORMATION",
+          "prompt": "The museum sent written _____ that our group could use the photograph in a closed workshop.",
+          "rootWord": "CONFIRM",
+          "answer": {
+            "accepted": [
+              "confirmation"
+            ]
+          },
+          "explanation": "Written confirmation là xác nhận bằng văn bản."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "WORD_FORMATION",
+          "prompt": "Glass cases protect the most _____ objects from dust and damage.",
+          "rootWord": "VALUE",
+          "answer": {
+            "accepted": [
+              "valuable"
+            ]
+          },
+          "explanation": "Valuable bổ nghĩa cho objects theo nghĩa có giá trị."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "WORD_FORMATION",
+          "prompt": "The two departments share _____ for checking the figures before publication.",
+          "rootWord": "RESPONSIBLE",
+          "answer": {
+            "accepted": [
+              "responsibility"
+            ]
+          },
+          "explanation": "Responsibility for là trách nhiệm đối với công việc."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "WORD_FORMATION",
+          "prompt": "Most of the old records remain _____ online during the work on the archive building.",
+          "rootWord": "ACCESS",
+          "answer": {
+            "accepted": [
+              "accessible"
+            ]
+          },
+          "explanation": "Accessible online nghĩa là có thể mở trực tuyến."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "WORD_FORMATION",
+          "prompt": "The presenter spoke so _____ that listeners could distinguish every digit of the code.",
+          "rootWord": "DISTINCT",
+          "answer": {
+            "accepted": [
+              "distinctly"
+            ]
+          },
+          "explanation": "Distinctly bổ nghĩa cho cách nói rõ từng chữ số."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "WORD_FORMATION",
+          "prompt": "The judges will reassess any proposal written without enough _____ of its costs.",
+          "rootWord": "EXPLAIN",
+          "answer": {
+            "accepted": [
+              "explanation"
+            ]
+          },
+          "explanation": "Explanation of costs là phần giải thích chi phí."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "WORD_FORMATION",
+          "prompt": "The preview includes a short _____ to help visitors identify its intended audience.",
+          "rootWord": "DESCRIBE",
+          "answer": {
+            "accepted": [
+              "description"
+            ]
+          },
+          "explanation": "A short description là một đoạn mô tả ngắn."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "B2",
+          "type": "WORD_FORMATION",
+          "prompt": "Two _____ technicians independently checked the software before the final upload.",
+          "rootWord": "EXPERIENCE",
+          "answer": {
+            "accepted": [
+              "experienced"
+            ]
+          },
+          "explanation": "Experienced bổ nghĩa cho technicians theo nghĩa có kinh nghiệm."
+        }
+      ]
+    },
+    {
+      "slug": "gym-lexico-thpt-reading-technical-reports-v1",
+      "title": "Reading technical reports",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "WORD_FORMATION",
+      "difficulty": "CHUYEN",
+      "statement": "Điền dạng đúng của từ gợi ý.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THPT",
+        "Trung bình",
+        "Báo cáo"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "Using three different scales made the reports almost _____, despite their consistent structure.",
+          "rootWord": "COMPARE",
+          "answer": {
+            "accepted": [
+              "incomparable"
+            ]
+          },
+          "explanation": "Incomparable ở đây nghĩa là không thể đối chiếu do cách đo khác nhau."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The new signs reduced the _____ that visitors would mistake a working entrance for a public one.",
+          "rootWord": "LIKELY",
+          "answer": {
+            "accepted": [
+              "likelihood"
+            ]
+          },
+          "explanation": "Likelihood that chỉ khả năng một việc xảy ra."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The survey’s wording could _____ favour households that already use the service.",
+          "rootWord": "INTEND",
+          "answer": {
+            "accepted": [
+              "unintentionally"
+            ]
+          },
+          "explanation": "Unintentionally mô tả thiên lệch ngoài chủ ý."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The committee required a more _____ estimate because freight costs vary considerably by season.",
+          "rootWord": "REAL",
+          "answer": {
+            "accepted": [
+              "realistic"
+            ]
+          },
+          "explanation": "Realistic nghĩa là sát với các điều kiện thực tế."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The board postponed the decision after hearing two directly _____ accounts of the same meeting.",
+          "rootWord": "CONTRADICT",
+          "answer": {
+            "accepted": [
+              "contradictory"
+            ]
+          },
+          "explanation": "Contradictory mô tả hai bản tường thuật mâu thuẫn."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The reuse plan was judged _____ after technicians found that every casing needed to be replaced.",
+          "rootWord": "ECONOMY",
+          "answer": {
+            "accepted": [
+              "uneconomical",
+              "uneconomic"
+            ]
+          },
+          "explanation": "Cần tính từ chỉ phương án không có lợi về chi phí."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "The witness was praised for the unusual _____ of her description of the route.",
+          "rootWord": "PRECISE",
+          "answer": {
+            "accepted": [
+              "precision"
+            ]
+          },
+          "explanation": "Precision là danh từ chỉ sự chính xác đến từng chi tiết."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "WORD_FORMATION",
+          "prompt": "Without functioning ramps, the building remains _____ to people who cannot use the stairs.",
+          "rootWord": "ACCESS",
+          "answer": {
+            "accepted": [
+              "inaccessible"
+            ]
+          },
+          "explanation": "Inaccessible nói tòa nhà vẫn không tiếp cận được."
+        }
+      ]
+    },
+    {
+      "slug": "gym-lexico-thpt-how-theatre-allocates-seats-v1",
+      "title": "How the theatre allocates seats",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "OPEN_CLOZE",
+      "difficulty": "CHUYEN",
+      "statement": "Điền một từ phù hợp vào mỗi ô.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THPT",
+        "Trung bình",
+        "Tiếp cận"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 1 · asked ___ the same seats",
+          "passage": "When a theatre wanted to reserve several seats for people who use walking aids, staff asked (1) _____ the same seats should always remain available. A trial showed that regular visitors had different preferences. Some chose a seat as close as possible to an exit, (2) _____ others sat near the front so they could hear more clearly. The difference mattered because no single row met the needs (3) _____ every visitor.\n\nThe team set (4) _____ a system that let guests request an available seat by describing what they needed. The staff could then suggest a seat (5) _____ layout was suitable. This change put the emphasis (6) _____ access, rather than making a separate category of seats. When the team asked visitors to report difficulties, it found that staff could often prevent problems (7) _____ they occurred. The venue did not add seats; it made better use (8) _____ the ones it already had.",
+          "metadata": {
+            "blankNumber": 1,
+            "passageTitle": "How the theatre allocates seats"
+          },
+          "answer": {
+            "accepted": [
+              "whether",
+              "if"
+            ]
+          },
+          "explanation": "Whether hoặc if mở đầu câu hỏi gián tiếp có–không."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 2 · an exit, ___ others",
+          "passage": "When a theatre wanted to reserve several seats for people who use walking aids, staff asked (1) _____ the same seats should always remain available. A trial showed that regular visitors had different preferences. Some chose a seat as close as possible to an exit, (2) _____ others sat near the front so they could hear more clearly. The difference mattered because no single row met the needs (3) _____ every visitor.\n\nThe team set (4) _____ a system that let guests request an available seat by describing what they needed. The staff could then suggest a seat (5) _____ layout was suitable. This change put the emphasis (6) _____ access, rather than making a separate category of seats. When the team asked visitors to report difficulties, it found that staff could often prevent problems (7) _____ they occurred. The venue did not add seats; it made better use (8) _____ the ones it already had.",
+          "metadata": {
+            "blankNumber": 2,
+            "passageTitle": "How the theatre allocates seats"
+          },
+          "answer": {
+            "accepted": [
+              "while",
+              "whereas"
+            ]
+          },
+          "explanation": "While hoặc whereas đối chiếu lựa chọn của hai nhóm."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 3 · the needs ___ every visitor",
+          "passage": "When a theatre wanted to reserve several seats for people who use walking aids, staff asked (1) _____ the same seats should always remain available. A trial showed that regular visitors had different preferences. Some chose a seat as close as possible to an exit, (2) _____ others sat near the front so they could hear more clearly. The difference mattered because no single row met the needs (3) _____ every visitor.\n\nThe team set (4) _____ a system that let guests request an available seat by describing what they needed. The staff could then suggest a seat (5) _____ layout was suitable. This change put the emphasis (6) _____ access, rather than making a separate category of seats. When the team asked visitors to report difficulties, it found that staff could often prevent problems (7) _____ they occurred. The venue did not add seats; it made better use (8) _____ the ones it already had.",
+          "metadata": {
+            "blankNumber": 3,
+            "passageTitle": "How the theatre allocates seats"
+          },
+          "answer": {
+            "accepted": [
+              "of"
+            ]
+          },
+          "explanation": "The needs of xác định đối tượng có nhu cầu."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 4 · set ___ a system",
+          "passage": "When a theatre wanted to reserve several seats for people who use walking aids, staff asked (1) _____ the same seats should always remain available. A trial showed that regular visitors had different preferences. Some chose a seat as close as possible to an exit, (2) _____ others sat near the front so they could hear more clearly. The difference mattered because no single row met the needs (3) _____ every visitor.\n\nThe team set (4) _____ a system that let guests request an available seat by describing what they needed. The staff could then suggest a seat (5) _____ layout was suitable. This change put the emphasis (6) _____ access, rather than making a separate category of seats. When the team asked visitors to report difficulties, it found that staff could often prevent problems (7) _____ they occurred. The venue did not add seats; it made better use (8) _____ the ones it already had.",
+          "metadata": {
+            "blankNumber": 4,
+            "passageTitle": "How the theatre allocates seats"
+          },
+          "answer": {
+            "accepted": [
+              "up"
+            ]
+          },
+          "explanation": "Set up a system là thiết lập cách làm mới."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 5 · a seat ___ layout",
+          "passage": "When a theatre wanted to reserve several seats for people who use walking aids, staff asked (1) _____ the same seats should always remain available. A trial showed that regular visitors had different preferences. Some chose a seat as close as possible to an exit, (2) _____ others sat near the front so they could hear more clearly. The difference mattered because no single row met the needs (3) _____ every visitor.\n\nThe team set (4) _____ a system that let guests request an available seat by describing what they needed. The staff could then suggest a seat (5) _____ layout was suitable. This change put the emphasis (6) _____ access, rather than making a separate category of seats. When the team asked visitors to report difficulties, it found that staff could often prevent problems (7) _____ they occurred. The venue did not add seats; it made better use (8) _____ the ones it already had.",
+          "metadata": {
+            "blankNumber": 5,
+            "passageTitle": "How the theatre allocates seats"
+          },
+          "answer": {
+            "accepted": [
+              "whose"
+            ]
+          },
+          "explanation": "Whose cho biết cách bố trí của vị trí ngồi."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 6 · the emphasis ___ access",
+          "passage": "When a theatre wanted to reserve several seats for people who use walking aids, staff asked (1) _____ the same seats should always remain available. A trial showed that regular visitors had different preferences. Some chose a seat as close as possible to an exit, (2) _____ others sat near the front so they could hear more clearly. The difference mattered because no single row met the needs (3) _____ every visitor.\n\nThe team set (4) _____ a system that let guests request an available seat by describing what they needed. The staff could then suggest a seat (5) _____ layout was suitable. This change put the emphasis (6) _____ access, rather than making a separate category of seats. When the team asked visitors to report difficulties, it found that staff could often prevent problems (7) _____ they occurred. The venue did not add seats; it made better use (8) _____ the ones it already had.",
+          "metadata": {
+            "blankNumber": 6,
+            "passageTitle": "How the theatre allocates seats"
+          },
+          "answer": {
+            "accepted": [
+              "on"
+            ]
+          },
+          "explanation": "Put the emphasis on nói điều được ưu tiên."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 7 · ___ they occurred",
+          "passage": "When a theatre wanted to reserve several seats for people who use walking aids, staff asked (1) _____ the same seats should always remain available. A trial showed that regular visitors had different preferences. Some chose a seat as close as possible to an exit, (2) _____ others sat near the front so they could hear more clearly. The difference mattered because no single row met the needs (3) _____ every visitor.\n\nThe team set (4) _____ a system that let guests request an available seat by describing what they needed. The staff could then suggest a seat (5) _____ layout was suitable. This change put the emphasis (6) _____ access, rather than making a separate category of seats. When the team asked visitors to report difficulties, it found that staff could often prevent problems (7) _____ they occurred. The venue did not add seats; it made better use (8) _____ the ones it already had.",
+          "metadata": {
+            "blankNumber": 7,
+            "passageTitle": "How the theatre allocates seats"
+          },
+          "answer": {
+            "accepted": [
+              "before"
+            ]
+          },
+          "explanation": "Before cho thấy nhà hát can thiệp trước khi khó khăn xảy ra."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "OPEN_CLOZE",
+          "prompt": "Ô 8 · better use ___ the ones",
+          "passage": "When a theatre wanted to reserve several seats for people who use walking aids, staff asked (1) _____ the same seats should always remain available. A trial showed that regular visitors had different preferences. Some chose a seat as close as possible to an exit, (2) _____ others sat near the front so they could hear more clearly. The difference mattered because no single row met the needs (3) _____ every visitor.\n\nThe team set (4) _____ a system that let guests request an available seat by describing what they needed. The staff could then suggest a seat (5) _____ layout was suitable. This change put the emphasis (6) _____ access, rather than making a separate category of seats. When the team asked visitors to report difficulties, it found that staff could often prevent problems (7) _____ they occurred. The venue did not add seats; it made better use (8) _____ the ones it already had.",
+          "metadata": {
+            "blankNumber": 8,
+            "passageTitle": "How the theatre allocates seats"
+          },
+          "answer": {
+            "accepted": [
+              "of"
+            ]
+          },
+          "explanation": "Make use of là tận dụng."
+        }
+      ]
+    },
+    {
+      "slug": "gym-lexico-thpt-putting-emphasis-first-v1",
+      "title": "Putting emphasis first",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "SENTENCE_TRANSFORMATION",
+      "difficulty": "CHUYEN",
+      "statement": "Viết lại câu theo mẫu và giữ nguyên nghĩa.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THPT",
+        "Trung bình",
+        "Đảo ngữ"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "SENTENCE_TRANSFORMATION",
+          "prompt": "The footpath did not reopen until the next full inspection was complete.",
+          "metadata": {
+            "originalSentence": "The footpath did not reopen until the next full inspection was complete."
+          },
+          "keyword": "UNTIL",
+          "targetSentence": "Not until _____",
+          "answer": {
+            "accepted": [
+              "Not until the next full inspection was complete did the footpath reopen."
+            ]
+          },
+          "explanation": "Not until ở đầu câu yêu cầu đảo did trong mệnh đề chính."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "SENTENCE_TRANSFORMATION",
+          "prompt": "If guests had not brought spare sheets, the volunteers would have run out of clean bedding.",
+          "metadata": {
+            "originalSentence": "If guests had not brought spare sheets, the volunteers would have run out of clean bedding."
+          },
+          "keyword": "HAD",
+          "targetSentence": "Had _____",
+          "answer": {
+            "accepted": [
+              "Had guests not brought spare sheets, the volunteers would have run out of clean bedding."
+            ]
+          },
+          "explanation": "Đảo Had thay If trong điều kiện quá khứ."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "SENTENCE_TRANSFORMATION",
+          "prompt": "The archive has never lent the original photographs to a private collector.",
+          "metadata": {
+            "originalSentence": "The archive has never lent the original photographs to a private collector."
+          },
+          "keyword": "TIME",
+          "targetSentence": "At no _____",
+          "answer": {
+            "accepted": [
+              "At no time has the archive lent the original photographs to a private collector."
+            ]
+          },
+          "explanation": "At no time cần đảo trợ động từ has."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "SENTENCE_TRANSFORMATION",
+          "prompt": "The air filter was so small that it could fit behind the meter.",
+          "metadata": {
+            "originalSentence": "The air filter was so small that it could fit behind the meter."
+          },
+          "keyword": "SMALL",
+          "targetSentence": "So small _____",
+          "answer": {
+            "accepted": [
+              "So small was the air filter that it could fit behind the meter."
+            ]
+          },
+          "explanation": "So + tính từ đứng đầu câu cần đảo động từ be lên trước chủ ngữ."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "SENTENCE_TRANSFORMATION",
+          "prompt": "The editor only noticed the duplicated figure after she checked the second table.",
+          "metadata": {
+            "originalSentence": "The editor only noticed the duplicated figure after she checked the second table."
+          },
+          "keyword": "AFTER",
+          "targetSentence": "Only after _____",
+          "answer": {
+            "accepted": [
+              "Only after she checked the second table did the editor notice the duplicated figure."
+            ]
+          },
+          "explanation": "Only after ở đầu câu cần đảo did với chủ ngữ the editor."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "SENTENCE_TRANSFORMATION",
+          "prompt": "The venue does not admit anyone without a valid ticket.",
+          "metadata": {
+            "originalSentence": "The venue does not admit anyone without a valid ticket."
+          },
+          "keyword": "CIRCUMSTANCES",
+          "targetSentence": "Under no _____",
+          "answer": {
+            "accepted": [
+              "Under no circumstances does the venue admit anyone without a valid ticket."
+            ]
+          },
+          "explanation": "Under no circumstances dẫn đến đảo does trong mệnh đề chính."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "SENTENCE_TRANSFORMATION",
+          "prompt": "I did not know that the indoor market would close so early.",
+          "metadata": {
+            "originalSentence": "I did not know that the indoor market would close so early."
+          },
+          "keyword": "LITTLE",
+          "targetSentence": "Little _____",
+          "answer": {
+            "accepted": [
+              "Little did I know that the indoor market would close so early."
+            ]
+          },
+          "explanation": "Little did I know diễn tả điều người nói không ngờ tới."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "CHUYEN",
+          "type": "SENTENCE_TRANSFORMATION",
+          "prompt": "A plant needs less extra water as its roots get deeper.",
+          "metadata": {
+            "originalSentence": "A plant needs less extra water as its roots get deeper."
+          },
+          "keyword": "DEEPER",
+          "targetSentence": "The deeper _____",
+          "answer": {
+            "accepted": [
+              "The deeper its roots get, the less extra water a plant needs."
+            ]
+          },
+          "explanation": "The comparative … the comparative … thể hiện hai thay đổi liên hệ."
+        }
+      ]
+    },
+    {
+      "slug": "gym-lexico-thpt-editing-notices-v1",
+      "title": "Editing notices and reports",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "ERROR_IDENTIFICATION",
+      "difficulty": "HSG",
+      "statement": "Chọn cụm từ sai và sửa lại.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THPT",
+        "Khó",
+        "Soát lỗi"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "ERROR_IDENTIFICATION",
+          "prompt": "One of the two invitations were delivered before the end of the week.",
+          "options": [
+            {
+              "id": "A",
+              "text": "One of"
+            },
+            {
+              "id": "B",
+              "text": "the two invitations"
+            },
+            {
+              "id": "C",
+              "text": "were delivered"
+            },
+            {
+              "id": "D",
+              "text": "before the end"
+            }
+          ],
+          "answer": {
+            "correctPart": "C",
+            "correction": "was delivered"
+          },
+          "explanation": "Chủ ngữ chính One là số ít nên dùng was delivered."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "ERROR_IDENTIFICATION",
+          "prompt": "The city has invested in extra bins to avoid to leave waste by the narrow entrance.",
+          "options": [
+            {
+              "id": "A",
+              "text": "has invested"
+            },
+            {
+              "id": "B",
+              "text": "in extra bins"
+            },
+            {
+              "id": "C",
+              "text": "to avoid to leave"
+            },
+            {
+              "id": "D",
+              "text": "by the narrow entrance"
+            }
+          ],
+          "answer": {
+            "correctPart": "C",
+            "correction": "to avoid leaving"
+          },
+          "explanation": "Avoid theo sau bởi danh động từ."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "ERROR_IDENTIFICATION",
+          "prompt": "Our guide suggested that we to visit the upper gallery first.",
+          "options": [
+            {
+              "id": "A",
+              "text": "Our guide"
+            },
+            {
+              "id": "B",
+              "text": "suggested that"
+            },
+            {
+              "id": "C",
+              "text": "we to visit"
+            },
+            {
+              "id": "D",
+              "text": "the upper gallery first"
+            }
+          ],
+          "answer": {
+            "correctPart": "C",
+            "correction": "we visit"
+          },
+          "explanation": "Sau suggested that, mệnh đề giả định dùng chủ ngữ và động từ nguyên mẫu không to."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "ERROR_IDENTIFICATION",
+          "prompt": "All of the ice samples was kept in the freezer until they could be measured.",
+          "options": [
+            {
+              "id": "A",
+              "text": "All of"
+            },
+            {
+              "id": "B",
+              "text": "the ice samples"
+            },
+            {
+              "id": "C",
+              "text": "was kept"
+            },
+            {
+              "id": "D",
+              "text": "until they could be measured"
+            }
+          ],
+          "answer": {
+            "correctPart": "C",
+            "correction": "were kept"
+          },
+          "explanation": "Chủ ngữ số nhiều ice samples cần were."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "ERROR_IDENTIFICATION",
+          "prompt": "Despite of the short meeting, the team settled every outstanding issue.",
+          "options": [
+            {
+              "id": "A",
+              "text": "Despite of"
+            },
+            {
+              "id": "B",
+              "text": "the short meeting"
+            },
+            {
+              "id": "C",
+              "text": "the team settled"
+            },
+            {
+              "id": "D",
+              "text": "every outstanding issue"
+            }
+          ],
+          "answer": {
+            "correctPart": "A",
+            "correction": "Despite"
+          },
+          "explanation": "Despite đi trực tiếp với cụm danh từ, không dùng of."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "ERROR_IDENTIFICATION",
+          "prompt": "The editor asked me whether did I have another copy of the photograph.",
+          "options": [
+            {
+              "id": "A",
+              "text": "The editor"
+            },
+            {
+              "id": "B",
+              "text": "asked me"
+            },
+            {
+              "id": "C",
+              "text": "whether did I have"
+            },
+            {
+              "id": "D",
+              "text": "another copy"
+            }
+          ],
+          "answer": {
+            "correctPart": "C",
+            "correction": "whether I had/whether I have"
+          },
+          "explanation": "Câu hỏi gián tiếp dùng trật tự khẳng định. Had hợp với lời tường thuật lùi thì, have nếu tình trạng vẫn đúng."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "ERROR_IDENTIFICATION",
+          "prompt": "During the repairs, the front door was keeping shut by the caretaker.",
+          "options": [
+            {
+              "id": "A",
+              "text": "During the repairs"
+            },
+            {
+              "id": "B",
+              "text": "the front door"
+            },
+            {
+              "id": "C",
+              "text": "was keeping shut"
+            },
+            {
+              "id": "D",
+              "text": "by the caretaker"
+            }
+          ],
+          "answer": {
+            "correctPart": "C",
+            "correction": "was kept shut"
+          },
+          "explanation": "Cửa nhận hành động, nên dùng bị động was kept shut."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "ERROR_IDENTIFICATION",
+          "prompt": "Hardly had the taxi left the terminal than the passenger found her ticket in her bag.",
+          "options": [
+            {
+              "id": "A",
+              "text": "Hardly had"
+            },
+            {
+              "id": "B",
+              "text": "the taxi left"
+            },
+            {
+              "id": "C",
+              "text": "than the passenger"
+            },
+            {
+              "id": "D",
+              "text": "found her ticket"
+            }
+          ],
+          "answer": {
+            "correctPart": "C",
+            "correction": "when the passenger"
+          },
+          "explanation": "Dùng Hardly … when để nói sự việc xảy ra ngay sau đó."
+        }
+      ]
+    },
+    {
+      "slug": "gym-lexico-thpt-checking-evidence-v1",
+      "title": "Checking the evidence",
+      "skillType": "USE_OF_ENGLISH",
+      "questionType": "MCQ",
+      "difficulty": "HSG",
+      "statement": "Đọc yêu cầu từng câu và trả lời.",
+      "estimatedMinutes": 12,
+      "topics": [
+        "THPT",
+        "Khó",
+        "Kiểm chứng"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "MCQ",
+          "prompt": "The new rule has a small but important _____: anyone who reports an error must say where they found it.",
+          "options": [
+            {
+              "id": "A",
+              "text": "exception"
+            },
+            {
+              "id": "B",
+              "text": "condition"
+            },
+            {
+              "id": "C",
+              "text": "assurance"
+            },
+            {
+              "id": "D",
+              "text": "certainty"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Condition ở đây là điều kiện kèm theo quy định."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "MCQ",
+          "prompt": "When the reporters found inconsistencies in the sample, they decided to _____ their original conclusion.",
+          "options": [
+            {
+              "id": "A",
+              "text": "withhold"
+            },
+            {
+              "id": "B",
+              "text": "withdraw"
+            },
+            {
+              "id": "C",
+              "text": "withstand"
+            },
+            {
+              "id": "D",
+              "text": "withhold from"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Withdraw a conclusion là rút lại kết luận đã đưa ra."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "MCQ",
+          "prompt": "_____ unreliable the estimates seem, they offer the only available record of that winter.",
+          "options": [
+            {
+              "id": "A",
+              "text": "Rather"
+            },
+            {
+              "id": "B",
+              "text": "Though"
+            },
+            {
+              "id": "C",
+              "text": "However"
+            },
+            {
+              "id": "D",
+              "text": "Even"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "However + tính từ + chủ ngữ + động từ có nghĩa dù … đến đâu."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "MCQ",
+          "prompt": "The invoice includes transport costs _____ at the time of the last delivery.",
+          "options": [
+            {
+              "id": "A",
+              "text": "incurred"
+            },
+            {
+              "id": "B",
+              "text": "incurring"
+            },
+            {
+              "id": "C",
+              "text": "had incurred"
+            },
+            {
+              "id": "D",
+              "text": "they incur them"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "A"
+          },
+          "explanation": "Incurred là phân từ bị động bổ nghĩa cho transport costs."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "WORD_FORMATION",
+          "prompt": "Two months after the rules were changed, staff began to notice their _____ effects on students with long journeys.",
+          "rootWord": "INTEND",
+          "answer": {
+            "accepted": [
+              "unintended"
+            ]
+          },
+          "explanation": "Unintended nghĩa là ngoài mục đích dự kiến."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "WORD_FORMATION",
+          "prompt": "Changing the floor plan should improve _____ without reducing the number of tables.",
+          "rootWord": "ACCESS",
+          "answer": {
+            "accepted": [
+              "accessibility"
+            ]
+          },
+          "explanation": "Accessibility nói mức độ dễ tiếp cận của không gian."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "WORD_FORMATION",
+          "prompt": "The agency appointed an _____ reviewer to avoid relying on the team that prepared the estimate.",
+          "rootWord": "DEPEND",
+          "answer": {
+            "accepted": [
+              "independent"
+            ]
+          },
+          "explanation": "Independent mô tả người rà soát độc lập với nhóm biên soạn."
+        },
+        {
+          "skillType": "USE_OF_ENGLISH",
+          "difficulty": "HSG",
+          "type": "WORD_FORMATION",
+          "prompt": "Suspecting that the figures had been altered, the editor asked for the _____ export from the archive.",
+          "rootWord": "MODIFY",
+          "answer": {
+            "accepted": [
+              "unmodified"
+            ]
+          },
+          "explanation": "Unmodified nói bản xuất chưa qua sửa đổi."
+        }
+      ]
+    }
+  ]
+}

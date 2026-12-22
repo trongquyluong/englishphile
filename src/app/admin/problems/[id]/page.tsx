@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Archive, Eye, Pencil, RotateCcw, Rocket, ShieldCheck } from "lucide-react";
@@ -19,7 +19,7 @@ function getParam(params: Record<string, string | string[] | undefined>, key: st
 }
 
 function jsonText(value: unknown) {
-  return value === null || value === undefined ? "â€”" : JSON.stringify(value, null, 2);
+  return value === null || value === undefined ? "—" : JSON.stringify(value, null, 2);
 }
 
 function ActionButton({ problemId, intent, label, icon }: { problemId: string; intent: string; label: string; icon: ReactNode }) {
@@ -65,7 +65,7 @@ export default async function AdminProblemDetailPage({ params, searchParams }: P
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent">Admin problem</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">{problem.title}</h1>
+          <h1 className="page-title">{problem.title}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <ContentStatusBadge status={problem.contentStatus} />
             <SkillBadge skill={problem.skillType} />
@@ -90,7 +90,7 @@ export default async function AdminProblemDetailPage({ params, searchParams }: P
       </div>
 
       {message ? <p className="rounded-md bg-accent-soft px-3 py-2 text-sm font-medium text-accent-strong">{message}</p> : null}
-      {error ? <p className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+      {error ? <p className="rounded-md bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
 
       <section className="grid gap-4 lg:grid-cols-3">
         <div className="surface rounded-lg p-5 lg:col-span-2">
@@ -106,19 +106,19 @@ export default async function AdminProblemDetailPage({ params, searchParams }: P
             </div>
             <div>
               <dt className="font-semibold">Estimated minutes</dt>
-              <dd className="mt-1 text-ink-soft">{problem.estimatedMinutes ?? "â€”"}</dd>
+              <dd className="mt-1 text-ink-soft">{problem.estimatedMinutes ?? "—"}</dd>
             </div>
             <div>
               <dt className="font-semibold">Reviewed by</dt>
-              <dd className="mt-1 text-ink-soft">{problem.reviewedBy?.displayName ?? "â€”"}</dd>
+              <dd className="mt-1 text-ink-soft">{problem.reviewedBy?.displayName ?? "—"}</dd>
             </div>
             <div>
               <dt className="font-semibold">Published at</dt>
-              <dd className="mt-1 text-ink-soft">{problem.publishedAt?.toLocaleString("vi-VN") ?? "â€”"}</dd>
+              <dd className="mt-1 text-ink-soft">{problem.publishedAt?.toLocaleString("vi-VN") ?? "—"}</dd>
             </div>
             <div>
               <dt className="font-semibold">Import batch</dt>
-              <dd className="mt-1 text-ink-soft">{problem.importedBatch ? `${problem.importedBatch.importType} Â· ${problem.importedBatch.createdAt.toLocaleString("vi-VN")}` : "â€”"}</dd>
+              <dd className="mt-1 text-ink-soft">{problem.importedBatch ? `${problem.importedBatch.importType} · ${problem.importedBatch.createdAt.toLocaleString("vi-VN")}` : "—"}</dd>
             </div>
           </dl>
           <div className="mt-4">
@@ -146,7 +146,7 @@ export default async function AdminProblemDetailPage({ params, searchParams }: P
         <aside className="surface rounded-lg p-5">
           <h2 className="text-lg font-semibold">Submission stats</h2>
           <div className="mt-4 grid gap-3">
-            <div className="rounded-md bg-white px-3 py-3 shadow-[inset_0_0_0_1px_rgba(23,33,27,0.1)]">
+            <div className="rounded-md bg-panel px-3 py-3 shadow-[inset_0_0_0_1px_var(--line)]">
               <p className="text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft">Submissions</p>
               <p className="tabular-nums mt-2 text-2xl font-semibold">{problem._count.submissions}</p>
             </div>
@@ -166,15 +166,15 @@ export default async function AdminProblemDetailPage({ params, searchParams }: P
                 <span className="tabular-nums text-xs text-ink-soft">#{question.orderIndex}</span>
               </div>
               <p className="mt-3 whitespace-pre-wrap text-sm leading-6">{question.prompt}</p>
-              {question.passage ? <p className="mt-3 whitespace-pre-wrap rounded-md bg-white p-3 text-sm leading-6 text-ink-soft">{question.passage}</p> : null}
+              {question.passage ? <p className="mt-3 whitespace-pre-wrap rounded-md bg-panel p-3 text-sm leading-6 text-ink-soft">{question.passage}</p> : null}
               <div className="mt-4 grid gap-3 lg:grid-cols-2">
                 <div>
                   <p className="text-sm font-semibold">Options JSON</p>
-                  <pre className="mt-1 overflow-auto rounded-md bg-white p-3 text-xs leading-5 text-ink-soft">{jsonText(question.options)}</pre>
+                  <pre className="mt-1 overflow-auto rounded-md bg-panel p-3 text-xs leading-5 text-ink-soft">{jsonText(question.options)}</pre>
                 </div>
                 <div>
                   <p className="text-sm font-semibold">Answer JSON</p>
-                  <pre className="mt-1 overflow-auto rounded-md bg-white p-3 text-xs leading-5 text-ink-soft">{jsonText(question.answer)}</pre>
+                  <pre className="mt-1 overflow-auto rounded-md bg-panel p-3 text-xs leading-5 text-ink-soft">{jsonText(question.answer)}</pre>
                 </div>
               </div>
               {question.explanation ? <p className="mt-3 text-sm leading-6 text-ink-soft">{question.explanation}</p> : null}

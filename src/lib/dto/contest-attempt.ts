@@ -1,6 +1,6 @@
 import type { QuestionType } from "@prisma/client";
 import { MAX_CELL_TEXT_LENGTH, MAX_FILE_SIZE_BYTES, MAX_QUESTIONS, MAX_SECTIONS } from "@/lib/import/resource-limits";
-import { normalizeReviewAnswerKey, type ReviewAnswerKey } from "@/lib/submission-review-data";
+import { normalizeReviewAnswerKey, normalizeReviewPresentation, type ReviewAnswerKey, type ReviewPresentation } from "@/lib/submission-review-data";
 
 type RecordValue = Record<string, unknown>;
 
@@ -33,6 +33,7 @@ export type LearnerContestQuestionResult = {
   studentAnswer?: unknown;
   isCorrect: boolean | null;
   reviewKey?: ReviewAnswerKey;
+  presentation?: ReviewPresentation;
 };
 
 export type LearnerContestResult = {
@@ -45,7 +46,7 @@ export type LearnerContestResult = {
   sectionResults: Array<{ sectionId: string; sectionTitle: string; skillType?: string; results: LearnerContestQuestionResult[] }>;
 };
 
-type ParseState = { resultCount: number; keySource: "snapshot" | "legacy" | "none" };
+type ParseState = { resultCount: number; presentationBytes: number; keySource: "snapshot" | "legacy" | "none" };
 
 const CHOICE_TYPES = new Set<QuestionType>(["MCQ", "GUIDED_CLOZE", "READING_MCQ", "LISTENING_MCQ", "PRONUNCIATION_ODD_ONE_OUT"]);
 
@@ -134,6 +135,14 @@ function parseQuestionResult(value: unknown, state: ParseState): LearnerContestQ
   if (state.keySource === "snapshot") {
     const key = normalizeReviewAnswerKey(ownDataValue(item, "reviewKey"));
     if (key) result.reviewKey = key;
+    const presentation = normalizeReviewPresentation(ownDataValue(item, "presentation"));
+    if (presentation) {
+      const bytes = byteLength(JSON.stringify(presentation));
+      if (bytes <= state.presentationBytes) {
+        state.presentationBytes -= bytes;
+        result.presentation = presentation;
+      }
+    }
   } else if (state.keySource === "legacy") {
     // The original scorer persisted this field before the v1 storage allowlist.
     const correctAnswer = ownDataValue(item, "correctAnswer");
@@ -170,6 +179,7 @@ function parseContestResult(value: unknown, finalizedClassification?: boolean): 
 
   const state: ParseState = {
     resultCount: 0,
+    presentationBytes: CONTEST_ATTEMPT_LIMITS.maxStoredBytes,
     keySource: version === 2 ? "snapshot" : source.version === undefined ? "legacy" : "none",
   };
   const problems = rawProblems.map((value) => {
@@ -214,8 +224,8 @@ function parseContestResult(value: unknown, finalizedClassification?: boolean): 
     sectionBreakdown: sectionBreakdown as LearnerContestResult["sectionBreakdown"],
   };
   // Maintain the existing response/snapshot budget. The new keys have their
-  // own per-answer length bound and share the question count limit above.
-  const base = JSON.stringify(output, (key, field) => key === "reviewKey" || key === "containsListening" ? undefined : field);
+  // own per-answer length bound and presentation has a separate cumulative budget.
+  const base = JSON.stringify(output, (key, field) => key === "reviewKey" || key === "containsListening" || key === "presentation" ? undefined : field);
   return byteLength(base) <= CONTEST_ATTEMPT_LIMITS.maxStoredBytes ? output : null;
 }
 

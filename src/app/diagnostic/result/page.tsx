@@ -54,8 +54,8 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 					<div className="flex-1">
 						<div className="flex items-center gap-3">
 							<div>
-								<p className="text-sm font-semibold text-accent">Kết quả diagnostic</p>
-								<h1 className="mt-2 text-3xl font-semibold tracking-tight">
+							<p className="text-sm font-semibold text-accent">Kết quả đầu vào · Phiên bản cũ</p>
+								<h1 className="page-title">
 									Trình độ ước lượng của bạn
 								</h1>
 							</div>
@@ -71,21 +71,21 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 
 					{/* Score metrics */}
 					<div className="grid w-fit gap-3 sm:grid-cols-2 lg:grid-cols-4">
-						<div className="rounded-2xl bg-panel-muted p-4">
+						<div className="min-w-0 border-y border-line bg-paper p-4">
 							<p className="text-xs font-semibold text-ink-soft">
 								Điểm có trọng số
 							</p>
-							<p className="mt-2 text-3xl font-semibold tabular-nums">
+							<p className="mt-2 font-serif text-3xl font-semibold tabular-nums">
 								{attempt.score ?? "—"}/{attempt.total ?? "—"}
 							</p>
 						</div>
-						<div className="rounded-2xl bg-panel-muted p-4">
+						<div className="min-w-0 border-y border-line bg-paper p-4">
 							<p className="text-xs font-semibold text-ink-soft">
 								Độ chính xác
 							</p>
-							<p className="mt-2 text-3xl font-semibold tabular-nums">{pct(accuracy)}</p>
+							<p className="mt-2 font-serif text-3xl font-semibold tabular-nums">{pct(accuracy)}</p>
 						</div>
-						<div className="rounded-2xl bg-panel-muted p-4">
+						<div className="min-w-0 border-y border-line bg-paper p-4">
 							<p className="text-xs font-semibold text-ink-soft">
 								Độ tin cậy
 							</p>
@@ -94,7 +94,7 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 							</p>
 							<p className="mt-1 text-xs text-ink-soft">{scoring?.confidenceReason}</p>
 						</div>
-						<div className="rounded-2xl bg-panel-muted p-4">
+						<div className="min-w-0 border-y border-line bg-paper p-4">
 							<p className="text-xs font-semibold text-ink-soft">
 								Ngày hoàn thành
 							</p>
@@ -145,7 +145,7 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 							);
 						})}
 						{!skillBreakdown.length ? (
-							<p className="rounded-2xl bg-panel-muted p-4 text-sm text-ink-soft">
+							<p className="min-w-0 border-y border-line bg-paper p-4 text-sm text-ink-soft">
 								Chưa có dữ liệu kỹ năng.
 							</p>
 						) : null}
@@ -170,7 +170,7 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 							</div>
 						))}
 						{!topicBreakdown.length ? (
-							<p className="rounded-2xl bg-panel-muted p-4 text-sm text-ink-soft">
+							<p className="min-w-0 border-y border-line bg-paper p-4 text-sm text-ink-soft">
 								Chưa có đủ dữ liệu topic.
 							</p>
 						) : null}
@@ -197,7 +197,7 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 								</div>
 							))
 						) : (
-							<p className="rounded-2xl bg-panel-muted p-4 text-sm text-ink-soft">
+							<p className="min-w-0 border-y border-line bg-paper p-4 text-sm text-ink-soft">
 								Chưa đủ dữ liệu để gọi là điểm mạnh.
 							</p>
 						)}
@@ -221,7 +221,7 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 								</div>
 							))
 						) : (
-							<p className="rounded-2xl bg-panel-muted p-4 text-sm text-ink-soft">
+							<p className="min-w-0 border-y border-line bg-paper p-4 text-sm text-ink-soft">
 								Chưa phát hiện điểm yếu rõ ràng.
 							</p>
 						)}
@@ -249,7 +249,7 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 						<Link
 							key={rec.id}
 							href={rec.problem ? `/problems/${rec.problem.slug}` : "/recommendations"}
-							className="rounded-2xl bg-panel-muted p-4 transition-shadow hover:shadow-[var(--shadow-border-hover)]"
+							className="min-w-0 border-y border-line bg-paper p-4 transition-shadow hover:shadow-[var(--shadow-border-hover)]"
 						>
 							<div className="flex items-start justify-between gap-3">
 								<h3 className="text-sm font-semibold">{rec.problem?.title ?? "Bài luyện"}</h3>
@@ -259,7 +259,7 @@ export default async function DiagnosticResultPage({ searchParams }: PageProps) 
 						</Link>
 					))}
 					{!recommendations.length ? (
-						<p className="rounded-2xl bg-panel-muted p-4 text-sm text-ink-soft md:col-span-2">
+						<p className="min-w-0 border-y border-line bg-paper p-4 text-sm text-ink-soft md:col-span-2">
 							{isListeningLearnerEnabled() ? "Chưa có gợi ý. Hãy hoàn thành bài kiểm tra để nhận bài luyện phù hợp." : "Gợi ý cá nhân tạm thời không khả dụng."}
 						</p>
 					) : null}

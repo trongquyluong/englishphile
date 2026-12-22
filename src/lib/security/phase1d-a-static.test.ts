@@ -19,7 +19,7 @@ describe("Phase 1D-A static wiring checks (not runtime/browser evidence)", () =>
 
   it("uses an explicit question select before random-practice Client Component props", () => {
     const content = source("src/app/practice/random/page.tsx");
-    expect(content).toMatch(/select:\s*\{\s*\.\.\.learnerQuestionPresentationSelect\s*,\s*problem:\s*\{\s*select:/);
+    expect(content).toMatch(/select:\s*\{\s*\.\.\.learnerQuestionPresentationSelect\s*,\s*reviewRevision:\s*true,\s*problem:\s*\{\s*select:/);
     expect(content).toMatch(/\.map\(\(\{\s*problem:\s*_problem\s*,\s*\.\.\.question\s*\}\)/);
     expect(content).not.toContain("answer: question.answer");
     expect(content).not.toContain("explanation: question.explanation");
@@ -30,7 +30,7 @@ describe("Phase 1D-A static wiring checks (not runtime/browser evidence)", () =>
     "src/app/api/practice/random/route.ts",
   ])("routes %s through centralized result allowlists, not checked feedback", (file) => {
     const content = source(file);
-    expect(content).toMatch(/to(?:Submission|RandomPractice)ResultDTO/);
+    expect(content).toMatch(/projectSavedPracticeResult|toRandomPracticeResultDTO/);
     const responseStart = content.indexOf("const response =");
     const responseBlock = content.slice(responseStart);
     expect(responseBlock).not.toContain("result.feedback");
@@ -77,8 +77,8 @@ describe("Phase 1D-A static wiring checks (not runtime/browser evidence)", () =>
 
   it("releases contest review keys through the finalized owner-scoped result page", () => {
     const content = source("src/app/contests/[id]/result/page.tsx");
-    expect(content).toContain("userId: user.id");
+    expect(content).toContain('loadContestAttempt(contest.id, attemptId, user.id, await getContestAttemptAccess(user), "review")');
     expect(content).toContain("toLearnerContestResult(attempt.answersJson)");
-    expect(content.indexOf("isFinalizedContestAttemptForResult(attempt)")).toBeLessThan(content.indexOf("buildContestReviewSections(contest"));
+    expect(content.indexOf("isFinalizedContestAttemptForResult(attempt)")).toBeLessThan(content.indexOf("buildContestReviewSections(reviewedContest"));
   });
 });

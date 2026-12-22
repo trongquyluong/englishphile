@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createHmac } from "node:crypto";
+import { practiceQuestionSetVersion } from "@/lib/question-set-version";
 
 const mocks = vi.hoisted(() => ({ user: vi.fn(), findProblem: vi.fn(), findHistory: vi.fn(), findSafetyQuestions: vi.fn(), transaction: vi.fn(), toDTO: vi.fn(), rubrics: vi.fn(), getSubmissionResult: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.user, isContentAdminUser: () => true }));
@@ -22,16 +22,18 @@ describe("problem page admin question scope", () => {
     mocks.toDTO.mockImplementation((value) => value);
   });
   it("renders only published questions on a published problem even for an admin", async () => {
-    const updatedAt = new Date("2026-01-01T00:00:00.000Z");
-    mocks.findProblem.mockResolvedValue({ contentStatus: "PUBLISHED", skillType: "READING", questionType: "READING_MCQ", questions: [{ id: "published", skillType: "READING", type: "READING_MCQ", metadata: null, contentStatus: "PUBLISHED", updatedAt }, { id: "draft", skillType: "READING", type: "READING_MCQ", metadata: null, contentStatus: "DRAFT", updatedAt }] });
+    const reviewRevision = "fixture-revision";
+    mocks.findProblem.mockResolvedValue({ contentStatus: "PUBLISHED", skillType: "READING", questionType: "READING_MCQ", questions: [{ id: "published", skillType: "READING", type: "READING_MCQ", metadata: null, contentStatus: "PUBLISHED", reviewRevision }, { id: "draft", skillType: "READING", type: "READING_MCQ", metadata: null, contentStatus: "DRAFT", reviewRevision }] });
     const tree = await ProblemDetailPage({ params: Promise.resolve({ slug: "example" }) });
     expect(mocks.toDTO.mock.calls[0][0].questions.map((question: { id: string }) => question.id)).toEqual(["published"]);
-    expect(tree.props.questionSetVersion).toBe(createHmac("sha256", "synthetic-test-key").update("englishphile:question-revision:v1\0").update(JSON.stringify([["published", updatedAt.toISOString()]])).digest("hex"));
+    const children = tree.props.children as Array<{ props: { questionSetVersion?: string } }>;
+    expect(children[1].props.questionSetVersion).toBe(practiceQuestionSetVersion([{ id: "published", reviewRevision }], "synthetic-test-key"));
   });
   it("keeps non-published admin problem as a non-persisting preview", async () => {
     mocks.findProblem.mockResolvedValue({ contentStatus: "DRAFT", skillType: "READING", questionType: "READING_MCQ", questions: [{ id: "draft", skillType: "READING", type: "READING_MCQ", metadata: null, contentStatus: "DRAFT", updatedAt: new Date("2026-01-01T00:00:00.000Z") }] });
     const tree = await ProblemDetailPage({ params: Promise.resolve({ slug: "example" }) });
-    expect(tree.props.previewMode).toBe(true);
+    const children = tree.props.children as Array<{ props: { previewMode?: boolean } }>;
+    expect(children[1].props.previewMode).toBe(true);
     expect(mocks.toDTO.mock.calls[0][0].questions).toHaveLength(1);
   });
   it("loads an owned saved submission when requested by query parameter on a published problem", async () => {
@@ -51,15 +53,16 @@ describe("problem page admin question scope", () => {
       questionType: "READING_MCQ",
       questions: [{ id: "published", skillType: "READING", type: "READING_MCQ", metadata: null, contentStatus: "PUBLISHED", updatedAt: new Date("2026-01-01T00:00:00.000Z") }],
     });
-    const tree = await ProblemDetailPage({
+    await expect(ProblemDetailPage({
       params: Promise.resolve({ slug: "example" }),
       searchParams: Promise.resolve({ submission: "sub-own-1" }),
-    });
+    })).rejects.toMatchObject({ digest: expect.stringContaining("/submissions/sub-own-1") });
     expect(mocks.getSubmissionResult).toHaveBeenCalledWith({
+      practiceReview: true,
       submissionId: "sub-own-1",
       userId: "synthetic-admin",
       problemId: "prob-1",
     });
-    expect(tree.props.initialResult).toEqual(savedResult);
+    expect(mocks.toDTO).not.toHaveBeenCalled();
   });
 });

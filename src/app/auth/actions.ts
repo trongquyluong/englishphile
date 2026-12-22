@@ -1,140 +1,81 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { Prisma } from "@prisma/client";
-import { clearSession, setSession } from "@/lib/auth/session";
-import { hashPassword, verifyLoginPassword } from "@/lib/auth/password";
-import { prisma } from "@/lib/prisma";
-import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
+import { verifyLoginPasswordAsync, withPasswordWorkSlot } from "@/lib/auth/password";
+import { MAX_EMAIL_LENGTH, MAX_EXISTING_PASSWORD_LENGTH, normalizeEmail } from "@/lib/auth/policy";
 import { authUrl, safeReturnDestination } from "@/lib/auth/return-destination";
-
-function getField(formData: FormData, key: string) {
-  return String(formData.get(key) ?? "").trim();
-}
+import { getAuthRequestSourceKey } from "@/lib/auth/request-context";
+import { schedulePostResponseTask } from "@/lib/auth/post-response";
+import { logSafeAuthEvent } from "@/lib/auth/safe-log";
+import { clearSession, setSession } from "@/lib/auth/session";
+import { prisma } from "@/lib/prisma";
+import { checkConfiguredRateLimit, RATE_LIMITS, reserveRateLimits } from "@/lib/security/rate-limit";
 
 function redirectWithError(path: string, message: string): never {
   redirect(`${path}${path.includes("?") ? "&" : "?"}error=${encodeURIComponent(message)}`);
 }
 
-function normalizeUsername(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 32);
-}
-
-export async function signUpAction(formData: FormData) {
+/**
+ * Legacy direct signup Server Action is retired: new accounts must verify
+ * mailbox ownership via /auth/sign-up -> /auth/verify-email before creation.
+ */
+export async function signUpAction(formData: FormData): Promise<never> {
   const destination = safeReturnDestination(formData.get("next"));
-  const errorPath = authUrl("/auth/sign-up", destination);
-  const email = getField(formData, "email").toLowerCase();
-  const password = getField(formData, "password");
-  const confirmPassword = getField(formData, "confirmPassword");
-  const fullName = getField(formData, "fullName");
-  const username = normalizeUsername(getField(formData, "username"));
-  const school = getField(formData, "school");
-  const province = getField(formData, "province");
-
-  if (!email || !password || !fullName || !username) {
-    redirectWithError(errorPath, "Vui lòng điền đủ thông tin.");
-  }
-
-  // Rate limit sign-up: 5 attempts per identifier per hour (database-backed for serverless)
-  const signupLimit = await checkConfiguredRateLimit(RATE_LIMITS.SIGN_UP(email));
-  if (signupLimit.status !== "allowed") {
-    if (signupLimit.status === "infrastructure-error") {
-      redirectWithError(errorPath, "Không thể xử lý yêu cầu. Vui lòng thử lại sau.");
-    } else {
-      redirectWithError(
-        errorPath,
-        `Bạn thử quá nhiều lần. Hãy đợi ${signupLimit.retryAfterSeconds} giây rồi thử lại.`
-      );
-    }
-  }
-
-  if (username.length < 3) {
-    redirectWithError(errorPath, "Tên người dùng cần ít nhất 3 ký tự và chỉ dùng chữ, số hoặc dấu gạch dưới.");
-  }
-
-  if (password.length < 8) {
-    redirectWithError(errorPath, "Mật khẩu cần ít nhất 8 ký tự.");
-  }
-
-  if (password !== confirmPassword) {
-    redirectWithError(errorPath, "Mật khẩu xác nhận không khớp.");
-  }
-
-  const existing = await prisma.user.findFirst({ where: { OR: [{ email }, { username }] } });
-
-  if (existing) {
-    redirectWithError(errorPath, "Không thể tạo tài khoản với thông tin này.");
-  }
-
-  let user: { id: string };
-  try {
-    user = await prisma.user.create({
-      data: {
-        email,
-        username,
-        displayName: fullName,
-        fullName,
-        role: "STUDENT",
-        passwordHash: hashPassword(password),
-        profile: {
-          create: {
-            school: school || null,
-            province: province || null,
-          },
-        },
-      },
-    });
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-      redirectWithError(errorPath, "Không thể tạo tài khoản với thông tin này.");
-    }
-    throw error;
-  }
-
-  await setSession(user.id);
-  redirect(destination ?? "/dashboard");
+  redirectWithError(
+    authUrl("/auth/sign-up", destination),
+    "Vui lòng nhập email để nhận liên kết xác minh trước khi tạo tài khoản.",
+  );
 }
 
 export async function signInAction(formData: FormData) {
   const destination = safeReturnDestination(formData.get("next"));
   const errorPath = authUrl("/auth/sign-in", destination);
-  const email = getField(formData, "email").toLowerCase();
-  const password = getField(formData, "password");
-
-  if (!email || !password) {
-    redirectWithError(errorPath, "Vui lòng nhập email và mật khẩu.");
+  const rawEmail = formData.get("email");
+  const password = formData.get("password");
+  const invalidCredentials = "Email hoặc mật khẩu không đúng.";
+  const unavailable = "Không thể xử lý yêu cầu. Vui lòng thử lại sau.";
+  if (typeof rawEmail !== "string" || rawEmail.length > MAX_EMAIL_LENGTH + 16 ||
+      typeof password !== "string" || password.length > MAX_EXISTING_PASSWORD_LENGTH || !password.trim()) {
+    redirectWithError(errorPath, invalidCredentials);
   }
+  const email = normalizeEmail(rawEmail);
+  if (!email || email.length > MAX_EMAIL_LENGTH || email.includes("\0")) redirectWithError(errorPath, invalidCredentials);
 
-  // Rate limit sign-in: 10 attempts per account per 15 minutes (database-backed for serverless)
-  const signinLimit = await checkConfiguredRateLimit(RATE_LIMITS.SIGN_IN(email));
-  if (signinLimit.status !== "allowed") {
-    if (signinLimit.status === "infrastructure-error") {
-      redirectWithError(errorPath, "Không thể xử lý yêu cầu. Vui lòng thử lại sau.");
-    } else {
-      redirectWithError(
-        errorPath,
-        `Bạn đăng nhập quá nhiều lần. Hãy đợi ${signinLimit.retryAfterSeconds} giây rồi thử lại.`
-      );
-    }
-  }
+  const source = await getAuthRequestSourceKey();
+  const admission = await reserveRateLimits(
+    [RATE_LIMITS.SIGN_IN_SOURCE(source), RATE_LIMITS.SIGN_IN_GLOBAL],
+    { pruneExpired: true },
+  );
+  if (admission.status !== "allowed") redirectWithError(errorPath, unavailable);
+  const pair = await checkConfiguredRateLimit(RATE_LIMITS.SIGN_IN_SOURCE_ACCOUNT(source, email));
+  if (pair.status !== "allowed") redirectWithError(errorPath, unavailable);
 
-  // Always verify a password hash to prevent timing-based user enumeration.
-  // The user lookup ALWAYS happens (DB access is similar timing for exists/not-exists).
-  // If the user doesn't exist, we verify against a dummy hash so the same scrypt
-  // computation runs for both cases — preventing timing attacks.
-  const user = await prisma.user.findUnique({ where: { email } });
+  const result = await withPasswordWorkSlot(async () => {
+    // Binding the minted cookie to this snapshot makes it unusable if a
+    // concurrent password reset increments sessionVersion during scrypt.
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, passwordHash: true, sessionVersion: true },
+    });
+    const matched = await verifyLoginPasswordAsync(password, user?.passwordHash ?? null);
+    if (matched && user) return { user };
 
-  if (!verifyLoginPassword(password, user?.passwordHash ?? null)) {
-    // Use generic error message that doesn't reveal whether email exists
-    redirectWithError(errorPath, "Email hoặc mật khẩu không đúng.");
-  }
+    // Risk detection applies only to real accounts and never denies a login.
+    const riskWork = schedulePostResponseTask("sign_in_account_risk", async () => {
+      if (!user) return;
+      const risk = await checkConfiguredRateLimit(RATE_LIMITS.SIGN_IN_ACCOUNT_RISK(user.id));
+      if (risk.status === "allowed" && risk.remaining === 0) {
+        logSafeAuthEvent("warn", { event: "sign_in_account_risk", outcome: "failure_threshold" });
+      }
+    });
+    if (riskWork) await riskWork;
+    return { user: null };
+  });
+  if (!result) redirectWithError(errorPath, unavailable);
+  const { user } = result;
+  if (!user) redirectWithError(errorPath, invalidCredentials);
 
-  // Type narrowing after the shared missing-user/wrong-password path.
-  if (!user) {
-    redirectWithError(errorPath, "Email hoặc mật khẩu không đúng.");
-  }
-
-  await setSession(user.id);
+  await setSession(user.id, user.sessionVersion);
   redirect(destination ?? "/dashboard");
 }
 

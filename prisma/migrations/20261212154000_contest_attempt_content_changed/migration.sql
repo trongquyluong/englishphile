@@ -1,0 +1,1 @@
+ALTER TYPE "ContestAttemptStatus" ADD VALUE 'CONTENT_CHANGED';

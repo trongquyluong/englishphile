@@ -3,6 +3,9 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { runSecurityCleanup } from "@/lib/security/cleanup";
 import { isCronRequestAuthorized } from "@/lib/security/cleanup-core";
+import { settleExpiredContests } from "@/lib/contests";
+import { settleExpiredPractice } from "@/lib/problems/timed-practice.server";
+import { settleExpiredMocks } from "@/lib/timed-mock/service";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -32,7 +35,9 @@ export async function GET(request: Request) {
   }
 
   try {
-    const result = await runSecurityCleanup();
+    const [result, mockAttemptsSettled, practiceAttemptsSettled, contestAttemptsSettled] = await Promise.all([
+      runSecurityCleanup(), settleExpiredMocks(), settleExpiredPractice(), settleExpiredContests(),
+    ]);
     const logEntry = {
       event: "security_cleanup",
       success: result.status === "success",
@@ -40,6 +45,9 @@ export async function GET(request: Request) {
       totalAffected: result.totalAffected,
       failedComponents: result.failedComponents,
       durationMs: result.durationMs,
+      mockAttemptsSettled,
+      practiceAttemptsSettled,
+      contestAttemptsSettled,
     };
 
     if (result.status === "failure") {
@@ -53,6 +61,7 @@ export async function GET(request: Request) {
         ok: true,
         counts: result.counts,
         totalAffected: result.totalAffected,
+        attemptsSettled: { practice: practiceAttemptsSettled, contest: contestAttemptsSettled, mock: mockAttemptsSettled },
         durationMs: result.durationMs,
       },
       200,

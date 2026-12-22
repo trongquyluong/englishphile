@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 
 export const ADMIN_RESOURCE_UNAVAILABLE = "Tài nguyên không tồn tại hoặc không còn khả dụng.";
+export const TIMED_MOCK_MANIFEST_REQUIRED = "Đề phòng thi thử được quản lý bằng quy trình nạp đề riêng.";
 export const MAX_ADMIN_BULK_ITEMS = 50;
 export const MAX_ADMIN_BULK_QUESTIONS = 1000;
 
@@ -30,8 +31,8 @@ export function parseBoundedUniqueIds(ids: string[]) {
 }
 
 export async function lockContestForAdminMutation(tx: Prisma.TransactionClient, contestId: string) {
-  const rows = await tx.$queryRaw<Array<{ id: string }>>`
-    SELECT "id"
+  const rows = await tx.$queryRaw<Array<{ id: string; hasTimedMock: boolean }>>`
+    SELECT "id", EXISTS (SELECT 1 FROM "TimedMockPaper" WHERE "contestId" = "Contest"."id") AS "hasTimedMock"
     FROM "Contest"
     WHERE "id" = ${contestId}
     FOR UPDATE

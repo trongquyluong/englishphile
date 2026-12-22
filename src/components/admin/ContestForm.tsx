@@ -76,7 +76,7 @@ function gymArea(skillType: SkillType) {
 }
 
 function fieldClass() {
-  return "min-h-11 rounded-lg bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]";
+  return "min-h-11 rounded-lg bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]";
 }
 
 function toLocalDateTime(value: string | null | undefined) {
@@ -120,9 +120,9 @@ export function ContestForm({ action, problems, contest, error }: Props) {
   return (
     <form action={action} className="grid gap-6">
       {contest ? <input type="hidden" name="contestId" value={contest.id} /> : null}
-      {error ? <p className="rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-danger">{error}</p> : null}
+      {error ? <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm font-semibold text-danger">{error}</p> : null}
 
-      <section className="surface rounded-2xl p-5">
+      <section className="form-sheet p-4 sm:p-5">
         <h2 className="text-lg font-semibold">Thông tin contest</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <label className="grid gap-1.5 text-sm font-semibold">
@@ -135,7 +135,7 @@ export function ContestForm({ action, problems, contest, error }: Props) {
           </label>
           <label className="grid gap-1.5 text-sm font-semibold md:col-span-2">
             Mô tả
-            <textarea name="description" defaultValue={contest?.description ?? ""} className="min-h-24 rounded-lg bg-white p-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]" />
+            <textarea name="description" defaultValue={contest?.description ?? ""} className="min-h-24 rounded-lg bg-panel p-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]" />
           </label>
           <label className="grid gap-1.5 text-sm font-semibold">
             Loại contest
@@ -173,12 +173,12 @@ export function ContestForm({ action, problems, contest, error }: Props) {
           </label>
           <label className="grid gap-1.5 text-sm font-semibold md:col-span-2">
             Luật / ghi chú
-            <textarea name="rules" defaultValue={contest?.rules ?? ""} className="min-h-24 rounded-lg bg-white p-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]" />
+            <textarea name="rules" defaultValue={contest?.rules ?? ""} className="min-h-24 rounded-lg bg-panel p-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]" />
           </label>
         </div>
       </section>
 
-      <section className="surface rounded-2xl p-5">
+      <section className="form-sheet p-4 sm:p-5">
         <h2 className="text-lg font-semibold">Chọn problem đã xuất bản</h2>
         <p className="mt-1 text-sm text-ink-soft">Contest chỉ dùng nội dung đã publish. Bộ lọc giúp chọn đúng section trước khi publish hoặc lên lịch.</p>
         <div className="mt-4 grid gap-3 lg:grid-cols-6">
@@ -219,7 +219,7 @@ export function ContestForm({ action, problems, contest, error }: Props) {
           </label>
           <label className="grid gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft">
             Search
-            <input value={search} onChange={(event) => setSearch(event.target.value)} className={fieldClass()} placeholder="Tên problem" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} className={fieldClass()} placeholder="Tên bài luyện" />
           </label>
         </div>
         <p className="mt-3 text-sm text-ink-soft">
@@ -230,7 +230,7 @@ export function ContestForm({ action, problems, contest, error }: Props) {
             const current = selected.get(problem.id);
             const topics = problem.problemTopics.map((item) => item.topic.name).slice(0, 2);
             return (
-              <div key={problem.id} className="grid gap-3 rounded-xl bg-white p-3 text-sm shadow-[var(--shadow-border)] lg:grid-cols-[32px_minmax(240px,1fr)_130px_150px_90px_90px] lg:items-center">
+              <div key={problem.id} className="grid min-w-0 gap-3 border-b border-line bg-panel p-3 text-sm xl:grid-cols-[2rem_minmax(0,1fr)_7rem_7rem_5rem_5rem] xl:items-center">
                 <input type="checkbox" name="problemId" value={problem.id} defaultChecked={Boolean(current)} className="size-4 accent-[var(--accent)]" />
                 <div>
                   <p className="font-semibold">{problem.title}</p>

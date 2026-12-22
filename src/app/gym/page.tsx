@@ -1,9 +1,13 @@
 import Link from "next/link";
-import type { Metadata } from "next";
-import { ArrowRight, BarChart3, BookOpen, Dumbbell, Headphones, PenTool, Sparkles, Target } from "lucide-react";
-import { DifficultyBadge, SkillBadge } from "@/components/ui/Badges";
+import { PracticeEntryLink } from "@/components/gym/PracticeEntryLink";
+import { DailyChallengeCard } from "@/components/daily-challenge/DailyChallengeCard";
+import { publicMetadata } from "@/lib/site-indexing";
+import { ArrowRight, BarChart3, BookOpen, Dumbbell, Headphones, PenTool, Target } from "lucide-react";
+import { ResultCards } from "@/components/diagnostic-v2/ResultCards";
+import { DifficultyBadge } from "@/components/ui/Badges";
 import { AccuracyBar, LearnerCard } from "@/components/ui/LearnerCard";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getDailyChallengeSummary } from "@/lib/daily-challenge/service";
 import { getRecommendedProblemsForStudent } from "@/lib/analytics/recommendations";
 import { getStudentSkillStats } from "@/lib/analytics/student";
 import {
@@ -11,59 +15,89 @@ import {
   getLatestDiagnosticAttempt,
   hasCompletedDiagnostic,
 } from "@/lib/diagnostic";
+import { difficultyLabels } from "@/lib/labels";
+import { formatProblemDisplayTitle, getProblemDisplayTypeLabel } from "@/lib/problems/presentation";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 
-export const metadata: Metadata = {
-  title: "Gym",
-  description: "Gym là trung tâm luyện Reading, Writing, Listening và Use of English theo trình độ cá nhân.",
-};
+export const metadata = publicMetadata("/gym", "Gym", "Gym là trung tâm luyện Reading, Writing, Listening và Use of English theo trình độ cá nhân.");
 
 const gymCards = [
   {
     title: "Reading",
     href: "/gym/reading",
     icon: BookOpen,
-    description: "Đọc hiểu, suy luận, mục đích tác giả, vocabulary in context.",
+    detail: "Luyện tìm ý chính, suy luận và đối chiếu chi tiết.",
   },
   {
     title: "Writing",
     href: "/gym/writing",
     icon: PenTool,
-    description: "Prompt viết, lập dàn ý, cấu trúc bài và vốn từ học thuật.",
+    detail: "Luyện theo đề hoặc nhận nhận xét cho bài viết.",
   },
   {
     title: "Listening",
     href: "/gym/listening",
     icon: Headphones,
-    description: "Nghe bản thu, làm câu hỏi và đối chiếu transcript sau khi nộp bài.",
+    detail: "Xem lời thoại sau khi nộp bài.",
   },
   {
     title: "Use of English",
     href: "/gym/use-of-english",
     icon: Dumbbell,
-    description: "Grammar, vocabulary, cloze, transformation, collocations.",
+    detail: "Chọn dạng bài ngữ pháp và từ vựng.",
   },
 ];
 
 export default async function GymPage() {
   const user = await getCurrentUser();
-  if (!isListeningLearnerEnabled()) {
+  const challenge = await getDailyChallengeSummary(user?.id).catch(() => null);
+  const listeningEnabled = isListeningLearnerEnabled();
+  const activeRetired = user ? await prisma.timedPracticeAttempt.findMany({
+    where: {
+      userId: user.id, closedAt: null, deadline: { gt: new Date() },
+      problem: { contentStatus: "PUBLISHED", gymRetirementReason: { not: null }, ...(!listeningEnabled ? { skillType: { not: "LISTENING" } } : {}) },
+    },
+    take: 6, orderBy: { deadline: "asc" },
+    select: { id: true, problem: { select: { slug: true, title: true } } },
+  }) : [];
+  const resumeRetired = activeRetired.length ? (
+    <section aria-label="Bài đang làm" className="grid gap-2 rounded-xl border border-line bg-panel p-4">
+      <h2 className="font-semibold">Bài đang làm</h2>
+      {activeRetired.map(attempt => <PracticeEntryLink key={attempt.id} href={"/problems/" + encodeURIComponent(attempt.problem.slug)}
+        className="min-h-11 text-sm font-semibold text-accent-strong hover:underline">Tiếp tục {attempt.problem.title}</PracticeEntryLink>)}
+    </section>
+  ) : null;
+  const pilotResults = user && pilotLearnerAllowed(user.id) ? (
+    <section className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-semibold">Bài đánh giá năng lực</h2>
+        <Link href="/diagnostic" className="btn btn-secondary">Mở bài đánh giá</Link>
+      </div>
+      <ResultCards userId={user.id} compact />
+    </section>
+  ) : null;
+  if (!listeningEnabled) {
     return (
-      <div className="grid gap-6">
-        <section className="surface-mint rounded-3xl p-6">
-          <h1 className="text-3xl font-semibold">Gym</h1>
+      <div data-seasonal-page className="grid gap-6">
+        <section className="page-intro">
+          <h1 className="page-title">Gym</h1>
           <p className="mt-3 text-sm text-ink-soft">Gợi ý và tiến độ cá nhân tạm thời không khả dụng. Bạn vẫn có thể chọn kỹ năng để luyện tập.</p>
           <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary mt-4">Tạo buổi luyện theo mục tiêu</Link>
         </section>
-        <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <DailyChallengeCard initial={challenge} key={challenge?.serverNow} compact />
+        {resumeRetired}
+        {pilotResults}
+        <section id="kho-gym" aria-label="Kho luyện tập Gym" className="ruled-list grid scroll-mt-4 gap-0">
           {gymCards.filter((card) => card.href !== "/gym/listening").map((card) => {
             const Icon = card.icon;
             return (
-              <Link key={card.href} href={card.href} className="surface surface-hover rounded-3xl p-6">
+              <Link key={card.href} href={card.href} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-2 py-4 hover:bg-panel-muted sm:px-4">
                 <Icon className="size-5 text-accent" aria-hidden="true" />
-                <h2 className="mt-4 text-lg font-semibold">{card.title}</h2>
-                <p className="mt-2 text-sm leading-6 text-ink-soft">{card.description}</p>
+                <div><h2 className="font-serif text-xl leading-tight font-semibold">{card.title}</h2>
+                {card.detail ? <p className="mt-1 text-sm leading-6 text-ink-soft">{card.detail}</p> : null}</div>
+              <ArrowRight className="size-4 text-accent" aria-hidden="true" />
               </Link>
             );
           })}
@@ -90,71 +124,106 @@ export default async function GymPage() {
 
   const diagnosticInProgress = diagnostic?.status === "IN_PROGRESS";
 
-  const profileProblemIds = new Set(profileRecommendations.map((item) => item.problemId).filter(Boolean));
+  const publishedProfileRecommendations = profileRecommendations.filter(
+    (item) => item.problem && item.problem.contentStatus === "PUBLISHED",
+  );
+  const profileProblemIds = new Set(publishedProfileRecommendations.map((item) => item.problem!.id));
   const recommendations = [
-    ...profileRecommendations.filter((item) => item.problem).map((item) => ({ ...item.problem!, reason: item.reason })),
+    ...publishedProfileRecommendations.map((item) => ({ ...item.problem!, reason: item.reason })),
     ...fallbackRecommendations.filter((problem) => !profileProblemIds.has(problem.id)),
   ].slice(0, 4);
+  const featuredRecommendation = recommendations[0] ?? null;
+  const secondaryRecommendations = featuredRecommendation ? recommendations.slice(1) : [];
   const weakestSkill = skillStats.filter((skill) => skill.attempted > 0).sort((a, b) => (a.accuracy ?? 1) - (b.accuracy ?? 1))[0];
 
   return (
-    <div className="grid gap-6">
-      <section className="rounded-2xl border border-line bg-paper p-6 sm:p-10">
-        <p className="text-sm font-semibold text-accent">Gym</p>
-        <h1 className="mt-3 max-w-4xl font-serif text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-          {recommendations.length > 0
-            ? "Hôm nay nên luyện gì?"
-            : "Luyện kỹ năng theo trình độ hiện tại"}
-        </h1>
-        <p className="mt-3 max-w-3xl text-base leading-7 text-ink-soft">
-          {recommendations.length > 0
-            ? "Bài dưới đây được gợi ý dựa trên bài kiểm tra đầu vào và lỗi sai gần đây. Chọn một bài để bắt đầu."
-            : "Chọn kỹ năng, làm bài phù hợp, xem lỗi sai và quay lại đúng phần cần cải thiện."}
-        </p>
-        <div className="mt-7 flex flex-wrap gap-3">
-          {recommendations.length > 0 ? (
-            <Link href={`/problems/${recommendations[0].slug}`} className="btn btn-primary rounded-lg">
-              Luyện bài tiếp theo
-              <ArrowRight className="size-4" aria-hidden="true" />
+    <div data-seasonal-page className="grid gap-6">
+      <section
+        className={`border-y border-line bg-paper p-5 sm:p-8 ${
+          featuredRecommendation ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(19rem,0.85fr)] lg:items-center lg:gap-8" : ""
+        }`}
+      >
+        <div>
+          <h1 className="page-title max-w-4xl">
+            {featuredRecommendation
+              ? "Hôm nay nên luyện gì?"
+              : "Luyện kỹ năng theo trình độ hiện tại"}
+          </h1>
+          <div className="mt-5 flex flex-wrap gap-3">
+            {!featuredRecommendation ? (
+              user ? (
+                diagnosticCompleted ? (
+                  <Link href="/gym/use-of-english" className="btn btn-primary rounded-lg">
+                    Luyện Use of English
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <Link href={diagnosticInProgress ? "/diagnostic/start" : "/diagnostic"} className="btn btn-primary rounded-lg">
+                    <Target className="size-4" aria-hidden="true" />
+                    {diagnosticInProgress ? "Làm tiếp bài kiểm tra đầu vào" : "Làm bài kiểm tra đầu vào"}
+                  </Link>
+                )
+              ) : (
+                <Link href="/auth/sign-up" className="btn btn-primary rounded-lg">
+                  Bắt đầu miễn phí
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              )
+            ) : null}
+            <Link href="#kho-gym" className="btn btn-secondary rounded-lg">
+              Mở kho bài tập
             </Link>
-          ) : user ? (
-            diagnosticCompleted ? (
-              <Link href="/gym/use-of-english" className="btn btn-primary rounded-lg">
-                Luyện Use of English
-                <ArrowRight className="size-4" aria-hidden="true" />
+            <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-ghost rounded-lg">
+              Buổi luyện theo mục tiêu
+            </Link>
+            {user ? (
+              <Link href="/wrong-questions" className="btn btn-ghost rounded-lg">
+                Ôn lại câu sai
               </Link>
-            ) : (
-              <Link href={diagnosticInProgress ? "/diagnostic/start" : "/diagnostic"} className="btn btn-primary rounded-lg">
-                <Target className="size-4" aria-hidden="true" />
-                {diagnosticInProgress ? "Làm tiếp bài kiểm tra đầu vào" : "Làm bài kiểm tra đầu vào"}
-              </Link>
-            )
-          ) : (
-            <Link href="/auth/sign-up" className="btn btn-primary rounded-lg">
-              Bắt đầu miễn phí
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          )}
-          <Link href="/problems" className="btn btn-secondary rounded-lg">
-            Mở kho bài tập
-          </Link>
-          <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-ghost rounded-lg">
-            Buổi luyện theo mục tiêu
-          </Link>
-          {user ? (
-            <Link href="/wrong-questions" className="btn btn-ghost rounded-lg">
-              Ôn lại câu sai
-            </Link>
-          ) : null}
+            ) : null}
+          </div>
         </div>
-      </section>
 
-      {!diagnosticCompleted ? (
-        <section className="surface rounded-3xl p-6">
+        {featuredRecommendation ? (
+          <aside
+            aria-label="Bài gợi ý"
+            className="index-filter p-5 sm:p-6"
+          >
+            <p className="text-sm font-medium text-ink-soft">Bài gợi ý</p>
+            <h2 className="mt-2 break-words font-serif text-xl font-semibold leading-snug tracking-tight text-foreground sm:text-2xl">
+              {formatProblemDisplayTitle({
+                title: featuredRecommendation.title,
+                skillType: featuredRecommendation.skillType,
+                questionType: "questionType" in featuredRecommendation ? featuredRecommendation.questionType : undefined,
+                difficulty: featuredRecommendation.difficulty,
+              })}
+            </h2>
+            <p className="mt-2 text-sm font-medium text-ink-soft">
+              {getProblemDisplayTypeLabel(
+                featuredRecommendation.skillType,
+                "questionType" in featuredRecommendation ? featuredRecommendation.questionType : undefined,
+              )}{" "}
+              · {difficultyLabels[featuredRecommendation.difficulty]}
+            </p>
+            {featuredRecommendation.reason?.trim() ? (
+              <p className="mt-3 text-sm leading-6 text-ink-soft">{featuredRecommendation.reason}</p>
+            ) : null}
+            <PracticeEntryLink href={`/problems/${featuredRecommendation.slug}`} className="btn btn-primary mt-5 w-full rounded-lg sm:w-auto">
+              Bắt đầu bài này
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </PracticeEntryLink>
+          </aside>
+        ) : null}
+      </section>
+      <DailyChallengeCard initial={challenge} key={challenge?.serverNow} compact />
+      {resumeRetired}
+      {pilotResults}
+
+      {!pilotResults && !diagnosticCompleted ? (
+        <section className="border-y border-line px-2 py-5">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="text-sm font-semibold text-accent">Kiểm tra trình độ</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+                            <h2 className="mt-2 text-2xl font-semibold tracking-tight">
                 {diagnosticInProgress ? "Hoàn thành bài kiểm tra đầu vào" : "Bắt đầu bằng bài kiểm tra đầu vào"}
               </h2>
               <p className="mt-2 text-sm leading-6 text-ink-soft">
@@ -176,14 +245,15 @@ export default async function GymPage() {
         </section>
       ) : null}
 
-      <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <section id="kho-gym" aria-label="Kho luyện tập Gym" className="ruled-list grid scroll-mt-4 gap-0">
         {gymCards.filter((card) => card.href !== "/gym/listening" || isListeningLearnerEnabled()).map((card) => {
           const Icon = card.icon;
           return (
-            <Link key={card.href} href={card.href} className="surface surface-hover rounded-3xl p-6">
+            <Link key={card.href} href={card.href} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-2 py-4 hover:bg-panel-muted sm:px-4">
               <Icon className="size-5 text-accent" aria-hidden="true" />
-              <h2 className="mt-4 text-lg font-semibold">{card.title}</h2>
-              <p className="mt-2 text-sm leading-6 text-ink-soft text-pretty">{card.description}</p>
+              <div><h2 className="font-serif text-xl leading-tight font-semibold">{card.title}</h2>
+              {card.detail ? <p className="mt-1 text-sm leading-6 text-ink-soft">{card.detail}</p> : null}</div>
+              <ArrowRight className="size-4 text-accent" aria-hidden="true" />
             </Link>
           );
         })}
@@ -219,31 +289,53 @@ export default async function GymPage() {
       <section className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
         <LearnerCard>
           <div className="flex items-center gap-2">
-            <Sparkles className="size-5 text-accent" aria-hidden="true" />
-            <h2 className="text-lg font-semibold">Gợi ý hôm nay</h2>
+
+            <h2 className="text-lg font-semibold">
+              {featuredRecommendation ? "Gợi ý khác hôm nay" : "Gợi ý hôm nay"}
+            </h2>
           </div>
           {user && (
             <p className="mt-1 text-sm text-ink-soft">Dựa trên bài kiểm tra đầu vào, lỗi sai và phần còn yếu.</p>
           )}
           <div className="mt-4 grid gap-3">
-            {recommendations.map((problem) => (
-              <Link
+            {secondaryRecommendations.map((problem) => (
+              <PracticeEntryLink
                 key={problem.id}
                 href={`/problems/${problem.slug}`}
                 className="rounded-2xl bg-panel-muted p-4 transition-shadow hover:shadow-[var(--shadow-border-hover)]"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="font-semibold text-balance">{problem.title}</h3>
+                  <h3 className="font-semibold text-balance">
+                    {formatProblemDisplayTitle({
+                      title: problem.title,
+                      skillType: problem.skillType,
+                      questionType: "questionType" in problem ? problem.questionType : undefined,
+                      difficulty: problem.difficulty,
+                    })}
+                  </h3>
                   <ArrowRight className="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
                 </div>
                 <div className="mt-3 flex flex-wrap gap-1.5">
-                  <SkillBadge skill={problem.skillType} />
+                  <span role="status" className="inline-flex items-center rounded-md bg-accent-soft px-2 py-1 text-xs font-semibold text-accent-strong">
+                    {getProblemDisplayTypeLabel(
+                      problem.skillType,
+                      "questionType" in problem ? problem.questionType : undefined,
+                    )}
+                  </span>
                   <DifficultyBadge difficulty={problem.difficulty} />
                 </div>
                 <p className="mt-3 text-sm leading-6 text-ink-soft">{problem.reason}</p>
-              </Link>
+              </PracticeEntryLink>
             ))}
-            {!recommendations.length ? (
+            {featuredRecommendation && !secondaryRecommendations.length ? (
+              <div className="rounded-2xl bg-panel-muted p-4 text-sm text-ink-soft">
+                <p>Bài gợi ý ưu tiên đã hiển thị ở đầu trang. Bạn có thể mở kho bài tập để chọn thêm bài luyện.</p>
+                <Link href="#kho-gym" className="btn btn-sm btn-secondary mt-3">
+                  Mở kho bài tập
+                </Link>
+              </div>
+            ) : null}
+            {!featuredRecommendation ? (
               <div className="rounded-2xl bg-panel-muted p-4 text-sm text-ink-soft">
                 <p>
                   {user
@@ -262,36 +354,38 @@ export default async function GymPage() {
           </div>
         </LearnerCard>
 
-        <aside className="surface rounded-3xl p-6">
+        <aside className="index-filter">
           <div className="flex items-center gap-2">
             <BarChart3 className="size-5 text-accent" aria-hidden="true" />
             <h2 className="text-lg font-semibold">Tiến độ nhanh</h2>
           </div>
-          <dl className="mt-4 grid gap-3">
-            <div className="rounded-2xl bg-panel-muted p-4">
+          <dl className="ruled-list mt-4 grid">
+            <div className="px-1 py-3">
               <dt className="text-sm text-ink-soft">Kỹ năng cần chú ý</dt>
               <dd className="mt-1 font-semibold">{weakestSkill?.label ?? "Chưa đủ dữ liệu"}</dd>
             </div>
-            <div className="rounded-2xl bg-panel-muted p-4">
+            <div className="px-1 py-3">
               <dt className="text-sm text-ink-soft">Câu đang sai</dt>
               <dd className="tabular-nums mt-1 text-2xl font-semibold">{wrongCount}</dd>
-              <Link
-                href="/wrong-questions"
-                className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors duration-150 hover:text-accent-strong"
-              >
-                Ôn lại câu sai
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
+              <dd>
+                <Link
+                  href="/wrong-questions"
+                  className="mt-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent transition-colors duration-150 hover:text-accent-strong"
+                >
+                  Ôn lại câu sai
+                  <ArrowRight className="size-4" aria-hidden="true" />
+                </Link>
+              </dd>
             </div>
-            <div className="rounded-2xl bg-panel-muted p-4">
-              <dt className="text-sm text-ink-soft">Submission gần đây</dt>
+            <div className="px-1 py-3">
+              <dt className="text-sm text-ink-soft">Lượt nộp gần đây</dt>
               <dd className="mt-2 grid gap-2">
                 {recentSubmissions.map((submission) => (
-                  <Link key={submission.id} href={`/problems/${submission.problem.slug}`} className="text-sm font-semibold text-accent-strong">
+                  <Link key={submission.id} href={`/problems/${submission.problem.slug}?submission=${encodeURIComponent(submission.id)}`} className="text-sm font-semibold text-accent-strong">
                     {submission.problem.title}
                   </Link>
                 ))}
-                {!recentSubmissions.length ? <span className="text-sm text-ink-soft">Chưa có submission.</span> : null}
+                {!recentSubmissions.length ? <span className="text-sm text-ink-soft">Chưa có lượt nộp.</span> : null}
               </dd>
             </div>
           </dl>

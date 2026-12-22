@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { ContentStatusBadge } from "@/components/ui/Badges";
 import { requireAdmin } from "@/lib/auth/session";
 import { contentStatusOrder } from "@/lib/labels";
@@ -36,23 +36,23 @@ export default async function AdminSourcesPage({ searchParams }: PageProps) {
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Admin</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Nguồn tài liệu</h1>
+        <h1 className="page-title">Nguồn tài liệu</h1>
         <p className="mt-2 text-sm text-ink-soft">Quản lý source collections được seed hoặc tạo từ import.</p>
       </div>
 
-      <form className="surface flex flex-col gap-3 rounded-lg p-4 sm:flex-row">
+      <form className="form-sheet flex min-w-0 flex-col gap-3 p-4 sm:flex-row">
         <input
           name="q"
           defaultValue={q}
           placeholder="Tìm nguồn..."
-          className="min-h-10 flex-1 rounded-md bg-white px-3 text-sm shadow-[inset_0_0_0_1px_rgba(23,33,27,0.14)]"
+          className="min-h-10 flex-1 rounded-md bg-panel px-3 text-sm shadow-[inset_0_0_0_1px_var(--control-line)]"
         />
         <button type="submit" className="min-h-10 rounded-md bg-foreground px-4 text-sm font-semibold text-background">
           Tìm
         </button>
       </form>
 
-      <section className="surface overflow-hidden rounded-lg">
+      <section className="ruled-list min-w-0 bg-panel">
         <div className="divide-y divide-line">
           {sources.map((source) => {
             const questionCount = source.problems.reduce((sum, problem) => sum + problem._count.questions, 0);
@@ -70,7 +70,7 @@ export default async function AdminSourcesPage({ searchParams }: PageProps) {
                   {source.copyrightNote ? <p className="mt-1 text-xs text-ink-soft">{source.copyrightNote}</p> : null}
                 </div>
                 <span className="text-sm font-semibold">{source.sourceType}</span>
-                <span className="tabular-nums text-sm text-ink-soft">{source.problems.length} problems Â· {questionCount} questions</span>
+                <span className="tabular-nums text-sm text-ink-soft">{source.problems.length} problems · {questionCount} questions</span>
                 <div className="flex flex-wrap gap-1.5">
                   {contentStatusOrder.map((status) => (
                     <span key={status} className="inline-flex items-center gap-1">

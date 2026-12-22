@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ContestReviewSection } from "@/lib/contest-review-presentation";
 import type { LearnerContestResult } from "@/lib/dto/contest-attempt";
 import { ExamShell } from "@/components/exam/ExamShell";
@@ -13,7 +13,7 @@ function formatElapsed(seconds: number) {
 }
 
 export function ContestReviewWorkspace({
-  title, slug, score, total, timeSpent, submittedAt, status, sections, breakdown, canRetry,
+  title, slug, score, total, timeSpent, submittedAt, status, sections, breakdown, canRetry, leaderboard, badge,
 }: {
   title: string;
   slug: string;
@@ -25,6 +25,8 @@ export function ContestReviewWorkspace({
   sections: ContestReviewSection[];
   breakdown: LearnerContestResult["sectionBreakdown"];
   canRetry: boolean;
+  leaderboard: boolean;
+  badge?: ReactNode;
 }) {
   const [selected, setSelected] = useState(sections[0]?.id);
   const section = sections.find((item) => item.id === selected) ?? sections[0];
@@ -66,7 +68,8 @@ export function ContestReviewWorkspace({
               </div>
             </details>
           ) : <span>{status}</span>}
-          <Link href={`${basePath}/leaderboard`} className="rounded-md px-1 py-2 font-semibold text-accent-strong hover:bg-panel-muted">Bảng xếp hạng</Link>
+          {badge}
+          {leaderboard ? <Link href={`${basePath}/leaderboard`} className="rounded-md px-1 py-2 font-semibold text-accent-strong hover:bg-panel-muted">Bảng xếp hạng</Link> : null}
         </div>
       </div>
       {section ? (

@@ -11,6 +11,12 @@ import {
 import { requireUser } from "@/lib/auth/session";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import { parseDiagnosticAnswerEntries } from "@/lib/security/submission-input";
+import { diagnosticV2Enabled } from "@/lib/diagnostic-v2/feature";
+
+function diagnosticErrorUrl(message: string) {
+  const version = diagnosticV2Enabled() ? "version=1&" : "";
+  return `/diagnostic?${version}error=${encodeURIComponent(message)}`;
+}
 
 export async function startDiagnosticAction() {
   const user = await requireUser();
@@ -19,7 +25,7 @@ export async function startDiagnosticAction() {
     const message = limit.status === "infrastructure-error"
       ? "Không thể bắt đầu diagnostic lúc này. Vui lòng thử lại sau."
       : `Bạn tạo diagnostic quá nhanh. Hãy đợi ${limit.retryAfterSeconds} giây rồi thử lại.`;
-    redirect(`/diagnostic?error=${encodeURIComponent(message)}`);
+    redirect(diagnosticErrorUrl(message));
   }
 
   // Resume existing IN_PROGRESS attempt if one exists
@@ -31,7 +37,7 @@ export async function startDiagnosticAction() {
     attempt = await createDiagnosticAttempt(user.id);
   } catch (error) {
     if (error instanceof DiagnosticBankUnavailableError) {
-      redirect(`/diagnostic?error=${encodeURIComponent(error.message)}`);
+      redirect(diagnosticErrorUrl(error.message));
     }
     throw error;
   }
@@ -47,7 +53,7 @@ export async function submitDiagnosticAction(formData: FormData) {
     const message = limit.status === "infrastructure-error"
       ? "Không thể nộp diagnostic lúc này. Vui lòng thử lại sau."
       : `Bạn nộp diagnostic quá nhanh. Hãy đợi ${limit.retryAfterSeconds} giây rồi thử lại.`;
-    redirect(`/diagnostic?error=${encodeURIComponent(message)}`);
+    redirect(diagnosticErrorUrl(message));
   }
 
   const answers = parseDiagnosticAnswerEntries(formData.entries());
@@ -55,7 +61,7 @@ export async function submitDiagnosticAction(formData: FormData) {
   try {
     await scoreDiagnosticAttempt(attemptId, user.id, answers);
   } catch {
-    redirect(`/diagnostic?error=${encodeURIComponent(DIAGNOSTIC_UNAVAILABLE_MESSAGE)}`);
+    redirect(diagnosticErrorUrl(DIAGNOSTIC_UNAVAILABLE_MESSAGE));
   }
   redirect(`/diagnostic/result?attempt=${attemptId}`);
 }

@@ -4,12 +4,13 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: mocks.transaction, contestAttempt: { findFirst: mocks.findAttempt, updateMany: mocks.updateAttempt, findUniqueOrThrow: mocks.loadAttempt } } }));
 import { createContestAttempt, submitContestAttempt, type ContestWithProblems } from "@/lib/contests";
 
-const unsafe = { id: "c1", durationMinutes: null, endsAt: null, problems: [], sections: [{ id: "s1", title: "Listening", skillType: "LISTENING", audioUrl: null, transcript: null, metadata: null, questions: [] }] };
+const unsafe = { id: "c1", status: "LIVE", contestType: "PRACTICE_CONTEST", visibility: "PUBLIC", durationMinutes: null, endsAt: null, problems: [], sections: [{ id: "s1", title: "Listening", skillType: "LISTENING", audioUrl: null, transcript: null, metadata: null, questions: [{ id: "q1", updatedAt: new Date(), type: "MCQ", metadata: null }] }] };
 describe("contest mutation Listening boundary", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
-    mocks.queryRaw.mockResolvedValueOnce([{ locked: "1" }]).mockResolvedValueOnce([{ id: "c1", contestType: "PRACTICE_CONTEST", status: "LIVE", startsAt: null, endsAt: null, visibility: "PUBLIC", accessCodeUpdatedAt: null }]).mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: "s1" }]);
+    vi.stubEnv("SESSION_SECRET", "synthetic-contest-unit-test-secret");
+    mocks.queryRaw.mockResolvedValue([{ id: "c1" }]);
     mocks.contest.mockResolvedValue(unsafe);
     mocks.existing.mockResolvedValue(null);
     mocks.create.mockResolvedValue({ id: "a1" });
@@ -33,7 +34,7 @@ describe("contest mutation Listening boundary", () => {
   });
 
   it("keeps safe contest starts available while disabled", async () => {
-    mocks.contest.mockResolvedValue({ problems: [], sections: [{ id: "s1", skillType: "READING", audioUrl: null, transcript: null, metadata: null, questions: [] }] });
+    mocks.contest.mockResolvedValue({ ...unsafe, sections: [{ id: "s1", skillType: "READING", audioUrl: null, transcript: null, metadata: null, questions: [{ id: "q1", updatedAt: new Date(), type: "MCQ", metadata: null }] }] });
     const result = await createContestAttempt({ id: "c1" }, "u1");
     expect(result.ok).toBe(true);
     expect(mocks.create).toHaveBeenCalledOnce();
@@ -43,7 +44,7 @@ describe("contest mutation Listening boundary", () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
     const result = await createContestAttempt({ id: "c1" }, "u1");
     expect(result.ok).toBe(true);
-    expect(mocks.contest).not.toHaveBeenCalled();
+    expect(mocks.contest).toHaveBeenCalledOnce();
     expect(mocks.create).toHaveBeenCalledOnce();
   });
 });

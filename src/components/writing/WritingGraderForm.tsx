@@ -2,17 +2,25 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, ListChecks, LoaderCircle, LogIn, Quote, Sparkles } from "lucide-react";
+import { ArrowLeft, Check, ListChecks, LoaderCircle, Quote } from "lucide-react";
 import {
   countWords,
+  WRITING_GRADER_MAX_ESSAY_CHARS,
   isWritingReviewTimestamp,
   targetWordCountOptions,
   WRITING_GRADER_MAX_WORDS,
-  WRITING_GRADER_MIN_WORDS,
+  writingMinimumWords,
   type TargetWordCount,
   type WritingGradeResult,
   type WritingReviewData,
 } from "@/lib/writing-grader-shared";
+import { PracticeFullscreenButton } from "@/components/problems/GymPracticeToolbar";
+import { exitPracticeFullscreen, requestPracticeFullscreen } from "@/lib/gym/fullscreen";
+import { authUrl } from "@/lib/auth/return-destination";
+import { readWritingLength } from "@/lib/writing-task";
+import { WritingReference } from "./WritingReference";
+import { WritingTimer } from "./WritingTimer";
+import { WritingAnnotations } from "./WritingAnnotations";
 import type { WritingPrompt } from "@/lib/writing-prompts";
 import {
   clearWritingDraft,
@@ -22,6 +30,7 @@ import {
 } from "@/lib/writing-draft";
 import {
   applySuccessfulWritingGrade,
+  beginWritingRevision,
   createWritingFormContentState,
   discardWritingDraft,
   preserveFailedWritingDraft,
@@ -32,6 +41,8 @@ type PromptData = WritingPrompt;
 
 type Props = {
   enabled: boolean;
+  canSaveWithoutGrading?: boolean;
+  taskBasedGrading?: boolean;
   isAuthenticated: boolean;
   prompt: PromptData;
   quota: {
@@ -40,6 +51,10 @@ type Props = {
   } | null;
   initialReview: WritingReviewData | null;
   draftKey: string | null;
+  practiceWorkspace?: boolean;
+  readOnly?: boolean;
+  startRevision?: boolean;
+  submissionId?: string;
 };
 
 const criterionRows = [
@@ -89,17 +104,17 @@ function CriterionCard({ label, score, maxScore, comment }: { label: string; sco
   );
 }
 
-function GradeResultView({ result }: { result: WritingGradeResult }) {
+export function GradeResultView({ result }: { result: WritingGradeResult }) {
   return (
     <div className="grid gap-4">
-      <section className="surface-mint rounded-3xl p-6 md:p-8">
+      <section className="border-y border-line bg-paper p-4 sm:p-6">
         <p className="text-sm font-semibold text-accent">Điểm ước lượng</p>
         <p className="tabular-nums mt-2 text-5xl font-semibold tracking-tight">
           {formatScore(result.totalScore)}
           <span className="text-2xl font-medium text-ink-soft">/{result.maxScore}</span>
         </p>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-ink-soft text-pretty">
-          Điểm được ước lượng theo tiêu chí chuyên Anh và chỉ dùng để định hướng luyện tập — không phải kết quả thi chính thức.
+          Điểm theo tiêu chí Chuyên Anh giúp bạn chọn nội dung cần luyện thêm.
         </p>
       </section>
 
@@ -126,7 +141,7 @@ function GradeResultView({ result }: { result: WritingGradeResult }) {
       ) : null}
 
       {result.overallComment ? (
-        <section className="surface rounded-3xl p-6">
+        <section className="study-panel min-w-0 p-4 sm:p-6">
           <h3 className="text-lg font-semibold">Nhận xét chung</h3>
           <p className="mt-2 text-sm leading-7 text-ink-soft text-pretty">{result.overallComment}</p>
         </section>
@@ -135,7 +150,7 @@ function GradeResultView({ result }: { result: WritingGradeResult }) {
       {result.strengths.length || result.priorityIssues.length ? (
         <section className="grid gap-3 md:grid-cols-2">
           {result.strengths.length ? (
-            <div className="surface rounded-3xl p-6">
+            <div className="study-panel min-w-0 p-4 sm:p-6">
               <h3 className="text-lg font-semibold">Điểm mạnh</h3>
               <ul className="mt-3 grid gap-2.5">
                 {result.strengths.map((strength, index) => (
@@ -148,7 +163,7 @@ function GradeResultView({ result }: { result: WritingGradeResult }) {
             </div>
           ) : null}
           {result.priorityIssues.length ? (
-            <div className="surface rounded-3xl p-6">
+            <div className="study-panel min-w-0 p-4 sm:p-6">
               <h3 className="text-lg font-semibold">Cần ưu tiên sửa</h3>
               <ul className="mt-3 grid gap-2.5">
                 {result.priorityIssues.map((issue, index) => (
@@ -164,7 +179,7 @@ function GradeResultView({ result }: { result: WritingGradeResult }) {
       ) : null}
 
       {result.detailedFeedback.length ? (
-        <section className="surface rounded-3xl p-6">
+        <section className="study-panel min-w-0 p-4 sm:p-6">
           <h3 className="flex items-center gap-2 text-lg font-semibold">
             <Quote className="size-4 text-accent" aria-hidden="true" />
             Nhận xét theo trích dẫn
@@ -198,9 +213,9 @@ function GradeResultView({ result }: { result: WritingGradeResult }) {
       ) : null}
 
       {result.suggestedRewrite?.thesis || result.suggestedRewrite?.paragraph ? (
-        <section className="surface rounded-3xl p-6">
+        <section className="study-panel min-w-0 p-4 sm:p-6">
           <h3 className="flex items-center gap-2 text-lg font-semibold">
-            <Sparkles className="size-4 text-accent" aria-hidden="true" />
+            <Check className="size-4 text-accent" aria-hidden="true" />
             Gợi ý viết lại
           </h3>
           {result.suggestedRewrite.thesis ? (
@@ -219,7 +234,7 @@ function GradeResultView({ result }: { result: WritingGradeResult }) {
       ) : null}
 
       {result.nextPracticeTasks.length ? (
-        <section className="surface rounded-3xl p-6">
+        <section className="study-panel min-w-0 p-4 sm:p-6">
           <h3 className="flex items-center gap-2 text-lg font-semibold">
             <ListChecks className="size-4 text-accent" aria-hidden="true" />
             Bài luyện tiếp theo
@@ -242,15 +257,22 @@ function GradeResultView({ result }: { result: WritingGradeResult }) {
 
 export function WritingGraderForm({
   enabled,
+  canSaveWithoutGrading = false,
+  taskBasedGrading = false,
   isAuthenticated,
   prompt,
   quota,
   initialReview,
   draftKey,
+  practiceWorkspace = false,
+  readOnly = false,
+  startRevision = false,
+  submissionId,
 }: Props) {
-  const [contentState, setContentState] = useState(() =>
-    createWritingFormContentState(initialReview),
-  );
+  const [contentState, setContentState] = useState(() => {
+    const state = createWritingFormContentState(initialReview);
+    return startRevision ? beginWritingRevision(state) : state;
+  });
   const {
     targetWordCount,
     essayText,
@@ -258,6 +280,7 @@ export function WritingGraderForm({
     reviewingStoredResult,
     draftActive,
     draftRestored,
+    latestSuccessfulReview,
   } = contentState;
   const [loading, setLoading] = useState(false);
   const [remainingAttempts, setRemainingAttempts] = useState<number | null>(
@@ -265,10 +288,13 @@ export function WritingGraderForm({
   );
   const [error, setError] = useState<string | null>(null);
   const [dailyLimitError, setDailyLimitError] = useState<string | null>(null);
-  const resultRef = useRef<HTMLDivElement | null>(null);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<HTMLTextAreaElement>(null);
+  const submitting = useRef(false);
+  const [draftStorageFailed, setDraftStorageFailed] = useState(false);
 
   useEffect(() => {
-    if (!draftKey) return;
+    if (!draftKey || startRevision) return;
     const storage = getSafeSessionStorage(window);
     const draft = loadWritingDraft(storage, draftKey);
     if (!draft) return;
@@ -289,10 +315,10 @@ export function WritingGraderForm({
     return () => {
       active = false;
     };
-  }, [draftKey, initialReview]);
+  }, [draftKey, initialReview, startRevision]);
 
   const wordCount = useMemo(() => countWords(essayText), [essayText]);
-  const formDisabled = !enabled || !isAuthenticated || loading;
+  const formDisabled = readOnly || (!enabled && !canSaveWithoutGrading) || !isAuthenticated || loading;
 
   function preserveCurrentDraft(): void {
     const draftSaved = saveWritingDraft(getSafeSessionStorage(window), draftKey, {
@@ -317,25 +343,55 @@ export function WritingGraderForm({
     setContentState(discard.state);
     setError(null);
     setDailyLimitError(null);
+    setDraftStorageFailed(false);
   }
 
-  const wordCountTone =
-    wordCount > WRITING_GRADER_MAX_WORDS
-      ? "text-danger"
-      : wordCount > 0 && wordCount < WRITING_GRADER_MIN_WORDS
-        ? "text-warning"
-        : "text-ink-soft";
+  const length = readWritingLength(taskBasedGrading ? prompt.targetWordCount : undefined) ??
+    readWritingLength(targetWordCount);
+  const progressMax = length ? length.kind === "minimum" ? length.min : length.max : WRITING_GRADER_MAX_WORDS;
+  const wordCountTone = length && wordCount >= length.min
+    ? length.kind !== "minimum" && wordCount > length.max ? "text-warning" : "text-success"
+    : "text-ink-soft";
+  const minutes = prompt.writingFormat === "essay" ? prompt.level === "THPT" ? 40 : 35 : prompt.writingFormat === "report" ? 20 : 15;
+  const title = prompt.sourceTitle ?? prompt.title;
+  const backHref = prompt.level ? "/gym/writing?level=" + prompt.level + (prompt.writingFormat ? "&format=" + prompt.writingFormat : "") : "/gym/writing";
+  const signInHref = authUrl("/auth/sign-in", "/gym/writing/grader?prompt=" + encodeURIComponent(prompt.slug));
+  const saved = Boolean(latestSuccessfulReview && !draftActive &&
+    (reviewingStoredResult || result || (!startRevision && !draftStorageFailed && essayText === latestSuccessfulReview.essayText)));
+  const displayedResult = result ?? latestSuccessfulReview?.result;
+
+  function updateEssay(next: string) {
+    const storage = getSafeSessionStorage(window);
+    const draftSaved = next.trim()
+      ? saveWritingDraft(storage, draftKey, { essayText: next, targetWordCount })
+      : false;
+    if (!next.trim()) clearWritingDraft(storage, draftKey);
+    setDraftStorageFailed(Boolean(draftKey && next.trim() && !draftSaved));
+    setContentState(current => ({
+      ...beginWritingRevision(current),
+      essayText: next,
+      draftActive: draftSaved,
+    }));
+    setError(null);
+  }
+
+  function revise() {
+    if (formDisabled) return;
+    updateEssay(essayText);
+    requestAnimationFrame(() => editorRef.current?.focus());
+  }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (formDisabled) return;
+    if (formDisabled || submitting.current) return;
 
     if (!essayText.trim()) {
       setError("Vui lòng nhập bài viết của bạn vào ô bài làm.");
       return;
     }
-    if (wordCount < WRITING_GRADER_MIN_WORDS) {
-      setError(`Bài viết hiện có ${wordCount} từ — cần ít nhất ${WRITING_GRADER_MIN_WORDS} từ để chấm chính xác.`);
+    const minimumWords = writingMinimumWords(taskBasedGrading ? prompt.targetWordCount : undefined);
+    if (wordCount < minimumWords) {
+      setError(`Bài viết hiện có ${wordCount} từ — cần ít nhất ${minimumWords} từ để chấm chính xác.`);
       return;
     }
     if (wordCount > WRITING_GRADER_MAX_WORDS) {
@@ -343,6 +399,7 @@ export function WritingGraderForm({
       return;
     }
 
+    submitting.current = true;
     setLoading(true);
     setError(null);
     setDailyLimitError(null);
@@ -358,6 +415,7 @@ export function WritingGraderForm({
       });
       const data = (await response.json().catch(() => null)) as {
         result?: WritingGradeResult;
+        saved?: boolean;
         reviewTimestamp?: unknown;
         remaining?: unknown;
         error?: string;
@@ -371,7 +429,7 @@ export function WritingGraderForm({
         ),
       );
 
-      if (!response.ok || !data?.result) {
+      if (!response.ok || !data || (!data.result && !data.saved)) {
         preserveCurrentDraft();
         const remainingAfterFailure = resolveRemainingAttempts(
           data?.remaining,
@@ -390,167 +448,159 @@ export function WritingGraderForm({
         : Date.now();
       setContentState((current) =>
         applySuccessfulWritingGrade(
-          current,
-          data.result as WritingGradeResult,
+          { ...current, essayText: current.essayText.trim() },
+          data.result ?? null,
           reviewTimestamp,
         ),
       );
       clearWritingDraft(getSafeSessionStorage(window), draftKey);
+      setDraftStorageFailed(false);
       requestAnimationFrame(() => {
-        resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        resultRef.current?.focus();
       });
     } catch {
       preserveCurrentDraft();
       setError("Không gửi được bài viết. Hãy kiểm tra kết nối mạng và thử lại.");
     } finally {
+      submitting.current = false;
       setLoading(false);
     }
   }
 
   return (
-    <div className="grid gap-5">
-      {isAuthenticated && quota && remainingAttempts !== null ? (
-        <section className="surface rounded-2xl p-4" aria-live="polite">
-          <p className="text-sm font-medium">
-            Còn{" "}
-            <span className="tabular-nums font-semibold text-accent-strong">
-              {remainingAttempts}
+    <div className="grid min-w-0 gap-5" data-gym-workspace={practiceWorkspace || undefined}>
+      {practiceWorkspace ? (
+        <div data-gym-toolbar className="sticky top-0 z-30 -mx-(--page-gutter) border-b border-line bg-panel">
+          <div className="mx-auto flex min-h-14 max-w-7xl items-center gap-2 px-(--page-gutter)">
+            <Link href={backHref} aria-label="Quay lại kho luyện viết" onClick={exitPracticeFullscreen}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-md text-sm font-semibold text-accent-strong hover:underline">
+              <ArrowLeft className="size-4" aria-hidden="true" /><span className="hidden sm:inline">Về kho đề</span>
+            </Link>
+            <span className="min-w-0 flex-1">
+              <a href="#essay-text" className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-strong hover:underline lg:hidden">Đến ô viết</a>
+              <span className="hidden text-sm font-semibold lg:inline">Gym Writing</span>
             </span>
-            /{quota.total} lượt chấm bài hôm nay
-          </p>
-        </section>
-      ) : null}
-
-      {!enabled ? (
-        <div className="surface rounded-2xl p-5 text-sm leading-6 text-ink-soft" role="status">
-          Tính năng chấm bài Writing chưa sẵn sàng. Vui lòng thử lại sau.
-        </div>
-      ) : null}
-
-      {enabled && !isAuthenticated ? (
-        <div className="surface flex flex-col gap-3 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm leading-6 text-ink-soft">Bạn cần đăng nhập để nộp bài và nhận nhận xét.</p>
-          <Link href="/auth/sign-in" className="btn btn-primary shrink-0 self-start sm:self-auto">
-            <LogIn className="size-4" aria-hidden="true" />
-            Đăng nhập
-          </Link>
-        </div>
-      ) : null}
-
-      {dailyLimitError ? (
-        <div className="rounded-2xl bg-warning-soft p-4 text-sm leading-6 text-warning" role="alert">
-          <p className="font-semibold">Đã hết lượt nộp hôm nay</p>
-          <p className="mt-1">{dailyLimitError}</p>
-        </div>
-      ) : null}
-
-      {draftActive ? (
-        <div
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-accent-soft/60 p-4 text-sm leading-6 text-accent-strong"
-          role="status"
-        >
-          <p>
-            {draftRestored
-              ? "Đã khôi phục bản nháp chưa được chấm."
-              : "Bản nháp chưa được chấm đã được giữ trong phiên này."}
-          </p>
-          <button
-            type="button"
-            className="btn btn-secondary"
-            onClick={handleDiscardDraft}
-          >
-            Bỏ bản nháp
-          </button>
-        </div>
-      ) : null}
-
-      <form onSubmit={handleSubmit} className="surface rounded-3xl p-6 md:p-8">
-        <fieldset disabled={formDisabled} className="grid gap-5">
-          {/* Read-only prompt display */}
-          <div className="rounded-2xl bg-panel-muted p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Đề bài</p>
-            <p className="mt-2 text-sm leading-6">{prompt.statement}</p>
+            {isAuthenticated ? <button type="submit" form="gym-writing-form" disabled={formDisabled}
+              className="btn btn-primary shrink-0 px-3 text-sm">
+              {loading ? "Đang nộp…" : enabled ? "Nộp bài" : "Lưu bài"}
+            </button> : <Link href={signInHref} className="btn btn-primary shrink-0 px-3 text-sm">Đăng nhập</Link>}
           </div>
+        </div>
+      ) : null}
 
-          {/* Read-only essay type and target length */}
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-2 text-sm font-medium">
-              <label>Dạng bài</label>
-              <div className="field flex min-h-11 items-center rounded-lg border border-panel bg-panel-muted px-3 text-sm text-ink-soft">
-                {prompt.essayType}
-              </div>
-            </div>
-            <div className="grid gap-2 text-sm font-medium">
-              <label htmlFor="target-word-count">Độ dài mục tiêu</label>
-              <select
-                id="target-word-count"
-                value={targetWordCount}
-                onChange={(event) =>
-                  setContentState((current) => ({
-                    ...current,
-                    targetWordCount: event.target.value as TargetWordCount,
-                  }))
-                }
-                className="field min-h-11"
-              >
-                {targetWordCountOptions.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid gap-2 text-sm font-medium">
-            <label htmlFor="essay-text">Bài viết của bạn</label>
-            <textarea
-              id="essay-text"
-              value={essayText}
-              onChange={(event) =>
-                setContentState((current) => ({
-                  ...current,
-                  essayText: event.target.value,
-                }))
-              }
-              rows={14}
-              className="field min-h-72 resize-y p-3"
-              placeholder="Viết bài luận tiếng Anh của bạn ở đây..."
-            />
-            <span className={`tabular-nums text-xs font-medium ${wordCountTone}`}>
-              {wordCount} từ · tối thiểu {WRITING_GRADER_MIN_WORDS}, tối đa {WRITING_GRADER_MAX_WORDS} từ
-            </span>
-          </div>
-
-          {error ? (
-            <p role="alert" className="rounded-2xl bg-danger-soft p-4 text-sm font-medium leading-6 text-danger">
-              {error}
+      <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,42fr)_minmax(0,58fr)]">
+        <section aria-labelledby="writing-prompt-heading"
+          className={`grid min-w-0 gap-4 rounded-xl border border-line bg-paper p-3 sm:p-5
+            ${practiceWorkspace ? "lg:sticky lg:top-18 lg:max-h-[calc(100dvh-5.5rem)] lg:overflow-y-auto" : ""}`}>
+          <header className="grid min-w-0 gap-2">
+            {practiceWorkspace ? <h1 id="writing-prompt-heading" className="font-serif text-2xl font-semibold wrap-anywhere sm:text-3xl">{title}</h1>
+              : <h2 id="writing-prompt-heading" className="section-title">Đề bài</h2>}
+            <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-soft">
+              {prompt.level ? <span>{prompt.level}</span> : null}
+              <span>{prompt.formatLabel ?? prompt.essayType}</span>
+              {prompt.targetWordCount ? <span>{prompt.targetWordCount}</span> : null}
             </p>
-          ) : null}
+            {prompt.examOrigin ? <p className="text-sm text-ink-soft wrap-anywhere"><span className="font-semibold">Nguồn đề</span> · {prompt.examOrigin}</p> : null}
+          </header>
+          <div className="grid min-w-0 gap-2">
+            {practiceWorkspace ? <h2 className="text-sm font-semibold">Đề bài</h2> : null}
+            <p lang="en" className="text-base leading-7 whitespace-pre-line wrap-anywhere">{prompt.statement}</p>
+            {prompt.audience ? <p className="text-sm text-ink-soft">Người nhận · <span lang="en">{prompt.audience}</span></p> : null}
+          </div>
+          {prompt.source ? <WritingReference source={prompt.source} report={prompt.writingFormat === "report"} /> : null}
+          <details className="border-t border-line">
+            <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">Tiêu chí chấm tổng quan</summary>
+            <ul className="grid gap-1 pl-5 text-sm text-ink-soft">
+              {criterionRows.map(row => <li key={row.key} className="list-disc">{row.label} · {row.key === "mechanics" ? 3 : 9} điểm</li>)}
+            </ul>
+          </details>
+        </section>
 
-          <button type="submit" className="btn btn-primary justify-self-start" disabled={formDisabled}>
-            {loading ? (
-              <>
-                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                Đang đọc bài viết...
-              </>
-            ) : (
-              <>
-                <Sparkles className="size-4" aria-hidden="true" />
-                Nộp bài
-              </>
-            )}
-          </button>
-        </fieldset>
-      </form>
+        <form id="gym-writing-form" onSubmit={handleSubmit} className="form-sheet grid min-w-0 gap-3 p-3 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
+            <label htmlFor="essay-text" className="font-semibold">Bài viết của bạn</label>
+            {practiceWorkspace ? <PracticeFullscreenButton /> : null}
+          </div>
 
-      <div id="writing-grade-result" ref={resultRef} aria-live="polite">
-        {reviewingStoredResult && result ? (
-          <p className="mb-4 rounded-2xl bg-accent-soft/60 p-4 text-sm leading-6 text-accent-strong">
-            Đây là bài viết và kết quả chấm gần nhất của đề này. Bạn có thể sửa bài ở trên rồi nộp lại để nhận nhận xét mới.
-          </p>
-        ) : null}
-        {result ? <GradeResultView result={result} /> : null}
+          {!readOnly && !taskBasedGrading ? <label className="grid gap-1 text-sm font-medium">Độ dài mục tiêu
+            <select value={targetWordCount} disabled={formDisabled} className="field min-h-11 text-base"
+              onChange={event => {
+                const next = event.target.value as TargetWordCount;
+                if (draftActive) saveWritingDraft(getSafeSessionStorage(window), draftKey, { essayText, targetWordCount: next });
+                setContentState(current => ({ ...current, targetWordCount: next }));
+              }}>
+              {targetWordCountOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label> : null}
+          {!readOnly ? <div className="grid min-w-0 gap-2 border-y border-line py-2">
+            <div className={`text-sm tabular-nums ${wordCountTone}`}>
+              <span className="font-semibold">{wordCount} từ</span>
+              {length ? <span className="text-ink-soft"> / {taskBasedGrading && prompt.targetWordCount ? prompt.targetWordCount
+                : targetWordCountOptions.find(option => option.value === targetWordCount)?.label}</span> : null}
+              {length && wordCount > 0 ? <span className="ml-2">{wordCount < length.min ? `Còn ${length.min - wordCount} từ`
+                : length.kind !== "minimum" && wordCount > length.max ? `Vượt ${wordCount - length.max} từ` : "Đạt mục tiêu"}</span> : null}
+            </div>
+            <progress aria-label="Tiến độ số từ" className={`h-2 w-full min-w-0 appearance-none overflow-hidden rounded bg-chart-track
+                [&::-webkit-progress-bar]:bg-chart-track [&::-webkit-progress-value]:bg-current [&::-moz-progress-bar]:bg-current ${wordCountTone}`}
+              max={progressMax} value={Math.min(wordCount, progressMax)} />
+            <div className="flex flex-wrap items-center justify-between gap-x-3">
+              <WritingTimer minutes={minutes} />
+              {quota && remainingAttempts !== null ? <p aria-live="polite" className="text-sm text-ink-soft tabular-nums">
+                Còn {remainingAttempts}/{quota.total} lượt chấm hôm nay
+              </p> : null}
+            </div>
+          </div> : null}
+
+          <textarea ref={editorRef} id="essay-text" lang="en" value={essayText}
+            disabled={loading} readOnly={formDisabled && !loading} maxLength={WRITING_GRADER_MAX_ESSAY_CHARS}
+            onChange={event => updateEssay(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.altKey &&
+                !event.shiftKey && !event.nativeEvent.isComposing && !formDisabled) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            rows={15} className="field min-h-56 w-full min-w-0 scroll-mt-24 resize-y p-3 text-base leading-7" placeholder="Viết bài bằng tiếng Anh…" />
+
+          {!readOnly ? <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 text-sm text-ink-soft">
+            <p role="status">{draftStorageFailed ? "Chưa thể tự lưu bản nháp." : draftRestored ? "Đã khôi phục bản nháp chưa được chấm."
+              : draftActive ? "Đã tự lưu nháp trong thẻ này." : saved ? "Đã lưu lượt nộp." : "Bản nháp được lưu trong thẻ này."}</p>
+            {draftActive ? <button type="button" onClick={handleDiscardDraft} disabled={loading}
+              className="min-h-11 font-semibold text-accent-strong underline">Bỏ bản nháp</button> : null}
+          </div> : null}
+
+          {!readOnly && !isAuthenticated ? <p className="text-sm text-ink-soft">
+            <Link href={signInHref} className="font-semibold text-accent-strong underline">Đăng nhập</Link> để viết và nộp bài.
+          </p> : null}
+          {!readOnly && isAuthenticated && !enabled ? <p role="status" className="text-sm text-ink-soft">
+            {canSaveWithoutGrading ? "Bạn có thể lưu bài để xem lại trong lịch sử." : "Tính năng chấm bài Writing chưa sẵn sàng."}
+          </p> : null}
+          {error || dailyLimitError ? <p role="alert" className="rounded-lg bg-danger-soft p-3 text-sm text-danger">{error ?? dailyLimitError}</p> : null}
+          {!readOnly && isAuthenticated ? <button type="submit" className="btn btn-primary justify-self-start" disabled={formDisabled}>
+            {loading ? <><LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              {enabled ? "Đang chấm bài…" : "Đang lưu bài…"}</> : enabled ? "Nộp bài" : "Lưu bài"}
+          </button> : null}
+        </form>
+      </div>
+
+      <div id="writing-grade-result" ref={resultRef} tabIndex={-1} className="grid min-w-0 scroll-mt-24 gap-4">
+        {readOnly && submissionId ? <Link href={"/gym/writing/grader?" + new URLSearchParams({ prompt: prompt.slug, revise: submissionId })}
+          onClick={requestPracticeFullscreen} className="btn btn-secondary justify-self-start">Sửa bài &amp; nộp lượt mới</Link>
+          : saved && !formDisabled ? <button type="button" onClick={revise} className="btn btn-secondary justify-self-start">
+            Sửa bài &amp; nộp lượt mới
+          </button> : null}
+        {displayedResult ? <>
+          {!result ? <h2 className="section-title">Nhận xét lượt trước</h2> : null}
+          <GradeResultView result={displayedResult} />
+          {displayedResult.annotations ? <WritingAnnotations text={latestSuccessfulReview?.essayText ?? essayText}
+            annotations={displayedResult.annotations} /> : null}
+        </> : saved && latestSuccessfulReview?.feedback ? (
+          <section className="surface rounded-xl p-4 sm:p-6">
+            <h2 className="font-semibold">Phản hồi đã lưu</h2>
+            <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-ink-soft">{latestSuccessfulReview.feedback}</p>
+          </section>
+        ) : saved ? <p role="status" className="text-sm text-ink-soft">Đã lưu bài để xem lại trong lịch sử.</p> : null}
       </div>
     </div>
   );

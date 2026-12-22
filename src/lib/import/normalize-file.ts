@@ -1,3 +1,7 @@
+import { MAX_IMPORT_CSV_COLUMNS, MAX_IMPORT_CSV_ROWS, MAX_IMPORT_STRING_LENGTH } from "@/lib/import/resource-limits";
+import { assertImportFileSize, ImportTextLimitExceeded, parseBoundedImportJson } from "@/lib/import/text-resource-limits";
+import { readingLayoutFindings } from "@/lib/questions/reading-layout";
+import { catalogTopicIssue } from "@/lib/gym/catalog";
 import type { Difficulty, QuestionType, SkillType, SourceType } from "@prisma/client";
 import type {
   ImportIssue,
@@ -37,45 +41,62 @@ function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
   let field = "";
-  let inQuotes = false;
+  let state: "plain" | "quoted" | "closed" = "plain";
+  let rowCount = 0;
+  const endField = () => {
+    if (row.length >= MAX_IMPORT_CSV_COLUMNS) throw new ImportTextLimitExceeded("CSV có quá nhiều cột.");
+    row.push(field);
+    field = "";
+    state = "plain";
+  };
+  const endRow = () => {
+    endField();
+    if (++rowCount > MAX_IMPORT_CSV_ROWS) throw new ImportTextLimitExceeded("CSV có quá nhiều dòng.");
+    if (row.some((cell) => cell.trim())) rows.push(row);
+    row = [];
+  };
 
   for (let index = 0; index < text.length; index += 1) {
     const char = text[index];
-    const next = text[index + 1];
-
-    if (char === '"' && inQuotes && next === '"') {
-      field += '"';
-      index += 1;
-    } else if (char === '"') {
-      inQuotes = !inQuotes;
-    } else if (char === "," && !inQuotes) {
-      row.push(field);
-      field = "";
-    } else if ((char === "\n" || char === "\r") && !inQuotes) {
-      if (char === "\r" && next === "\n") index += 1;
-      row.push(field);
-      if (row.some((cell) => cell.trim().length > 0)) rows.push(row);
-      row = [];
-      field = "";
+    if (state === "quoted") {
+      if (char === '"' && text[index + 1] === '"') {
+        field += '"';
+        index++;
+      } else if (char === '"') {
+        state = "closed";
+      } else {
+        field += char;
+      }
+    } else if (char === ",") {
+      endField();
+    } else if (char === "\n" || char === "\r") {
+      if (char === "\r" && text[index + 1] === "\n") index++;
+      endRow();
+    } else if (char === '"' && state === "plain" && field.length === 0) {
+      state = "quoted";
+    } else if (state === "closed" && (char === " " || char === "\t")) {
+      continue;
+    } else if (char === '"' || state === "closed") {
+      throw new SyntaxError("Invalid CSV quote");
     } else {
       field += char;
     }
+    if (field.length > MAX_IMPORT_STRING_LENGTH) throw new ImportTextLimitExceeded("Một ô CSV vượt giới hạn 20.000 ký tự.");
   }
-
-  row.push(field);
-  if (row.some((cell) => cell.trim().length > 0)) rows.push(row);
+  if (state === "quoted") throw new SyntaxError("Unclosed CSV quote");
+  endRow();
   return rows;
 }
 
 function parseJsonCell(value: string, path: string, issues: ImportIssue[]) {
   if (!value.trim()) return null;
   try {
-    return JSON.parse(value);
+    return parseBoundedImportJson(value);
   } catch (error) {
     issues.push({
       level: "error",
       path,
-      message: `JSON trong ô này không hợp lệ: ${error instanceof Error ? error.message : "không đọc được"}.`,
+      message: error instanceof ImportTextLimitExceeded ? error.message : "JSON trong ô này không hợp lệ.",
     });
     return null;
   }
@@ -83,7 +104,16 @@ function parseJsonCell(value: string, path: string, issues: ImportIssue[]) {
 
 export function parseCsvImport(text: string) {
   const issues: ImportIssue[] = [];
-  const rows = parseCsv(text.trim());
+  let rows: string[][];
+  try {
+    assertImportFileSize(text);
+    rows = parseCsv(text.trim());
+  } catch (error) {
+    return { rows: [], issues: [{
+      level: "error" as const, path: "csv",
+      message: error instanceof ImportTextLimitExceeded ? error.message : "CSV có dấu ngoặc kép không hợp lệ.",
+    }] };
+  }
 
   if (rows.length < 2) {
     return {
@@ -110,7 +140,7 @@ export function parseCsvImport(text: string) {
 
   return {
     rows: rows.slice(1).map((row, rowIndex) => {
-      const record: Record<string, string> = {};
+      const record: Record<string, string> = Object.create(null);
       headers.forEach((header, index) => {
         record[header] = row[index]?.trim() ?? "";
       });
@@ -207,10 +237,19 @@ export function normalizeCsvText(text: string) {
     }
   }
 
+  const problems = [...grouped.values()].filter(problem => {
+    issues.push(...readingLayoutFindings(problem).map(({ path, code, message }) => ({
+      level: "warning" as const, path: `problems.${problem.slug}.${path}`, code, message,
+    })));
+    const topicIssue = catalogTopicIssue(problem.topics);
+    if (!topicIssue) return true;
+    issues.push({ level: "error", path: "problems." + problem.slug + ".topics", message: topicIssue });
+    return false;
+  });
   return {
     payload: {
       importType: "CSV" as const,
-      problems: [...grouped.values()],
+      problems,
     } satisfies NormalizedImportPayload,
     issues,
   };

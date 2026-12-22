@@ -33,3 +33,28 @@ export function normalizeReviewStudentAnswer(value: unknown): ReviewStudentAnswe
   } else return undefined;
   return new TextEncoder().encode(JSON.stringify(answer)).length <= maxAnswerBytes ? answer : undefined;
 }
+
+
+export type ReviewPresentation = {
+  prompt: string;
+  rootWord: string | null;
+  passage: string | null;
+  options: { id: string; text: string }[];
+};
+
+export function normalizeReviewPresentation(value: unknown): ReviewPresentation | undefined {
+  if (!value || typeof value !== "object" || !("prompt" in value) ||
+      typeof value.prompt !== "string" || value.prompt.length > 16_000 ||
+      !("options" in value) || !Array.isArray(value.options) || value.options.length > 50) return;
+  const options = value.options.flatMap((option) =>
+    option && typeof option === "object" && typeof option.id === "string" && option.id.length <= 120 &&
+    typeof option.text === "string" && option.text.length <= 4_000
+      ? [{ id: option.id, text: option.text }] : []);
+  return {
+    prompt: value.prompt,
+    rootWord: "rootWord" in value && typeof value.rootWord === "string" ? value.rootWord.slice(0, 500) : null,
+    passage: "passage" in value && typeof value.passage === "string" && value.passage.length <= 100_000
+      ? value.passage : null,
+    options,
+  };
+}

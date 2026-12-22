@@ -377,7 +377,7 @@ function SectionCard({ contestId, section }: { contestId: string; section: Secti
   const sectionConfig = EXAM_SECTION_TYPES.find((s) => s.skillType === section.skillType);
 
   return (
-    <div className="rounded-2xl border border-line bg-white">
+    <div className="rounded-2xl border border-line bg-panel">
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -562,7 +562,7 @@ function AddSectionModal({
   const pointsPerQuestion = questionCount > 0 && totalPoints > 0 ? totalPoints / questionCount : null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--scrim)] p-4" role="dialog" aria-modal="true">
       <div ref={modalRef} className="surface max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">Thêm phần thi</h2>
@@ -697,7 +697,7 @@ export function ContestBuilderEdit({ contest, sections, validationErrors, flashM
     <div className="grid gap-5">
       {/* Flash messages */}
       {flashMessage ? (
-        <p className="rounded-xl bg-green-50 px-4 py-3 text-sm font-semibold text-green-700">{flashMessage}</p>
+        <p className="rounded-xl bg-success-soft px-4 py-3 text-sm font-semibold text-success">{flashMessage}</p>
       ) : null}
       {flashError ? (
         <p className="rounded-xl bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">{flashError}</p>

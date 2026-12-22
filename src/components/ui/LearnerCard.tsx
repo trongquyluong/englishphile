@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * LearnerCard — consistent card for learner-facing content sections.
- * Uses the `surface` class for background + soft green border, rounded-3xl for containers.
+ * Uses the shared study panel.
  */
 export function LearnerCard({
 	children,
@@ -12,7 +12,7 @@ export function LearnerCard({
 	children: ReactNode;
 	className?: string;
 }) {
-	return <div className={cn("surface rounded-3xl p-6", className)}>{children}</div>;
+	return <div className={cn("study-panel p-4 sm:p-5", className)}>{children}</div>;
 }
 
 /**
@@ -51,11 +51,11 @@ export function AccuracyBar({
 				</div>
 			) : null}
 			<div
-				className="h-2 overflow-hidden rounded-full bg-panel-muted"
+				className="h-2 overflow-hidden rounded-full bg-chart-track"
 				role="img"
 				aria-label={`${pct}% độ chính xác`}
 			>
-				<div className={cn("h-full rounded-full transition-all", tone)} style={{ width: `${pct}%` }} />
+				<div className={cn("h-full rounded-full ", tone)} style={{ width: `${pct}%` }} />
 			</div>
 		</div>
 	);
@@ -77,8 +77,8 @@ export function ActionRow({
 	return (
 		<div
 			className={cn(
-				"flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-panel/95 p-3 shadow-[var(--shadow-float)] backdrop-blur-sm",
-				sticky ? "sticky bottom-4 z-10" : "",
+				"flex flex-wrap items-center justify-between gap-3 border-y border-line bg-paper p-3",
+				sticky ? "sticky bottom-0 z-10 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]" : "",
 				className,
 			)}
 		>
@@ -102,9 +102,9 @@ export function EmptyState({
 	icon?: React.ComponentType<{ className?: string; "aria-hidden"?: "true" }>;
 }) {
 	return (
-		<div className="surface rounded-3xl p-8 text-center">
+		<div className="empty-note p-6">
 			{Icon ? (
-				<Icon className="mx-auto size-8 text-ink-soft" aria-hidden="true" />
+				<Icon className="size-6 text-ink-soft" aria-hidden="true" />
 			) : null}
 			<h2 className="mt-4 font-semibold">{title}</h2>
 			<p className="mt-2 text-sm text-ink-soft">{description}</p>

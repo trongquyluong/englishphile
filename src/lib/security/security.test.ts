@@ -30,8 +30,8 @@ describe("static database limiter structure", () => {
 
   it("reasserts the expiry predicate during bounded cleanup", () => {
     const implementation = source("src/lib/security/rate-limit.ts");
-    expect(implementation).toContain("LIMIT ${RATE_LIMIT_CLEANUP_BATCH}");
-    expect(implementation.match(/AND "expiresAt" < \$\{cutoff\}/g)).toHaveLength(1);
+    expect(implementation).toContain("LIMIT ${batch}");
+    expect(implementation.match(/AND "expiresAt" < \$\{cutoff\.toISOString\(\)\}::timestamp/g)).toHaveLength(1);
   });
 });
 
@@ -61,7 +61,7 @@ describe("static Writing lifecycle and cleanup", () => {
   it("atomically recycles only a conflicting FAILED learner slot", () => {
     const implementation = source("src/lib/security/writing-quota.ts");
     const storeStart = implementation.indexOf(
-      "const writingSlotStore: WritingSlotStore",
+      "function writingSlotStore(",
     );
     const storeEnd = implementation.indexOf(
       "export const reserveWritingQuota",
@@ -157,11 +157,12 @@ describe("static security cleanup scheduler", () => {
     const rateLimits = source("src/lib/security/rate-limit.ts");
     const accessGrants = source("src/lib/security/access-grant.ts");
     expect(rateLimits).toContain("const RATE_LIMIT_CLEANUP_BATCH = 500");
-    expect(rateLimits).toContain("LIMIT ${RATE_LIMIT_CLEANUP_BATCH}");
-    expect(rateLimits.match(/AND "expiresAt" < \$\{cutoff\}/g)).toHaveLength(1);
+    expect(rateLimits).toContain("LIMIT ${batch}");
+    expect(rateLimits).toContain("FOR UPDATE SKIP LOCKED");
+    expect(rateLimits.match(/AND "expiresAt" < \$\{cutoff\.toISOString\(\)\}::timestamp/g)).toHaveLength(1);
     expect(accessGrants).toContain("const ACCESS_GRANT_CLEANUP_BATCH = 500");
     expect(accessGrants).toContain("LIMIT ${ACCESS_GRANT_CLEANUP_BATCH}");
-    expect(accessGrants.match(/AND "expiresAt" < \$\{cutoff\}/g)).toHaveLength(1);
+    expect(accessGrants.match(/AND "expiresAt" < \$\{cutoff\.toISOString\(\)\}::timestamp/g)).toHaveLength(1);
   });
 
   it("uses only bounded raw cleanup statements, not unbounded deleteMany", () => {
@@ -267,7 +268,7 @@ describe("static contest grant invalidation coverage", () => {
 });
 
 describe("static replay predicates", () => {
-  it.each(["src/lib/contests.ts", "src/lib/diagnostic.ts"])(
+  it.each(["src/lib/diagnostic.ts"])(
     "serializes concurrent in-progress attempt creation in %s",
     (file) => {
       expect(source(file)).toContain("pg_advisory_xact_lock");
@@ -283,16 +284,17 @@ describe("static replay predicates", () => {
     expect(implementation).toContain("claimSingleWinner");
   });
 
-  it("revalidates locked availability and content before resuming an attempt", () => {
+  it("revalidates locked availability and publication before creating or resuming", () => {
     const implementation = source("src/lib/contests.ts");
-    expect(implementation).toContain('SELECT "id", "contestType", "status", "startsAt", "endsAt", "visibility", "accessCodeUpdatedAt"');
-    const decisionIndex = implementation.indexOf("evaluateLockedContestStart(lockedContest");
-    const existingIndex = implementation.indexOf("tx.contestAttempt.findFirst", decisionIndex);
-    expect(decisionIndex).toBeGreaterThan(-1);
-    expect(existingIndex).toBeGreaterThan(decisionIndex);
-    expect(implementation).toContain('FROM "ContestProblem"');
-    expect(implementation).toContain('FROM "ContestSection"');
-    expect(implementation.match(/FOR SHARE/g)).toHaveLength(2);
+    const start = implementation.slice(implementation.indexOf("export async function createContestAttempt"));
+    expect(start.indexOf("await authorizeContestAttempt")).toBeGreaterThan(-1);
+    expect(start.indexOf("await authorizeContestAttempt")).toBeLessThan(start.indexOf("tx.contestAttempt.findFirst"));
+    const authorization = implementation.slice(implementation.indexOf("async function authorizeContestAttempt"), implementation.indexOf("export async function loadContestAttempt"));
+    expect(authorization.indexOf("await lockContestForAdminMutation")).toBeLessThan(authorization.indexOf("tx.contestAttempt.findFirst"));
+    expect(authorization).toContain("shareLockPublishedProblems");
+    expect(authorization).toContain("hasPublishedContestProblems");
+    expect(authorization).toContain("evaluateAccessGrant");
+    expect(source("src/lib/admin/mutation-locks.ts")).toContain("FOR UPDATE");
   });
 
   it("claims diagnostic finalization before transactional side effects", () => {

@@ -1,0 +1,1490 @@
+[
+  {
+    "id": "b1-reliable",
+    "level": "B1",
+    "kind": "word",
+    "topic": "Trường học",
+    "term": "reliable",
+    "meaning": "đáng tin cậy",
+    "note": "Dùng cho thông tin, người hoặc đồ vật mà ta có thể tin tưởng.",
+    "gaps": [
+      {
+        "sentence": "For the project, use a ___ source rather than an anonymous post.",
+        "answers": [
+          "reliable"
+        ]
+      },
+      {
+        "sentence": "Mai is ___: she always sends her part of the work on time.",
+        "answers": [
+          "reliable"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-achieve",
+    "level": "B1",
+    "kind": "word",
+    "topic": "Mục tiêu",
+    "term": "achieve",
+    "meaning": "đạt được nhờ nỗ lực",
+    "note": "Đi với a goal, a result hoặc success. Dùng khi nói về việc đạt một mục tiêu nhờ nỗ lực.",
+    "gaps": [
+      {
+        "sentence": "With regular practice, you can ___ your reading goal.",
+        "answers": [
+          "achieve"
+        ]
+      },
+      {
+        "sentence": "The club ___ its goal of raising enough money for new books last year.",
+        "answers": [
+          "achieved"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-avoid",
+    "level": "B1",
+    "kind": "word",
+    "topic": "Sinh hoạt",
+    "term": "avoid",
+    "meaning": "tránh làm hoặc tránh gặp",
+    "note": "Theo sau bởi danh từ hoặc động từ đuôi -ing.",
+    "gaps": [
+      {
+        "sentence": "Leave early to ___ getting stuck in traffic.",
+        "answers": [
+          "avoid"
+        ]
+      },
+      {
+        "sentence": "She ___ using her phone after midnight during exam week last month.",
+        "answers": [
+          "avoided"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-suitable",
+    "level": "B1",
+    "kind": "word",
+    "topic": "Trường học",
+    "term": "suitable",
+    "meaning": "phù hợp với mục đích hoặc người dùng",
+    "note": "Thường dùng suitable for + người hoặc mục đích.",
+    "gaps": [
+      {
+        "sentence": "The story is ___ for learners who are just beginning to read in English.",
+        "answers": [
+          "suitable"
+        ]
+      },
+      {
+        "sentence": "Do you have a quieter room that is ___ for recording the interview?",
+        "answers": [
+          "suitable"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-make-progress",
+    "level": "B1",
+    "kind": "collocation",
+    "topic": "Mục tiêu",
+    "term": "make progress",
+    "meaning": "tiến bộ",
+    "note": "Progress thường là danh từ không đếm được trong cụm này.",
+    "gaps": [
+      {
+        "sentence": "Practise a little every day and you will ___ in reading.",
+        "answers": [
+          "make progress"
+        ]
+      },
+      {
+        "sentence": "She ___ in maths after working with a classmate last term.",
+        "answers": [
+          "made progress"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-pay-attention",
+    "level": "B1",
+    "kind": "collocation",
+    "topic": "Trường học",
+    "term": "pay attention",
+    "meaning": "chú ý",
+    "note": "Mẫu thường gặp là pay attention to something.",
+    "gaps": [
+      {
+        "sentence": "Please ___ to the instructions before opening the booklet.",
+        "answers": [
+          "pay attention"
+        ]
+      },
+      {
+        "sentence": "I ___ to the final example, so I noticed a difference the first time.",
+        "answers": [
+          "paid attention"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-make-a-mistake",
+    "level": "B1",
+    "kind": "collocation",
+    "topic": "Đời sống",
+    "term": "make a mistake",
+    "meaning": "mắc một lỗi",
+    "note": "Dùng make với mistake. Có thể dùng make mistakes khi nói chung.",
+    "gaps": [
+      {
+        "sentence": "Anyone can ___ when they are tired.",
+        "answers": [
+          "make a mistake"
+        ]
+      },
+      {
+        "sentence": "I ___ when I wrote Friday instead of Thursday on the form.",
+        "answers": [
+          "made a mistake"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-make-a-decision",
+    "level": "B1",
+    "kind": "collocation",
+    "topic": "Đời sống",
+    "term": "make a decision",
+    "meaning": "đưa ra một quyết định",
+    "note": "Cụm này đi với make; take a decision cũng có thể dùng, nhất là trong tiếng Anh Anh.",
+    "gaps": [
+      {
+        "sentence": "We need to ___ about where to hold the class party.",
+        "answers": [
+          "make a decision",
+          "take a decision"
+        ]
+      },
+      {
+        "sentence": "They ___ about the venue after looking at three different rooms.",
+        "answers": [
+          "made a decision",
+          "took a decision"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-give-up",
+    "level": "B1",
+    "kind": "phrasal",
+    "topic": "Sức khỏe",
+    "term": "give up",
+    "meaning": "từ bỏ một thói quen hoặc hoạt động",
+    "note": "Nếu sau là động từ, dùng dạng -ing. Với đại từ, có thể nói give it up.",
+    "gaps": [
+      {
+        "sentence": "She wants to ___ eating snacks just before dinner.",
+        "answers": [
+          "give up"
+        ]
+      },
+      {
+        "sentence": "My uncle ___ playing football for a year after his injury.",
+        "answers": [
+          "gave up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-look-after",
+    "level": "B1",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "look after",
+    "meaning": "chăm sóc hoặc trông nom",
+    "note": "Không tách after khỏi look trong nghĩa này.",
+    "gaps": [
+      {
+        "sentence": "Can you ___ our cat this weekend?",
+        "answers": [
+          "look after"
+        ]
+      },
+      {
+        "sentence": "I ___ my little brother while my parents were at work yesterday.",
+        "answers": [
+          "looked after"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-find-out",
+    "level": "B1",
+    "kind": "phrasal",
+    "topic": "Trường học",
+    "term": "find out",
+    "meaning": "tìm ra hoặc biết được một thông tin",
+    "note": "Có thể theo sau bởi why, how, what hoặc that.",
+    "gaps": [
+      {
+        "sentence": "Let's ___ why the library is closed today.",
+        "answers": [
+          "find out"
+        ]
+      },
+      {
+        "sentence": "I only ___ that the trip had been cancelled when I got to school.",
+        "answers": [
+          "found out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-pick-up",
+    "level": "B1",
+    "kind": "phrasal",
+    "topic": "Di chuyển",
+    "term": "pick up",
+    "meaning": "đón hoặc ghé lấy",
+    "note": "Đại từ đứng ở giữa: pick me up. Với danh từ, có thể đổi vị trí tân ngữ.",
+    "gaps": [
+      {
+        "sentence": "Could you ___ the parcel on your way home?",
+        "answers": [
+          "pick up"
+        ]
+      },
+      {
+        "sentence": "I ___ my sister from the station yesterday evening.",
+        "answers": [
+          "picked up"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-in-a-hurry",
+    "level": "B1",
+    "kind": "expression",
+    "topic": "Sinh hoạt",
+    "term": "in a hurry",
+    "meaning": "đang vội",
+    "note": "Thường gặp be in a hurry hoặc do something in a hurry.",
+    "gaps": [
+      {
+        "sentence": "Sorry I can't stop to talk; I'm ___.",
+        "answers": [
+          "in a hurry"
+        ]
+      },
+      {
+        "sentence": "She packed the box ___ and left her keys inside.",
+        "answers": [
+          "in a hurry"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-on-purpose",
+    "level": "B1",
+    "kind": "expression",
+    "topic": "Đời sống",
+    "term": "on purpose",
+    "meaning": "cố ý",
+    "note": "Trái nghĩa trong cách dùng thường gặp là by accident.",
+    "gaps": [
+      {
+        "sentence": "I know you were angry, but did you break the model ___?",
+        "answers": [
+          "on purpose"
+        ]
+      },
+      {
+        "sentence": "The artist left that space empty ___, so please don't paint it.",
+        "answers": [
+          "on purpose"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-in-the-end",
+    "level": "B1",
+    "kind": "expression",
+    "topic": "Đời sống",
+    "term": "in the end",
+    "meaning": "rốt cuộc, sau cùng",
+    "note": "Tóm kết điều xảy ra sau cả quá trình; at the end thường chỉ điểm cuối cụ thể.",
+    "gaps": [
+      {
+        "sentence": "We tried three cafés, but ___ we ate at home.",
+        "answers": [
+          "in the end"
+        ]
+      },
+      {
+        "sentence": "After a long discussion, ___ neither of us wanted to change the plan.",
+        "answers": [
+          "in the end"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b1-keep-in-touch",
+    "level": "B1",
+    "kind": "expression",
+    "topic": "Quan hệ",
+    "term": "keep in touch",
+    "meaning": "giữ liên lạc",
+    "note": "Có thể thêm with + người. Dùng stay in touch với nghĩa tương tự.",
+    "gaps": [
+      {
+        "sentence": "Let's ___ after you move to your new school.",
+        "answers": [
+          "keep in touch",
+          "stay in touch"
+        ]
+      },
+      {
+        "sentence": "Although we've lived apart for a year, we still ___ by sending photos.",
+        "answers": [
+          "keep in touch",
+          "stay in touch"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-substantial",
+    "level": "B2",
+    "kind": "word",
+    "topic": "Khoa học",
+    "term": "substantial",
+    "meaning": "đáng kể về lượng, mức hoặc tác động",
+    "note": "Dùng trước amount, improvement, evidence hoặc difference.",
+    "gaps": [
+      {
+        "sentence": "Replacing the old lights made a ___ difference to the school's electricity bill.",
+        "answers": [
+          "substantial"
+        ]
+      },
+      {
+        "sentence": "The team still needs a ___ amount of evidence before publishing its findings.",
+        "answers": [
+          "substantial"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-imply",
+    "level": "B2",
+    "kind": "word",
+    "topic": "Tranh luận",
+    "term": "imply",
+    "meaning": "ngụ ý, hàm ý",
+    "note": "Người nói implies; người nghe infers từ dấu hiệu họ nhận được.",
+    "gaps": [
+      {
+        "sentence": "Her reply seemed to ___ that she had seen the report before.",
+        "answers": [
+          "imply"
+        ]
+      },
+      {
+        "sentence": "The announcement ___ that prices might rise, although it gave no figures.",
+        "answers": [
+          "implied"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-reluctant",
+    "level": "B2",
+    "kind": "word",
+    "topic": "Trường học",
+    "term": "reluctant",
+    "meaning": "miễn cưỡng, ngại làm",
+    "note": "Mẫu thường gặp: reluctant to do something.",
+    "gaps": [
+      {
+        "sentence": "Several students were ___ to perform without another rehearsal.",
+        "answers": [
+          "reluctant"
+        ]
+      },
+      {
+        "sentence": "She was ___ to criticize the draft until she had read the whole thing.",
+        "answers": [
+          "reluctant"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-widespread",
+    "level": "B2",
+    "kind": "word",
+    "topic": "Môi trường",
+    "term": "widespread",
+    "meaning": "phổ biến hoặc lan rộng ở nhiều nơi",
+    "note": "Dùng với support, concern, use hoặc damage.",
+    "gaps": [
+      {
+        "sentence": "The decision attracted ___ criticism from residents across the city.",
+        "answers": [
+          "widespread"
+        ]
+      },
+      {
+        "sentence": "The drought caused ___ damage to farms in several regions.",
+        "answers": [
+          "widespread"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-pose-a-risk",
+    "level": "B2",
+    "kind": "collocation",
+    "topic": "Sức khỏe",
+    "term": "pose a risk",
+    "meaning": "tạo ra nguy cơ",
+    "note": "Pose a risk to + đối tượng bị ảnh hưởng. Present a risk cũng dùng được.",
+    "gaps": [
+      {
+        "sentence": "Leaving cooked rice out overnight can ___ to your health.",
+        "answers": [
+          "pose a risk",
+          "present a risk"
+        ]
+      },
+      {
+        "sentence": "The damaged bridge could ___ to people crossing it after dark.",
+        "answers": [
+          "pose a risk",
+          "present a risk"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-draw-a-conclusion",
+    "level": "B2",
+    "kind": "collocation",
+    "topic": "Khoa học",
+    "term": "draw a conclusion",
+    "meaning": "rút ra kết luận từ thông tin",
+    "note": "Có thể dùng draw a conclusion from evidence. Reach a conclusion cũng đúng.",
+    "gaps": [
+      {
+        "sentence": "We cannot ___ from one survey with only five responses.",
+        "answers": [
+          "draw a conclusion",
+          "reach a conclusion"
+        ]
+      },
+      {
+        "sentence": "After comparing both sets of figures, the researchers finally ___ about the cause.",
+        "answers": [
+          "drew a conclusion",
+          "reached a conclusion"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-meet-a-deadline",
+    "level": "B2",
+    "kind": "collocation",
+    "topic": "Công việc",
+    "term": "meet a deadline",
+    "meaning": "hoàn thành việc đúng hạn",
+    "note": "Meet the deadline nghĩa là kịp mốc đã đặt; miss the deadline là trễ hạn.",
+    "gaps": [
+      {
+        "sentence": "The designers worked together to ___ despite the technical problems.",
+        "answers": [
+          "meet a deadline",
+          "meet the deadline"
+        ]
+      },
+      {
+        "sentence": "Even with two staff members away, the team ___ and sent the draft on time.",
+        "answers": [
+          "met the deadline",
+          "met its deadline"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-raise-awareness",
+    "level": "B2",
+    "kind": "collocation",
+    "topic": "Môi trường",
+    "term": "raise awareness",
+    "meaning": "nâng cao nhận thức",
+    "note": "Mẫu thường gặp là raise awareness of/about an issue.",
+    "gaps": [
+      {
+        "sentence": "The campaign aims to ___ of food waste among teenagers.",
+        "answers": [
+          "raise awareness"
+        ]
+      },
+      {
+        "sentence": "Last year's school festival ___ of the need to protect local rivers.",
+        "answers": [
+          "raised awareness"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-rule-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Khoa học",
+    "term": "rule out",
+    "meaning": "loại trừ một khả năng",
+    "note": "Có thể dùng rule something out; với đại từ: rule it out.",
+    "gaps": [
+      {
+        "sentence": "One negative test does not ___ every possible explanation.",
+        "answers": [
+          "rule out"
+        ]
+      },
+      {
+        "sentence": "The engineer eventually ___ a broken sensor as the cause of the fault.",
+        "answers": [
+          "ruled out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-carry-out",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Khoa học",
+    "term": "carry out",
+    "meaning": "tiến hành một nhiệm vụ hoặc nghiên cứu",
+    "note": "Thường đi với experiment, survey, checks. Có thể nói carry it out.",
+    "gaps": [
+      {
+        "sentence": "We plan to ___ a series of interviews before drafting the report.",
+        "answers": [
+          "carry out"
+        ]
+      },
+      {
+        "sentence": "The scientists ___ three tests before drawing any conclusions.",
+        "answers": [
+          "carried out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-put-up-with",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Sinh hoạt",
+    "term": "put up with",
+    "meaning": "chịu đựng điều khó chịu",
+    "note": "Cả up và with đều cần giữ khi nói chịu đựng một điều gì.",
+    "gaps": [
+      {
+        "sentence": "Residents should not have to ___ loud music from the venue every night.",
+        "answers": [
+          "put up with"
+        ]
+      },
+      {
+        "sentence": "For months, we ___ a slow connection while repairs were being planned.",
+        "answers": [
+          "put up with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-bring-about",
+    "level": "B2",
+    "kind": "phrasal",
+    "topic": "Xã hội",
+    "term": "bring about",
+    "meaning": "gây ra hoặc dẫn đến sự thay đổi",
+    "note": "Thường có tân ngữ như change, reform hoặc a shift.",
+    "gaps": [
+      {
+        "sentence": "Better public transport could ___ a significant change in travel habits.",
+        "answers": [
+          "bring about"
+        ]
+      },
+      {
+        "sentence": "The introduction of online booking ___ a shift in how people used the service.",
+        "answers": [
+          "brought about"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-on-the-whole",
+    "level": "B2",
+    "kind": "expression",
+    "topic": "Tranh luận",
+    "term": "on the whole",
+    "meaning": "nhìn chung",
+    "note": "Dùng khi tóm tắt đánh giá tổng thể, kể cả khi có ngoại lệ.",
+    "gaps": [
+      {
+        "sentence": "___, the proposal was well received, although a few members objected.",
+        "answers": [
+          "on the whole"
+        ]
+      },
+      {
+        "sentence": "The first week had a few problems, but it was successful ___.",
+        "answers": [
+          "on the whole"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-in-the-long-run",
+    "level": "B2",
+    "kind": "expression",
+    "topic": "Mục tiêu",
+    "term": "in the long run",
+    "meaning": "về lâu dài",
+    "note": "Dùng khi cân nhắc tác động trong khoảng thời gian dài.",
+    "gaps": [
+      {
+        "sentence": "Repairing the roof now will save money ___.",
+        "answers": [
+          "in the long run"
+        ]
+      },
+      {
+        "sentence": "The slower method may take more effort at first, but it pays off ___.",
+        "answers": [
+          "in the long run"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-get-the-hang-of",
+    "level": "B2",
+    "kind": "expression",
+    "topic": "Trường học",
+    "term": "get the hang of",
+    "meaning": "bắt đầu nắm được cách làm",
+    "note": "Cách nói thân mật, theo sau bởi danh từ hoặc động từ đuôi -ing.",
+    "gaps": [
+      {
+        "sentence": "It took a few attempts to ___ recording clear audio.",
+        "answers": [
+          "get the hang of"
+        ]
+      },
+      {
+        "sentence": "She soon ___ using the new software after watching one demonstration.",
+        "answers": [
+          "got the hang of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "b2-a-matter-of-time",
+    "level": "B2",
+    "kind": "expression",
+    "topic": "Công nghệ",
+    "term": "a matter of time",
+    "meaning": "chỉ còn là vấn đề thời gian",
+    "note": "Thường dùng It's only a matter of time before something happens.",
+    "gaps": [
+      {
+        "sentence": "With demand rising so quickly, it is only ___ before the service runs out of places.",
+        "answers": [
+          "a matter of time"
+        ]
+      },
+      {
+        "sentence": "Everyone agreed it was just ___ before the old batteries needed replacing.",
+        "answers": [
+          "a matter of time"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-undermine",
+    "level": "C1",
+    "kind": "word",
+    "topic": "Tranh luận",
+    "term": "undermine",
+    "meaning": "làm suy yếu dần, thường khó nhận thấy ngay",
+    "note": "Thường đi với trust, confidence, efforts hoặc credibility.",
+    "gaps": [
+      {
+        "sentence": "A few unexplained changes to the figures could ___ confidence in the entire report.",
+        "answers": [
+          "undermine"
+        ]
+      },
+      {
+        "sentence": "Repeated delays have ___ public trust in the promise of reform.",
+        "answers": [
+          "undermined"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-allocate",
+    "level": "C1",
+    "kind": "word",
+    "topic": "Công việc",
+    "term": "allocate",
+    "meaning": "phân bổ một nguồn lực cho mục đích cụ thể",
+    "note": "Mẫu: allocate something to someone/something hoặc allocate time for something.",
+    "gaps": [
+      {
+        "sentence": "The committee must ___ more time to reviewing accessibility problems.",
+        "answers": [
+          "allocate"
+        ]
+      },
+      {
+        "sentence": "Last year, the council ___ part of its budget to flood prevention.",
+        "answers": [
+          "allocated"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-warrant",
+    "level": "C1",
+    "kind": "word",
+    "topic": "Tranh luận",
+    "term": "warrant",
+    "meaning": "đủ lý do để cần một hành động",
+    "note": "Với nghĩa này, warrant thường đi với an inquiry, attention hoặc further investigation.",
+    "gaps": [
+      {
+        "sentence": "The discrepancy is large enough to ___ further investigation.",
+        "answers": [
+          "warrant"
+        ]
+      },
+      {
+        "sentence": "Several complaints were recorded, but none ___ reopening the entire inquiry.",
+        "answers": [
+          "warranted"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-detrimental",
+    "level": "C1",
+    "kind": "word",
+    "topic": "Sức khỏe",
+    "term": "detrimental",
+    "meaning": "gây hại hoặc có ảnh hưởng bất lợi",
+    "note": "Mẫu: detrimental to health, progress hoặc performance.",
+    "gaps": [
+      {
+        "sentence": "A lack of sleep is ___ to concentration, particularly during exams.",
+        "answers": [
+          "detrimental"
+        ]
+      },
+      {
+        "sentence": "The gains were immediate, but the policy was ultimately ___ to long-term research.",
+        "answers": [
+          "detrimental"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-draw-a-distinction",
+    "level": "C1",
+    "kind": "collocation",
+    "topic": "Tranh luận",
+    "term": "draw a distinction",
+    "meaning": "phân biệt rõ giữa hai điều",
+    "note": "Mẫu: draw a distinction between X and Y.",
+    "gaps": [
+      {
+        "sentence": "The author is careful to ___ between inability and unwillingness.",
+        "answers": [
+          "draw a distinction"
+        ]
+      },
+      {
+        "sentence": "In her closing remarks, she ___ between acceptable risks and avoidable mistakes.",
+        "answers": [
+          "drew a distinction"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-reach-a-consensus",
+    "level": "C1",
+    "kind": "collocation",
+    "topic": "Xã hội",
+    "term": "reach a consensus",
+    "meaning": "đi đến đồng thuận chung",
+    "note": "Mẫu: reach a consensus on an issue. Có thể gặp reach consensus không có a.",
+    "gaps": [
+      {
+        "sentence": "The panel still hopes to ___ on which safeguards to adopt.",
+        "answers": [
+          "reach a consensus",
+          "reach consensus"
+        ]
+      },
+      {
+        "sentence": "After several public meetings, the group finally ___ on the revised boundaries.",
+        "answers": [
+          "reached a consensus",
+          "reached consensus"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-cast-doubt-on",
+    "level": "C1",
+    "kind": "collocation",
+    "topic": "Khoa học",
+    "term": "cast doubt on",
+    "meaning": "làm dấy lên nghi ngờ về điều gì",
+    "note": "Không đồng nghĩa với bác bỏ dứt khoát; có thể chỉ làm bằng chứng yếu đi.",
+    "gaps": [
+      {
+        "sentence": "These inconsistencies ___ the accuracy of the earlier measurements.",
+        "answers": [
+          "cast doubt on"
+        ]
+      },
+      {
+        "sentence": "The new account has ___ the official explanation without replacing it.",
+        "answers": [
+          "cast doubt on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-lend-credibility-to",
+    "level": "C1",
+    "kind": "collocation",
+    "topic": "Tranh luận",
+    "term": "lend credibility to",
+    "meaning": "làm cho một lập luận đáng tin hơn",
+    "note": "Chủ ngữ thường là bằng chứng, kết quả độc lập hoặc nguồn đáng tin.",
+    "gaps": [
+      {
+        "sentence": "Two independent findings ___ the claim, even though neither settles the issue.",
+        "answers": [
+          "lend credibility to"
+        ]
+      },
+      {
+        "sentence": "The archived letters ___ her account of events at the time.",
+        "answers": [
+          "lent credibility to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-gloss-over",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Tranh luận",
+    "term": "gloss over",
+    "meaning": "lướt qua để tránh nói rõ một điểm khó",
+    "note": "Phân biệt với chỉ tóm tắt; gloss over thường hàm ý che nhẹ khuyết điểm.",
+    "gaps": [
+      {
+        "sentence": "The report should address the cost instead of trying to ___ it.",
+        "answers": [
+          "gloss over"
+        ]
+      },
+      {
+        "sentence": "The presenter ___ the method's weaknesses and focused on its potential benefits.",
+        "answers": [
+          "glossed over"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-hinge-on",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "hinge on",
+    "meaning": "phụ thuộc mang tính quyết định vào",
+    "note": "Theo sau bởi danh từ, whether hoặc một cụm đuôi -ing.",
+    "gaps": [
+      {
+        "sentence": "Whether the plan can go ahead may ___ access to the original records.",
+        "answers": [
+          "hinge on"
+        ]
+      },
+      {
+        "sentence": "Their decision ultimately ___ whether families could reach the site by bus.",
+        "answers": [
+          "hinged on"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-put-down-to",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Khoa học",
+    "term": "put down to",
+    "meaning": "quy một hiện tượng cho một nguyên nhân",
+    "note": "Mẫu thường gặp: put X down to Y hoặc be put down to Y.",
+    "gaps": [
+      {
+        "sentence": "The initial improvement was ___ better weather rather than to the new design.",
+        "answers": [
+          "put down to"
+        ]
+      },
+      {
+        "sentence": "The delay could be ___ a mismatch between the two schedules.",
+        "answers": [
+          "put down to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-flesh-out",
+    "level": "C1",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "flesh out",
+    "meaning": "bổ sung chi tiết để hoàn thiện ý hoặc kế hoạch",
+    "note": "Thường dùng với plan, proposal, argument hoặc outline.",
+    "gaps": [
+      {
+        "sentence": "The outline is promising; we need to ___ the practical details before sharing it.",
+        "answers": [
+          "flesh out"
+        ]
+      },
+      {
+        "sentence": "In the final draft, he ___ the proposal with an example and a budget.",
+        "answers": [
+          "fleshed out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-at-odds-with",
+    "level": "C1",
+    "kind": "expression",
+    "topic": "Tranh luận",
+    "term": "at odds with",
+    "meaning": "mâu thuẫn hoặc không phù hợp với",
+    "note": "Dùng cho người bất đồng hoặc hai nguồn thông tin không khớp nhau.",
+    "gaps": [
+      {
+        "sentence": "The reported savings are ___ the figures in the original budget.",
+        "answers": [
+          "at odds with"
+        ]
+      },
+      {
+        "sentence": "Her recollection was ___ the notes taken immediately after the meeting.",
+        "answers": [
+          "at odds with"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-take-for-granted",
+    "level": "C1",
+    "kind": "expression",
+    "topic": "Xã hội",
+    "term": "take for granted",
+    "meaning": "coi điều gì hiển nhiên nên ít trân trọng hoặc kiểm tra",
+    "note": "Mẫu: take something for granted hoặc take it for granted that…",
+    "gaps": [
+      {
+        "sentence": "We tend to ___ that every learner has a quiet place to study.",
+        "answers": [
+          "take it for granted"
+        ]
+      },
+      {
+        "sentence": "We should never ___ that a reliable internet connection is available everywhere.",
+        "answers": [
+          "take it for granted"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-in-light-of",
+    "level": "C1",
+    "kind": "expression",
+    "topic": "Công việc",
+    "term": "in light of",
+    "meaning": "xét đến thông tin mới hoặc hoàn cảnh",
+    "note": "In the light of cũng dùng được, thường gặp trong tiếng Anh Anh.",
+    "gaps": [
+      {
+        "sentence": "___ the new evidence, the committee agreed to revisit its decision.",
+        "answers": [
+          "in light of",
+          "in the light of"
+        ]
+      },
+      {
+        "sentence": "They revised the transport plan ___ feedback from passengers with disabilities.",
+        "answers": [
+          "in light of",
+          "in the light of"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c1-on-balance",
+    "level": "C1",
+    "kind": "expression",
+    "topic": "Tranh luận",
+    "term": "on balance",
+    "meaning": "cân nhắc cả hai phía rồi kết luận",
+    "note": "Dùng khi lợi và hại đều đáng kể, nhưng một bên nhỉnh hơn.",
+    "gaps": [
+      {
+        "sentence": "The timetable is less flexible, but ___ it works better for most families.",
+        "answers": [
+          "on balance"
+        ]
+      },
+      {
+        "sentence": "___, the benefits justify the cost, even if the figures are less dramatic than expected.",
+        "answers": [
+          "on balance"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-specious",
+    "level": "C2",
+    "kind": "word",
+    "topic": "Tranh luận",
+    "term": "specious",
+    "meaning": "nghe có vẻ hợp lý nhưng thực chất sai hoặc gây hiểu lầm",
+    "note": "Mang sắc thái phê phán. Thường dùng với argument, reasoning và claim.",
+    "gaps": [
+      {
+        "sentence": "The explanation was ___: it sounded logical only because it ignored the largest group affected.",
+        "answers": [
+          "specious"
+        ]
+      },
+      {
+        "sentence": "Their ___ justification relied on comparing two percentages with different denominators.",
+        "answers": [
+          "specious"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-tacit",
+    "level": "C2",
+    "kind": "word",
+    "topic": "Xã hội",
+    "term": "tacit",
+    "meaning": "ngầm hiểu hoặc ngầm chấp nhận, không nói ra",
+    "note": "Tacit approval hoặc tacit agreement không đòi hỏi tuyên bố công khai.",
+    "gaps": [
+      {
+        "sentence": "By remaining silent while the policy was put into effect, the board signalled its ___ approval.",
+        "answers": [
+          "tacit"
+        ]
+      },
+      {
+        "sentence": "There was a ___ understanding that neither side would discuss the negotiations in public.",
+        "answers": [
+          "tacit"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-intractable",
+    "level": "C2",
+    "kind": "word",
+    "topic": "Xã hội",
+    "term": "intractable",
+    "meaning": "dai dẳng và rất khó giải quyết",
+    "note": "Thường dùng cho một vấn đề đã chống lại nhiều nỗ lực xử lý.",
+    "gaps": [
+      {
+        "sentence": "The dispute proved ___, resisting three separate attempts at mediation.",
+        "answers": [
+          "intractable"
+        ]
+      },
+      {
+        "sentence": "Despite decades of research and investment, the problem remains remarkably ___.",
+        "answers": [
+          "intractable"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-equivocal",
+    "level": "C2",
+    "kind": "word",
+    "topic": "Tranh luận",
+    "term": "equivocal",
+    "meaning": "mơ hồ, có thể hiểu theo nhiều hướng hoặc né cam kết",
+    "note": "An equivocal reply để ngỏ cách hiểu; an unequivocal denial là phủ nhận dứt khoát.",
+    "gaps": [
+      {
+        "sentence": "The minister's answer was ___ enough to be taken as either a promise or a warning.",
+        "answers": [
+          "equivocal"
+        ]
+      },
+      {
+        "sentence": "The report offered an ___ endorsement that left the panel unsure whether its advice had been accepted.",
+        "answers": [
+          "equivocal"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-lend-credence-to",
+    "level": "C2",
+    "kind": "collocation",
+    "topic": "Khoa học",
+    "term": "lend credence to",
+    "meaning": "làm một giả thuyết có vẻ đáng tin hơn",
+    "note": "Đăng ký trang trọng, thường dùng khi bằng chứng mới khiến một giả thuyết khả tín hơn.",
+    "gaps": [
+      {
+        "sentence": "The newly dated fragments ___ a theory previously dismissed as speculation.",
+        "answers": [
+          "lend credence to"
+        ]
+      },
+      {
+        "sentence": "The discovery ___ the suggestion that trade began well before the settlement expanded.",
+        "answers": [
+          "lent credence to"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-exercise-restraint",
+    "level": "C2",
+    "kind": "collocation",
+    "topic": "Xã hội",
+    "term": "exercise restraint",
+    "meaning": "chủ động kiềm chế hoặc tiết chế hành động",
+    "note": "Dùng khi có khả năng hoặc động cơ hành động mạnh tay nhưng chọn giới hạn.",
+    "gaps": [
+      {
+        "sentence": "The editorial urged officials to ___ while the disputed evidence was still being examined.",
+        "answers": [
+          "exercise restraint"
+        ]
+      },
+      {
+        "sentence": "Faced with public outrage, she nevertheless ___ in her response and avoided making accusations.",
+        "answers": [
+          "exercised restraint"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-foster-complacency",
+    "level": "C2",
+    "kind": "collocation",
+    "topic": "Công việc",
+    "term": "foster complacency",
+    "meaning": "nuôi dưỡng tâm lý tự mãn hoặc mất cảnh giác",
+    "note": "Foster thường chỉ sự hình thành dần. Complacency ở đây có sắc thái tiêu cực.",
+    "gaps": [
+      {
+        "sentence": "Years without a serious incident can ___ among people responsible for safety.",
+        "answers": [
+          "foster complacency"
+        ]
+      },
+      {
+        "sentence": "The repeated praise had ___ until the team stopped testing its basic assumptions.",
+        "answers": [
+          "fostered complacency"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-render-obsolete",
+    "level": "C2",
+    "kind": "collocation",
+    "topic": "Công nghệ",
+    "term": "render obsolete",
+    "meaning": "làm cho trở nên lỗi thời",
+    "note": "Mẫu: render + tân ngữ + obsolete. Render có sắc thái trang trọng hơn make.",
+    "gaps": [
+      {
+        "sentence": "The printed vouchers may be ___ once every station accepts digital tickets.",
+        "answers": [
+          "rendered obsolete",
+          "made obsolete"
+        ]
+      },
+      {
+        "sentence": "Within a decade, both manual processes had been ___ by cheap and reliable automation.",
+        "answers": [
+          "rendered obsolete",
+          "made obsolete"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-paper-over",
+    "level": "C2",
+    "kind": "phrasal",
+    "topic": "Tranh luận",
+    "term": "paper over",
+    "meaning": "che đậy bất đồng hoặc khuyết điểm bằng một giải pháp hời hợt",
+    "note": "Thường gặp với cracks, divisions hoặc differences. Vấn đề gốc vẫn còn.",
+    "gaps": [
+      {
+        "sentence": "The compromise may ___ the divisions without addressing their cause.",
+        "answers": [
+          "paper over"
+        ]
+      },
+      {
+        "sentence": "The rewrite merely ___ several logical gaps that were already present in the first draft.",
+        "answers": [
+          "papered over"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-fob-off",
+    "level": "C2",
+    "kind": "phrasal",
+    "topic": "Công việc",
+    "term": "fob off",
+    "meaning": "thoái thác bằng câu trả lời qua loa hoặc thứ kém hơn",
+    "note": "Mẫu: fob someone off with something. Thường mang sắc thái chỉ trích.",
+    "gaps": [
+      {
+        "sentence": "Customers were ___ with generic assurances while their complaints went unresolved.",
+        "answers": [
+          "fobbed off"
+        ]
+      },
+      {
+        "sentence": "When asked for a refund, she was repeatedly ___ with vague promises of a call back.",
+        "answers": [
+          "fobbed off"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-fritter-away",
+    "level": "C2",
+    "kind": "phrasal",
+    "topic": "Mục tiêu",
+    "term": "fritter away",
+    "meaning": "phung phí dần tiền, thời gian hoặc cơ hội vào việc vụn vặt",
+    "note": "Cụm có sắc thái phê phán, ngụ ý nguồn lực mất dần qua nhiều việc nhỏ.",
+    "gaps": [
+      {
+        "sentence": "Small, unplanned purchases can ___ a substantial part of the budget.",
+        "answers": [
+          "fritter away"
+        ]
+      },
+      {
+        "sentence": "He had ___ most of the afternoon on emails that could have waited.",
+        "answers": [
+          "frittered away"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-ferret-out",
+    "level": "C2",
+    "kind": "phrasal",
+    "topic": "Khoa học",
+    "term": "ferret out",
+    "meaning": "lần tìm ra thông tin khó thấy bằng cách truy xét kỹ",
+    "note": "Không trang trọng, gợi việc kiên trì lần theo dấu vết.",
+    "gaps": [
+      {
+        "sentence": "The archivist had to ___ records that had been filed under several different names.",
+        "answers": [
+          "ferret out"
+        ]
+      },
+      {
+        "sentence": "After weeks of comparing accounts, the reporter finally ___ the source of the discrepancy.",
+        "answers": [
+          "ferreted out"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-a-moot-point",
+    "level": "C2",
+    "kind": "expression",
+    "topic": "Tranh luận",
+    "term": "a moot point",
+    "meaning": "một điểm còn tranh cãi hoặc không còn ảnh hưởng thực tế, tùy ngữ cảnh",
+    "note": "Hai nghĩa đều tồn tại. Hai ví dụ này dùng nghĩa vấn đề đã mất tính thực tiễn.",
+    "gaps": [
+      {
+        "sentence": "Whether the old plan would have succeeded is now ___: the site has already been sold.",
+        "answers": [
+          "a moot point"
+        ]
+      },
+      {
+        "sentence": "It became ___ once the deadline passed and no applications could be accepted.",
+        "answers": [
+          "a moot point"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-the-thin-end-of-the-wedge",
+    "level": "C2",
+    "kind": "expression",
+    "topic": "Xã hội",
+    "term": "the thin end of the wedge",
+    "meaning": "bước mở đầu nhỏ có thể dẫn tới thay đổi lớn thường không mong muốn",
+    "note": "Thành ngữ thiên về tiếng Anh Anh, thường xuất hiện trong lập luận cảnh báo.",
+    "gaps": [
+      {
+        "sentence": "Critics saw the temporary restriction as ___, fearing broader limits would follow.",
+        "answers": [
+          "the thin end of the wedge"
+        ]
+      },
+      {
+        "sentence": "Some argued that the one-off exception was ___ and would soon become routine.",
+        "answers": [
+          "the thin end of the wedge"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-a-counsel-of-despair",
+    "level": "C2",
+    "kind": "expression",
+    "topic": "Tranh luận",
+    "term": "a counsel of despair",
+    "meaning": "lập luận xuất phát từ sự tuyệt vọng, coi việc cố gắng là vô ích",
+    "note": "Cụm trang trọng, thường dùng khi bác bỏ kết luận bi quan hoặc chủ trương buông xuôi.",
+    "gaps": [
+      {
+        "sentence": "Declaring the system beyond repair struck the reformers as ___ rather than serious advice.",
+        "answers": [
+          "a counsel of despair"
+        ]
+      },
+      {
+        "sentence": "To treat every setback as proof that change is impossible is ___.",
+        "answers": [
+          "a counsel of despair"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "c2-move-the-goalposts",
+    "level": "C2",
+    "kind": "expression",
+    "topic": "Công việc",
+    "term": "move the goalposts",
+    "meaning": "thay đổi tiêu chí khi người khác đã cố đạt mục tiêu",
+    "note": "Thường có ý chê việc thay đổi luật giữa chừng làm cho mục tiêu khó đạt hơn.",
+    "gaps": [
+      {
+        "sentence": "The team accused the sponsors of trying to ___ after the original targets had been met.",
+        "answers": [
+          "move the goalposts"
+        ]
+      },
+      {
+        "sentence": "Reviewers had ___ yet again, demanding a new metric after the agreed one was satisfied.",
+        "answers": [
+          "moved the goalposts"
+        ]
+      }
+    ]
+  }
+]

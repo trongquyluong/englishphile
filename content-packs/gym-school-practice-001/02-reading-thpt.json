@@ -1,0 +1,259 @@
+{
+  "sourceCollection": {
+    "name": "Englishphile biên soạn · Đọc hiểu THPT",
+    "description": "Ngữ liệu và câu hỏi nguyên bản. Bản chờ duyệt theo ma trận Gym.",
+    "originalFileName": "02-reading-thpt.json",
+    "sourceType": "MANUAL",
+    "copyrightNote": "Englishphile tự biên soạn."
+  },
+  "problems": [
+    {
+      "slug": "gym-reading-thpt-flood-access-map-v1",
+      "title": "Mapping the streets after a flood",
+      "skillType": "READING",
+      "questionType": "READING_MCQ",
+      "difficulty": "CHUYEN",
+      "statement": "Đọc bài và chọn tiêu đề sát nhất cho mỗi đoạn. Có tiêu đề thừa.",
+      "estimatedMinutes": 16,
+      "topics": [
+        "THPT",
+        "Trung bình",
+        "Đô thị"
+      ],
+      "contentStatus": "NEEDS_REVIEW",
+      "isDiagnosticEligible": false,
+      "questions": [
+        {
+          "skillType": "READING",
+          "difficulty": "CHUYEN",
+          "type": "READING_MCQ",
+          "prompt": "Which heading best fits paragraph 1?",
+          "options": [
+            {
+              "id": "A",
+              "text": "How pollution changed the underground drains"
+            },
+            {
+              "id": "B",
+              "text": "Protecting details while publishing findings"
+            },
+            {
+              "id": "C",
+              "text": "What the road map left out"
+            },
+            {
+              "id": "D",
+              "text": "Finding a timetable that people could use"
+            },
+            {
+              "id": "E",
+              "text": "Replacing volunteers with professional engineers"
+            },
+            {
+              "id": "F",
+              "text": "Making sense of observations made at different times"
+            },
+            {
+              "id": "G",
+              "text": "Using early results to plan limited trials"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "C"
+          },
+          "explanation": "Đoạn 1. Bản đồ đóng đường không phản ánh các lối nhỏ và mức độ mất đường tiếp cận dịch vụ.",
+          "passage": "¶1. When the city of Delmere first mapped its flood-prone streets, its engineers relied on reports from public offices. Their maps described where main roads closed, but they rarely showed that people near a closed road might still reach shops and clinics through side lanes. The council asked three neighbourhood groups to document these small routes. Its purpose was to understand how flooding cut off access, a problem that a map of road closures alone could miss.\n\n¶2. The task was simple in principle: volunteers walked the same twenty routes after heavy rain and noted how far water had spread. In practice, the safest time for a walk varied with school hours, shift work, and tide cycles. Requiring reports at a fixed hour would have excluded the people who knew some areas best. The project therefore set a two-hour reporting window and asked each observer to record both the start time and the time of their last photograph.\n\n¶3. The comparison itself soon became difficult. A route that looked dry at eight might be flooded at nine even after rain stopped, because water continued moving through underground drains. Engineers initially treated conflicting reports as mistakes. After one volunteer recorded the changing depth beside a drain, the engineers began asking whether observations were really about the same moment before rejecting them. Time stamps became more valuable than an overall average.\n\n¶4. The council faced another decision when it published its findings. The team could have released photos with their exact coordinates, but some pictures showed people outside homes and clinics. Instead, it grouped the observations into areas large enough to obscure personal entrances. Readers could still understand which links in the walking network were unreliable, while details beyond the needs of the project stayed private.\n\n¶5. The pilot did not show whether the city needed higher walls or better drains across every district. It did show where a small investment, such as steps above a puddled entrance, might keep an essential connection open. The council therefore chose two sites for trial work and agreed to repeat the observations there the following winter before financing a wider programme.",
+          "metadata": {
+            "paragraphEvidence": "1",
+            "readingFocus": "main-idea",
+            "readingFormat": "MATCHING_HEADINGS"
+          }
+        },
+        {
+          "skillType": "READING",
+          "difficulty": "CHUYEN",
+          "type": "READING_MCQ",
+          "prompt": "Which heading best fits paragraph 2?",
+          "options": [
+            {
+              "id": "A",
+              "text": "How pollution changed the underground drains"
+            },
+            {
+              "id": "B",
+              "text": "Protecting details while publishing findings"
+            },
+            {
+              "id": "C",
+              "text": "What the road map left out"
+            },
+            {
+              "id": "D",
+              "text": "Finding a timetable that people could use"
+            },
+            {
+              "id": "E",
+              "text": "Replacing volunteers with professional engineers"
+            },
+            {
+              "id": "F",
+              "text": "Making sense of observations made at different times"
+            },
+            {
+              "id": "G",
+              "text": "Using early results to plan limited trials"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "D"
+          },
+          "explanation": "Đoạn 2. Khung hai giờ cho phép người có lịch học và lịch làm khác nhau gửi quan sát.",
+          "passage": "¶1. When the city of Delmere first mapped its flood-prone streets, its engineers relied on reports from public offices. Their maps described where main roads closed, but they rarely showed that people near a closed road might still reach shops and clinics through side lanes. The council asked three neighbourhood groups to document these small routes. Its purpose was to understand how flooding cut off access, a problem that a map of road closures alone could miss.\n\n¶2. The task was simple in principle: volunteers walked the same twenty routes after heavy rain and noted how far water had spread. In practice, the safest time for a walk varied with school hours, shift work, and tide cycles. Requiring reports at a fixed hour would have excluded the people who knew some areas best. The project therefore set a two-hour reporting window and asked each observer to record both the start time and the time of their last photograph.\n\n¶3. The comparison itself soon became difficult. A route that looked dry at eight might be flooded at nine even after rain stopped, because water continued moving through underground drains. Engineers initially treated conflicting reports as mistakes. After one volunteer recorded the changing depth beside a drain, the engineers began asking whether observations were really about the same moment before rejecting them. Time stamps became more valuable than an overall average.\n\n¶4. The council faced another decision when it published its findings. The team could have released photos with their exact coordinates, but some pictures showed people outside homes and clinics. Instead, it grouped the observations into areas large enough to obscure personal entrances. Readers could still understand which links in the walking network were unreliable, while details beyond the needs of the project stayed private.\n\n¶5. The pilot did not show whether the city needed higher walls or better drains across every district. It did show where a small investment, such as steps above a puddled entrance, might keep an essential connection open. The council therefore chose two sites for trial work and agreed to repeat the observations there the following winter before financing a wider programme.",
+          "metadata": {
+            "paragraphEvidence": "2",
+            "readingFocus": "main-idea",
+            "readingFormat": "MATCHING_HEADINGS"
+          }
+        },
+        {
+          "skillType": "READING",
+          "difficulty": "CHUYEN",
+          "type": "READING_MCQ",
+          "prompt": "Which heading best fits paragraph 3?",
+          "options": [
+            {
+              "id": "A",
+              "text": "How pollution changed the underground drains"
+            },
+            {
+              "id": "B",
+              "text": "Protecting details while publishing findings"
+            },
+            {
+              "id": "C",
+              "text": "What the road map left out"
+            },
+            {
+              "id": "D",
+              "text": "Finding a timetable that people could use"
+            },
+            {
+              "id": "E",
+              "text": "Replacing volunteers with professional engineers"
+            },
+            {
+              "id": "F",
+              "text": "Making sense of observations made at different times"
+            },
+            {
+              "id": "G",
+              "text": "Using early results to plan limited trials"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "F"
+          },
+          "explanation": "Đoạn 3. Báo cáo trái ngược có thể mô tả các thời điểm khác nhau sau mưa.",
+          "passage": "¶1. When the city of Delmere first mapped its flood-prone streets, its engineers relied on reports from public offices. Their maps described where main roads closed, but they rarely showed that people near a closed road might still reach shops and clinics through side lanes. The council asked three neighbourhood groups to document these small routes. Its purpose was to understand how flooding cut off access, a problem that a map of road closures alone could miss.\n\n¶2. The task was simple in principle: volunteers walked the same twenty routes after heavy rain and noted how far water had spread. In practice, the safest time for a walk varied with school hours, shift work, and tide cycles. Requiring reports at a fixed hour would have excluded the people who knew some areas best. The project therefore set a two-hour reporting window and asked each observer to record both the start time and the time of their last photograph.\n\n¶3. The comparison itself soon became difficult. A route that looked dry at eight might be flooded at nine even after rain stopped, because water continued moving through underground drains. Engineers initially treated conflicting reports as mistakes. After one volunteer recorded the changing depth beside a drain, the engineers began asking whether observations were really about the same moment before rejecting them. Time stamps became more valuable than an overall average.\n\n¶4. The council faced another decision when it published its findings. The team could have released photos with their exact coordinates, but some pictures showed people outside homes and clinics. Instead, it grouped the observations into areas large enough to obscure personal entrances. Readers could still understand which links in the walking network were unreliable, while details beyond the needs of the project stayed private.\n\n¶5. The pilot did not show whether the city needed higher walls or better drains across every district. It did show where a small investment, such as steps above a puddled entrance, might keep an essential connection open. The council therefore chose two sites for trial work and agreed to repeat the observations there the following winter before financing a wider programme.",
+          "metadata": {
+            "paragraphEvidence": "3",
+            "readingFocus": "main-idea",
+            "readingFormat": "MATCHING_HEADINGS"
+          }
+        },
+        {
+          "skillType": "READING",
+          "difficulty": "CHUYEN",
+          "type": "READING_MCQ",
+          "prompt": "Which heading best fits paragraph 4?",
+          "options": [
+            {
+              "id": "A",
+              "text": "How pollution changed the underground drains"
+            },
+            {
+              "id": "B",
+              "text": "Protecting details while publishing findings"
+            },
+            {
+              "id": "C",
+              "text": "What the road map left out"
+            },
+            {
+              "id": "D",
+              "text": "Finding a timetable that people could use"
+            },
+            {
+              "id": "E",
+              "text": "Replacing volunteers with professional engineers"
+            },
+            {
+              "id": "F",
+              "text": "Making sense of observations made at different times"
+            },
+            {
+              "id": "G",
+              "text": "Using early results to plan limited trials"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "B"
+          },
+          "explanation": "Đoạn 4. Công bố theo khu vực để giảm khả năng nhận ra nhà hoặc người trong ảnh.",
+          "passage": "¶1. When the city of Delmere first mapped its flood-prone streets, its engineers relied on reports from public offices. Their maps described where main roads closed, but they rarely showed that people near a closed road might still reach shops and clinics through side lanes. The council asked three neighbourhood groups to document these small routes. Its purpose was to understand how flooding cut off access, a problem that a map of road closures alone could miss.\n\n¶2. The task was simple in principle: volunteers walked the same twenty routes after heavy rain and noted how far water had spread. In practice, the safest time for a walk varied with school hours, shift work, and tide cycles. Requiring reports at a fixed hour would have excluded the people who knew some areas best. The project therefore set a two-hour reporting window and asked each observer to record both the start time and the time of their last photograph.\n\n¶3. The comparison itself soon became difficult. A route that looked dry at eight might be flooded at nine even after rain stopped, because water continued moving through underground drains. Engineers initially treated conflicting reports as mistakes. After one volunteer recorded the changing depth beside a drain, the engineers began asking whether observations were really about the same moment before rejecting them. Time stamps became more valuable than an overall average.\n\n¶4. The council faced another decision when it published its findings. The team could have released photos with their exact coordinates, but some pictures showed people outside homes and clinics. Instead, it grouped the observations into areas large enough to obscure personal entrances. Readers could still understand which links in the walking network were unreliable, while details beyond the needs of the project stayed private.\n\n¶5. The pilot did not show whether the city needed higher walls or better drains across every district. It did show where a small investment, such as steps above a puddled entrance, might keep an essential connection open. The council therefore chose two sites for trial work and agreed to repeat the observations there the following winter before financing a wider programme.",
+          "metadata": {
+            "paragraphEvidence": "4",
+            "readingFocus": "main-idea",
+            "readingFormat": "MATCHING_HEADINGS"
+          }
+        },
+        {
+          "skillType": "READING",
+          "difficulty": "CHUYEN",
+          "type": "READING_MCQ",
+          "prompt": "Which heading best fits paragraph 5?",
+          "options": [
+            {
+              "id": "A",
+              "text": "How pollution changed the underground drains"
+            },
+            {
+              "id": "B",
+              "text": "Protecting details while publishing findings"
+            },
+            {
+              "id": "C",
+              "text": "What the road map left out"
+            },
+            {
+              "id": "D",
+              "text": "Finding a timetable that people could use"
+            },
+            {
+              "id": "E",
+              "text": "Replacing volunteers with professional engineers"
+            },
+            {
+              "id": "F",
+              "text": "Making sense of observations made at different times"
+            },
+            {
+              "id": "G",
+              "text": "Using early results to plan limited trials"
+            }
+          ],
+          "answer": {
+            "correctOptionId": "G"
+          },
+          "explanation": "Đoạn 5. Dữ liệu ban đầu gợi ý hai thử nghiệm và cần quan sát trước khi mở rộng.",
+          "passage": "¶1. When the city of Delmere first mapped its flood-prone streets, its engineers relied on reports from public offices. Their maps described where main roads closed, but they rarely showed that people near a closed road might still reach shops and clinics through side lanes. The council asked three neighbourhood groups to document these small routes. Its purpose was to understand how flooding cut off access, a problem that a map of road closures alone could miss.\n\n¶2. The task was simple in principle: volunteers walked the same twenty routes after heavy rain and noted how far water had spread. In practice, the safest time for a walk varied with school hours, shift work, and tide cycles. Requiring reports at a fixed hour would have excluded the people who knew some areas best. The project therefore set a two-hour reporting window and asked each observer to record both the start time and the time of their last photograph.\n\n¶3. The comparison itself soon became difficult. A route that looked dry at eight might be flooded at nine even after rain stopped, because water continued moving through underground drains. Engineers initially treated conflicting reports as mistakes. After one volunteer recorded the changing depth beside a drain, the engineers began asking whether observations were really about the same moment before rejecting them. Time stamps became more valuable than an overall average.\n\n¶4. The council faced another decision when it published its findings. The team could have released photos with their exact coordinates, but some pictures showed people outside homes and clinics. Instead, it grouped the observations into areas large enough to obscure personal entrances. Readers could still understand which links in the walking network were unreliable, while details beyond the needs of the project stayed private.\n\n¶5. The pilot did not show whether the city needed higher walls or better drains across every district. It did show where a small investment, such as steps above a puddled entrance, might keep an essential connection open. The council therefore chose two sites for trial work and agreed to repeat the observations there the following winter before financing a wider programme.",
+          "metadata": {
+            "paragraphEvidence": "5",
+            "readingFocus": "main-idea",
+            "readingFormat": "MATCHING_HEADINGS"
+          }
+        }
+      ]
+    }
+  ]
+}

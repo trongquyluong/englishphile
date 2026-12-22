@@ -16,7 +16,7 @@ export default async function AdminContestsPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-sm font-semibold text-accent">Quản trị</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Contests</h1>
+          <h1 className="page-title">Contests</h1>
           <p className="mt-2 text-sm text-ink-soft">Tạo đề thi cũ, contest luyện tập hoặc contest trực tiếp từ problem đã xuất bản.</p>
         </div>
         <Link href="/admin/contests/new" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-foreground px-4 text-sm font-semibold text-background">
@@ -25,7 +25,7 @@ export default async function AdminContestsPage() {
         </Link>
       </div>
 
-      <section className="surface overflow-hidden rounded-2xl">
+      <section className="ruled-list min-w-0 bg-panel">
         <div className="hidden border-b border-line px-5 py-3 text-xs font-semibold uppercase tracking-[0.08em] text-ink-soft lg:grid lg:grid-cols-[minmax(260px,1fr)_140px_120px_120px_110px_140px]">
           <span>Contest</span>
           <span>Type</span>

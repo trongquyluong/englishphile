@@ -1,10 +1,14 @@
+import { gymPracticeProblemWhere } from "@/lib/gym/publication";
 import { Prisma, type Difficulty, type ProblemStatus, type QuestionType, type SkillType } from "@prisma/client";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { EmptyState } from "@/components/common/EmptyState";
 import { ProblemFilters } from "@/components/problems/ProblemFilters";
 import { ProblemTable } from "@/components/problems/ProblemTable";
 import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
+import { legacyGymCatalogHref } from "@/lib/gym/catalog";
 import { difficultyOrder, questionTypeLabels, skillOrder } from "@/lib/labels";
+import { getPublicSourceAttribution } from "@/lib/problems/presentation";
 import type { ProblemListItem } from "@/lib/problem-types";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
@@ -20,6 +24,9 @@ function getParam(params: Record<string, string | string[] | undefined>, key: st
 
 export default async function ProblemsPage({ searchParams }: PageProps) {
   const params = await searchParams;
+  const listeningEnabled = isListeningLearnerEnabled();
+  const gymHref = legacyGymCatalogHref(params, listeningEnabled);
+  if (gymHref) redirect(gymHref);
   const user = await getCurrentUser();
 
   const q = getParam(params, "q");
@@ -27,21 +34,24 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   const type = getParam(params, "type");
   const mode = getParam(params, "mode");
   const difficulty = getParam(params, "difficulty");
+  const readingPool = (mode === "reading" || skill === "READING") && getParam(params, "readingPool") === "hsg" ? "hsg" : undefined;
   const topic = getParam(params, "topic");
   const statusFilter = getParam(params, "status") as ProblemStatus | undefined;
   const source = getParam(params, "source");
   const personalized = getParam(params, "personalized");
   const includeDrafts = getParam(params, "includeDrafts") === "1";
   const canManageContent = isContentAdminUser(user);
-  const listeningEnabled = isListeningLearnerEnabled();
+  if ((mode === "writing" || skill === "WRITING" || type === "WRITING_PROMPT") && !(canManageContent && includeDrafts)) {
+    redirect("/gym/writing");
+  }
   const afterParam = getParam(params, "after");
   const after = afterParam && afterParam.length <= 128 ? afterParam : undefined;
   const validQuestionTypes = Object.keys(questionTypeLabels) as QuestionType[];
   const hasActiveFilters = Boolean(
-    q || skill || type || mode || difficulty || topic || statusFilter || source || personalized || (canManageContent && includeDrafts),
+    q || skill || type || mode || difficulty || readingPool || topic || statusFilter || source || personalized || (canManageContent && includeDrafts),
   );
 
-  const where: Prisma.ProblemWhereInput = canManageContent && includeDrafts ? {} : { contentStatus: "PUBLISHED" };
+  const where: Prisma.ProblemWhereInput = canManageContent && includeDrafts ? {} : { contentStatus: "PUBLISHED", ...gymPracticeProblemWhere };
 
   if (mode === "reading") {
     where.skillType = "READING";
@@ -52,6 +62,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   } else if (mode === "use-of-english") {
     where.skillType = {
       in: [
+        "USE_OF_ENGLISH",
         "PRONUNCIATION",
         "MULTIPLE_CHOICE",
         "OPEN_CLOZE",
@@ -79,6 +90,8 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   if (difficulty && difficultyOrder.includes(difficulty as Difficulty)) {
     where.difficulty = difficulty as Difficulty;
   }
+
+  if (readingPool === "hsg") where.slug = { startsWith: "hsg-reading-" };
 
   if (topic) {
     where.problemTopics = { some: { topic: { slug: topic } } };
@@ -123,7 +136,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   }
 
   if (q) {
-    where.OR = [{ title: { contains: q } }, { statement: { contains: q } }];
+    where.OR = [{ title: { contains: q } }, { sourceTitle: { contains: q } }, { statement: { contains: q } }];
   }
 
   if (listeningEnabled && effectiveStatusFilter) {
@@ -248,7 +261,7 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
       status: "NOT_ATTEMPTED",
     }));
   const nextParams = new URLSearchParams();
-  for (const key of ["q", "skill", "type", "mode", "difficulty", "topic", "source", "status", "personalized", "includeDrafts"]) {
+  for (const key of ["q", "skill", "type", "mode", "difficulty", "readingPool", "topic", "source", "status", "personalized", "includeDrafts"]) {
     const value = getParam(params, key);
     if (value) nextParams.set(key, value);
   }
@@ -257,10 +270,10 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
   const hasMorePages = (listeningEnabled ? problems.length : (disabledProblems?.length ?? 0)) > 50;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[272px_minmax(0,1fr)] lg:items-start">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[272px_minmax(0,1fr)] lg:items-start">
       <ProblemFilters
         topics={safeTopics}
-        sources={safeSources}
+        sources={canManageContent ? safeSources : safeSources.filter((item) => getPublicSourceAttribution(item))}
         listeningEnabled={listeningEnabled}
         hasActiveFilters={hasActiveFilters}
         values={{
@@ -272,15 +285,16 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
           status: effectiveStatusFilter,
           source,
           mode,
+          readingPool,
           personalized,
           includeDrafts: includeDrafts ? "1" : undefined,
         }}
         showContentToggle={Boolean(canManageContent)}
       />
       <section className="grid min-w-0 gap-4">
-        <header className="rounded-2xl border border-line bg-paper px-5 py-6 sm:px-6">
+        <header className="page-intro">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-sm font-semibold text-accent">Kho luyện tập</p>
+            <Link href="/gym" className="text-sm font-semibold text-accent-strong hover:underline">Về Gym</Link>
             <p className="text-xs font-medium text-ink-soft tabular-nums">
               {items.length > 0
                 ? hasMorePages
@@ -289,10 +303,22 @@ export default async function ProblemsPage({ searchParams }: PageProps) {
                 : "0 bài phù hợp"}
             </p>
           </div>
-          <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight">Duyệt bài theo kỹ năng</h1>
+          <h1 className="page-title">Kho bài luyện</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-ink-soft">
             Lọc Reading, Writing{listeningEnabled ? ", Listening" : ""} hoặc Use of English theo dạng bài, trình độ B2–HSG và trạng thái luyện tập.
           </p>
+          {mode === "reading" || skill === "READING" ? (
+            <nav className="mt-4 flex flex-wrap gap-2" aria-label="Kho bài Reading">
+              {[
+                ["", "Kho đọc hiểu Gym"],
+                ["hsg", "Luyện đề HSG"],
+              ].map(([pool, label]) => (
+                <Link key={label} href={pool ? "/problems?mode=reading&readingPool=" + pool : "/gym/reading"}
+                  aria-current={pool && readingPool === pool ? "page" : undefined}
+                  className="btn btn-secondary btn-sm">{label}</Link>
+              ))}
+            </nav>
+          ) : null}
           {!listeningEnabled ? <p className="mt-4 text-sm text-ink-soft">Gợi ý và trạng thái cá nhân tạm thời chưa khả dụng. Một số bài và bộ lọc có thể chưa hiển thị; mỗi bài hiện tối đa hai topic.</p> : null}
           {!listeningEnabled && !selectedTopicAvailable ? <p className="mt-4 text-sm text-ink-soft">Topic đã chọn không khả dụng trong phạm vi hiển thị. Hãy chọn topic khác.</p> : null}
           {!listeningEnabled && (disabledProblems?.length ?? 0) > 50 ? <p className="mt-4 text-sm text-ink-soft">Kết quả có thể chưa đầy đủ; hãy xem trang tiếp theo hoặc thu hẹp bộ lọc.</p> : null}

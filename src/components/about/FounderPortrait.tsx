@@ -13,10 +13,10 @@ export function FounderPortrait() {
 
   if (photoMissing) {
     return (
-      <div className="grid aspect-[4/5] w-full place-items-center rounded-3xl border border-line bg-panel-muted p-6">
+      <div className="grid aspect-[4/5] w-full place-items-center rounded-xl border border-line bg-panel-muted p-6">
         <div className="grid justify-items-center gap-2 text-center text-ink-soft">
           <ImageOff className="size-6" aria-hidden="true" />
-          <p className="text-sm leading-6">Ảnh founder sẽ được cập nhật sau.</p>
+          <p className="text-sm leading-6">Lương Trọng Quý</p>
         </div>
       </div>
     );
@@ -28,7 +28,8 @@ export function FounderPortrait() {
       alt="Lương Trọng Quý, người sáng lập Englishphile"
       width={640}
       height={800}
-      className="aspect-[4/5] w-full rounded-3xl object-cover"
+      sizes="(max-width: 360px) 75vw, 272px"
+      className="aspect-[4/5] w-full rounded-xl object-cover"
       onError={() => setPhotoMissing(true)}
     />
   );

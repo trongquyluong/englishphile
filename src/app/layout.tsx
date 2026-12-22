@@ -1,9 +1,16 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Lexend } from "next/font/google";
+import localFont from "next/font/local";
+import { SafeAnalytics } from "@/components/analytics/SafeAnalytics";
 import { AppShell } from "@/components/layout/AppShell";
 import { examPreferenceBootstrap } from "@/components/exam/exam-preferences";
-import { getCurrentUser } from "@/lib/auth/session";
+import { isAuthEmailFlowsEnabled } from "@/lib/auth/policy";
+import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
+import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
+import { initializeThemeScript } from "@/lib/theme-preference";
+import { privateRobots, siteOrigin } from "@/lib/site-indexing";
+import { getUserVocabularySummary } from "@/lib/vocabulary/progress-service";
 import "./globals.css";
 
 const lexend = Lexend({
@@ -16,19 +23,18 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-function getMetadataBase() {
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
-  if (!appUrl) return undefined;
-
-  try {
-    return new URL(appUrl);
-  } catch {
-    return undefined;
-  }
-}
+const editorialSerif = localFont({
+  src: "./fonts/englishphile-serif.woff2",
+  variable: "--font-editorial",
+  weight: "400 700",
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
+  fallback: ["Times New Roman", "serif"],
+});
 
 export const metadata: Metadata = {
-  metadataBase: getMetadataBase(),
+  robots: privateRobots,
+  metadataBase: new URL(siteOrigin),
   title: {
     default: "Englishphile",
     template: "%s | Englishphile",
@@ -49,19 +55,31 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const user = await getCurrentUser();
-  const diagnosticCompleted = user ? await hasCompletedDiagnostic(user.id) : false;
+  const [diagnosticCompleted, vocabularySummary] = user ? await Promise.all([
+    hasCompletedDiagnostic(user.id),
+    getUserVocabularySummary(user.id).catch(() => null),
+  ]) : [false, null];
+  const canAdmin = isContentAdminUser(user);
+  const showUnverifiedEmailReminder = Boolean(user && user.emailVerifiedAt === null && !canAdmin && isAuthEmailFlowsEnabled());
 
   return (
     <html
       lang="vi"
       suppressHydrationWarning
-      className={`${lexend.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${lexend.variable} ${geistMono.variable} ${editorialSerif.variable} h-full antialiased`}
     >
-      <head><script dangerouslySetInnerHTML={{ __html: examPreferenceBootstrap }} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: initializeThemeScript + examPreferenceBootstrap }} /></head>
       <body className="min-h-full">
-        <AppShell user={user} showDiagnosticLink={!diagnosticCompleted}>
+        <AppShell
+          user={user ? { id: user.id, displayName: user.displayName, role: user.role } : null}
+          vocabularyDueCount={vocabularySummary?.dueCount ?? 0}
+          canAdmin={canAdmin}
+          showUnverifiedEmailReminder={showUnverifiedEmailReminder}
+          showDiagnosticLink={!diagnosticCompleted || Boolean(user && pilotLearnerAllowed(user.id))}
+        >
           {children}
         </AppShell>
+        <SafeAnalytics />
       </body>
     </html>
   );

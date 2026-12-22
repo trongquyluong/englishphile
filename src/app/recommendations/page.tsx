@@ -6,7 +6,6 @@ import { requireUser } from "@/lib/auth/session";
 import { getRecommendedProblemsForStudent } from "@/lib/analytics/recommendations";
 import { getActiveLearningRecommendations, hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { getStudentWrongQuestionStats } from "@/lib/analytics/student";
-import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
 
@@ -32,25 +31,16 @@ export default async function RecommendationsPage() {
     ...fallbackProblems.filter((problem) => !profileProblemIds.has(problem.id)),
   ].slice(0, 10);
 
-  const wrongProblemIds = [...new Set(wrongQuestions.map((question) => question.problemId))];
-  const retryProblems = wrongProblemIds.length
-    ? await prisma.problem.findMany({
-        where: { id: { in: wrongProblemIds }, contentStatus: "PUBLISHED" },
-        select: { id: true, slug: true },
-      })
-    : [];
-  const retryById = new Map(retryProblems.map((problem) => [problem.id, problem.slug]));
-
   return (
     <div className="grid gap-6">
-      <section className="surface rounded-2xl p-6">
+      <section className="page-intro">
         <div className="flex items-start gap-4">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-strong">
             <Sparkles className="size-5" aria-hidden="true" />
           </span>
           <div>
             <p className="text-sm font-semibold text-accent">Bài nên luyện hôm nay</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Gợi ý cá nhân hóa</h1>
+            <h1 className="page-title">Gợi ý cá nhân hóa</h1>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-ink-soft">
               Các gợi ý dựa trên bài kiểm tra đầu vào, kỹ năng yếu, chủ đề yếu và những câu bạn từng làm sai.
             </p>
@@ -58,7 +48,7 @@ export default async function RecommendationsPage() {
         </div>
       </section>
 
-      <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <section aria-label="Bài luyện được gợi ý" className="ruled-list bg-panel">
         {mergedProblems.map((problem) => (
           <Link key={problem.id} href={`/problems/${problem.slug}`} className="surface surface-hover rounded-2xl p-5">
             <div className="flex items-start justify-between gap-3">
@@ -92,15 +82,15 @@ export default async function RecommendationsPage() {
         ) : null}
       </section>
 
-      <section className="surface rounded-2xl p-5">
+      <section className="index-filter">
         <div className="flex items-center gap-2">
           <TriangleAlert className="size-5 text-warning" aria-hidden="true" />
           <h2 className="text-lg font-semibold">Ôn lỗi sai gần đây</h2>
         </div>
         <div className="mt-4 grid gap-2">
           {wrongQuestions.map((question) => (
-            <Link key={question.id} href={retryById.get(question.problemId) ? `/problems/${retryById.get(question.problemId)}` : "/wrong-questions"} className="rounded-xl bg-white px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
-              <span className="font-semibold">{question.problemTitle}</span>
+            <Link key={question.id} href={question.current ? `/problems/${question.current.problem.slug}` : `/submissions/${question.submissionId}`} className="rounded-xl bg-panel px-3 py-3 text-sm shadow-[inset_0_0_0_1px_var(--line)]">
+              <span className="font-semibold">{question.current?.problem.title ?? "Câu hỏi từ lượt đã nộp"}</span>
               <span className="text-ink-soft"> · Ôn lại câu từng làm sai.</span>
             </Link>
           ))}

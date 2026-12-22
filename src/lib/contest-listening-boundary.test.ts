@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({ prisma: { contest: { findFirst: mocks.findFirst } } }));
 import { findContestByIdOrSlug } from "@/lib/contests";
 
-const safeProblem = { skillType: "READING", questionType: "READING_MCQ", questions: [{ skillType: "READING", type: "READING_MCQ", metadata: null }] };
+const safeProblem = { contentStatus: "PUBLISHED", skillType: "READING", questionType: "READING_MCQ", questions: [{ contentStatus: "PUBLISHED", skillType: "READING", type: "READING_MCQ", metadata: null }] };
 const safeSection = { skillType: "READING", audioUrl: null, transcript: null, metadata: null, questions: [{ type: "READING_MCQ", metadata: null }] };
 const safeContest = { problems: [{ problem: safeProblem }], sections: [safeSection] };
 
@@ -14,7 +14,7 @@ describe("learner contest Listening boundary", () => {
 
   it.each([
     ["linked problem", { problems: [{ problem: { ...safeProblem, skillType: "LISTENING" } }], sections: [] }],
-    ["mixed linked child", { problems: [{ problem: { ...safeProblem, questions: [{ skillType: "READING", type: "LISTENING_MCQ", metadata: null }] } }], sections: [] }],
+    ["mixed linked child", { problems: [{ problem: { ...safeProblem, questions: [{ contentStatus: "PUBLISHED", skillType: "READING", type: "LISTENING_MCQ", metadata: null }] } }], sections: [] }],
     ["standalone section", { problems: [], sections: [{ ...safeSection, skillType: "LISTENING" }] }],
     ["standalone child", { problems: [], sections: [{ ...safeSection, questions: [{ type: "LISTENING_SHORT_ANSWER", metadata: null }] }] }],
     ["legacy section audio", { problems: [], sections: [{ ...safeSection, audioUrl: "/legacy.mp3" }] }],

@@ -3,8 +3,7 @@ import "server-only";
 import type { ContestWithProblems } from "@/lib/contests";
 import type { LearnerContestQuestionResult, LearnerContestResult } from "@/lib/dto/contest-attempt";
 import { learnerFeedbackForCorrectness, normalizeLearnerExplanation } from "@/lib/dto/submission";
-import { gradedReviewKey } from "@/lib/graded-review-key";
-import type { QuestionType, Prisma } from "@prisma/client";
+import type { QuestionType } from "@prisma/client";
 import type { ListeningTranscriptReviewDTO } from "@/lib/listening-transcript-review";
 import type { Option, SubmissionResultPayload } from "@/lib/problem-types";
 import { normalizeReviewStudentAnswer } from "@/lib/submission-review-data";
@@ -24,8 +23,6 @@ type CurrentQuestion = {
   updatedAt: Date;
   prompt: string | null;
   type: QuestionType;
-  answer?: Prisma.JsonValue;
-  answerJson?: Prisma.JsonValue;
   options?: unknown;
   optionsJson?: unknown;
   passage?: string | null;
@@ -65,32 +62,31 @@ export function buildContestReviewSections(
       // IDs, authored prompts and available revision timestamps match the saved review.
       const same = !closed && current && current.updatedAt <= submittedAt &&
         current.type === item.type && (current.prompt ?? "") === (item.prompt ?? "");
-      const explanation = same && allowExplanations ? normalizeLearnerExplanation(current.explanation) : null;
-      const key = saved.version === 2 || item.reviewKey ? item.reviewKey : same
-        ? gradedReviewKey({ type: current.type, answer: current.answer ?? current.answerJson ?? null,
-          options: current.options ?? current.optionsJson, explanation: current.explanation ?? null })
-        : undefined;
+      const key = item.reviewKey;
+      const unavailable = !key && saved.version === 1;
+      const explanation = !unavailable && same && allowExplanations ? normalizeLearnerExplanation(current.explanation) : null;
       return {
         question: {
           id: item.questionId, number: questionNumber(item.prompt, offset + index + 1),
           prompt: item.prompt, rootWord: item.rootWord, type: item.type,
-          options: same ? readOptions(current.options ?? current.optionsJson) : [],
-          passage: same && !isListening(item.type) ? current.passage : undefined,
+          options: item.presentation?.options ?? (!unavailable && same ? readOptions(current.options ?? current.optionsJson) : []),
+          passage: item.presentation?.passage ?? (!unavailable && same && !isListening(item.type) ? current.passage : undefined),
         },
-        matched: Boolean(same),
+        matched: !unavailable && Boolean(same),
         answer: {
           questionId: item.questionId, isCorrect: item.isCorrect,
           studentAnswer: normalizeReviewStudentAnswer(item.studentAnswer),
           feedback: learnerFeedbackForCorrectness(item.isCorrect),
           ...(explanation ? { explanation } : {}),
           ...key,
+          ...(unavailable ? { reviewUnavailable: true } : {}),
         },
       };
     });
     offset += results.length;
     const questions = entries.map((entry) => entry.question);
     const canShowSectionPassage = entries.length > 0 && entries.every((entry) => entry.matched && !isListening(entry.question.type));
-    const passages = passage?.trim() && canShowSectionPassage
+    const passages = passage?.trim() && canShowSectionPassage && !questions.some((question) => question.passage)
       ? [{ text: passage, questionIds: questions.map((question) => question.id) }]
       : collectPassages(questions);
     return {

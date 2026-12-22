@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const hooks = vi.hoisted(() => ({ values: [] as unknown[], cursor: 0 }));
 vi.mock("react", async (original) => ({
   ...(await original<typeof import("react")>()),
+  useEffect: () => {},
+  useRef: (value: unknown) => ({ current: value }),
   useMemo: (value: () => unknown) => value(),
+  useCallback: (value: unknown) => value,
   useSyncExternalStore: () => null,
   useState: (initial: unknown) => {
     const index = hooks.cursor++;
@@ -35,14 +38,18 @@ const success = { submissionId: "saved-1", status: "ACCEPTED", score: 1, total: 
 
 function render(kind: "random" | "single") {
   hooks.cursor = 0;
-  return kind === "random" ? PracticeClient({ questions: [question] }) : ProblemClient({ problem, history: [], isAuthenticated: true, ...{ questionSetVersion: "a".repeat(64) } });
+  return kind === "random" ? PracticeClient({ questionSetVersion: "fixture-revision", questions: [question] }) : ProblemClient({ problem, history: [], isAuthenticated: true, ...{ questionSetVersion: "a".repeat(64) } });
 }
 function submit(tree: unknown) {
+  const toolbar = findElements(tree, element => typeof element.type === "function" && (element.type as { name?: string }).name === "GymPracticeToolbar")[0];
+  if (toolbar) return (toolbar.props[toolbar.props.pending ? "onSubmit" : "onConfirm"] as () => Promise<void>)();
   const button = findElements(tree, (element) => element.type === "button" && typeof element.props.onClick === "function" && element.props.disabled !== undefined).at(-1);
   expect(button).toBeDefined();
   return (button!.props.onClick as () => Promise<void>)();
 }
 function disabled(tree: unknown) {
+  const toolbar = findElements(tree, element => typeof element.type === "function" && (element.type as { name?: string }).name === "GymPracticeToolbar")[0];
+  if (toolbar) return toolbar.props.isSubmitting || !toolbar.props.canSubmit;
   return findElements(tree, (element) => element.type === "button" && element.props.disabled !== undefined).at(-1)?.props.disabled;
 }
 function enterAnswer(tree: unknown) {
@@ -83,10 +90,10 @@ it("sends the rendered question-set version and asks for reload when it becomes 
   vi.restoreAllMocks();
   vi.stubGlobal("window", { sessionStorage: { setItem: vi.fn(), removeItem: vi.fn(), getItem: vi.fn() } });
   const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(JSON.stringify({ code: "QUESTION_SET_CHANGED" }), { status: 409 }));
-  enterAnswer(render("single"));
-  await submit(render("single"));
-  expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).questionSetVersion).toBe("a".repeat(64));
-  const alert = findElements(render("single"), (element) => element.props.role === "alert")[0];
+  enterAnswer(render("random"));
+  await submit(render("random"));
+  expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).questionSetVersion).toBe("fixture-revision");
+  const alert = findElements(render("random"), (element) => element.props.role === "alert")[0];
   expect(JSON.stringify(alert.props.children)).toContain("tải lại");
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
@@ -107,7 +114,93 @@ it("reuses the same frozen attempt after a response is lost", async () => {
   expect(second).toEqual(first);
 });
 
-it("reopens an owned saved submission from the history tab and displays its authored explanation", async () => {
+it("reuses the exact same attemptId and preserves answers after 503 even if sessionStorage returns null", async () => {
+  hooks.values = []; hooks.cursor = 0;
+  vi.restoreAllMocks();
+  vi.stubGlobal("window", { sessionStorage: { setItem: vi.fn(), getItem: vi.fn(() => null), removeItem: vi.fn() } });
+  const fetchMock = vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(new Response(JSON.stringify({ code: "SUBMISSION_RETRYABLE", retryable: true, error: "Hệ thống đang bận" }), { status: 503 }))
+    .mockResolvedValueOnce(new Response(JSON.stringify(success), { status: 200 }));
+
+  enterAnswer(render("single"));
+  await submit(render("single"));
+
+  const after503 = render("single");
+  const alert = findElements(after503, (element) => element.props.role === "alert")[0];
+  expect(alert).toBeDefined();
+  expect(JSON.stringify(alert.props.children)).toContain("giữ nguyên");
+
+  await submit(after503);
+  const first = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+  const second = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+  expect(first.attemptId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(second).toEqual(first);
+  expect(second.answers).toEqual({ q1: "A" });
+  expect(findElements(render("single"), (element) => Boolean(element.props.review))).toHaveLength(1);
+});
+
+it("reuses the exact same attemptId after a request timeout and displays the committed result on retry", async () => {
+  hooks.values = []; hooks.cursor = 0;
+  vi.restoreAllMocks();
+  const storage = new Map<string, string>();
+  vi.stubGlobal("window", { sessionStorage: { setItem: (key: string, value: string) => storage.set(key, value), getItem: (key: string) => storage.get(key) ?? null, removeItem: (key: string) => storage.delete(key) } });
+  const abortError = Object.assign(new Error("The operation was aborted"), { name: "AbortError" });
+  const fetchMock = vi.spyOn(globalThis, "fetch")
+    .mockRejectedValueOnce(abortError)
+    .mockResolvedValueOnce(new Response(JSON.stringify(success), { status: 200 }));
+
+  enterAnswer(render("single"));
+  await submit(render("single"));
+
+  const afterTimeout = render("single");
+  const alert = findElements(afterTimeout, (element) => element.props.role === "alert")[0];
+  expect(alert).toBeDefined();
+  expect(JSON.stringify(alert.props.children)).toContain("quá thời gian chờ");
+
+  await submit(afterTimeout);
+  const first = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+  const second = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+  expect(first.attemptId).toMatch(/^[0-9a-f-]{36}$/);
+  expect(second).toEqual(first);
+  expect(findElements(render("single"), (element) => Boolean(element.props.review))).toHaveLength(1);
+});
+
+it("does not submit blindly without a persisted attemptId when sessionStorage throws", async () => {
+  hooks.values = []; hooks.cursor = 0;
+  vi.restoreAllMocks();
+  vi.stubGlobal("window", {
+    sessionStorage: {
+      setItem: vi.fn(() => { throw new Error("quota exceeded"); }),
+      getItem: vi.fn(() => null),
+      removeItem: vi.fn(),
+    },
+  });
+  const fetchMock = vi.spyOn(globalThis, "fetch");
+
+  enterAnswer(render("single"));
+  await submit(render("single"));
+  expect(fetchMock).not.toHaveBeenCalled();
+  const alerts = findElements(render("single"), (element) => element.props.role === "alert");
+  expect(alerts.some((alert) => JSON.stringify(alert.props.children).includes("lượt nộp"))).toBe(true);
+});
+
+it("shows conflict guidance on 409 ATTEMPT_CONFLICT without clearing answers", async () => {
+  hooks.values = []; hooks.cursor = 0;
+  vi.restoreAllMocks();
+  const storage = new Map<string, string>();
+  vi.stubGlobal("window", { sessionStorage: { setItem: (key: string, value: string) => storage.set(key, value), getItem: (key: string) => storage.get(key) ?? null, removeItem: (key: string) => storage.delete(key) } });
+  vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+    new Response(JSON.stringify({ code: "ATTEMPT_CONFLICT", error: "Lượt nộp không khớp." }), { status: 409 }),
+  );
+
+  enterAnswer(render("single"));
+  await submit(render("single"));
+  const alert = findElements(render("single"), (element) => element.props.role === "alert")[0];
+  expect(alert).toBeDefined();
+  expect(JSON.stringify(alert.props.children)).toContain("Lượt nộp không khớp");
+});
+
+it("reopens an owned saved submission from history below the result and displays its authored explanation", async () => {
   hooks.values = [];
   hooks.cursor = 0;
   vi.restoreAllMocks();
@@ -127,16 +220,12 @@ it("reopens an owned saved submission from the history tab and displays its auth
     hooks.cursor = 0;
     return ProblemClient({
       problem,
+      initialResult: success,
       history: [{ id: "saved-history-1", status: "Đã đúng", mode: "SINGLE_PROBLEM", score: 1, total: 1, createdAt: "2026-12-04T00:00:00.000Z" }],
       isAuthenticated: true,
       questionSetVersion: "a".repeat(64),
     });
   };
-  const initialTree = renderWithHistory();
-  const historyTabButton = findElements(initialTree, (el) => el.type === "button" && el.props.children === "Lịch sử nộp bài")[0];
-  expect(historyTabButton).toBeDefined();
-  (historyTabButton.props.onClick as () => void)();
-
   const historyTree = renderWithHistory();
   const reopenButton = findElements(historyTree, (el) => el.type === "button" && el.props.children === "Xem kết quả")[0];
   expect(reopenButton).toBeDefined();

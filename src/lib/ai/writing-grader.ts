@@ -1,6 +1,7 @@
 import "server-only";
 
 import { z } from "zod";
+import { TASK_ASSESSMENT } from "./writing-task-prompt";
 import {
   countWords,
   essayTypeOptions,
@@ -10,12 +11,15 @@ import {
   type WritingGradeResult,
 } from "@/lib/writing-grader-shared";
 
-export const DEFAULT_CLOUDFLARE_WRITING_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+export const DEFAULT_CLOUDFLARE_WRITING_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const FALLBACK_WRITING_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+const WORKERS_AI_MODEL_ID = /^@cf\/[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9._-]*$/;
 export const DEFAULT_WRITING_GLOBAL_DAILY_LIMIT = 15;
 const MAX_WRITING_GLOBAL_DAILY_LIMIT = 100;
 const CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4/accounts";
 const REQUEST_TIMEOUT_MS = 50_000;
 const MAX_OUTPUT_TOKENS = 2_000;
+const MAX_PROVIDER_RESPONSE_BYTES = 128_000;
 
 export const WRITING_RESULT_LIMITS = {
   criterionComment: 140,
@@ -49,13 +53,14 @@ export type WritingGraderErrorCode =
   | "PROVIDER_RATE_LIMITED"
   | "CONTENT_BLOCKED"
   | "INVALID_RESPONSE"
+  | "TIMEOUT"
   | "NETWORK_ERROR"
   | "PROVIDER_ERROR";
 
 export class WritingGraderError extends Error {
   code: WritingGraderErrorCode;
 
-  constructor(code: WritingGraderErrorCode, message: string) {
+  constructor(code: WritingGraderErrorCode, message: string, readonly finishReason?: SafeFinishReason) {
     super(message);
     this.name = "WritingGraderError";
     this.code = code;
@@ -78,7 +83,7 @@ export function getCloudflareApiToken(): string | null {
 export function getCloudflareWritingModel(): string | null {
   const configured = readEnvironmentValue("CLOUDFLARE_WRITING_MODEL");
   const model = configured ?? DEFAULT_CLOUDFLARE_WRITING_MODEL;
-  return model === DEFAULT_CLOUDFLARE_WRITING_MODEL ? model : null;
+  return model.length <= 120 && WORKERS_AI_MODEL_ID.test(model) ? model : null;
 }
 
 export function getWritingGlobalDailyLimit(): number | null {
@@ -96,13 +101,21 @@ export function getWritingGlobalDailyLimit(): number | null {
   return parsed;
 }
 
-export function isWritingGraderEnabled(): boolean {
+export function isWritingGraderEnabled(rateLimitExempt = false): boolean {
   return Boolean(
     getCloudflareAccountId() &&
       getCloudflareApiToken() &&
       getCloudflareWritingModel() &&
-      getWritingGlobalDailyLimit(),
+      (rateLimitExempt || getWritingGlobalDailyLimit()),
   );
+}
+
+export function writingGraderV2Enabled(): boolean {
+  return process.env.WRITING_GRADER_V2_ENABLED !== "0";
+}
+
+export function writingPracticeV2Enabled(): boolean {
+  return writingGraderV2Enabled();
 }
 
 export type WritingGradeInput = {
@@ -110,6 +123,11 @@ export type WritingGradeInput = {
   essayType: EssayType;
   targetWordCount: TargetWordCount;
   essayText: string;
+  bankWordTarget?: string | null;
+  writingFormat?: "paragraph" | "essay" | "letter" | "story" | "summary" | "report";
+  taskRubric?: string;
+  taskSource?: import("@/lib/writing-prompts").WritingSource;
+  taskAudience?: string;
 };
 
 const SYSTEM_PROMPT = `You are a strict but supportive English writing examiner for Vietnamese upper-secondary students preparing for "Chuyên Anh" specialized-school entrance exams and HSG (excellent student) English competitions.
@@ -636,20 +654,84 @@ function parseStructuredResult(value: unknown): StructuredResultParse {
   const text = extractJsonText(value);
   if (!text) return { parsed: false, reason: "empty" };
   try {
-    return { parsed: true, value: JSON.parse(text) };
+    return { parsed: true, value: parseUniqueJson(text) };
   } catch {
     return { parsed: false, reason: "json-decoding" };
   }
 }
 
-export async function gradeEssay(input: WritingGradeInput): Promise<WritingGradeResult> {
+function parseUniqueJson(text: string): unknown {
+  const value: unknown = JSON.parse(text);
+  // JSON.parse alone silently keeps the last value for duplicate object keys.
+  // Scan validated JSON tokens, so escaped keys are compared after decoding.
+  const stack: Array<Set<string> | null> = [];
+  for (const token of text.matchAll(/"(?:\\[\s\S]|[^"\\])*"\s*:?|[{}\[\]]/g)) {
+    const part = token[0].trimEnd();
+    if (part === "{") stack.push(new Set());
+    else if (part === "[") stack.push(null);
+    else if (part === "}" || part === "]") stack.pop();
+    else if (part.endsWith(":")) {
+      const key: string = JSON.parse(part.slice(0, -1));
+      const seen = stack.at(-1);
+      if (seen?.has(key)) throw new Error("Duplicate JSON key");
+      seen?.add(key);
+    }
+  }
+  return value;
+}
+
+async function readProviderEnvelope(response: Response): Promise<CloudflareResponse> {
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Missing provider response body");
+  const decoder = new TextDecoder();
+  let bytes = 0;
+  let text = "";
+  while (true) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    bytes += chunk.value.byteLength;
+    if (bytes > MAX_PROVIDER_RESPONSE_BYTES) {
+      await reader.cancel();
+      throw new Error("Provider response exceeded size limit");
+    }
+    text += decoder.decode(chunk.value, { stream: true });
+  }
+  return parseUniqueJson(text + decoder.decode()) as CloudflareResponse;
+}
+
+export type WritingProviderRequest = {
+  model?: string;
+  rateLimitExempt?: boolean;
+  authorizeFallback?: () => Promise<void>;
+};
+
+export async function requestWritingJson(
+  system: string, prompt: string, schema: object | null, maxOutputTokens = MAX_OUTPUT_TOKENS,
+  attempt: WritingProviderRequest = {},
+) {
   const accountId = getCloudflareAccountId();
   const apiToken = getCloudflareApiToken();
-  const model = getCloudflareWritingModel();
-  if (!accountId || !apiToken || !model || !getWritingGlobalDailyLimit()) {
+  const model = attempt.model ?? getCloudflareWritingModel();
+  if (!accountId || !apiToken || !model || !isWritingGraderEnabled(attempt.rateLimitExempt)) {
     throw new WritingGraderError("NOT_CONFIGURED", "Writing AI configuration is unavailable");
   }
+  const request = (selectedModel: string) => requestWritingModel({
+    accountId, apiToken, model: selectedModel, system, prompt, schema, maxOutputTokens,
+  });
+  try {
+    return await request(model);
+  } catch (error) {
+    if (model !== DEFAULT_CLOUDFLARE_WRITING_MODEL || !(error instanceof WritingGraderError) ||
+        !["PROVIDER_ERROR", "PROVIDER_RATE_LIMITED", "TIMEOUT", "NETWORK_ERROR"].includes(error.code)) throw error;
+    await attempt.authorizeFallback?.();
+    attempt.model = FALLBACK_WRITING_MODEL;
+    return request(FALLBACK_WRITING_MODEL);
+  }
+}
 
+async function requestWritingModel({ accountId, apiToken, model, system, prompt, schema, maxOutputTokens }: {
+  accountId: string; apiToken: string; model: string; system: string; prompt: string; schema: object | null; maxOutputTokens: number;
+}) {
   const url = `${CLOUDFLARE_API_BASE}/${encodeURIComponent(accountId)}/ai/run/${model}`;
 
   let response: Response;
@@ -662,23 +744,26 @@ export async function gradeEssay(input: WritingGradeInput): Promise<WritingGrade
       },
       body: JSON.stringify({
         messages: [
-          { role: "system", content: SYSTEM_PROMPT },
-          { role: "user", content: buildUserPrompt(input) },
+          { role: "system", content: system },
+          { role: "user", content: prompt },
         ],
-        response_format: {
+        response_format: schema === null ? undefined : {
           type: "json_schema",
-          json_schema: responseSchema,
+          json_schema: schema,
         },
         temperature: 0.2,
-        max_tokens: MAX_OUTPUT_TOKENS,
+        max_tokens: maxOutputTokens,
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-  } catch {
+  } catch (error) {
     // Never log thrown errors or request payloads here: either may contain
     // learner/provider data.
     logProviderDiagnostic("network-failure");
+    if (error instanceof Error && error.name === "TimeoutError") {
+      throw new WritingGraderError("TIMEOUT", "AI provider response timed out");
+    }
     throw new WritingGraderError("NETWORK_ERROR", "Could not reach the AI provider");
   }
 
@@ -698,8 +783,11 @@ export async function gradeEssay(input: WritingGradeInput): Promise<WritingGrade
 
   let data: CloudflareResponse;
   try {
-    data = (await response.json()) as CloudflareResponse;
-  } catch {
+    data = await readProviderEnvelope(response);
+  } catch (error) {
+    if (error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError")) {
+      throw new WritingGraderError("TIMEOUT", "AI provider response timed out");
+    }
     logProviderDiagnostic("unreadable-envelope");
     throw new WritingGraderError("INVALID_RESPONSE", "AI provider returned unreadable data");
   }
@@ -721,6 +809,10 @@ export async function gradeEssay(input: WritingGradeInput): Promise<WritingGrade
     });
     throw new WritingGraderError("CONTENT_BLOCKED", "AI provider blocked the response");
   }
+  if (extracted.finishReason === "length") {
+    logProviderDiagnostic("result-json-decoding-failure", { finishReason: "length" });
+    throw new WritingGraderError("INVALID_RESPONSE", "AI provider truncated the response", "length");
+  }
   if (!extracted.recognized) {
     logProviderDiagnostic("unreadable-envelope", {
       finishReason: extracted.finishReason,
@@ -739,13 +831,58 @@ export async function gradeEssay(input: WritingGradeInput): Promise<WritingGrade
     throw new WritingGraderError("INVALID_RESPONSE", "AI provider returned invalid JSON");
   }
 
-  const parsed = rawResultSchema.safeParse(parsedJson.value);
+  return { value: parsedJson.value, finishReason: extracted.finishReason, model };
+}
+
+const PRACTICE_PROMPT_V2 = `You grade English practice writing for Vietnamese students. Give estimated scores only.
+${TASK_ASSESSMENT}
+Use the practice rubric: content /9 (coverage, relevance and support), organization /9 (coherence for this task's genre),
+language /9 (meaning, word choice and grammar), and mechanics /3 (spelling, punctuation, capitals and formatting).
+For a summary, assess faithful selection and paraphrasing against the supplied source. Text summaries need key ideas, and data summaries need an overview and accurate comparisons. Do not require a personal view, invented causes or extra examples.
+Return exact scores in half-point steps. Use each criterion comment to explain the score.
+Write concise feedback in Vietnamese. Quote exact excerpts from the response only. If no excerpt is useful, leave detailedFeedback empty.
+Identify what to revise first. Offer specific practice steps and, if useful, a short revised example preserving the writer's meaning.
+Use warnings for substantive limitations including missing prompt or length guidance, incomplete or non-English work.
+Return only JSON adhering to the supplied keys and bounds.`;
+
+export async function gradeEssay(
+  input: WritingGradeInput, attempt?: WritingProviderRequest,
+): Promise<WritingGradeResult & { model: string }> {
+  const v2 = input.bankWordTarget !== undefined;
+  const response = await requestWritingJson(v2 ? PRACTICE_PROMPT_V2 : SYSTEM_PROMPT,
+    v2 ? JSON.stringify({
+      prompt: input.prompt, taskType: input.essayType === "other" ? null : input.essayType,
+      genre: input.writingFormat ?? (input.essayType === "other" ? null : "essay"),
+      ...(input.taskRubric ? { rubricAnchors: input.taskRubric, source: input.taskSource, audience: input.taskAudience } : {}),
+      recommendedLength: input.bankWordTarget, wordCount: countWords(input.essayText),
+      response: input.essayText,
+    }) : buildUserPrompt(input), responseSchema, MAX_OUTPUT_TOKENS, attempt);
+  const parsed = rawResultSchema.safeParse(response.value);
   if (!parsed.success) {
     logProviderDiagnostic("result-schema-validation-failure", {
-      finishReason: extracted.finishReason,
+      finishReason: response.finishReason,
     });
     throw new WritingGraderError("INVALID_RESPONSE", "AI provider returned an unexpected result shape");
   }
 
-  return normalizeResult(parsed.data);
+  if (v2) {
+    const criteria = parsed.data.criteria;
+    const valid = (Object.keys(CRITERIA_MAX) as Array<keyof typeof CRITERIA_MAX>).every(id => {
+      const score = criteria[id].score;
+      return score >= 0 && score <= CRITERIA_MAX[id] && Number.isInteger(score * 2);
+    });
+    if (!valid) throw new WritingGraderError("INVALID_RESPONSE", "AI provider returned invalid scores");
+    parsed.data.detailedFeedback = parsed.data.detailedFeedback.filter(({ quote }) =>
+      quote.length <= WRITING_RESULT_LIMITS.quote && input.essayText.includes(quote.trim()));
+  }
+  const result = normalizeResult(parsed.data);
+  if (v2 && (input.bankWordTarget === null || (!input.writingFormat && input.essayType === "other"))) {
+    const missing = [
+      ...(!input.writingFormat && input.essayType === "other" ? ["dạng bài"] : []),
+      ...(input.bankWordTarget === null ? ["mục tiêu số từ"] : []),
+    ];
+    result.warnings = [`Ngân hàng chưa nêu ${missing.join(" và ")}. Điểm dựa trên yêu cầu có trong đề.`,
+      ...result.warnings].slice(0, WRITING_RESULT_LIMITS.warnings);
+  }
+  return { ...result, model: response.model };
 }

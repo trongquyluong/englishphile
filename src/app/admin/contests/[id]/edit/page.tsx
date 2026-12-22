@@ -57,7 +57,7 @@ export default async function EditContestPage({ params, searchParams }: PageProp
     <div className="grid gap-5">
       <div>
         <p className="text-sm font-semibold text-accent">Quản trị / Contests</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">Chỉnh sửa contest</h1>
+        <h1 className="page-title">Chỉnh sửa contest</h1>
       </div>
       <ContestForm action={updateContestAction} problems={problems} contest={contestForForm} error={error} />
     </div>

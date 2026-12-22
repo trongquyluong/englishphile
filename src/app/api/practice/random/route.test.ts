@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { practiceQuestionSetVersion } from "@/lib/question-set-version";
 import { emulateProblemAvailabilityQuery } from "@/lib/listening-learner-test-support";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/config", () => ({ getAuthSecret: () => "synthetic-key" }));
+const fixtureRevision = "fixture-rendered";
+function renderedVersion(...ids: string[]) {
+  return practiceQuestionSetVersion(ids.map(id => ({ id, reviewRevision: fixtureRevision })), "synthetic-key");
+}
 
 const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
@@ -32,7 +40,8 @@ vi.mock("@/lib/prisma", () => ({
     $transaction: mocks.transaction,
   },
 }));
-vi.mock("@/lib/answer-checking", () => ({
+vi.mock("@/lib/answer-checking", async (original) => ({
+  ...await original<typeof import("@/lib/answer-checking")>(),
   checkQuestionAnswer: mocks.checkQuestionAnswer,
   getSubmissionStatus: mocks.getSubmissionStatus,
   getProblemStatusFromSubmission: mocks.getProblemStatusFromSubmission,
@@ -50,9 +59,10 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     mocks.checkConfiguredRateLimit.mockResolvedValue({ status: "allowed" });
     mocks.findQuestions.mockResolvedValue([{
       id: "arbitrary-published-question",
+      type: "SHORT_ANSWER",
       problemId: "problem-1",
       orderIndex: 0,
-      type: "SHORT_ANSWER", skillType: "READING", metadata: null,
+      reviewRevision: fixtureRevision,
       contentStatus: "PUBLISHED",
     }]);
     mocks.checkQuestionAnswer.mockReturnValue({
@@ -69,7 +79,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     mocks.transaction.mockImplementation(async (callback) => callback({
       submission: { create: mocks.createSubmission },
       problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
-      question: { findMany: (query: { select?: unknown }) => query.select ? mocks.findPublishedQuestions(query) : mocks.findQuestions(query) },
+      question: { findMany: (query: { select?: unknown }) => query.select ? mocks.findPublishedQuestions(query) : mocks.findQuestions(query).then((rows: Record<string, unknown>[]) => rows.map(row => ({ reviewRevision: fixtureRevision, ...row }))) },
       userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
     }));
   });
@@ -77,7 +87,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
 
   it("rejects a mixed Listening parent before any random-practice write when disabled", async () => {
     mocks.boundaryProblems.mockResolvedValue([{ id: "problem-1", skillType: "READING", questionType: "READING_MCQ", questions: [{ skillType: "READING", type: "READING_MCQ", metadata: { audioUrl: "/legacy.mp3" } }] }]);
-    const response = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "guess" } }) }));
+    const response = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: ["arbitrary-published-question"], questionSetVersion: renderedVersion(...["arbitrary-published-question"]), answers: { "arbitrary-published-question": "guess" } }) }));
     expect(response.status).toBe(404);
     expect(mocks.createSubmission).not.toHaveBeenCalled();
     expect(mocks.upsertProblemStatus).not.toHaveBeenCalled();
@@ -85,14 +95,14 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
 
   it("rejects the whole mixed session before writing any parent when one parent is Listening", async () => {
     mocks.findQuestions.mockResolvedValue([
-      { id: "q1", problemId: "p1", orderIndex: 0, contentStatus: "PUBLISHED" },
-      { id: "q2", problemId: "p2", orderIndex: 0, contentStatus: "PUBLISHED" },
+      { id: "q1", problemId: "p1", type: "MCQ", orderIndex: 0, reviewRevision: fixtureRevision, contentStatus: "PUBLISHED" },
+      { id: "q2", problemId: "p2", type: "MCQ", orderIndex: 0, reviewRevision: fixtureRevision, contentStatus: "PUBLISHED" },
     ]);
     mocks.boundaryProblems.mockResolvedValue([
       { id: "p1", skillType: "READING", questionType: "READING_MCQ", questions: [] },
       { id: "p2", skillType: "LISTENING", questionType: "LISTENING_MCQ", questions: [] },
     ]);
-    const response = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: ["q1", "q2"], answers: { q1: "a", q2: "b" } }) }));
+    const response = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: ["q1", "q2"], questionSetVersion: renderedVersion(...["q1", "q2"]), answers: { q1: "a", q2: "b" } }) }));
     expect(response.status).toBe(404);
     expect(mocks.createSubmission).not.toHaveBeenCalled();
     expect(mocks.upsertProblemStatus).not.toHaveBeenCalled();
@@ -100,14 +110,14 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
 
   it("fails closed before writes if a parent cannot be resolved", async () => {
     mocks.boundaryProblems.mockResolvedValue([]);
-    const response = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "guess" } }) }));
+    const response = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: ["arbitrary-published-question"], questionSetVersion: renderedVersion(...["arbitrary-published-question"]), answers: { "arbitrary-published-question": "guess" } }) }));
     expect(response.status).toBe(404);
     expect(mocks.createSubmission).not.toHaveBeenCalled();
   });
 
   it("allows normal random-practice behavior after explicit learner opt-in", async () => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", "1");
-    const response = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "guess" } }) }));
+    const response = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: ["arbitrary-published-question"], questionSetVersion: renderedVersion(...["arbitrary-published-question"]), answers: { "arbitrary-published-question": "guess" } }) }));
     expect(response.status).toBe(200);
     expect(mocks.boundaryProblems).not.toHaveBeenCalled();
   });
@@ -117,7 +127,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        questionIds: ["arbitrary-published-question"],
+        questionIds: ["arbitrary-published-question"], questionSetVersion: renderedVersion(...["arbitrary-published-question"]),
         answers: { "arbitrary-published-question": "guess" },
       }),
     }));
@@ -141,16 +151,16 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     }));
     expect(mocks.upsertProblemStatus).toHaveBeenCalled();
     const persisted = mocks.createSubmission.mock.calls[0][0].data;
-    expect(persisted.answers).toEqual({ version: 2, containsListening: false, reviewKeys: [{ questionId: "arbitrary-published-question", correctAnswer: "H10_RANDOM_CANONICAL_SENTINEL" }] });
+    expect(persisted.answers).toEqual({ version: 1 });
     expect(persisted.submissionAnswers.create).toEqual([expect.objectContaining({ questionId: "arbitrary-published-question", studentAnswer: "guess" })]);
-    expect(JSON.stringify(persisted.submissionAnswers)).not.toContain("H10_RANDOM_CANONICAL_SENTINEL");
+    expect(persisted.submissionAnswers.create[0].reviewSnapshot).toMatchObject({ revision: fixtureRevision, correctAnswer: "H10_RANDOM_CANONICAL_SENTINEL" });
     expect(JSON.stringify(persisted)).not.toContain("H10_RANDOM_EXPLANATION_SENTINEL");
   });
 
   it("rejects a mixed fetched/foreign set with zero writes", async () => {
     const response = await POST(new Request("http://localhost/api/practice/random", {
       method: "POST",
-      body: JSON.stringify({ questionIds: ["arbitrary-published-question", "foreign"], answers: { "arbitrary-published-question": "ok", foreign: "no" } }),
+      body: JSON.stringify({ questionIds: ["arbitrary-published-question", "foreign"], questionSetVersion: renderedVersion(...["arbitrary-published-question", "foreign"]), answers: { "arbitrary-published-question": "ok", foreign: "no" } }),
     }));
     expect(response.status).toBe(400);
     expect(mocks.transaction).not.toHaveBeenCalled();
@@ -161,7 +171,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     const questions = ["B", "C", "D"].map((key, index) => ({
       id: `gap-${index}`, orderIndex: index, problemId: index === 2 ? "p2" : "p1",
       type: "READING_MCQ", skillType: "READING", metadata: null,
-      contentStatus: "PUBLISHED", answer: { correctOptionId: key },
+      contentStatus: "PUBLISHED", reviewRevision: fixtureRevision, answer: { correctOptionId: key },
     }));
     mocks.findQuestions.mockResolvedValue(questions);
     mocks.checkQuestionAnswer.mockImplementation((question, choice) => ({
@@ -171,44 +181,44 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     const answers = Object.fromEntries(questions.slice(0, score).map((question) => [question.id, question.answer.correctOptionId]));
     if (score === 1) answers["gap-1"] = "A";
     const response = await POST(new Request("http://localhost/api/practice/random", {
-      method: "POST", body: JSON.stringify({ questionIds: questions.map(({ id }) => id), answers }),
+      method: "POST", body: JSON.stringify({ questionIds: questions.map(({ id }) => id), questionSetVersion: renderedVersion(...questions.map(({ id }) => id)), answers }),
     }));
     expect(response.status).toBe(200);
     const saved = await response.json();
     expect(saved.score).toBe(score);
     expect(saved.answers.map(({ correctAnswer }: { correctAnswer: string }) => correctAnswer)).toEqual(["B", "C", "D"]);
-    expect(mocks.createSubmission.mock.calls.map(([request]) => request.data.answers.reviewKeys.map((entry: { correctAnswer: string }) => entry.correctAnswer)))
+    expect(mocks.createSubmission.mock.calls.map(([request]) => request.data.submissionAnswers.create.map((entry: { reviewSnapshot: { correctAnswer: string } }) => entry.reviewSnapshot.correctAnswer)))
       .toEqual([["B", "C"], ["D"]]);
   });
 
   it("partitions answers into their actual problem submissions", async () => {
     mocks.findQuestions.mockResolvedValue([
-      { id: "q1", problemId: "p1", orderIndex: 0, contentStatus: "PUBLISHED" },
-      { id: "q2", problemId: "p2", orderIndex: 0, contentStatus: "PUBLISHED" },
+      { id: "q1", problemId: "p1", type: "MCQ", orderIndex: 0, reviewRevision: fixtureRevision, contentStatus: "PUBLISHED" },
+      { id: "q2", problemId: "p2", type: "MCQ", orderIndex: 0, reviewRevision: fixtureRevision, contentStatus: "PUBLISHED" },
     ]);
     const response = await POST(new Request("http://localhost/api/practice/random", {
       method: "POST",
-      body: JSON.stringify({ questionIds: ["q1", "q2"], answers: { q1: "a1", q2: "a2" } }),
+      body: JSON.stringify({ questionIds: ["q1", "q2"], questionSetVersion: renderedVersion(...["q1", "q2"]), answers: { q1: "a1", q2: "a2" } }),
     }));
     expect(response.status).toBe(200);
     expect(mocks.findQuestions).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({
         id: { in: ["q1", "q2"] },
         contentStatus: "PUBLISHED",
-        problem: { contentStatus: "PUBLISHED" },
+        problem: expect.objectContaining({ contentStatus: "PUBLISHED", gymRetirementReason: null }),
       }),
     }));
     expect(mocks.createSubmission).toHaveBeenCalledTimes(2);
     expect(mocks.createSubmission.mock.calls[0][0].data.submissionAnswers.create).toHaveLength(1);
     expect(mocks.createSubmission.mock.calls[1][0].data.submissionAnswers.create).toHaveLength(1);
-    expect(mocks.createSubmission.mock.calls[0][0].data.answers.reviewKeys).toEqual([{ questionId: "q1", correctAnswer: "H10_RANDOM_CANONICAL_SENTINEL" }]);
-    expect(mocks.createSubmission.mock.calls[1][0].data.answers.reviewKeys).toEqual([{ questionId: "q2", correctAnswer: "H10_RANDOM_CANONICAL_SENTINEL" }]);
+    expect(mocks.createSubmission.mock.calls[0][0].data.submissionAnswers.create[0]).toMatchObject({ questionId: "q1", reviewSnapshot: { revision: fixtureRevision } });
+    expect(mocks.createSubmission.mock.calls[1][0].data.submissionAnswers.create[0]).toMatchObject({ questionId: "q2", reviewSnapshot: { revision: fixtureRevision } });
   });
 
   it("simulates rollback of all problem groups when a later progress write fails", async () => {
     mocks.findQuestions.mockResolvedValue([
-      { id: "q1", problemId: "p1", orderIndex: 0, contentStatus: "PUBLISHED" },
-      { id: "q2", problemId: "p2", orderIndex: 0, contentStatus: "PUBLISHED" },
+      { id: "q1", problemId: "p1", type: "MCQ", orderIndex: 0, reviewRevision: fixtureRevision, contentStatus: "PUBLISHED" },
+      { id: "q2", problemId: "p2", type: "MCQ", orderIndex: 0, reviewRevision: fixtureRevision, contentStatus: "PUBLISHED" },
     ]);
     const pending: string[] = [];
     const committed: string[] = [];
@@ -224,7 +234,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
         const result = await callback({
           submission: { create: mocks.createSubmission },
           problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
-          question: { findMany: (query: { select?: unknown }) => query.select ? mocks.findPublishedQuestions(query) : mocks.findQuestions(query) },
+          question: { findMany: (query: { select?: unknown }) => query.select ? mocks.findPublishedQuestions(query) : mocks.findQuestions(query).then((rows: Record<string, unknown>[]) => rows.map(row => ({ reviewRevision: fixtureRevision, ...row }))) },
           userProblemStatus: { findUnique: mocks.findProblemStatus, upsert: mocks.upsertProblemStatus },
         });
         committed.push(...pending);
@@ -237,7 +247,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
 
     await expect(POST(new Request("http://localhost/api/practice/random", {
       method: "POST",
-      body: JSON.stringify({ questionIds: ["q1", "q2"], answers: { q1: "a1", q2: "a2" } }),
+      body: JSON.stringify({ questionIds: ["q1", "q2"], questionSetVersion: renderedVersion(...["q1", "q2"]), answers: { q1: "a1", q2: "a2" } }),
     }))).rejects.toThrow("later progress failure");
     expect(mocks.createSubmission).toHaveBeenCalledTimes(2);
     expect(committed).toEqual([]);
@@ -253,7 +263,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     ]);
     const response = await POST(new Request("http://localhost/api/practice/random", {
       method: "POST",
-      body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "a" } }),
+      body: JSON.stringify({ questionIds: ["arbitrary-published-question"], questionSetVersion: renderedVersion(...["arbitrary-published-question"]), answers: { "arbitrary-published-question": "a" } }),
     }));
     expect(response.status).toBe(200);
     expect(mocks.createSubmission).toHaveBeenCalledTimes(1);
@@ -271,7 +281,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     ]);
     await POST(new Request("http://localhost/api/practice/random", {
       method: "POST",
-      body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "a" } }),
+      body: JSON.stringify({ questionIds: ["arbitrary-published-question"], questionSetVersion: renderedVersion(...["arbitrary-published-question"]), answers: { "arbitrary-published-question": "a" } }),
     }));
     expect(mocks.upsertProblemStatus).toHaveBeenCalledWith(expect.objectContaining({
       update: expect.objectContaining({ status: "SOLVED", bestScore: 0.8 }),
@@ -284,10 +294,10 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     mocks.checkQuestionAnswer.mockReturnValue({ isCorrect: true });
     await POST(new Request("http://localhost/api/practice/random", {
       method: "POST",
-      body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "a" } }),
+      body: JSON.stringify({ questionIds: ["arbitrary-published-question"], questionSetVersion: renderedVersion(...["arbitrary-published-question"]), answers: { "arbitrary-published-question": "a" } }),
     }));
     expect(mocks.findPublishedQuestions).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ contentStatus: "PUBLISHED", problem: { contentStatus: "PUBLISHED" } }),
+      where: expect.objectContaining({ contentStatus: "PUBLISHED", problem: expect.objectContaining({ contentStatus: "PUBLISHED", gymRetirementReason: null }) }),
     }));
     expect(mocks.transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: "Serializable" });
     expect(mocks.upsertProblemStatus).toHaveBeenCalledWith(expect.objectContaining({
@@ -296,21 +306,22 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
   });
 
   it("rechecks publication inside the transaction and writes nothing if a selected question was withdrawn", async () => {
-    mocks.findQuestions.mockResolvedValueOnce([{ id: "arbitrary-published-question", problemId: "problem-1", orderIndex: 0, contentStatus: "PUBLISHED" }]).mockResolvedValueOnce([]);
+    mocks.findQuestions.mockResolvedValueOnce([{ id: "arbitrary-published-question", problemId: "problem-1", type: "MCQ", orderIndex: 0, reviewRevision: fixtureRevision, contentStatus: "PUBLISHED" }]).mockResolvedValueOnce([]);
     const response = await POST(new Request("http://localhost/api/practice/random", {
       method: "POST",
-      body: JSON.stringify({ questionIds: ["arbitrary-published-question"], answers: { "arbitrary-published-question": "a" } }),
+      body: JSON.stringify({ questionIds: ["arbitrary-published-question"], questionSetVersion: renderedVersion(...["arbitrary-published-question"]), answers: { "arbitrary-published-question": "a" } }),
     }));
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(409);
     expect(mocks.createSubmission).not.toHaveBeenCalled();
     expect(mocks.upsertProblemStatus).not.toHaveBeenCalled();
   });
 
-  it("scores the transaction's current question data instead of a pre-transaction stale answer key", async () => {
-    const before = { id: "arbitrary-published-question", problemId: "problem-1", orderIndex: 0, contentStatus: "PUBLISHED", answer: { value: "old" } };
-    const current = { ...before, answer: { value: "new" } };
+  it("rejects the transaction's revised question instead of scoring with a newer key", async () => {
+    const before = { id: "arbitrary-published-question", problemId: "problem-1", type: "MCQ", orderIndex: 0, reviewRevision: fixtureRevision, contentStatus: "PUBLISHED", answer: { value: "old" } };
+    const current = { ...before, reviewRevision: "changed-revision", answer: { value: "new" } };
     mocks.findQuestions.mockResolvedValueOnce([before]).mockResolvedValueOnce([current]);
-    await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: [before.id], answers: { [before.id]: "a" } }) }));
-    expect(mocks.checkQuestionAnswer).toHaveBeenCalledWith(current, "a");
+    const result = await POST(new Request("http://localhost/api/practice/random", { method: "POST", body: JSON.stringify({ questionIds: [before.id], questionSetVersion: renderedVersion(...[before.id]), answers: { [before.id]: "a" } }) }));
+    expect(result.status).toBe(409);
+    expect(mocks.createSubmission).not.toHaveBeenCalled();
   });
 });

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ contest: vi.fn(), attempts: vi.fn() }));
-vi.mock("@/lib/contests", () => ({ findContestByIdOrSlug: mocks.contest }));
+vi.mock("@/lib/contests", () => ({ contestPublishedLinksWhere: {}, findContestByIdOrSlug: mocks.contest }));
 vi.mock("@/lib/prisma", () => ({ prisma: { contestAttempt: { findMany: mocks.attempts } } }));
 import ContestLeaderboardPage from "./page";
 

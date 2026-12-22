@@ -432,12 +432,14 @@ describePostgres("Listening review PostgreSQL persistence constraints", () => {
       )
       VALUES ('evidence-neither', 'evidence-session', 'upload-1', 'SCREENSHOT', '/evidence/one.png', 'image/png', 100, repeat('1', 64), 'upload-user');
     `, "ListeningEvidenceRef_reviewTarget_check");
+    // A question upload cannot also target a delivery check. The provenance
+    // trigger rejects that mismatch before PostgreSQL evaluates the CHECK.
     expectSqlFailure(`
       INSERT INTO "ListeningEvidenceRef" (
         "id", "sessionId", "uploadId", "questionReviewId", "deliveryCheckId", "kind", "objectPathname", "mimeType", "byteLength", "sha256", "uploaderUserId"
       )
       VALUES ('evidence-both', 'evidence-session', 'upload-1', 'evidence-question-review', 'evidence-delivery-check', 'SCREENSHOT', '/evidence/one.png', 'image/png', 100, repeat('1', 64), 'upload-user');
-    `, "ListeningEvidenceRef_reviewTarget_check");
+    `, "Listening review evidence upload target must match delivery check");
   });
 
   it("rejects evidence refs for unverified uploads and mismatched provenance", () => {

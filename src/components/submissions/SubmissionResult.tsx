@@ -4,6 +4,7 @@ import { BookOpen, Check, ChevronDown, CircleHelp, Minus, X } from "lucide-react
 import { useId } from "react";
 import { ChoiceOptions } from "@/components/questions/ChoiceOptions";
 import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscriptCard";
+import { ScoreSummary } from "./ScoreSummary";
 import { QuestionCard } from "@/components/questions/QuestionCard";
 import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
 import { buildReviewRows, reviewKeyLabel, reviewOptionLabel, reviewStatusLabels, type ReviewRow } from "@/components/exam/review-model";
@@ -20,8 +21,9 @@ const answerLabels: Record<string, string> = {
   essay: "Bài viết",
 };
 
-export function SubmissionResult({ result, rows, isExpanded, toggleExplanation }: {
+export function SubmissionResult({ result, rows, isExpanded, toggleExplanation, gym }: {
   result: SubmissionResultPayload;
+  gym?: boolean;
   rows?: ReviewRow[];
   isExpanded?: (row: ReviewRow) => boolean;
   toggleExplanation?: (row: ReviewRow) => void;
@@ -30,6 +32,7 @@ export function SubmissionResult({ result, rows, isExpanded, toggleExplanation }
 
   return (
     <>
+      {gym && !rows ? <ScoreSummary result={result} gym /> : null}
       {displayed.map((row) => <ReviewedQuestion key={row.question.id} row={row}
         expanded={isExpanded?.(row) ?? row.status !== "correct"} onToggle={toggleExplanation ? () => toggleExplanation(row) : undefined} />)}
       {displayed.length === 0 ? <p className="rounded-lg bg-panel p-3 text-sm text-ink-soft">Không có câu hỏi trong mục này.</p> : null}
@@ -70,11 +73,11 @@ function ReviewedQuestion({ row, expanded, onToggle }: { row: ReviewRow; expande
       {question.type && question.prompt && question.rootWord ? (
         <QuestionRootWord question={{ type: question.type, prompt: question.prompt, rootWord: question.rootWord }} className="mb-2" />
       ) : null}
-      {question.options?.length ? (
+      {!row.reviewUnavailable && question.options?.length ? (
         <ChoiceOptions options={question.options} name={question.id} label={`Các lựa chọn của câu ${question.number}`}
           review={{ selectedId, correctOptionId, markedWrong: status === "wrong" }} />
       ) : null}
-      {studentAnswer !== undefined && studentAnswer !== null && (!selectedId || typeof studentAnswer === "object") && status !== "blank" ? (
+      {studentAnswer !== undefined && studentAnswer !== null && (!(selectedId || row.selectedLabel && status === "wrong") || typeof studentAnswer === "object") && status !== "blank" ? (
         typeof studentAnswer === "object" ? (
           <dl className="mt-1 grid gap-1 text-sm leading-relaxed">
             {Object.entries(studentAnswer).filter(([, value]) => value.trim()).map(([field, value]) => (
@@ -92,6 +95,7 @@ function ReviewedQuestion({ row, expanded, onToggle }: { row: ReviewRow; expande
         </p>
       ) : null}
       {!correctOptionId && status !== "blank" ? <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{feedback}</p> : null}
+      {row.reviewUnavailable ? <p className="mt-1.5 text-sm text-ink-soft">Chưa có lời giải được lưu cho lượt này.</p> : null}
       {explanation ? (
         <>
           {onToggle ? (

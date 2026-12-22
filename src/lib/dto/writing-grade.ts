@@ -12,7 +12,17 @@ function criterionSchema(maxScore: 9 | 3) {
   });
 }
 
+const writingAnnotation = z.object({
+  kind: z.enum(["error", "improve", "praise"]),
+  excerpt: z.string().min(1).max(1_000),
+  start: z.number().int().min(0).max(30_000),
+  end: z.number().int().min(1).max(30_000),
+  reason: boundedText,
+  revision: boundedText.nullable(),
+}).refine(note => note.end - note.start === note.excerpt.length);
+
 const writingGradeResultSchema = z.object({
+  annotations: z.array(writingAnnotation).max(15).optional().catch(undefined),
   totalScore: z.number().min(0).max(30),
   maxScore: z.literal(30),
   criteria: z.object({
@@ -52,4 +62,15 @@ const writingGradeResultSchema = z.object({
 export function toLearnerWritingGradeResult(value: unknown): WritingGradeResult | null {
   const parsed = writingGradeResultSchema.safeParse(value);
   return parsed.success ? parsed.data : null;
+}
+
+const writingFeedbackSchema = z.object({
+  totalScore: z.null().optional(),
+  maxScore: z.null().optional(),
+  overallComment: z.string().trim().min(1).max(4_000),
+});
+
+export function toLearnerWritingFeedback(value: unknown): string | null {
+  const parsed = writingFeedbackSchema.safeParse(value);
+  return parsed.success ? parsed.data.overallComment : null;
 }

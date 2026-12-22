@@ -1,0 +1,38 @@
+{
+  "packName": "Englishphile Reading HSG 001",
+  "version": "1.0.0",
+  "copyrightPolicy": "Ngữ liệu và câu hỏi tự biên soạn cho Englishphile. Các mốc sau chỉ tham chiếu cách tổ chức đề và dạng câu.",
+  "references": [
+    "https://www.cambridgeenglish.org/exams-and-tests/qualifications/advanced/format/",
+    "https://drive.google.com/drive/folders/1F8oDpVSrccNe7bCsKFzgv1StBoAY9C1S"
+  ],
+  "totalIndividualFiles": 2,
+  "totalProblems": 12,
+  "totalQuestions": 91,
+  "files": [
+    {
+      "file": "01-hsg-reading-thcs.json",
+      "sourceCollection": "Englishphile biên soạn · Reading HSG THCS",
+      "educationLevel": "THCS",
+      "format": "READING_MCQ",
+      "problems": 6,
+      "questions": 43,
+      "skills": [
+        "READING"
+      ],
+      "sha256": "bf0130e3864d19b902da68d6108e301be5811355d0071251231bacef3e9bf5bd"
+    },
+    {
+      "file": "02-hsg-reading-thpt.json",
+      "sourceCollection": "Englishphile biên soạn · Reading HSG THPT",
+      "educationLevel": "THPT",
+      "format": "READING_MCQ",
+      "problems": 6,
+      "questions": 48,
+      "skills": [
+        "READING"
+      ],
+      "sha256": "8e4ce0fe997a25aa97d2bd96c67ab7f7374fea24e751d56a31cd9a58c823eb34"
+    }
+  ]
+}

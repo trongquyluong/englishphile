@@ -43,7 +43,7 @@ export default async function ListeningReviewPage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-accent">Quản trị · Listening</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance">Bàn duyệt bằng chứng</h1>
+          <h1 className="page-title">Bàn duyệt bằng chứng</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-ink-soft">
             Thu thập quyết định nội dung và kiểm chứng phân phối cho gói Listening thử nghiệm. Mọi quyết định đã nộp và bằng chứng đã liên kết đều bất biến.
           </p>

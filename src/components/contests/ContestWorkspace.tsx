@@ -11,7 +11,7 @@ import { QuestionCard } from "@/components/questions/QuestionCard";
 import type { ListeningPresentationDTO } from "@/lib/questions/listening-contract";
 import { ContestTimer } from "./ContestTimer";
 
-const ContestAnswers = createContext<Record<string, string>>({});
+export const ContestAnswers = createContext<Record<string, string>>({});
 
 export function ContestQuestion({ item, siblings, prompt, choice, children }: {
   item: ExamQuestion;
@@ -62,6 +62,26 @@ function ContestSubmitButton() {
   );
 }
 
+export type ContestWorkspaceSection = { id: string; title: string; content: ReactNode };
+
+export function ContestSectionPicker({ sections }: { sections: ContestWorkspaceSection[] }) {
+  const [selected, setSelected] = useState(sections[0]?.id);
+  return <>
+    {sections.length > 1 ? (
+      <label className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5 text-sm font-medium sm:px-4">
+        Phần thi
+        <select value={selected} onChange={(event) => setSelected(event.target.value)} className="field min-h-9 min-w-0 max-w-full">
+          {sections.map((section) => <option key={section.id} value={section.id}>{section.title}</option>)}
+        </select>
+      </label>
+    ) : null}
+    {sections.map((section) => (
+      <div key={section.id} data-contest-section={section.id} hidden={selected !== section.id}
+        className="exam-fill flex flex-col [&[hidden]]:hidden">{section.content}</div>
+    ))}
+  </>;
+}
+
 type ContestWorkspaceProps = {
   title: string;
   returnHref: string;
@@ -69,6 +89,7 @@ type ContestWorkspaceProps = {
   contestId: string;
   durationMinutes: number | null;
   initialNowMs: number;
+  version?: string | null;
   total: number;
   error: string;
   sections: { id: string; title: string; content: ReactNode }[];
@@ -76,7 +97,7 @@ type ContestWorkspaceProps = {
 };
 
 export function ContestWorkspace({
-  title, returnHref, attempt, contestId, durationMinutes, initialNowMs, total, error, sections, submitAction,
+  title, returnHref, attempt, contestId, durationMinutes, initialNowMs, version, total, error, sections, submitAction,
 }: ContestWorkspaceProps) {
   const [selected, setSelected] = useState(sections[0]?.id);
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -139,6 +160,7 @@ export function ContestWorkspace({
       }}>
       <input type="hidden" name="contestId" value={contestId} />
       <input type="hidden" name="attemptId" value={attempt.id} />
+      <input type="hidden" name="questionVersion" value={version ?? ""} />
       {workspace}
     </form>
   );

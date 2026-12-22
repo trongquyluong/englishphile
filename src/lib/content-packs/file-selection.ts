@@ -1,3 +1,5 @@
+import { assertImportFileSize, parseBoundedImportJson } from "@/lib/import/text-resource-limits";
+
 export type ContentPackInputFile = {
   fileName: string;
   content: string;
@@ -24,7 +26,8 @@ export type ContentPackManifest = {
 
 function safeParseManifest(content: string): ContentPackManifest | null {
   try {
-    const parsed = JSON.parse(content) as ContentPackManifest;
+    assertImportFileSize(content);
+    const parsed = parseBoundedImportJson(content) as ContentPackManifest;
     return parsed && typeof parsed === "object" ? parsed : null;
   } catch {
     return null;

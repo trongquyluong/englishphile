@@ -1,5 +1,7 @@
 import "server-only";
 
+import { readPracticeReviewSnapshot } from "@/lib/problems/review-snapshot";
+
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import {
@@ -22,7 +24,6 @@ type ManyQueryDelegate = {
 };
 
 export type ListeningTranscriptReviewDb = {
-  submission: QueryDelegate;
   diagnosticAttempt: QueryDelegate;
   contestAttempt: QueryDelegate;
   question: ManyQueryDelegate;
@@ -230,7 +231,7 @@ function readContestReferences(value: unknown): {
     : null;
 }
 
-function orderedPublishedProblemQuestions(
+function orderedVisibleProblemQuestions(
   rowsValue: unknown,
   references: readonly RecordedReference[],
 ): OrderedMetadata[] {
@@ -241,11 +242,12 @@ function orderedPublishedProblemQuestions(
     const problemId = identifier(ownDataValue(row, "problemId"));
     const type = ownDataValue(row, "type");
     const problem = ownDataValue(row, "problem");
+    const questionStatus = ownDataValue(row, "contentStatus");
     if (
       !id ||
       !problemId ||
       !LISTENING_TYPES.includes(type as (typeof LISTENING_TYPES)[number]) ||
-      ownDataValue(row, "contentStatus") !== "PUBLISHED" ||
+      questionStatus !== "PUBLISHED" ||
       ownDataValue(problem, "contentStatus") !== "PUBLISHED"
     ) continue;
     rows.set(`${problemId}\0${id}`, { id, metadata: ownDataValue(row, "metadata") });
@@ -356,49 +358,17 @@ function database(db?: ListeningTranscriptReviewDb): ListeningTranscriptReviewDb
   return db ?? (prisma as unknown as ListeningTranscriptReviewDb);
 }
 
-export async function getPracticeListeningTranscriptReviews(
-  input: { submissionId: string; userId: string },
-  db?: ListeningTranscriptReviewDb,
-): Promise<ListeningTranscriptReviewDTO[]> {
-  if (!isListeningLearnerEnabled()) return [];
-  const client = database(db);
-  if (!identifier(input.submissionId) || !identifier(input.userId)) return [];
-  const submission = await client.submission.findFirst({
-    where: { id: input.submissionId, userId: input.userId },
-    select: {
-      status: true,
-      problemId: true,
-      submissionAnswers: {
-        select: { questionId: true },
-        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-      },
-    },
-  });
-  const status = ownDataValue(submission, "status");
-  const problemId = identifier(ownDataValue(submission, "problemId"));
-  const submissionAnswers = ownArray(submission, "submissionAnswers");
-  if (!PRACTICE_COMPLETE_STATUSES.has(status as string) || !problemId || !submissionAnswers) {
+export function practiceSnapshotTranscripts(
+  status: string,
+  answers: readonly { questionId: string; reviewSnapshot: unknown }[],
+): ListeningTranscriptReviewDTO[] {
+  if (!isListeningLearnerEnabled() || !PRACTICE_COMPLETE_STATUSES.has(status) || answers.length > MAX_RECORDED_REFERENCES) {
     return [];
   }
-  const questionIds = readQuestionIds({
-    questionIds: submissionAnswers.map((answer) => ownDataValue(answer, "questionId")),
-  });
-  if (!questionIds?.length) return [];
-
-  const rows = await client.question.findMany({
-    where: {
-      id: { in: questionIds },
-      problemId,
-      type: { in: [...LISTENING_TYPES] },
-      contentStatus: "PUBLISHED",
-      problem: { contentStatus: "PUBLISHED" },
-    },
-    select: problemQuestionSelect,
-  });
-  return projectGroupedReviews(orderedPublishedProblemQuestions(
-    rows,
-    questionIds.map((id) => ({ id, parentId: problemId })),
-  ));
+  return projectGroupedReviews(answers.flatMap(({ questionId, reviewSnapshot }) => {
+    const snapshot = readPracticeReviewSnapshot(reviewSnapshot);
+    return snapshot?.listening ? [{ id: questionId, metadata: snapshot.listeningMetadata }] : [];
+  }));
 }
 
 export async function getDiagnosticListeningTranscriptReviews(
@@ -445,7 +415,7 @@ export async function getDiagnosticListeningTranscriptReviews(
     const parentId = parentById.get(id);
     return parentId ? [{ id, parentId }] : [];
   });
-  return projectGroupedReviews(orderedPublishedProblemQuestions(rows, references));
+  return projectGroupedReviews(orderedVisibleProblemQuestions(rows, references));
 }
 
 export async function getContestListeningTranscriptReviews(
@@ -495,7 +465,7 @@ export async function getContestListeningTranscriptReviews(
     : [];
 
   return projectGroupedReviews([
-    ...orderedPublishedProblemQuestions(problemRows, references.problems),
+    ...orderedVisibleProblemQuestions(problemRows, references.problems),
     ...orderedContestSections(sectionRows, references.sections, input.contestId),
   ]);
 }

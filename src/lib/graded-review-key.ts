@@ -1,6 +1,6 @@
-import type { Question, QuestionType } from "@prisma/client";
+import type { QuestionType } from "@prisma/client";
 import { checkQuestionAnswer } from "@/lib/answer-checking";
-import { hasListeningContent } from "@/lib/listening-learner-access";
+import { validateListeningMCQAnswerContract } from "@/lib/questions/listening-contract";
 import { canonicalizeErrorIdentificationPart, isErrorIdentificationPartId } from "@/lib/questions/error-identification-contract";
 import { normalizeReviewAnswerKey, type ReviewAnswerKey } from "@/lib/submission-review-data";
 
@@ -36,7 +36,10 @@ export function gradedReviewKey(
       }
       return normalizeReviewAnswerKey({ correctAnswer: label, correctOptionId: label });
     }
-    case "LISTENING_MCQ":
+    case "LISTENING_MCQ": {
+      const { correctOptionId } = validateListeningMCQAnswerContract(question.options, question.answer);
+      return normalizeReviewAnswerKey({ correctAnswer: gradedAnswer, correctOptionId });
+    }
     case "PRONUNCIATION_ODD_ONE_OUT":
       return normalizeReviewAnswerKey({ correctAnswer: gradedAnswer, correctOptionId: gradedAnswer });
     case "ERROR_IDENTIFICATION": {
@@ -45,49 +48,5 @@ export function gradedReviewKey(
     }
     default:
       return normalizeReviewAnswerKey({ correctAnswer: gradedAnswer });
-  }
-}
-
-export function practiceReviewSnapshot(
-  results: { question: GradableQuestion & Pick<Question, "id" | "skillType" | "metadata">; reviewKey?: ReviewAnswerKey }[],
-  fingerprint?: string,
-) {
-  const containsListening = results.some(({ question }) =>
-    hasListeningContent({ skillType: question.skillType, questionType: question.type }, [question]));
-  return {
-    version: 2 as const,
-    containsListening,
-    ...(fingerprint ? { fingerprint } : {}),
-    // Persist just the releaseable key. Learner answers already live in SubmissionAnswer.
-    reviewKeys: results.flatMap(({ question, reviewKey }) => reviewKey
-      ? [{ questionId: question.id, ...reviewKey }] : []),
-  };
-}
-
-type PracticeReviewSnapshot = { keys: ReadonlyMap<string, ReviewAnswerKey>; containsListening: boolean };
-
-export function readPracticeReviewSnapshot(value: unknown): PracticeReviewSnapshot | undefined {
-  if (!value || typeof value !== "object" || !("version" in value) || value.version !== 2) return undefined;
-  const keys = new Map<string, ReviewAnswerKey>();
-  if ("reviewKeys" in value && Array.isArray(value.reviewKeys)) {
-    for (const item of value.reviewKeys) {
-      if (!item || typeof item !== "object" || typeof item.questionId !== "string") continue;
-      const reviewKey = normalizeReviewAnswerKey(item);
-      if (reviewKey) keys.set(item.questionId, reviewKey);
-    }
-  }
-  return { keys, containsListening: !("containsListening" in value && value.containsListening === false) };
-}
-
-export function savedPracticeReviewKey(
-  snapshot: PracticeReviewSnapshot | undefined,
-  answer: { questionId: string; question?: (GradableQuestion & { contentStatus: string; updatedAt: Date }) | null },
-  submittedAt: Date | undefined,
-  problemPublished: boolean,
-) {
-  if (snapshot) return snapshot.keys.get(answer.questionId);
-  const question = answer.question;
-  if (problemPublished && submittedAt && question?.contentStatus === "PUBLISHED" && question.updatedAt <= submittedAt) {
-    return gradedReviewKey(question);
   }
 }

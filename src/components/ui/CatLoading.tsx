@@ -21,14 +21,14 @@ function PawPrint({ className = "" }: { className?: string }) {
   );
 }
 
-export function CatLoading({ label = "Chờ mèo con chút nhé...", className = "" }: CatLoadingProps) {
+export function CatLoading({ label = "Đang tải nội dung…", className = "" }: CatLoadingProps) {
   return (
     <div
       role="status"
-      className={`flex min-h-[60vh] flex-col items-center justify-center gap-6 py-16 text-center ${className}`}
+      className={`mx-auto flex min-h-48 w-full max-w-3xl flex-col items-start justify-center gap-3 border-y border-line bg-paper px-6 py-6 ${className}`}
     >
       {/* Kitten */}
-      <svg viewBox="0 0 140 120" className="cat-bob h-24 w-auto" aria-hidden="true">
+      <svg viewBox="0 0 140 120" className="cat-bob h-14 w-auto" aria-hidden="true">
         {/* Tail (swaying gently behind the body) */}
         <g className="cat-tail-sway">
           <path

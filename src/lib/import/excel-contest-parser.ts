@@ -1,3 +1,4 @@
+import { validateXlsxArchive } from "@/lib/import/xlsx-archive";
 import type { ContestVisibility, QuestionType, SkillType } from "@prisma/client";
 import {
   MAX_SHEETS,
@@ -158,26 +159,6 @@ function hasFormula(cell: unknown): boolean {
       || (typeof obj.formula === "string" && obj.formula.length > 0)
       || (typeof obj.sharedFormula === "string" && obj.sharedFormula.length > 0)
     );
-  }
-  return false;
-}
-
-function hasZipEndOfCentralDirectory(fileBuffer: ArrayBuffer): boolean {
-  const bytes = new Uint8Array(fileBuffer);
-  const minimumRecordLength = 22;
-  if (bytes.length < minimumRecordLength) return false;
-
-  const maximumCommentLength = 0xffff;
-  const searchStart = Math.max(0, bytes.length - minimumRecordLength - maximumCommentLength);
-  for (let index = bytes.length - minimumRecordLength; index >= searchStart; index--) {
-    if (
-      bytes[index] === 0x50
-      && bytes[index + 1] === 0x4b
-      && bytes[index + 2] === 0x05
-      && bytes[index + 3] === 0x06
-    ) {
-      return true;
-    }
   }
   return false;
 }
@@ -567,8 +548,10 @@ export async function parseExcelContest(fileBuffer: ArrayBuffer): Promise<ParseR
   if (!hasValidXlsxSignature(fileBuffer)) {
     return { data: null, errors: [{ sheet: "", row: 0, field: "file", message: "File không đúng định dạng XLSX." }], warnings: [] };
   }
-  if (!hasZipEndOfCentralDirectory(fileBuffer)) {
-    return { data: null, errors: [{ sheet: "", row: 0, field: "file", message: "File không đúng định dạng XLSX." }], warnings: [] };
+  try {
+    await validateXlsxArchive(fileBuffer);
+  } catch {
+    return { data: null, errors: [{ sheet: "", row: 0, field: "file", message: "File không đúng định dạng XLSX, vượt giới hạn giải nén hoặc có vùng ô quá lớn." }], warnings: [] };
   }
 
   // Import exceljs dynamically to keep this server-only

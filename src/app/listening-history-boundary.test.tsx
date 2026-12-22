@@ -14,6 +14,16 @@ vi.mock("@/lib/analytics/student", () => ({
 }));
 vi.mock("@/lib/analytics/recommendations", () => ({ getRecommendedProblemsForStudent: mocks.query }));
 vi.mock("@/lib/analytics/skills", () => ({ getSkillAnalyticsForStudent: mocks.query }));
+vi.mock("@/lib/vocabulary/progress-service", () => ({
+  getUserVocabularySummary: async () => ({ dueCount: 4, totalTracked: 8, masteredCount: 2 }),
+}));
+vi.mock("@/lib/daily-challenge/service", () => ({
+  getDailyChallengeSummary: async () => ({
+    challengeDate: "2026-12-18",
+    challenge: { title: "Thử bài luyện đọc", slug: "synthetic-daily", skillType: "READING", difficulty: "B2", estimatedMinutes: 10 },
+    completedCount: 0, completion: null, nextResetAt: "2026-12-18T17:00:00.000Z", serverNow: "2026-12-18T12:00:00.000Z",
+  }),
+}));
 vi.mock("@/lib/diagnostic", () => ({
   getActiveLearningRecommendations: mocks.query, getLatestDiagnosticAttempt: mocks.query,
   getLatestFinishedDiagnosticAttempt: mocks.query, getLatestLearnerDiagnosticResult: mocks.query,
@@ -52,6 +62,8 @@ describe("historical learner data without verified Listening provenance", () => 
     expect(html).toContain('href="/diagnostic"');
     expect(html).toContain('href="/contests"');
     expect(html).toContain('href="/wiki"');
+    expect(html).toContain('href="/problems/synthetic-daily?daily=1"');
+    expect(html).toContain('href="/vocabulary?review=due"');
     expect(mocks.query).not.toHaveBeenCalled();
   });
 
@@ -71,3 +83,5 @@ describe("historical learner data without verified Listening provenance", () => 
     await expect(DashboardPage()).rejects.toThrow("HISTORICAL_QUERY");
   });
 });
+
+vi.mock("@/components/diagnostic-v2/ResultCards", () => ({ ResultCards: () => null }));
