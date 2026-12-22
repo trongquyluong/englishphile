@@ -3,6 +3,9 @@ import { hsgWritingPrompts } from "@/lib/hsg-writing-catalog";
 export type WritingPrompt = {
   slug: string;
   title: string;
+  sourceTitle?: string;
+  examOrigin?: string;
+  practiceNumber?: number;
   statement: string;
   essayType:
     | "Opinion essay"
@@ -13,7 +16,7 @@ export type WritingPrompt = {
     | "Double-question essay"
     | "Other";
   targetWordCount?: string;
-  writingFormat?: "paragraph" | "essay" | "letter" | "story" | "summary";
+  writingFormat?: "paragraph" | "essay" | "letter" | "story" | "summary" | "report";
   level?: "THCS" | "THPT";
   formatLabel?: string;
   source?: WritingSource;
@@ -134,6 +137,9 @@ export function toPublicWritingPrompt(prompt: WritingPrompt): WritingPrompt {
   return {
     slug: prompt.slug,
     title: prompt.title,
+    sourceTitle: prompt.sourceTitle,
+    examOrigin: prompt.examOrigin,
+    practiceNumber: prompt.practiceNumber,
     statement: prompt.statement,
     essayType: prompt.essayType,
     targetWordCount: prompt.targetWordCount,

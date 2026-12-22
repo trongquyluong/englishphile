@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const mocks = vi.hoisted(() => ({
   gradeEssay: vi.fn(),
+  requestWritingJson: vi.fn(),
   getWritingGlobalDailyLimit: vi.fn(),
   isWritingGraderEnabled: vi.fn(),
   getCurrentUser: vi.fn(),
@@ -28,6 +31,7 @@ vi.mock("@/lib/ai/writing-grader", () => {
   }
   return {
     gradeEssay: mocks.gradeEssay,
+    requestWritingJson: mocks.requestWritingJson,
     writingPracticeV2Enabled: () => process.env.WRITING_GRADER_V2_ENABLED === "1",
     getWritingGlobalDailyLimit: mocks.getWritingGlobalDailyLimit,
     isWritingGraderEnabled: mocks.isWritingGraderEnabled,
@@ -441,5 +445,48 @@ describe("Writing grade route daily quota boundaries", () => {
     expect(
       mocks.persistCompletedWritingSubmission.mock.calls.map(([reservationId]) => reservationId),
     ).toEqual(["reservation-1", "reservation-2"]);
+  });
+
+  it("runs proofreading then assessment on an authored report and persists a new learner-safe grade without admin quota", async () => {
+    const slug = "hsg-writing-thpt-food-waste-collection-v1";
+    const proofread = { tasks: { [slug]: {
+      errors: [{ quote: "Machines is useful", fix: "Machines are useful", category: "grammar", severity: "major", reason: "Cần chia động từ số nhiều." }],
+      improvements: [{ quote: "A nice outcome", fix: "A favourable outcome", reason: "Dùng từ cụ thể hơn." }],
+    } } };
+    const assessment = { tasks: { [slug]: {
+      strengths: [{ quote: "Household participation grew", reason: "Nêu được xu hướng." }],
+      bands: { task: "adequate", coherence: "clear", vocabulary: "b2_solid", grammar: "noticeable_errors" },
+      comments: { summary: "Xem lại độ chính xác.", task: "Có tổng quan.", coherence: "Bố cục rõ.", vocabulary: "Từ đúng.", grammar: "Chú ý số nhiều." },
+      revisionPlan: ["Sửa hòa hợp chủ vị."],
+    } } };
+    mocks.getCurrentUser.mockResolvedValue({ id: "admin", role: "ADMIN" });
+    mocks.isWritingGraderEnabled.mockReturnValue(true);
+    mocks.validateRequestOrigin.mockResolvedValue({ valid: true });
+    mocks.createWritingSubmission.mockResolvedValue({ createdAt: new Date(persistedReviewTimestamp) });
+    mocks.requestWritingJson.mockReset();
+    mocks.requestWritingJson
+      .mockResolvedValueOnce({ value: proofread, model: "synthetic-70b", finishReason: "stop" })
+      .mockResolvedValueOnce({ value: assessment, model: "synthetic-70b", finishReason: "stop" });
+    const essayText = "Machines is useful. A nice outcome followed. Household participation grew. " +
+      "The table compares results across several districts and years. ".repeat(12).trimEnd();
+
+    const response = await POST(new Request("http://localhost/api/writing/grade", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ promptSlug: slug, essayText, targetWordCount: "150-200" }),
+    }));
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(mocks.requestWritingJson).toHaveBeenCalledTimes(2);
+    expect(mocks.requestWritingJson.mock.calls[1][1]).toContain("verifiedErrors");
+    expect(mocks.requestWritingJson.mock.calls[1][1]).toContain("District");
+    expect(mocks.reserveWritingQuota).not.toHaveBeenCalled();
+    expect(body.result.annotations.map((note: { kind: string }) => note.kind)).toEqual(["error", "improve", "praise"]);
+    expect(body).not.toHaveProperty("rubric");
+    expect(JSON.stringify(body)).not.toContain("synthetic-70b");
+    expect(mocks.createWritingSubmission).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ essayText, resultJson: expect.objectContaining({
+        grader: expect.objectContaining({ promptVersion: "practice-writing-bands-v2" }),
+      }) }),
+    }));
   });
 });

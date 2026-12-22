@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
 import { GradeResultView, WritingGraderForm } from "@/components/writing/WritingGraderForm";
-import { isWritingGraderEnabled, writingGraderV2Enabled } from "@/lib/ai/writing-grader";
+import { isWritingGraderEnabled, writingPracticeV2Enabled } from "@/lib/ai/writing-grader";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isContentAdminIdentity } from "@/lib/auth/content-admin-policy";
 import { getWritingPromptBySlug, isReviewOnlyWritingPrompt, toPublicWritingPrompt } from "@/lib/writing-prompts";
@@ -13,6 +13,7 @@ import { getLatestWritingReview } from "@/lib/writing-review";
 
 export const metadata: Metadata = {
   title: "Làm đề Writing",
+  robots: { index: false, follow: false },
   description: "Viết bài theo đề đã chọn, sau đó nhận nhận xét theo tiêu chí chuyên Anh.",
 };
 
@@ -23,15 +24,17 @@ type PageProps = {
 export default async function WritingGraderPage({ searchParams }: PageProps) {
   const [user, params] = await Promise.all([getCurrentUser(), searchParams]);
   const admin = isContentAdminIdentity(user);
-  const taskBasedGrading = admin || writingGraderV2Enabled();
+  const taskBasedGrading = admin || writingPracticeV2Enabled();
   const submissionId = typeof params.writingSubmission === "string" ? params.writingSubmission : undefined;
+  const revisionId = typeof params.revise === "string" ? params.revise : undefined;
+  const reviewId = submissionId ?? revisionId;
   const promptSlug = typeof params.prompt === "string" ? params.prompt : "";
 
   const promptData = promptSlug ? getWritingPromptBySlug(promptSlug) : null;
 
   if (isReviewOnlyWritingPrompt(promptSlug)) {
     if (!user || !promptData || !submissionId) notFound();
-    const saved = await getLatestWritingReview(user.id, promptSlug, undefined, submissionId);
+    const saved = await getLatestWritingReview(user.id, promptSlug, submissionId);
     if (!saved) notFound();
     return (
       <div id="writing-grade-result" className="mx-auto grid w-full max-w-3xl scroll-mt-24 gap-6">
@@ -56,16 +59,15 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
   const [usage, initialReview] =
     user && promptData
       ? await Promise.all([
-          !admin && (enabled || !rubric) ? getWritingQuotaStatus(user.id) : null,
-          submissionId ? getLatestWritingReview(user.id, promptData.slug, rubric, submissionId) :
-            rubric ? getLatestWritingReview(user.id, promptData.slug, rubric) : getLatestWritingReview(user.id, promptData.slug),
+          !submissionId && !admin && (enabled || !rubric) ? getWritingQuotaStatus(user.id) : null,
+          reviewId ? getLatestWritingReview(user.id, promptData.slug, reviewId) : getLatestWritingReview(user.id, promptData.slug),
         ])
       : [null, null];
-  if (submissionId && !initialReview) notFound();
+  if (reviewId && !initialReview) notFound();
 
   return (
-    <div className="mx-auto grid w-full max-w-3xl gap-6">
-      <div data-gym-page-heading className="grid gap-4">
+    <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6">
+      {!promptData || submissionId ? <div className="grid gap-4">
       <Link
         href="/gym/writing"
         className="inline-flex min-h-11 items-center gap-1.5 justify-self-start text-sm font-semibold text-ink-soft transition-colors duration-150 hover:text-foreground"
@@ -76,10 +78,10 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
 
       <header className="page-intro">
         <p className="text-sm font-semibold text-accent">Gym / Writing</p>
-        <h1 className="page-title">{promptData?.title ?? "Làm đề Writing"}</h1>
+        <h1 className="page-title">{promptData?.sourceTitle ?? promptData?.title ?? "Làm đề Writing"}</h1>
         {promptData?.level ? <p className="text-sm text-ink-soft">{promptData.level} · {promptData.formatLabel}</p> : null}
       </header>
-      </div>
+      </div> : null}
 
       {!promptData ? (
         <section className="border-y border-line bg-paper p-4 sm:p-6">
@@ -96,15 +98,17 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
       ) : (
         <>
           <WritingGraderForm
-            key={submissionId ? promptData.slug + ":" + submissionId : promptData.slug}
+            key={reviewId ? `${promptData.slug}:${submissionId ? "review" : "revise"}:${reviewId}` : promptData.slug}
             enabled={enabled}
             canSaveWithoutGrading={Boolean(rubric)}
             taskBasedGrading={Boolean(rubric) || taskBasedGrading}
             isAuthenticated={Boolean(user)}
-            prompt={rubric ? toPublicWritingPrompt(promptData) : promptData}
+            prompt={toPublicWritingPrompt(promptData)}
             quota={usage}
-            initialReview={params.retry === "1" && !submissionId ? null : initialReview}
+            initialReview={params.retry === "1" && !reviewId ? null : initialReview}
             practiceWorkspace={!submissionId}
+            startRevision={Boolean(revisionId && !submissionId)}
+            submissionId={submissionId}
             readOnly={Boolean(submissionId)}
             draftKey={
               user && !submissionId ? deriveWritingDraftKey(user.id, promptData.slug) : null

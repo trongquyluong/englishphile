@@ -338,3 +338,15 @@ describe("Writing failed-grade session draft", () => {
     expect(source).not.toContain("Đã nộp");
   });
 });
+
+it("allows the first words of a draft to be autosaved before it can be submitted", () => {
+  const values = new Map<string, string>();
+  const storage = {
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    getItem: (key: string) => values.get(key) ?? null,
+    removeItem: (key: string) => { values.delete(key); },
+  };
+  const key = "a".repeat(43);
+  expect(saveWritingDraft(storage, key, { essayText: "First words", targetWordCount: "150-200" }, 100)).toBe(true);
+  expect(loadWritingDraft(storage, key, 101)?.essayText).toBe("First words");
+});

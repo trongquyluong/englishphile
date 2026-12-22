@@ -67,7 +67,17 @@ export type CriterionGrade = {
   comment: string;
 };
 
+export type WritingAnnotation = {
+  kind: "error" | "improve" | "praise";
+  excerpt: string;
+  start: number;
+  end: number;
+  reason: string;
+  revision: string | null;
+};
+
 export type WritingGradeResult = {
+  annotations?: WritingAnnotation[];
   totalScore: number;
   maxScore: 30;
   criteria: {
@@ -94,7 +104,6 @@ export type WritingGradeResult = {
 };
 
 export type WritingReviewData = {
-  rubric?: string;
   essayText: string;
   targetWordCount: TargetWordCount;
   result: WritingGradeResult | null;

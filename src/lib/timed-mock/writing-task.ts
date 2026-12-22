@@ -27,7 +27,7 @@ export type WritingTaskMetadata = z.infer<typeof writingTaskMetadata>;
 type TaskDescription = {
   title: string;
   length?: WritingLength;
-  genre?: WritingTaskMetadata["genre"];
+  genre?: WritingTaskMetadata["genre"] | "summary" | "report";
   audience?: string;
   register?: string;
   opening?: string;

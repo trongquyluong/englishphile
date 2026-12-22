@@ -72,7 +72,7 @@ describe("Cloudflare Writing grader configuration", () => {
     vi.stubEnv("VERCEL_ENV", "production");
     vi.stubEnv("WRITING_GRADER_V2_ENABLED", flag);
     expect(writingGraderV2Enabled()).toBe(flag !== "0");
-    expect(writingPracticeV2Enabled()).toBe(false);
+    expect(writingPracticeV2Enabled()).toBe(flag !== "0");
   });
   it.each([
     ["duplicate nested key", `{"success":true,"result":{"response":"{\\"criteria\\":{\\"x\\":1,\\"x\\":2}}"}}`],

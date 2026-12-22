@@ -2,6 +2,15 @@ export type WritingLength =
   | { kind: "target" | "range"; min: number; max: number }
   | { kind: "minimum"; min: number };
 
+export function readWritingLength(value?: string): WritingLength | undefined {
+  const match = value?.trim().match(/^(\d+)(?:\s*[–-]\s*(\d+)|(\+))(?:\s+từ)?$/u);
+  if (!match) return undefined;
+  const min = Number(match[1]);
+  const max = Number(match[2]);
+  if (match[3]) return { kind: "minimum", min };
+  return max >= min ? { kind: "target", min, max } : undefined;
+}
+
 export function describeWritingLength(length: WritingLength): string {
   if (length.kind === "minimum") return `Tối thiểu ${length.min} từ`;
   const range = `${length.min}–${length.max} từ`;

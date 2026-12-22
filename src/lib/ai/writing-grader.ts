@@ -115,7 +115,7 @@ export function writingGraderV2Enabled(): boolean {
 }
 
 export function writingPracticeV2Enabled(): boolean {
-  return process.env.WRITING_GRADER_V2_ENABLED === "1" && process.env.VERCEL_ENV !== "production";
+  return writingGraderV2Enabled();
 }
 
 export type WritingGradeInput = {
@@ -124,7 +124,7 @@ export type WritingGradeInput = {
   targetWordCount: TargetWordCount;
   essayText: string;
   bankWordTarget?: string | null;
-  writingFormat?: "paragraph" | "essay" | "letter" | "story" | "summary";
+  writingFormat?: "paragraph" | "essay" | "letter" | "story" | "summary" | "report";
   taskRubric?: string;
   taskSource?: import("@/lib/writing-prompts").WritingSource;
   taskAudience?: string;

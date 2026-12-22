@@ -12,7 +12,17 @@ function criterionSchema(maxScore: 9 | 3) {
   });
 }
 
+const writingAnnotation = z.object({
+  kind: z.enum(["error", "improve", "praise"]),
+  excerpt: z.string().min(1).max(1_000),
+  start: z.number().int().min(0).max(30_000),
+  end: z.number().int().min(1).max(30_000),
+  reason: boundedText,
+  revision: boundedText.nullable(),
+}).refine(note => note.end - note.start === note.excerpt.length);
+
 const writingGradeResultSchema = z.object({
+  annotations: z.array(writingAnnotation).max(15).optional().catch(undefined),
   totalScore: z.number().min(0).max(30),
   maxScore: z.literal(30),
   criteria: z.object({
