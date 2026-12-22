@@ -33,7 +33,7 @@ import {
   targetWordCountValues,
   WRITING_GRADER_MAX_ESSAY_CHARS,
   WRITING_GRADER_MAX_WORDS,
-  WRITING_GRADER_MIN_WORDS,
+  writingMinimumWords,
 } from "@/lib/writing-grader-shared";
 import { isReviewOnlyWritingPrompt, mapEssayTypeToGraderValue } from "@/lib/writing-prompts";
 import { resolveWritingPrompt } from "@/lib/gym/contest-projection.server";
@@ -195,9 +195,10 @@ export async function POST(request: Request) {
   }
 
   const wordCount = countWords(parsed.data.essayText);
-  if (wordCount < WRITING_GRADER_MIN_WORDS) {
+  const minimumWords = writingMinimumWords(rubric ? prompt.targetWordCount : undefined);
+  if (wordCount < minimumWords) {
     return respond(
-      `Bài viết hiện có ${wordCount} từ — quá ngắn để chấm chính xác. Hãy viết ít nhất ${WRITING_GRADER_MIN_WORDS} từ.`,
+      `Bài viết hiện có ${wordCount} từ — quá ngắn để chấm chính xác. Hãy viết ít nhất ${minimumWords} từ.`,
       400,
     );
   }

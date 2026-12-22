@@ -9,7 +9,7 @@ import {
   isWritingReviewTimestamp,
   targetWordCountOptions,
   WRITING_GRADER_MAX_WORDS,
-  WRITING_GRADER_MIN_WORDS,
+  writingMinimumWords,
   type TargetWordCount,
   type WritingGradeResult,
   type WritingReviewData,
@@ -389,8 +389,9 @@ export function WritingGraderForm({
       setError("Vui lòng nhập bài viết của bạn vào ô bài làm.");
       return;
     }
-    if (wordCount < WRITING_GRADER_MIN_WORDS) {
-      setError(`Bài viết hiện có ${wordCount} từ — cần ít nhất ${WRITING_GRADER_MIN_WORDS} từ để chấm chính xác.`);
+    const minimumWords = writingMinimumWords(taskBasedGrading ? prompt.targetWordCount : undefined);
+    if (wordCount < minimumWords) {
+      setError(`Bài viết hiện có ${wordCount} từ — cần ít nhất ${minimumWords} từ để chấm chính xác.`);
       return;
     }
     if (wordCount > WRITING_GRADER_MAX_WORDS) {

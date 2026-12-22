@@ -2,11 +2,18 @@
 // helper. Must stay importable from client components: no "server-only",
 // no environment variable reads.
 
+import { readWritingLength } from "./writing-task";
+
 export const WRITING_GRADER_MIN_WORDS = 80;
 export const WRITING_GRADER_MAX_WORDS = 700;
 export const WRITING_GRADER_MAX_PROMPT_CHARS = 1500;
 export const WRITING_GRADER_MAX_ESSAY_CHARS = 30000;
 export const WRITING_REVIEW_TIMESTAMP_MAX = 8_640_000_000_000_000;
+
+export function writingMinimumWords(authoredTarget?: string) {
+  const length = readWritingLength(authoredTarget);
+  return length && length.min > 0 ? Math.min(length.min, WRITING_GRADER_MIN_WORDS) : WRITING_GRADER_MIN_WORDS;
+}
 
 export const essayTypeOptions = [
   { value: "opinion", label: "Opinion essay" },

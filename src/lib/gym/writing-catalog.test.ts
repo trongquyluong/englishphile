@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { writingMinimumWords } from "@/lib/writing-grader-shared";
 import { filterWritingRows, readWritingFilters, writingCatalogHref, writingRowStatus, type WritingCatalogRow } from "./writing-catalog";
 
 const row: WritingCatalogRow = {
@@ -16,4 +17,10 @@ it("filters across school, format, difficulty, status and unaccented metadata", 
   expect(filterWritingRows(rows, filters, new Map([["one", 40]]))).toEqual([]);
   expect(writingRowStatus(row, 39)).toBe("graded");
   expect(readWritingFilters({ level: "THCS", format: "report" }).format).toBe("all");
+});
+
+it("honors the minimum of a short authored summary and preserves the general minimum", () => {
+  expect(writingMinimumWords("60–75 từ")).toBe(60);
+  expect(writingMinimumWords("150–200 từ")).toBe(80);
+  expect(writingMinimumWords()).toBe(80);
 });
