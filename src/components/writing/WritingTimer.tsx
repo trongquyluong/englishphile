@@ -6,6 +6,7 @@ export function WritingTimer({ minutes }: { minutes: number }) {
   const duration = minutes * 60;
   const [remaining, setRemaining] = useState(duration);
   const [deadline, setDeadline] = useState<number | null>(null);
+  const [started, setStarted] = useState(false);
   const running = deadline !== null && remaining > 0;
 
   useEffect(() => {
@@ -25,12 +26,14 @@ export function WritingTimer({ minutes }: { minutes: number }) {
       setDeadline(null);
     } else {
       const next = remaining || duration;
+      setStarted(true);
       setRemaining(next);
       setDeadline(Date.now() + next * 1_000);
     }
   }
 
   function reset() {
+    setStarted(false);
     setRemaining(duration);
     setDeadline(null);
   }
@@ -41,9 +44,9 @@ export function WritingTimer({ minutes }: { minutes: number }) {
       <span className="sr-only">Thời gian còn lại </span>{time}
     </span>
     <button type="button" onClick={toggle} className="min-h-11 rounded-md px-2 text-sm font-medium hover:bg-panel-muted">
-      {running ? "Tạm dừng" : remaining === duration || !remaining ? "Bật đếm giờ" : "Tiếp tục"}
+      {running ? "Tạm dừng" : started && remaining ? "Tiếp tục" : "Bật đếm giờ"}
     </button>
-    {remaining !== duration || running ? <button type="button" onClick={reset}
+    {started ? <button type="button" onClick={reset}
       className="min-h-11 rounded-md px-2 text-sm font-medium hover:bg-panel-muted">Đặt lại</button> : null}
     <span role="status" className="text-sm font-semibold text-warning">{remaining === 0 ? "Đã hết giờ" : ""}</span>
   </div>;
