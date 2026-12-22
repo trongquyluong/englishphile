@@ -10,6 +10,7 @@ type ListeningMediaPlayerProps = {
   presentation: ListeningPresentationDTO;
   children?: ReactNode;
   disabled?: boolean;
+  layout?: (player: ReactNode, enabled: boolean) => ReactNode;
 };
 
 const UNAVAILABLE_NOTICE =
@@ -19,6 +20,7 @@ export function ListeningMediaPlayer({
   presentation,
   children,
   disabled = false,
+  layout,
 }: ListeningMediaPlayerProps) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const instanceId = useId();
@@ -29,7 +31,7 @@ export function ListeningMediaPlayer({
     : null;
 
   if (!readyPresentation || failedSource === readyPresentation.src) {
-    return (
+    const unavailable = (
       <div
         role="status"
         aria-live="polite"
@@ -42,41 +44,45 @@ export function ListeningMediaPlayer({
         {UNAVAILABLE_NOTICE}
       </div>
     );
+    return layout ? layout(unavailable, false) : unavailable;
   }
 
   const handleSourceError = () => setFailedSource(readyPresentation.src);
 
-  return (
-    <div className="grid gap-4">
-      <div className="grid gap-2">
-        {readyPresentation.partLabel ? (
-          <p className="text-xs text-ink-soft">{readyPresentation.partLabel}</p>
-        ) : null}
-        <audio
-          controls
-          preload="metadata"
-          className={`w-full max-w-xl${disabled ? " pointer-events-none opacity-60" : ""}`}
-          aria-label="Trình phát âm thanh bài nghe"
-          aria-describedby={descriptionId}
-          aria-disabled={disabled || undefined}
-          tabIndex={disabled ? -1 : undefined}
+  const player = (
+    <div className="grid gap-2">
+      {readyPresentation.partLabel ? (
+        <p className="text-xs text-ink-soft">{readyPresentation.partLabel}</p>
+      ) : null}
+      <audio
+        controls
+        preload="metadata"
+        className={`w-full max-w-xl${disabled ? " pointer-events-none opacity-60" : ""}`}
+        aria-label="Trình phát âm thanh bài nghe"
+        aria-describedby={descriptionId}
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : undefined}
+        onError={handleSourceError}
+      >
+        <source
+          src={readyPresentation.src}
+          type={readyPresentation.mimeType}
           onError={handleSourceError}
-        >
-          <source
-            src={readyPresentation.src}
-            type={readyPresentation.mimeType}
-            onError={handleSourceError}
-          />
-          Trình duyệt của bạn không hỗ trợ phát âm thanh.
-        </audio>
-        <p id={descriptionId} className="text-xs leading-5 text-ink-soft">
-          Không tự động phát. Hãy dùng các điều khiển của trình duyệt để phát,
-          tạm dừng, tua và điều chỉnh âm lượng.
-        </p>
-        <p className="text-xs leading-5 text-ink-soft">
-          Nguồn âm thanh: {readyPresentation.attributionText}
-        </p>
-      </div>
+        />
+        Trình duyệt của bạn không hỗ trợ phát âm thanh.
+      </audio>
+      <p id={descriptionId} className="text-xs leading-5 text-ink-soft">
+        Không tự động phát. Hãy dùng các điều khiển của trình duyệt để phát,
+        tạm dừng, tua và điều chỉnh âm lượng.
+      </p>
+      <p className="text-xs leading-5 text-ink-soft">
+        Nguồn âm thanh: {readyPresentation.attributionText}
+      </p>
+    </div>
+  );
+  return layout ? layout(player, true) : (
+    <div className="grid gap-4">
+      {player}
       {children}
     </div>
   );

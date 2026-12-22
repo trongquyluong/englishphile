@@ -1,25 +1,15 @@
-/**
- * Learner-safe DTOs for API responses.
- *
- * These DTOs strip sensitive fields (correctAnswer, answerJson, etc.)
- * that remain server-side after submission.
- *
- * @module lib/dto/submission
- */
+/** Allowlisted responses for finalized submissions. Taking routes use learner-question DTOs. */
 
 import type { SubmissionStatus } from "@prisma/client";
 import type { ListeningTranscriptReviewDTO } from "@/lib/listening-transcript-review";
+import { normalizeReviewAnswerKey, type ReviewAnswerKey, type ReviewStudentAnswer } from "@/lib/submission-review-data";
 
-/**
- * DTO returned to learners in submission responses.
- * Does NOT include correct answers — those are stored server-side only.
- */
 export interface SubmissionResultDTO {
   submissionId: string;
+  submittedAt?: string;
   status: SubmissionStatus;
   score: number;
   total: number;
-  /** Per-question result WITHOUT correct answers */
   answers: QuestionResultDTO[];
   listeningTranscripts: ListeningTranscriptReviewDTO[];
 }
@@ -28,8 +18,13 @@ export interface QuestionResultDTO {
   questionId: string;
   isCorrect: boolean | null;
   feedback: string;
+  /** Official, display-only answer released to the owner after finalization. */
+  correctAnswer?: string;
+  correctOptionId?: string;
   /** Authored explanation shown only after submission when available */
   explanation?: string;
+  /** Present only in an owned saved-attempt review. */
+  studentAnswer?: ReviewStudentAnswer;
 }
 
 export const MAX_LEARNER_EXPLANATION_LENGTH = 4_000;
@@ -67,7 +62,6 @@ export interface RandomPracticeResultDTO {
   status: SubmissionStatus;
   score: number;
   total: number;
-  /** Per-question result WITHOUT correct answers */
   answers: QuestionResultDTO[];
 }
 
@@ -76,20 +70,17 @@ type SubmissionResultSource = {
   status: SubmissionStatus;
   score: number;
   total: number;
-  answers: Array<{ questionId: string; isCorrect: boolean | null; explanation?: string | null }>;
+  answers: Array<{ questionId: string; isCorrect: boolean | null; explanation?: string | null; reviewKey?: ReviewAnswerKey }>;
   listeningTranscripts?: ListeningTranscriptReviewDTO[];
 };
 
 type RandomPracticeResultSource = Omit<SubmissionResultSource, "submissionId">;
 
-/**
- * Helper to convert internal check result to safe DTO.
- * Strips correctAnswer before returning to client.
- */
 export function toQuestionResult(
   questionId: string,
   isCorrect: boolean | null,
   explanation?: string | null,
+  reviewKey?: ReviewAnswerKey,
 ): QuestionResultDTO {
   const normalizedExplanation = normalizeLearnerExplanation(explanation);
   return {
@@ -97,6 +88,7 @@ export function toQuestionResult(
     isCorrect,
     feedback: learnerFeedbackForCorrectness(isCorrect),
     ...(normalizedExplanation ? { explanation: normalizedExplanation } : {}),
+    ...normalizeReviewAnswerKey(reviewKey),
   };
 }
 
@@ -106,8 +98,8 @@ export function toSubmissionResultDTO(source: SubmissionResultSource): Submissio
     status: source.status,
     score: source.score,
     total: source.total,
-    answers: source.answers.map(({ questionId, isCorrect, explanation }) =>
-      toQuestionResult(questionId, isCorrect, explanation),
+    answers: source.answers.map(({ questionId, isCorrect, explanation, reviewKey }) =>
+      toQuestionResult(questionId, isCorrect, explanation, reviewKey),
     ),
     listeningTranscripts: source.listeningTranscripts?.map((transcript) => ({
       partLabel: transcript.partLabel,
@@ -124,8 +116,8 @@ export function toRandomPracticeResultDTO(
     status: source.status,
     score: source.score,
     total: source.total,
-    answers: source.answers.map(({ questionId, isCorrect, explanation }) =>
-      toQuestionResult(questionId, isCorrect, explanation),
+    answers: source.answers.map(({ questionId, isCorrect, explanation, reviewKey }) =>
+      toQuestionResult(questionId, isCorrect, explanation, reviewKey),
     ),
   };
 }

@@ -1,6 +1,7 @@
 import type { Contest, ContestAttemptStatus, ContestStatus, ContestType, ContestVisibility, Prisma } from "@prisma/client";
 import { checkQuestionAnswer } from "@/lib/answer-checking";
 import { toStoredContestAttemptResult } from "@/lib/dto/contest-attempt";
+import { gradedReviewKey } from "@/lib/graded-review-key";
 import { generateSlug } from "@/lib/import/duplicates";
 import { prisma } from "@/lib/prisma";
 import {
@@ -315,6 +316,8 @@ export function scoreContest(
         isCorrect: checked.isCorrect,
         feedback: checked.feedback,
         correctAnswer: checked.correctAnswer,
+        reviewKey: contestProblem.problem.contentStatus === "PUBLISHED" && question.contentStatus === "PUBLISHED"
+          ? gradedReviewKey(question, checked.correctAnswer) : undefined,
       };
     });
     return {
@@ -362,6 +365,8 @@ export function scoreContest(
         isCorrect: checked.isCorrect,
         feedback: checked.feedback,
         correctAnswer: checked.correctAnswer,
+        reviewKey: contest.status !== "DRAFT" && contest.status !== "ARCHIVED"
+          ? gradedReviewKey(questionWithAnswer, checked.correctAnswer) : undefined,
       };
     });
     return {
@@ -542,7 +547,9 @@ export async function submitContestAttempt(
           sections: { orderBy: { orderIndex: "asc" }, include: { questions: { orderBy: { orderIndex: "asc" } } } },
         },
       });
-      if (!current || (!isListeningLearnerEnabled() && hasListeningContest(current))) throw new Error("Contest không khả dụng.");
+      if (!current) throw new Error("Contest không khả dụng.");
+      const containsListening = hasListeningContest(current);
+      if (!isListeningLearnerEnabled() && containsListening) throw new Error("Contest không khả dụng.");
       const attempt = await tx.contestAttempt.findFirst({
         where: { id: attemptId, contestId: contest.id, userId },
       });
@@ -570,7 +577,7 @@ export async function submitContestAttempt(
             score: scored.score,
             total: scored.total,
             timeSpentSeconds: Math.max(0, Math.round((now.getTime() - attempt.startedAt.getTime()) / 1000)),
-            answersJson: toJson(toStoredContestAttemptResult(scored)),
+            answersJson: toJson(toStoredContestAttemptResult(scored, containsListening)),
           },
         });
         return updated.count;

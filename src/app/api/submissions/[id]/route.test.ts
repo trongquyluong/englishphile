@@ -64,23 +64,30 @@ describe("GET /api/submissions/[id] learner submission reopening", () => {
     );
   });
 
-  it("returns authored explanations for published questions and post-submit transcripts without answer keys", async () => {
+  it("returns the owner's saved responses, matching legacy keys, and published explanations", async () => {
     mocks.findSubmission.mockResolvedValueOnce({
       id: "sub-1",
       problemId: "problem-1",
       status: "PARTIAL",
       score: 1,
       total: 2,
+      createdAt: new Date("2026-08-09T10:00:00.000Z"),
       problem: { contentStatus: "PUBLISHED" },
       submissionAnswers: [
         {
           questionId: "q-1",
           isCorrect: true,
-          question: { contentStatus: "PUBLISHED", explanation: "  Giải thích câu 1.  " },
+          studentAnswer: "A",
+          question: {
+            contentStatus: "PUBLISHED", explanation: "  Giải thích câu 1.  ",
+            updatedAt: new Date("2026-08-01"), type: "READING_MCQ", answer: { correctOptionId: "A" },
+            options: [{ id: "A", text: "A" }, { id: "B", text: "B" }],
+          },
         },
         {
           questionId: "q-2",
           isCorrect: false,
+          studentAnswer: { part: "C", correctAnswer: "Legacy secret" },
           question: { contentStatus: "DRAFT", explanation: "Draft hidden explanation" },
         },
       ],
@@ -97,6 +104,7 @@ describe("GET /api/submissions/[id] learner submission reopening", () => {
     const payload = await response.json();
     expect(payload).toEqual({
       submissionId: "sub-1",
+      submittedAt: "2026-08-09T10:00:00.000Z",
       status: "PARTIAL",
       score: 1,
       total: 2,
@@ -106,6 +114,9 @@ describe("GET /api/submissions/[id] learner submission reopening", () => {
           isCorrect: true,
           feedback: "Chính xác.",
           explanation: "Giải thích câu 1.",
+          studentAnswer: "A",
+          correctAnswer: "A",
+          correctOptionId: "A",
         },
         {
           questionId: "q-2",
@@ -118,7 +129,31 @@ describe("GET /api/submissions/[id] learner submission reopening", () => {
       ],
     });
     expect(JSON.stringify(payload)).not.toContain("Draft hidden explanation");
-    expect(JSON.stringify(payload)).not.toContain("correctAnswer");
+    expect(JSON.stringify(payload)).not.toContain("Legacy secret");
+  });
+
+  it.each(["SINGLE_PROBLEM", "RANDOM_PRACTICE"])("reopens a wrong and a blank %s result with the original keys after an edit", async (mode) => {
+    mocks.findSubmission.mockResolvedValueOnce({
+      id: "sub-1", problemId: "problem-1", mode, status: "WRONG_ANSWER", score: 0, total: 2,
+      createdAt: new Date("2026-08-09"), problem: { contentStatus: "PUBLISHED" },
+      answers: { version: 2, containsListening: false, reviewKeys: [
+        { questionId: "wrong", correctAnswer: "B", correctOptionId: "B" },
+        { questionId: "blank", correctAnswer: "D", correctOptionId: "D" },
+      ] },
+      submissionAnswers: [
+        { questionId: "wrong", isCorrect: false, studentAnswer: "A",
+          question: { updatedAt: new Date("2026-08-10"), contentStatus: "PUBLISHED", type: "MCQ", answer: { correctOptionId: "EDITED_KEY" } } },
+        { questionId: "blank", isCorrect: false, studentAnswer: "" },
+      ],
+    });
+    const response = await GET(new Request("http://localhost/api/submissions/sub-1"), { params: Promise.resolve({ id: "sub-1" }) });
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    expect(payload.answers).toMatchObject([
+      { questionId: "wrong", studentAnswer: "A", correctAnswer: "B", correctOptionId: "B" },
+      { questionId: "blank", studentAnswer: "", correctAnswer: "D", correctOptionId: "D" },
+    ]);
+    expect(JSON.stringify(payload)).not.toContain("EDITED_KEY");
   });
 
   it("returns 404 for Listening submissions when Listening learner access is disabled", async () => {

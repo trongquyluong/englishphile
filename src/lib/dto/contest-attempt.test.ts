@@ -69,12 +69,18 @@ describe("contest attempt positive storage/read mapper", () => {
   });
 
   it("creates the versioned learner-safe stored shape", () => {
-    const stored = toStoredContestAttemptResult(source);
-    expect(stored.version).toBe(1);
-    expect(stored.problems[0].results[0]).toEqual({ questionId: "q1", type: "MCQ", prompt: "Presented prompt", rootWord: null, studentAnswer: "learner", isCorrect: true });
+    const scored = {
+      ...source, problems: [{ ...source.problems[0], results: [
+        { ...source.problems[0].results[0], reviewKey: { correctAnswer: "B", correctOptionId: "B", answerJson: "RAW_ANSWER_SENTINEL" } },
+      ] }],
+    };
+    const stored = toStoredContestAttemptResult(scored, false);
+    expect(stored.version).toBe(2);
+    expect(stored.containsListening).toBe(false);
+    expect(stored.problems[0].results[0]).toEqual({ questionId: "q1", type: "MCQ", prompt: "Presented prompt", rootWord: null, studentAnswer: "learner", isCorrect: true, reviewKey: { correctAnswer: "B", correctOptionId: "B" } });
     const serialized = JSON.stringify(stored);
-    for (const sentinel of ["UNFILTERED_MAP_SENTINEL", "METADATA_SENTINEL", "CANONICAL_SENTINEL", "EXPLANATION_SENTINEL", "OPTION_SENTINEL"]) expect(serialized).not.toContain(sentinel);
-    expectNoForbiddenFields(stored);
+    for (const sentinel of ["UNFILTERED_MAP_SENTINEL", "METADATA_SENTINEL", "CANONICAL_SENTINEL", "EXPLANATION_SENTINEL", "OPTION_SENTINEL", "RAW_ANSWER_SENTINEL"]) expect(serialized).not.toContain(sentinel);
+    expect(toLearnerContestResult(stored)).toEqual(stored);
   });
 
   it("accepts the contest answer shapes for MCQ, error identification, and Writing", () => {
@@ -94,7 +100,7 @@ describe("contest attempt positive storage/read mapper", () => {
       }],
       sectionResults: [],
       sectionBreakdown: [],
-    });
+    }, false);
     expect(shaped.problems[0].results.map((result) => result.studentAnswer)).toEqual([
       "A",
       { part: "part", correction: "correction" },
@@ -105,7 +111,9 @@ describe("contest attempt positive storage/read mapper", () => {
   it("reads a legacy row through the same positive mapper", () => {
     const legacy = toLearnerContestResult(source);
     expect(legacy?.version).toBe(1);
-    expect(JSON.stringify(legacy)).not.toContain("CANONICAL_SENTINEL");
+    expect(legacy?.problems[0].results[0].reviewKey?.correctAnswer).toBe("CANONICAL_SENTINEL");
+    const minimized = toLearnerContestResult({ ...source, version: 1 });
+    expect(minimized?.problems[0].results[0].reviewKey).toBeUndefined();
   });
 
   it("fails safely for malformed or unknown versions", () => {
@@ -149,7 +157,7 @@ describe("contest attempt positive storage/read mapper", () => {
       enumerable: true,
       get() { discardedGetterCalled = true; return discarded; },
     });
-    const stored = toStoredContestAttemptResult(input);
+    const stored = toStoredContestAttemptResult(input, false);
     expect(discardedGetterCalled).toBe(false);
     expect(stored.problems[0].results[0].studentAnswer).toBe("learner");
     expectNoForbiddenFields(stored);
@@ -188,7 +196,7 @@ describe("contest attempt positive storage/read mapper", () => {
       })),
       sectionResults: [],
       sectionBreakdown: [],
-    });
+    }, false);
     expect(maximum.problems).toHaveLength(CONTEST_ATTEMPT_LIMITS.maxResults);
   });
 });

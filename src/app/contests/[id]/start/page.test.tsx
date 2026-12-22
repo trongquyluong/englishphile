@@ -35,7 +35,7 @@ vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 import {
   BuilderSection,
   ProblemSection,
-} from "@/app/contests/[id]/start/page";
+} from "@/components/contests/ContestSections";
 
 const SOURCE = "/media/listening/pilot-001/contest-v1.mp3";
 const TRANSCRIPT_SENTINEL = "START_TRANSCRIPT_MUST_STAY_PRIVATE";
@@ -95,6 +95,19 @@ beforeEach(() => {
 });
 
 describe("contest start Listening rendering", () => {
+  it("keeps keys and authored explanations off the taking surface", () => {
+    const question = {
+      ...section.questions[0], type: "MCQ",
+      answerJson: { correctOptionId: "TAKING_KEY_SENTINEL" }, explanation: "TAKING_EXPLANATION_SENTINEL",
+    };
+    const html = renderToStaticMarkup(<BuilderSection section={{
+      ...section, skillType: "READING", metadata: null, questions: [question],
+    }} globalQuestionOffset={0} />);
+    expect(html).toContain("Phương án A");
+    expect(html).not.toContain("TAKING_KEY_SENTINEL");
+    expect(html).not.toContain("TAKING_EXPLANATION_SENTINEL");
+  });
+
   it("uses the canonical shared player for a standalone section without transcript or legacy-media disclosure", () => {
     const html = renderToStaticMarkup(
       <BuilderSection section={section} globalQuestionOffset={0} />,

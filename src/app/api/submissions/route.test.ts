@@ -36,6 +36,7 @@ vi.mock("@/lib/security/rate-limit", () => ({
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     question: { findMany: mocks.findQuestions },
+    problem: { findMany: emulateProblemAvailabilityQuery(mocks.boundaryProblems) },
     submission: { findUnique: mocks.findSubmission },
     $transaction: mocks.transaction,
   },
@@ -57,6 +58,7 @@ vi.mock("@/lib/listening-transcript-review", () => ({
 
 import * as submissionRoute from "@/app/api/submissions/route";
 import { PRACTICE_INPUT_LIMITS } from "@/lib/security/submission-input";
+import { questionSetVersion } from "@/lib/question-set-version";
 
 const { POST } = submissionRoute;
 const renderedAt = new Date("2026-01-01T00:00:00.000Z");
@@ -75,7 +77,7 @@ describe("independent-practice submission route runtime", () => {
     });
     mocks.checkConfiguredRateLimit.mockResolvedValue({ status: "allowed" });
     mocks.findQuestions.mockResolvedValue([
-      { id: "question-1", orderIndex: 0, contentStatus: "PUBLISHED", updatedAt: renderedAt },
+      { id: "question-1", type: "SHORT_ANSWER", skillType: "READING", metadata: null, orderIndex: 0, contentStatus: "PUBLISHED", updatedAt: renderedAt },
     ]);
     mocks.checkQuestionAnswer.mockReturnValue({
       isCorrect: true,
@@ -189,9 +191,9 @@ describe("independent-practice submission route runtime", () => {
     );
     expect(mocks.completeRecommendations).toHaveBeenCalledWith("user-1", "problem-1", expect.any(Object));
     const persisted = mocks.createSubmission.mock.calls[0][0].data;
-    expect(persisted.answers).toEqual({ version: 1 });
+    expect(persisted.answers).toEqual({ version: 2, containsListening: false, reviewKeys: [{ questionId: "question-1", correctAnswer: "H10_CANONICAL_SENTINEL" }] });
     expect(persisted.submissionAnswers.create[0]).toEqual(expect.objectContaining({ questionId: "question-1", studentAnswer: "answer", feedback: "Chính xác." }));
-    expect(JSON.stringify(persisted)).not.toContain("H10_CANONICAL_SENTINEL");
+    expect(JSON.stringify(persisted.submissionAnswers)).not.toContain("H10_CANONICAL_SENTINEL");
     expect(JSON.stringify(persisted)).not.toContain("H10_EXPLANATION_SENTINEL");
     const payload = await response.json();
     expect(payload).toEqual({
@@ -199,10 +201,9 @@ describe("independent-practice submission route runtime", () => {
       status: "ACCEPTED",
       score: 1,
       total: 1,
-      answers: [{ questionId: "question-1", isCorrect: true, feedback: "Chính xác." }],
+      answers: [{ questionId: "question-1", isCorrect: true, feedback: "Chính xác.", correctAnswer: "H10_CANONICAL_SENTINEL" }],
       listeningTranscripts: [],
     });
-    expect(JSON.stringify(payload)).not.toContain("H10_CANONICAL_SENTINEL");
     expect(JSON.stringify(payload)).not.toContain("H10_EXPLANATION_SENTINEL");
   });
 
@@ -375,7 +376,7 @@ describe("independent-practice submission route runtime", () => {
     consoleError.mockRestore();
   });
 
-  it("does not reveal answer sentinels for an arbitrary published problem id", async () => {
+  it("releases the graded key after an incorrect submission", async () => {
     mocks.checkQuestionAnswer.mockReturnValue({
       isCorrect: false,
       feedback: "H10_EXPLANATION_SENTINEL",
@@ -397,12 +398,37 @@ describe("independent-practice submission route runtime", () => {
       questionId: "question-1",
       isCorrect: false,
       feedback: "Chưa chính xác. Hãy xem lại kiến thức liên quan.",
+      correctAnswer: "H10_CANONICAL_SENTINEL",
     }]);
-    expect(JSON.stringify(payload)).not.toContain("H10_CANONICAL_SENTINEL");
     expect(JSON.stringify(payload)).not.toContain("H10_EXPLANATION_SENTINEL");
   });
 
-  it("returns authored question explanations after submission without leaking checker feedback or canonical answers", async () => {
+  it.each([0, 1, 3])("releases every Gym display key after a score of %i/3, including omitted answers", async (score) => {
+    const questions = ["B", "C", "D"].map((key, index) => ({
+      id: `gap-${index}`, orderIndex: index, updatedAt: renderedAt,
+      type: "READING_MCQ", skillType: "READING", metadata: null,
+      contentStatus: "PUBLISHED", answer: { correctOptionId: key },
+    }));
+    mocks.findQuestions.mockResolvedValue(questions);
+    mocks.checkQuestionAnswer.mockImplementation((question, choice) => ({
+      isCorrect: choice === question.answer.correctOptionId, feedback: "INTERNAL_FEEDBACK",
+      correctAnswer: question.answer.correctOptionId,
+    }));
+    const answers = Object.fromEntries(questions.slice(0, score).map((question) => [question.id, question.answer.correctOptionId]));
+    if (score === 1) answers["gap-1"] = "A";
+    const response = await POST(new Request("http://localhost/api/submissions", {
+      method: "POST",
+      body: JSON.stringify({ problemId: "problem-1", questionSetVersion: questionSetVersion(questions, "synthetic-test-key"), answers }),
+    }));
+    expect(response.status).toBe(200);
+    const saved = await response.json();
+    expect(saved.score).toBe(score);
+    expect(saved.answers.map(({ correctAnswer, correctOptionId }: { correctAnswer: string; correctOptionId: string }) => [correctAnswer, correctOptionId]))
+      .toEqual([["B", "B"], ["C", "C"], ["D", "D"]]);
+    expect(JSON.stringify(saved)).not.toContain("INTERNAL_FEEDBACK");
+  });
+
+  it("returns authored explanations and the display-only key after submission", async () => {
     mocks.findQuestions.mockResolvedValue([
       {
         id: "question-1",
@@ -429,8 +455,8 @@ describe("independent-practice submission route runtime", () => {
       isCorrect: true,
       feedback: "Chính xác.",
       explanation: "Dùng giới từ on trước ngày cụ thể.",
+      correctAnswer: "H10_CANONICAL_SENTINEL",
     }]);
-    expect(JSON.stringify(payload)).not.toContain("H10_CANONICAL_SENTINEL");
     expect(JSON.stringify(payload)).not.toContain("H10_EXPLANATION_SENTINEL");
   });
 

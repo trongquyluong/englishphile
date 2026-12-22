@@ -6,17 +6,18 @@ import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/req
 import { prisma } from "@/lib/prisma";
 import { markRecommendationsCompletedForProblem } from "@/lib/recommendations";
 import { learnerFeedbackForCorrectness, toSubmissionResultDTO } from "@/lib/dto/submission";
+import { gradedReviewKey, practiceReviewSnapshot, readPracticeReviewSnapshot, savedPracticeReviewKey } from "@/lib/graded-review-key";
+import type { ReviewAnswerKey } from "@/lib/submission-review-data";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import { questionSetVersion } from "@/lib/question-set-version";
 import { getAuthSecret } from "@/lib/config";
-import { ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
+import { isListeningLearnerEnabled, ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
 import {
   getPracticeListeningTranscriptReviews,
   type ListeningTranscriptReviewDTO,
 } from "@/lib/listening-transcript-review";
 import {
   PracticeSubmissionInputError,
-  MINIMIZED_SUBMISSION_ANSWERS,
   parseSingleProblemSubmissionBody,
   readBoundedPracticeRequestBody,
   requireAnswerKeysBelongToQuestions,
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
         problem: { select: { contentStatus: true } },
         submissionAnswers: {
           orderBy: { question: { orderIndex: "asc" } },
-          include: { question: { select: { contentStatus: true, explanation: true } } },
+          include: { question: { select: { contentStatus: true, explanation: true, updatedAt: true, type: true, options: true, answer: true } } },
         },
       },
     });
@@ -88,6 +89,16 @@ export async function POST(request: Request) {
     const metadata = saved.answers;
     if (saved.userId !== user!.id || saved.problemId !== body.problemId || saved.mode !== "SINGLE_PROBLEM" || !metadata || typeof metadata !== "object" || Array.isArray(metadata) || !("fingerprint" in metadata) || metadata.fingerprint !== fingerprint || saved.score === null || saved.total === null) {
       return NextResponse.json({ code: "ATTEMPT_CONFLICT", error: "Lượt nộp không khớp. Vui lòng tải lại trang." }, { status: 409 });
+    }
+    try {
+      await requireLearnerProblemsAvailable(prisma, [saved.problemId]);
+    } catch (error) {
+      if (error instanceof ListeningLearnerUnavailableError) return NextResponse.json({ error: "Bài luyện không khả dụng." }, { status: 404 });
+      throw error;
+    }
+    const snapshot = readPracticeReviewSnapshot(metadata);
+    if (snapshot?.containsListening && !isListeningLearnerEnabled()) {
+      return NextResponse.json({ error: "Bài luyện không khả dụng." }, { status: 404 });
     }
     let listeningTranscripts: ListeningTranscriptReviewDTO[] = [];
     try { listeningTranscripts = await getPracticeListeningTranscriptReviews({ submissionId, userId: user!.id }); } catch { console.error("LISTENING_TRANSCRIPT_REVIEW_FAILED"); }
@@ -100,6 +111,7 @@ export async function POST(request: Request) {
       answers: saved.submissionAnswers.map((answer) => ({
         questionId: answer.questionId,
         isCorrect: answer.isCorrect,
+        reviewKey: savedPracticeReviewKey(snapshot, answer, saved.createdAt, problemPublished),
         explanation:
           problemPublished && answer.question?.contentStatus === "PUBLISHED"
             ? answer.question.explanation
@@ -136,7 +148,7 @@ export async function POST(request: Request) {
 
   let outcome: {
     submission: { id: string };
-    results: Array<{ question: (typeof questions)[number]; studentAnswer: unknown } & ReturnType<typeof checkQuestionAnswer>>;
+    results: Array<{ question: (typeof questions)[number]; studentAnswer: unknown; reviewKey?: ReviewAnswerKey } & ReturnType<typeof checkQuestionAnswer>>;
     total: number;
     score: number;
     status: ReturnType<typeof getSubmissionStatus>;
@@ -155,7 +167,8 @@ export async function POST(request: Request) {
     requireSupportedQuestionAnswerShapes(body.answers, currentQuestions);
     const results = currentQuestions.map((question) => {
       const studentAnswer = body.answers?.[question.id] ?? "";
-      return { question, studentAnswer, ...checkQuestionAnswer(question, studentAnswer) };
+      const checked = checkQuestionAnswer(question, studentAnswer);
+      return { question, studentAnswer, ...checked, reviewKey: gradedReviewKey(question, checked.correctAnswer) };
     });
     const total = results.filter((result) => result.isCorrect !== null).length;
     const score = results.filter((result) => result.isCorrect === true).length;
@@ -170,7 +183,7 @@ export async function POST(request: Request) {
         status,
         score,
         total,
-        answers: toJson(fingerprint ? { version: 1, fingerprint } : MINIMIZED_SUBMISSION_ANSWERS),
+        answers: toJson(practiceReviewSnapshot(results, fingerprint)),
         submissionAnswers: {
           create: results.map((result) => ({
             questionId: result.question.id,
@@ -234,7 +247,7 @@ export async function POST(request: Request) {
     console.error("LISTENING_TRANSCRIPT_REVIEW_FAILED");
   }
 
-  // Build learner-safe response — correct answers are NOT sent to the client
+  // Release the display keys only after the graded submission commits.
   const response = toSubmissionResultDTO({
     submissionId: submission.id,
     status,
@@ -244,6 +257,7 @@ export async function POST(request: Request) {
       questionId: result.question.id,
       isCorrect: result.isCorrect,
       explanation: result.question.explanation,
+      reviewKey: result.reviewKey,
     })),
     listeningTranscripts,
   });

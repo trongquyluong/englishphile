@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import { ProblemClient } from "@/components/problems/ProblemClient";
-import { ProblemHeader } from "@/components/problems/ProblemHeader";
 import { getCurrentUser, isContentAdminUser } from "@/lib/auth/session";
 import {
   learnerQuestionPresentationSelect,
@@ -87,25 +86,23 @@ export default async function ProblemDetailPage({ params, searchParams }: PagePr
   const currentQuestionSetVersion = questionSetVersion(visibleQuestions, getAuthSecret());
 
   return (
-    <div className="grid gap-5">
-      <ProblemHeader problem={clientProblem} />
-      <ProblemClient
-        key={`${problem.id}:${currentQuestionSetVersion}`}
-        problem={clientProblem}
-        isAuthenticated={Boolean(user)}
-        learnerId={user?.id}
-        questionSetVersion={currentQuestionSetVersion}
-        previewMode={problem.contentStatus !== "PUBLISHED"}
-        initialResult={initialResult ?? undefined}
-        history={history.map((submission) => ({
-          id: submission.id,
-          status: submissionStatusLabels[submission.status],
-          mode: submission.mode,
-          score: submission.score,
-          total: submission.total,
-          createdAt: submission.createdAt.toISOString(),
-        }))}
-      />
-    </div>
+    <ProblemClient
+      key={`${problem.id}:${currentQuestionSetVersion}`}
+      problem={clientProblem}
+      isAuthenticated={Boolean(user)}
+      learnerId={user?.id}
+      questionSetVersion={currentQuestionSetVersion}
+      previewMode={problem.contentStatus !== "PUBLISHED"}
+      initialResult={initialResult ?? undefined}
+      questionUpdatedAt={Object.fromEntries(visibleQuestions.map(({ id, updatedAt }) => [id, updatedAt.toISOString()]))}
+      history={history.map((submission) => ({
+        id: submission.id,
+        status: submissionStatusLabels[submission.status],
+        mode: submission.mode,
+        score: submission.score,
+        total: submission.total,
+        createdAt: submission.createdAt.toISOString(),
+      }))}
+    />
   );
 }

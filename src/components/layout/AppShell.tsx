@@ -20,11 +20,13 @@ type AppShellProps = {
 export function AppShell({ children, user, showDiagnosticLink = true }: AppShellProps) {
   const canAdmin = isContentAdminUser(user);
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="site-shell min-h-screen bg-background text-foreground">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded-lg focus:bg-panel focus:px-4 focus:py-3">
         Chuyển đến nội dung chính
       </a>
-      <Navbar user={user} canAdmin={canAdmin} showDiagnosticLink={showDiagnosticLink} />
+      <div className="site-navigation contents">
+        <Navbar user={user} canAdmin={canAdmin} showDiagnosticLink={showDiagnosticLink} />
+      </div>
       <main id="main-content" tabIndex={-1} className="mx-auto flex w-full max-w-7xl scroll-mt-24 flex-col px-4 py-6 sm:px-6 lg:px-8">
         {children}
       </main>

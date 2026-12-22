@@ -2,6 +2,8 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 import { toSubmissionResultDTO, type SubmissionResultDTO } from "@/lib/dto/submission";
+import { normalizeReviewStudentAnswer } from "@/lib/submission-review-data";
+import { readPracticeReviewSnapshot, savedPracticeReviewKey } from "@/lib/graded-review-key";
 import {
   isListeningLearnerEnabled,
   ListeningLearnerUnavailableError,
@@ -44,6 +46,8 @@ export async function getLearnerSubmissionResult(input: {
       status: true,
       score: true,
       total: true,
+      answers: true,
+      createdAt: true,
       problem: {
         select: { contentStatus: true },
       },
@@ -52,8 +56,9 @@ export async function getLearnerSubmissionResult(input: {
         select: {
           questionId: true,
           isCorrect: true,
+          studentAnswer: true,
           question: {
-            select: { contentStatus: true, explanation: true },
+            select: { contentStatus: true, explanation: true, updatedAt: true, type: true, options: true, answer: true },
           },
         },
       },
@@ -69,7 +74,9 @@ export async function getLearnerSubmissionResult(input: {
     return null;
   }
 
+  const snapshot = readPracticeReviewSnapshot(saved.answers);
   if (!isListeningLearnerEnabled()) {
+    if (snapshot?.containsListening) return null;
     try {
       await requireLearnerProblemsAvailable(prisma, [saved.problemId]);
     } catch (error) {
@@ -89,7 +96,7 @@ export async function getLearnerSubmissionResult(input: {
   }
 
   const problemPublished = saved.problem?.contentStatus === "PUBLISHED";
-  return toSubmissionResultDTO({
+  const result = toSubmissionResultDTO({
     submissionId: saved.id,
     status: saved.status,
     score: saved.score,
@@ -97,6 +104,7 @@ export async function getLearnerSubmissionResult(input: {
     answers: saved.submissionAnswers.map((answer) => ({
       questionId: answer.questionId,
       isCorrect: answer.isCorrect,
+      reviewKey: savedPracticeReviewKey(snapshot, answer, saved.createdAt, problemPublished),
       explanation:
         problemPublished && answer.question?.contentStatus === "PUBLISHED"
           ? answer.question.explanation
@@ -104,4 +112,13 @@ export async function getLearnerSubmissionResult(input: {
     })),
     listeningTranscripts,
   });
+  if (saved.createdAt) result.submittedAt = saved.createdAt.toISOString();
+  const ownedAnswers = new Map(saved.submissionAnswers.map((answer) => [answer.questionId, normalizeReviewStudentAnswer(answer.studentAnswer)]));
+  return {
+    ...result,
+    answers: result.answers.map((answer) => {
+      const studentAnswer = ownedAnswers.get(answer.questionId);
+      return studentAnswer === undefined ? answer : { ...answer, studentAnswer };
+    }),
+  };
 }

@@ -9,9 +9,15 @@ import { CONTEST_ATTEMPT_LIMITS } from "@/lib/dto/contest-attempt";
 
 const contest = {
   id: "contest-1",
+  status: "LIVE",
   durationMinutes: null,
   endsAt: null,
-  problems: [{ id: "cp1", problemId: "p1", section: "Use of English", problem: { title: "Problem", questions: [{ id: "q1", type: "MCQ", prompt: "Presented prompt", rootWord: null, answer: { correctOptionId: "A", sentinel: "CANONICAL_SENTINEL" }, explanation: "EXPLANATION_SENTINEL" }] } }],
+  problems: [{ id: "cp1", problemId: "p1", section: "Use of English", problem: {
+    title: "Problem", skillType: "USE_OF_ENGLISH", questionType: "MCQ", contentStatus: "PUBLISHED",
+    questions: [{ id: "q1", type: "MCQ", skillType: "USE_OF_ENGLISH", metadata: null,
+      contentStatus: "PUBLISHED", prompt: "Presented prompt", rootWord: null,
+      answer: { correctOptionId: "A", sentinel: "CANONICAL_SENTINEL" }, explanation: "EXPLANATION_SENTINEL" }],
+  } }],
   sections: [],
 } as unknown as ContestWithProblems;
 
@@ -36,10 +42,34 @@ describe("contest finalization storage boundary with mocked repository", () => {
     await submitContestAttempt(contest, "attempt-1", "user-1", { p1: { q1: "learner" } });
     expect(mocks.findFirst).toHaveBeenCalledWith({ where: { id: "attempt-1", contestId: "contest-1", userId: "user-1" } });
     const stored = mocks.updateMany.mock.calls[0][0].data.answersJson;
-    expect(stored.version).toBe(1);
-    expect(stored.problems[0].results[0]).toEqual(expect.objectContaining({ questionId: "q1", studentAnswer: "learner", isCorrect: true }));
+    expect(stored.version).toBe(2);
+    expect(stored.containsListening).toBe(false);
+    expect(stored.problems[0].results[0]).toEqual(expect.objectContaining({
+      questionId: "q1", studentAnswer: "learner", isCorrect: true,
+      reviewKey: { correctAnswer: "A", correctOptionId: "A" },
+    }));
     expect(JSON.stringify(stored)).not.toContain("CANONICAL_SENTINEL");
     expect(JSON.stringify(stored)).not.toContain("EXPLANATION_SENTINEL");
+  });
+
+  it.each([0, 1, 2])("stores keys for linked and standalone contest questions at score %i/2", async (score) => {
+    const current = {
+      ...contest, sections: [{
+        id: "section-1", title: "Đọc hiểu", skillType: "READING", metadata: null,
+        audioUrl: null, transcript: null,
+        questions: [{ id: "q2", type: "READING_MCQ", metadata: null, answerJson: { correctOptionId: "C" } }],
+      }],
+    } as unknown as ContestWithProblems;
+    mocks.contest.mockResolvedValue(current);
+    mocks.check.mockReturnValueOnce({ isCorrect: score >= 1, correctAnswer: "A", feedback: "" })
+      .mockReturnValueOnce({ isCorrect: score === 2, correctAnswer: "C", feedback: "" });
+    await submitContestAttempt(current, "attempt-1", "user-1", score ? { p1: { q1: "A" } } : {},
+      score === 2 ? { "section-1": { q2: "C" } } : {});
+    const stored = mocks.updateMany.mock.calls[0][0].data.answersJson;
+    expect(stored.score).toBe(score);
+    expect(stored.problems[0].results[0].reviewKey).toEqual({ correctAnswer: "A", correctOptionId: "A" });
+    expect(stored.sectionResults[0].results[0].reviewKey).toEqual({ correctAnswer: "C", correctOptionId: "C" });
+    if (score < 2) expect(stored.sectionResults[0].results[0].studentAnswer).toBe("");
   });
 
   it("preserves ownership and conditional replay guards", async () => {

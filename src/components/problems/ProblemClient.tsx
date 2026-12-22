@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { MessageSquare, Send, Sparkles } from "lucide-react";
-import { QuestionRenderer } from "@/components/questions/QuestionRenderer";
-import { SubmissionResult } from "@/components/submissions/SubmissionResult";
+import { MessageSquare } from "lucide-react";
+import { ExamShell } from "@/components/exam/ExamShell";
+import { QuestionWorkspace } from "@/components/exam/QuestionWorkspace";
+import { collectPassages, isAnswered } from "@/components/exam/exam-questions";
+import { orderedQuestions, practiceQuestionItems, QuestionRenderer } from "@/components/questions/QuestionRenderer";
+import { withSubmittedAnswers } from "@/components/exam/review-model";
 import type { AnswerMap, ClientProblem, SubmissionResultPayload } from "@/lib/problem-types";
 import type { SubmissionStatus } from "@prisma/client";
 import { cn } from "@/lib/utils";
@@ -29,6 +32,7 @@ type ProblemClientProps = {
   previewMode?: boolean;
   questionSetVersion?: string;
   initialResult?: SubmissionResultPayload;
+  questionUpdatedAt?: Record<string, string>;
 };
 
 /** Production Client Component guard: preview must return before fetch/persistence. */
@@ -60,7 +64,7 @@ export function parseDraft(raw: string | null, questionIds: string[]): AnswerMap
   } catch { return {}; }
 }
 
-export function ProblemClient({ problem, history, isAuthenticated, learnerId, previewMode = false, questionSetVersion, initialResult }: ProblemClientProps) {
+export function ProblemClient({ problem, history, isAuthenticated, learnerId, previewMode = false, questionSetVersion, initialResult, questionUpdatedAt }: ProblemClientProps) {
   const [editedAnswers, setAnswers] = useState<AnswerMap | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>(initialResult ? "Lời giải" : "Đề bài");
   const [result, setResult] = useState<SubmissionResultPayload | null>(initialResult ?? null);
@@ -84,17 +88,19 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
   const pending = pendingInMemory || Boolean(storedPending);
   const answers = editedAnswers ?? parseDraft(storedDraft, problem.questions.map((question) => question.id));
 
-  const answeredCount = useMemo(
-    () =>
-      problem.questions.filter((question) => {
-        const answer = answers[question.id];
-        if (answer && typeof answer === "object") {
-          return Object.values(answer).some((value) => String(value ?? "").trim().length > 0);
-        }
-        return String(answer ?? "").trim().length > 0;
-      }).length,
-    [answers, problem.questions],
-  );
+  const questions = useMemo(() => practiceQuestionItems(orderedQuestions(problem.questions)), [problem.questions]);
+  const reviewedAt = result?.submittedAt;
+  const workspaceQuestions = useMemo(() => {
+    if (!reviewedAt || !questionUpdatedAt) return questions;
+    const savedAt = Date.parse(reviewedAt);
+    return questions.filter((question) => Date.parse(questionUpdatedAt[question.id]) <= savedAt);
+  }, [questions, reviewedAt, questionUpdatedAt]);
+  const passages = useMemo(() => {
+    const items = collectPassages(workspaceQuestions);
+    if (items.length === 1) items[0].questionIds = workspaceQuestions.map((question) => question.id);
+    return items;
+  }, [workspaceQuestions]);
+  const answeredCount = questions.filter((question) => isAnswered(answers[question.id])).length;
 
   const handleChange = (questionId: string, value: unknown) => {
     if (pending) return;
@@ -113,6 +119,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting) return;
     if (preventsProblemSubmission(previewMode)) {
       setError("Chế độ xem trước dành cho quản trị — không lưu kết quả.");
       return;
@@ -145,7 +152,8 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
       const saved = parseSubmissionResult(await response.json(), problem.questions.map((question) => question.id));
       if (!saved.submissionId) throw new Error("Missing saved submission");
       const savedId = saved.submissionId;
-      setResult(saved);
+      setResult(withSubmittedAnswers(saved, JSON.parse(payload).answers));
+      setAnswers({});
       setVisibleHistory((current) => [{
         id: savedId, status: submissionStatusLabels[saved.status as SubmissionStatus],
         mode: "SINGLE_PROBLEM", score: saved.score, total: saved.total, createdAt: new Date().toISOString(),
@@ -164,7 +172,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
   };
 
   const handleOpenSubmission = async (submissionId: string) => {
-    if (previewMode || !isAuthenticated || loadingSubmissionId) return;
+    if (previewMode || !isAuthenticated || loadingSubmissionId || isSubmitting) return;
     setLoadingSubmissionId(submissionId);
     setHistoryError(null);
     try {
@@ -191,42 +199,78 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
     }
   };
 
+  const retry = () => {
+    if (!pending) {
+      if (answeredCount > 0 && !window.confirm("Làm lại từ đầu và bỏ câu trả lời trong bản nháp?")) return;
+      try {
+        if (draftKey) window.sessionStorage.removeItem(draftKey);
+        setDraftUnavailable(false);
+      } catch {
+        setDraftUnavailable(true);
+      }
+      setAnswers({});
+      setError(null);
+    }
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("submission")) {
+      url.searchParams.delete("submission");
+      window.history.replaceState(null, "", url);
+    }
+    setResult(null);
+    setActiveTab("Đề bài");
+  };
+
+  const submitAction = previewMode ? null : result ? (
+    <button type="button" onClick={retry} className="exam-submit btn btn-secondary">{pending ? "Về bài làm" : "Làm lại"}</button>
+  ) : isAuthenticated && !sessionExpired ? (
+    <button type="button" onClick={handleSubmit} disabled={isSubmitting} className="exam-submit btn btn-primary">
+      {isSubmitting ? "Đang nộp…" : "Nộp bài"}
+    </button>
+  ) : (
+    <Link href={authUrl("/auth/sign-in", `/problems/${encodeURIComponent(problem.slug)}`)} className="exam-submit btn btn-primary" aria-label="Đăng nhập để nộp bài">
+      Đăng nhập
+    </Link>
+  );
+
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-      {previewMode ? (
-        <div className="rounded-2xl bg-warning-soft px-4 py-3 text-sm font-semibold text-warning lg:col-span-2">
-          Chế độ xem trước dành cho quản trị — không lưu kết quả.
-        </div>
+    <ExamShell title={problem.title} exitHref="/problems" answered={answeredCount} total={questions.length}
+      confirmExit={answeredCount > 0 && !result} result={result ?? undefined} action={submitAction}>
+      <nav aria-label="Nội dung bài luyện" className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 py-1 sm:px-4">
+        {tabs.filter((tab) => !result || tab !== "Đề bài").map((tab) => (
+          <button key={tab} type="button" aria-current={activeTab === tab ? "page" : undefined} onClick={() => setActiveTab(tab)}
+            className={cn(
+              "min-h-8 shrink-0 rounded-md px-2.5 text-xs font-semibold hover:bg-panel-muted focus-visible:outline-offset-[-2px]",
+              activeTab === tab ? "bg-accent-soft text-accent-strong" : "text-ink-soft",
+            )}>{tab}</button>
+        ))}
+      </nav>
+      {previewMode ? <p className="bg-warning-soft px-3 py-2 text-sm text-warning">Chế độ xem trước dành cho quản trị — không lưu kết quả.</p> : null}
+      {error ? <p role="alert" className="bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
+      {pending ? <p className="px-3 py-2 text-sm text-ink-soft">Lượt nộp đang chờ xác nhận. Hãy thử nộp lại để nhận kết quả đã lưu.</p> : null}
+      {draftUnavailable ? (
+        <p role="alert" className="bg-warning-soft px-3 py-2 text-xs font-medium text-warning">
+          Không thể giữ câu trả lời trong thẻ này. Hãy sao chép câu trả lời trước khi rời trang.
+        </p>
+      ) : draftKey && activeTab === "Đề bài" && !result ? (
+        <p className="sr-only" aria-live="polite">
+          {answeredCount > 0 ? "Đã giữ nháp trong thẻ này cho đến khi nộp bài." : "Câu trả lời được giữ tạm trong thẻ này cho đến khi nộp bài."}
+        </p>
       ) : null}
-      <section className="surface rounded-3xl">
-        <div className="flex gap-1 overflow-x-auto border-b border-line p-2">
-          {tabs.map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setActiveTab(tab)}
-              className={cn(
-                "min-h-11 shrink-0 rounded-full px-3.5 text-sm font-semibold transition-[background-color,color] duration-150",
-                activeTab === tab ? "bg-accent text-on-accent" : "text-ink-soft hover:bg-panel-muted hover:text-foreground",
-              )}
-            >
-              {tab}
-            </button>
-          ))}
-        </div>
 
-        <div className="p-5 sm:p-6">
-          {activeTab === "Đề bài" ? (
-            <div className="grid gap-5">
-              {problem.instructions ? (
-                <div className="rounded-2xl bg-accent-soft/70 px-4 py-3 text-sm leading-6 text-accent-strong">
-                  {problem.instructions}
-                </div>
-              ) : null}
-              <QuestionRenderer problem={problem} answers={answers} onChange={handleChange} disabled={isSubmitting || pending} />
+      {activeTab === "Đề bài" || (result && activeTab === "Lời giải") ? (
+        <QuestionWorkspace questions={workspaceQuestions} answers={answers} passages={passages} review={result} notice={
+          problem.statement || problem.instructions ? (
+            <div className="space-y-1 rounded-lg border border-line bg-panel px-3 py-2 text-sm leading-6 text-ink-soft">
+              {problem.statement ? <p className="whitespace-pre-line">{problem.statement}</p> : null}
+              {problem.instructions && problem.instructions !== problem.statement ? <p className="whitespace-pre-line">{problem.instructions}</p> : null}
             </div>
-          ) : null}
-
+          ) : null
+        }>
+          <QuestionRenderer questions={questions} questionType={problem.questionType} answers={answers} onChange={handleChange} disabled={isSubmitting || pending} />
+          {questions.length === 0 ? <p className="rounded-lg bg-panel px-3 py-4 text-sm text-ink-soft">Bài này chưa có câu hỏi.</p> : null}
+        </QuestionWorkspace>
+      ) : (
+        <div className="exam-fill exam-scroll mx-auto w-full max-w-3xl px-3 py-4">
           {activeTab === "Gợi ý" ? (
             <div className="rounded-2xl bg-panel-muted p-5 text-sm leading-7 text-ink-soft">
               <p className="font-semibold text-foreground">Gợi ý luyện tập</p>
@@ -239,13 +283,9 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
           ) : null}
 
           {activeTab === "Lời giải" ? (
-            result ? (
-              <SubmissionResult result={result} />
-            ) : (
-              <div className="rounded-2xl bg-panel-muted p-5 text-sm leading-7 text-ink-soft">
-                Hãy nộp bài để mở kết quả và lời giải cho từng câu, hoặc chọn một lượt nộp trong mục Lịch sử nộp bài.
-              </div>
-            )
+            <div className="rounded-2xl bg-panel-muted p-5 text-sm leading-7 text-ink-soft">
+              Hãy nộp bài để mở kết quả và lời giải cho từng câu, hoặc chọn một lượt nộp trong mục Lịch sử nộp bài.
+            </div>
           ) : null}
 
           {activeTab === "Thảo luận" ? (
@@ -296,71 +336,7 @@ export function ProblemClient({ problem, history, isAuthenticated, learnerId, pr
             </div>
           ) : null}
         </div>
-      </section>
-
-      <aside className="surface h-fit rounded-2xl p-6 lg:sticky lg:top-24">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Sparkles className="size-4 text-accent" aria-hidden="true" />
-            <h2 className="text-base font-semibold">Tiến độ & nộp bài</h2>
-          </div>
-          <span className="tabular text-sm font-semibold text-foreground">
-            {answeredCount}/{problem.questions.length}
-          </span>
-        </div>
-        <div
-          className="mt-3 h-2 overflow-hidden rounded-full bg-panel-muted"
-          role="progressbar"
-          aria-label="Tiến độ trả lời"
-          aria-valuemin={0}
-          aria-valuemax={problem.questions.length}
-          aria-valuenow={answeredCount}
-        >
-          <div
-            className="h-full rounded-full bg-accent transition-[width] duration-150"
-            style={{
-              width: `${problem.questions.length > 0 ? Math.round((answeredCount / problem.questions.length) * 100) : 0}%`,
-            }}
-          />
-        </div>
-        <p className="mt-2.5 text-sm leading-6 text-ink-soft">
-          Đã trả lời <span className="tabular font-semibold text-foreground">{answeredCount}</span>/
-          <span className="tabular">{problem.questions.length}</span> câu.
-        </p>
-
-        {error ? <p role="alert" className="mt-4 rounded-xl border-l-4 border-danger bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
-        {pending ? <p className="mt-3 text-sm text-ink-soft">Lượt nộp đang chờ xác nhận. Hãy thử nộp lại để nhận kết quả đã lưu.</p> : null}
-
-        {isAuthenticated && !sessionExpired ? (
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={isSubmitting}
-            className="btn btn-primary mt-5 w-full rounded-lg"
-          >
-            <Send className="size-4" aria-hidden="true" />
-            {previewMode ? "Không lưu kết quả ở chế độ xem trước" : isSubmitting ? "Đang nộp..." : "Nộp bài"}
-          </button>
-        ) : (
-          <Link href={authUrl("/auth/sign-in", `/problems/${encodeURIComponent(problem.slug)}`)} className="btn btn-primary mt-5 w-full rounded-lg">
-            Đăng nhập để nộp bài
-          </Link>
-        )}
-
-        {draftUnavailable ? (
-          <p role="alert" className="mt-3 text-xs font-medium text-warning">
-            Không thể giữ câu trả lời trong thẻ này. Hãy sao chép câu trả lời trước khi rời trang.
-          </p>
-        ) : draftKey ? (
-          <p className="mt-3 text-xs text-ink-soft" aria-live="polite">
-            {answeredCount > 0 ? "Đã giữ nháp trong thẻ này cho đến khi nộp bài." : "Câu trả lời được giữ tạm trong thẻ này cho đến khi nộp bài."}
-          </p>
-        ) : null}
-
-        <p className="mt-4 border-t border-line pt-3 text-xs leading-5 text-ink-soft">
-          MCQ, cloze, word formation, reading và trios được chấm tự động. Bài viết và câu biến đổi chưa khớp đáp án được lưu để xem lại.
-        </p>
-      </aside>
-    </div>
+      )}
+    </ExamShell>
   );
 }

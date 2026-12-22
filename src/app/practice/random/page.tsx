@@ -157,14 +157,7 @@ export default async function RandomPracticePage({ searchParams }: PageProps) {
     );
   }
 
-  return (
-    <div className="grid gap-5">
-      <div>
-        <p className="text-sm font-semibold text-accent">Luyện tập ngẫu nhiên</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">{randomQuestions.length} câu ngẫu nhiên</h1>
-        {!listeningEnabled ? <p className="mt-2 text-sm text-ink-soft">Một số câu có thể chưa được đưa vào phạm vi luyện tập{truncated ? "; kết quả có thể chưa đầy đủ" : ""}.</p> : null}
-      </div>
-      <PracticeClient questions={randomQuestions} />
-    </div>
-  );
+  return <PracticeClient questions={randomQuestions} scopeNotice={!listeningEnabled
+    ? `Một số câu có thể chưa được đưa vào phạm vi luyện tập${truncated ? "; kết quả có thể chưa đầy đủ" : ""}.`
+    : undefined} />;
 }

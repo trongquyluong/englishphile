@@ -11,7 +11,11 @@ vi.mock("@/lib/dto/learner-question", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/dto/learner-question")>(),
   toLearnerQuestionDTO: mocks.dto,
 }));
-vi.mock("@/components/practice/PracticeClient", () => ({ PracticeClient: ({ questions }: { questions: Array<{ id: string }> }) => <p>{questions.map((q) => q.id).join(",")}</p> }));
+vi.mock("@/components/practice/PracticeClient", () => ({
+  PracticeClient: ({ questions, scopeNotice }: { questions: Array<{ id: string }>; scopeNotice?: string }) => (
+    <p>{scopeNotice} {questions.map((q) => q.id).join(",")}</p>
+  ),
+}));
 import RandomPracticePage from "@/app/practice/random/page";
 
 describe("bounded disabled Listening random discovery", () => {

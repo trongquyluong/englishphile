@@ -108,8 +108,29 @@ describe("historical contest result release boundary", () => {
     expect(html).toContain("Kết quả hiện chưa khả dụng");
     expect(html).not.toContain("Người nói");
     expect(html).not.toContain("London");
-    expect(mocks.findAttempt).not.toHaveBeenCalled();
+    expect(mocks.findAttempt).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ userId: "user-1" }) }));
     expect(mocks.getTranscripts).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])("only opens classified non-Listening snapshots when the Listening flag is off (%s)", async (containsListening) => {
+    vi.stubEnv("LISTENING_LEARNER_ENABLED", "0");
+    mocks.findContest.mockResolvedValue({ id: "contest-1", slug: "contest-an-toan", title: "Contest an toàn", sections: [] });
+    mocks.findAttempt.mockResolvedValue({
+      ...finalizedAttempt(), score: 0, total: 1,
+      answersJson: {
+        version: 2, containsListening, score: 0, total: 1,
+        problems: [{ problemId: "p", title: "Bài đọc", section: "Đọc hiểu",
+          results: [{ questionId: "q", type: "READING_MCQ", prompt: "Gap [74]", isCorrect: false, studentAnswer: "",
+            reviewKey: { correctAnswer: "E", correctOptionId: "E" } }],
+        }],
+      },
+    });
+    const html = renderToStaticMarkup(await ContestResultPage({
+      params: Promise.resolve({ id: "contest-an-toan" }),
+      searchParams: Promise.resolve({ attempt: "attempt-1" }),
+    }));
+    expect(html.includes("Đáp án:")).toBe(!containsListening);
+    expect(html.includes("Kết quả hiện chưa khả dụng")).toBe(containsListening);
   });
 });
 
@@ -179,5 +200,47 @@ describe("contest result transcript lifecycle", () => {
     expect(html).not.toContain("LEGACY_TRANSCRIPT_MUST_STAY_PRIVATE");
     expect(html).not.toContain("legacy-v1.mp3");
     expect(html).not.toContain("Xem transcript");
+  });
+
+  it.each(["LIVE", "ENDED"] as const)("releases the saved key immediately and explanation when the live contest ends (%s)", async (status) => {
+    const updatedAt = new Date("2026-08-08T10:00:00.000Z");
+    mocks.findContest.mockResolvedValue({
+      id: "contest-1", slug: "contest-an-toan", title: "Contest an toàn",
+      contestType: "LIVE_CONTEST", status, endsAt: new Date("2099-01-01T00:00:00.000Z"),
+      sections: [],
+      problems: [{
+        id: "contest-problem-1", problemId: "problem-1",
+        problem: {
+          contentStatus: "PUBLISHED", updatedAt,
+          questions: [{
+            id: "problem-question-1", type: "LISTENING_MCQ", contentStatus: "PUBLISHED",
+            updatedAt, prompt: "Người nói muốn làm gì?",
+            options: [{ id: "A", text: "Phương án A" }, { id: "B", text: "Phương án B" }],
+            answer: { correctOptionId: "PRIVATE_CONTEST_KEY" },
+            explanation: "AUTHORED_CONTEST_EXPLANATION",
+          }],
+        },
+      }],
+    });
+    mocks.findAttempt.mockResolvedValue({
+      ...finalizedAttempt(),
+      answersJson: {
+        ...resultJson, version: 2, containsListening: true,
+        problems: resultJson.problems.map((group) => ({
+          ...group, results: group.results.map((item) => ({
+            ...item, isCorrect: false, reviewKey: { correctAnswer: "B", correctOptionId: "B" },
+          })),
+        })),
+      },
+    });
+    const page = await ContestResultPage({
+      params: Promise.resolve({ id: "contest-an-toan" }),
+      searchParams: Promise.resolve({ attempt: "attempt-1" }),
+    });
+    const html = renderToStaticMarkup(page);
+    expect(html).toContain("Phương án A");
+    expect(html).toContain("Đáp án: <strong>B</strong>");
+    expect(html).not.toContain("PRIVATE_CONTEST_KEY");
+    expect(html.includes("AUTHORED_CONTEST_EXPLANATION")).toBe(status === "ENDED");
   });
 });

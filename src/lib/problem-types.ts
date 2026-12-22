@@ -4,6 +4,7 @@ import type {
   LearnerQuestionDTO,
   LearnerOptionDTO,
 } from "@/lib/dto/learner-question";
+import type { QuestionResultDTO } from "@/lib/dto/submission";
 import type { ListeningTranscriptReviewDTO } from "@/lib/listening-transcript-review";
 
 export type Option = LearnerOptionDTO;
@@ -14,15 +15,11 @@ export type AnswerMap = Record<string, unknown>;
 
 export type SubmissionResultPayload = {
   submissionId?: string;
+  submittedAt?: string;
   status: string;
   score: number;
   total: number;
-  answers: Array<{
-    questionId: string;
-    isCorrect: boolean | null;
-    feedback: string;
-    explanation?: string;
-  }>;
+  answers: QuestionResultDTO[];
   listeningTranscripts: ListeningTranscriptReviewDTO[];
 };
 

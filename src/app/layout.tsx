@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Lexend } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
+import { examPreferenceBootstrap } from "@/components/exam/exam-preferences";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import "./globals.css";
@@ -53,8 +54,10 @@ export default async function RootLayout({
   return (
     <html
       lang="vi"
+      suppressHydrationWarning
       className={`${lexend.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head><script dangerouslySetInnerHTML={{ __html: examPreferenceBootstrap }} /></head>
       <body className="min-h-full">
         <AppShell user={user} showDiagnosticLink={!diagnosticCompleted}>
           {children}

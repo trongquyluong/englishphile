@@ -52,6 +52,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
       id: "arbitrary-published-question",
       problemId: "problem-1",
       orderIndex: 0,
+      type: "SHORT_ANSWER", skillType: "READING", metadata: null,
       contentStatus: "PUBLISHED",
     }]);
     mocks.checkQuestionAnswer.mockReturnValue({
@@ -111,7 +112,7 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     expect(mocks.boundaryProblems).not.toHaveBeenCalled();
   });
 
-  it("persists arbitrary published question ids but returns only safe result fields", async () => {
+  it("returns the display key after committing the result for a wrong response", async () => {
     const response = await POST(new Request("http://localhost/api/practice/random", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -131,18 +132,18 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
         questionId: "arbitrary-published-question",
         isCorrect: false,
         feedback: "Chưa chính xác. Hãy xem lại kiến thức liên quan.",
+        correctAnswer: "H10_RANDOM_CANONICAL_SENTINEL",
       }],
     });
-    expect(JSON.stringify(payload)).not.toContain("H10_RANDOM_CANONICAL_SENTINEL");
     expect(JSON.stringify(payload)).not.toContain("H10_RANDOM_EXPLANATION_SENTINEL");
     expect(mocks.createSubmission).toHaveBeenCalledWith(expect.objectContaining({
       data: expect.objectContaining({ mode: "RANDOM_PRACTICE", userId: "user-1" }),
     }));
     expect(mocks.upsertProblemStatus).toHaveBeenCalled();
     const persisted = mocks.createSubmission.mock.calls[0][0].data;
-    expect(persisted.answers).toEqual({ version: 1 });
+    expect(persisted.answers).toEqual({ version: 2, containsListening: false, reviewKeys: [{ questionId: "arbitrary-published-question", correctAnswer: "H10_RANDOM_CANONICAL_SENTINEL" }] });
     expect(persisted.submissionAnswers.create).toEqual([expect.objectContaining({ questionId: "arbitrary-published-question", studentAnswer: "guess" })]);
-    expect(JSON.stringify(persisted)).not.toContain("H10_RANDOM_CANONICAL_SENTINEL");
+    expect(JSON.stringify(persisted.submissionAnswers)).not.toContain("H10_RANDOM_CANONICAL_SENTINEL");
     expect(JSON.stringify(persisted)).not.toContain("H10_RANDOM_EXPLANATION_SENTINEL");
   });
 
@@ -154,6 +155,30 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     expect(response.status).toBe(400);
     expect(mocks.transaction).not.toHaveBeenCalled();
     expect(mocks.createSubmission).not.toHaveBeenCalled();
+  });
+
+  it.each([0, 1, 3])("releases every Random Practice key after a score of %i/3 across saved groups", async (score) => {
+    const questions = ["B", "C", "D"].map((key, index) => ({
+      id: `gap-${index}`, orderIndex: index, problemId: index === 2 ? "p2" : "p1",
+      type: "READING_MCQ", skillType: "READING", metadata: null,
+      contentStatus: "PUBLISHED", answer: { correctOptionId: key },
+    }));
+    mocks.findQuestions.mockResolvedValue(questions);
+    mocks.checkQuestionAnswer.mockImplementation((question, choice) => ({
+      isCorrect: choice === question.answer.correctOptionId, feedback: "INTERNAL_FEEDBACK",
+      correctAnswer: question.answer.correctOptionId,
+    }));
+    const answers = Object.fromEntries(questions.slice(0, score).map((question) => [question.id, question.answer.correctOptionId]));
+    if (score === 1) answers["gap-1"] = "A";
+    const response = await POST(new Request("http://localhost/api/practice/random", {
+      method: "POST", body: JSON.stringify({ questionIds: questions.map(({ id }) => id), answers }),
+    }));
+    expect(response.status).toBe(200);
+    const saved = await response.json();
+    expect(saved.score).toBe(score);
+    expect(saved.answers.map(({ correctAnswer }: { correctAnswer: string }) => correctAnswer)).toEqual(["B", "C", "D"]);
+    expect(mocks.createSubmission.mock.calls.map(([request]) => request.data.answers.reviewKeys.map((entry: { correctAnswer: string }) => entry.correctAnswer)))
+      .toEqual([["B", "C"], ["D"]]);
   });
 
   it("partitions answers into their actual problem submissions", async () => {
@@ -176,7 +201,8 @@ describe("random-practice route Phase 1D-A runtime regressions", () => {
     expect(mocks.createSubmission).toHaveBeenCalledTimes(2);
     expect(mocks.createSubmission.mock.calls[0][0].data.submissionAnswers.create).toHaveLength(1);
     expect(mocks.createSubmission.mock.calls[1][0].data.submissionAnswers.create).toHaveLength(1);
-    expect(mocks.createSubmission.mock.calls[0][0].data.answers).toEqual({ version: 1 });
+    expect(mocks.createSubmission.mock.calls[0][0].data.answers.reviewKeys).toEqual([{ questionId: "q1", correctAnswer: "H10_RANDOM_CANONICAL_SENTINEL" }]);
+    expect(mocks.createSubmission.mock.calls[1][0].data.answers.reviewKeys).toEqual([{ questionId: "q2", correctAnswer: "H10_RANDOM_CANONICAL_SENTINEL" }]);
   });
 
   it("simulates rollback of all problem groups when a later progress write fails", async () => {

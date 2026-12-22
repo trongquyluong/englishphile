@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { getContestPlayableCounts } from "@/lib/contests";
-import { ContestSubmitBar, computeRemainingContestSeconds } from "@/components/contests/ContestSubmitBar";
+import { ContestTimer, computeRemainingContestSeconds } from "@/components/contests/ContestTimer";
 
 vi.mock("react-dom", async (importOriginal) => {
   const actual = await importOriginal<typeof import("react-dom")>();
@@ -67,7 +67,7 @@ describe("getContestPlayableCounts", () => {
   });
 });
 
-describe("ContestSubmitBar deterministic timer hydration", () => {
+describe("ContestTimer deterministic timer hydration", () => {
   it("renders identical SSR markup for the same initialNowMs without depending on Date.now()", () => {
     const startedAt = "2026-12-04T12:00:00.000Z";
     const initialNowMs = new Date("2026-12-04T12:05:15.000Z").getTime();
@@ -75,10 +75,10 @@ describe("ContestSubmitBar deterministic timer hydration", () => {
     expect(computeRemainingContestSeconds(new Date(startedAt).getTime(), 30, initialNowMs)).toBe(24 * 60 + 45);
 
     const htmlA = renderToStaticMarkup(
-      <ContestSubmitBar returnHref="/contests/contest-chuyen-mo-man" startedAt={startedAt} durationMinutes={30} initialNowMs={initialNowMs} />,
+      <ContestTimer startedAt={startedAt} durationMinutes={30} initialNowMs={initialNowMs} />,
     );
     const htmlB = renderToStaticMarkup(
-      <ContestSubmitBar returnHref="/contests/contest-chuyen-mo-man" startedAt={startedAt} durationMinutes={30} initialNowMs={initialNowMs} />,
+      <ContestTimer startedAt={startedAt} durationMinutes={30} initialNowMs={initialNowMs} />,
     );
     expect(htmlA).toBe(htmlB);
     expect(htmlA).toContain("24:45");

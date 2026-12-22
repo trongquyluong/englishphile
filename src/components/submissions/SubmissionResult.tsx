@@ -1,47 +1,112 @@
-import { CheckCircle2, CircleHelp, XCircle } from "lucide-react";
+"use client";
+
+import { BookOpen, Check, ChevronDown, CircleHelp, Minus, X } from "lucide-react";
+import { useId } from "react";
+import { ChoiceOptions } from "@/components/questions/ChoiceOptions";
 import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscriptCard";
-import { ScoreSummary } from "@/components/submissions/ScoreSummary";
+import { QuestionCard } from "@/components/questions/QuestionCard";
+import { QuestionRootWord } from "@/components/questions/QuestionRootWord";
+import { buildReviewRows, reviewKeyLabel, reviewOptionLabel, reviewStatusLabels, type ReviewRow } from "@/components/exam/review-model";
 import type { SubmissionResultPayload } from "@/lib/problem-types";
 
-export function SubmissionResult({ result }: { result: SubmissionResultPayload }) {
-  return (
-    <section className="grid gap-4">
-      <ScoreSummary result={result} />
-      <div className="grid gap-3">
-        {result.answers.map((answer, index) => {
-          const Icon = answer.isCorrect === true ? CheckCircle2 : answer.isCorrect === false ? XCircle : CircleHelp;
-          const color =
-            answer.isCorrect === true ? "text-accent" : answer.isCorrect === false ? "text-danger" : "text-warning";
+const icons = { correct: Check, wrong: X, blank: Minus, ungraded: CircleHelp };
+const answerLabels: Record<string, string> = {
+  part: "Phần đã chọn",
+  correction: "Cách sửa",
+  thesis: "Luận điểm",
+  mainIdea1: "Ý chính thứ nhất",
+  mainIdea2: "Ý chính thứ hai",
+  vocabulary: "Từ vựng",
+  essay: "Bài viết",
+};
 
-          return (
-            <article key={answer.questionId} className="rounded-2xl bg-panel p-4 shadow-[inset_0_0_0_1px_var(--line)]">
-              <div className="flex items-start gap-2">
-                <Icon className={`mt-0.5 size-5 shrink-0 ${color}`} aria-hidden="true" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">Câu {index + 1}</p>
-                  <p className="mt-1 text-sm leading-6 text-ink-soft">{answer.feedback}</p>
-                  {answer.explanation ? (
-                    <div className="mt-2 rounded-xl bg-panel-muted px-3 py-2 text-sm leading-6 text-foreground">
-                      <p className="text-xs font-semibold text-ink-soft">Lời giải</p>
-                      <p className="mt-1 whitespace-pre-line">{answer.explanation}</p>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-      {result.listeningTranscripts?.length ? (
-        <div className="grid gap-3">
+export function SubmissionResult({ result, rows, isExpanded, toggleExplanation }: {
+  result: SubmissionResultPayload;
+  rows?: ReviewRow[];
+  isExpanded?: (row: ReviewRow) => boolean;
+  toggleExplanation?: (row: ReviewRow) => void;
+}) {
+  const displayed = rows ?? buildReviewRows(result, []);
+
+  return (
+    <>
+      {displayed.map((row) => <ReviewedQuestion key={row.question.id} row={row}
+        expanded={isExpanded?.(row) ?? row.status !== "correct"} onToggle={toggleExplanation ? () => toggleExplanation(row) : undefined} />)}
+      {displayed.length === 0 ? <p className="rounded-lg bg-panel p-3 text-sm text-ink-soft">Không có câu hỏi trong mục này.</p> : null}
+      {result.listeningTranscripts.length > 0 ? (
+        <div className="grid gap-2">
           {result.listeningTranscripts.map((transcript, index) => (
-            <ListeningTranscriptCard
-              key={`${transcript.partLabel ?? "listening"}-${index}`}
-              {...transcript}
-            />
+            <ListeningTranscriptCard key={`${transcript.partLabel ?? "listening"}-${index}`} {...transcript} />
           ))}
         </div>
       ) : null}
-    </section>
+    </>
+  );
+}
+
+function ReviewedQuestion({ row, expanded, onToggle }: { row: ReviewRow; expanded: boolean; onToggle?: () => void }) {
+  const explanationId = useId();
+  const { question, status, studentAnswer, selectedId, correctOptionId, correctAnswer, explanation, feedback } = row;
+  const Icon = icons[status];
+  const picked = reviewOptionLabel(row);
+  const key = reviewKeyLabel(row);
+  const inlineKey = (status === "wrong" || status === "blank") && key && (correctOptionId || key.length <= 24);
+  const showAnswerText = correctAnswer && ((!inlineKey && !correctOptionId) || (correctOptionId && correctAnswer !== key));
+
+  return (
+    <QuestionCard question={question} prompt={question.prompt} answer={studentAnswer} status={status} header={
+      <>
+        <span className="review-tint inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-semibold">
+          <Icon size={13} aria-hidden="true" /> {reviewStatusLabels[status]}
+        </span>
+        {(status === "wrong" && picked) || inlineKey ? (
+          <span className="min-w-0 text-xs font-normal break-words text-ink-soft">
+            {status === "wrong" && picked ? <>Bạn chọn: <strong>{picked}</strong>{inlineKey ? " → " : null}</> : null}
+            {inlineKey ? <>Đáp án: <strong>{key}</strong></> : null}
+          </span>
+        ) : null}
+      </>
+    }>
+      {question.type && question.prompt && question.rootWord ? (
+        <QuestionRootWord question={{ type: question.type, prompt: question.prompt, rootWord: question.rootWord }} className="mb-2" />
+      ) : null}
+      {question.options?.length ? (
+        <ChoiceOptions options={question.options} name={question.id} label={`Các lựa chọn của câu ${question.number}`}
+          review={{ selectedId, correctOptionId, markedWrong: status === "wrong" }} />
+      ) : null}
+      {studentAnswer !== undefined && studentAnswer !== null && (!selectedId || typeof studentAnswer === "object") && status !== "blank" ? (
+        typeof studentAnswer === "object" ? (
+          <dl className="mt-1 grid gap-1 text-sm leading-relaxed">
+            {Object.entries(studentAnswer).filter(([, value]) => value.trim()).map(([field, value]) => (
+              <div key={field} className="rounded-md bg-panel-muted px-2 py-1.5">
+                <dt className="text-xs font-semibold text-ink-soft">{answerLabels[field]}</dt>
+                <dd className="whitespace-pre-wrap wrap-anywhere">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere"><strong>Bài làm:</strong> {String(studentAnswer)}</p>
+      ) : null}
+      {showAnswerText ? (
+        <p className="mt-2 rounded-md bg-panel-muted px-2 py-1.5 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">
+          <strong>{question.type === "WRITING_PROMPT" || question.type === "SENTENCE_TRANSFORMATION" ? "Đáp án mẫu:" : "Đáp án:"}</strong> {correctAnswer}
+        </p>
+      ) : null}
+      {!correctOptionId && status !== "blank" ? <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{feedback}</p> : null}
+      {explanation ? (
+        <>
+          {onToggle ? (
+            <button type="button" aria-controls={explanationId} aria-expanded={expanded} onClick={onToggle}
+              className="mt-1 inline-flex min-h-8 items-center gap-1 rounded-md px-1.5 text-xs font-semibold text-accent-strong hover:bg-panel-muted">
+              {expanded ? "Thu gọn giải thích" : "Xem giải thích"}
+              <ChevronDown size={14} className={expanded ? "rotate-180" : undefined} aria-hidden="true" />
+            </button>
+          ) : null}
+          <div id={explanationId} hidden={!expanded} className="mt-1 rounded-lg bg-panel-muted px-3 py-2.5">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-accent-strong"><BookOpen size={14} aria-hidden="true" /> Giải thích</p>
+            <p className="mt-1 text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{explanation}</p>
+          </div>
+        </>
+      ) : null}
+    </QuestionCard>
   );
 }

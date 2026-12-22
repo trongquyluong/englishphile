@@ -23,7 +23,11 @@ function findElements(node: unknown, predicate: (element: Element) => boolean): 
   if (Array.isArray(node)) return node.flatMap((child) => findElements(child, predicate));
   if (!node || typeof node !== "object" || !("props" in node)) return [];
   const element = node as Element;
-  return [...(predicate(element) ? [element] : []), ...findElements(element.props.children, predicate)];
+  return [
+    ...(predicate(element) ? [element] : []),
+    ...findElements(element.props.action, predicate),
+    ...findElements(element.props.children, predicate),
+  ];
 }
 const question = { id: "q1", skillType: "READING", type: "READING_MCQ", difficulty: "B2", prompt: "Question" } as ClientQuestion;
 const problem = { id: "p1", questions: [question], title: "Bài", slug: "bai" } as ClientProblem;
@@ -62,12 +66,15 @@ describe.each(["random", "single"] as const)("%s submission recovery", (kind) =>
     const failed = render(kind);
     expect(disabled(failed)).toBe(false);
     expect(findElements(failed, (element) => element.props.role === "alert")).toHaveLength(1);
-    expect(findElements(failed, (element) => typeof element.type === "function" && (element.type as { name?: string }).name === "SubmissionResult")).toHaveLength(0);
+    expect(findElements(failed, (element) => Boolean(element.props.review))).toHaveLength(0);
     await expect(submit(failed)).resolves.toBeUndefined();
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).answers).toEqual({ q1: "A" });
     const completed = render(kind);
     expect(findElements(completed, (element) => element.props.role === "alert")).toHaveLength(0);
-    expect(findElements(completed, (element) => typeof element.type === "function" && (element.type as { name?: string }).name === "SubmissionResult")).toHaveLength(1);
+    const [workspace] = findElements(completed, (element) => Boolean(element.props.review));
+    expect(workspace.props.review).toMatchObject({ answers: [{ questionId: "q1", studentAnswer: "A" }] });
+    expect(findElements(completed, (element) => element.props.children === "Làm lại")).toHaveLength(1);
+    expect(findElements(completed, (element) => element.props.children === "Nộp bài")).toHaveLength(0);
   });
 });
 
@@ -140,7 +147,8 @@ it("reopens an owned saved submission from the history tab and displays its auth
     expect.objectContaining({ method: "GET" }),
   );
   const reopenedTree = renderWithHistory();
-  const resultNode = findElements(reopenedTree, (el) => typeof el.type === "function" && (el.type as { name?: string }).name === "SubmissionResult")[0];
+  const resultNode = findElements(reopenedTree, (el) => Boolean(el.props.review))[0];
   expect(resultNode).toBeDefined();
-  expect((resultNode.props.result as { answers: Array<{ explanation?: string }> }).answers[0].explanation).toBe("Lời giải đã biên soạn.");
+  expect((resultNode.props.review as { answers: Array<{ explanation?: string }> }).answers[0].explanation).toBe("Lời giải đã biên soạn.");
+  expect(findElements(reopenedTree, (element) => element.props.children === "Nộp bài")).toHaveLength(0);
 });

@@ -219,7 +219,7 @@ function readContestReferences(value: unknown): {
 } | null {
   if (!isRecord(value)) return null;
   const version = ownDataValue(value, "version");
-  if (version !== undefined && version !== 1) return null;
+  if (version !== undefined && version !== 1 && version !== 2) return null;
   const problems = ownArray(value, "problems");
   const sections = ownArray(value, "sectionResults");
   if (!problems || !sections) return null;

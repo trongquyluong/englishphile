@@ -4,11 +4,12 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { validateRequestOrigin, getOriginErrorMessage } from "@/lib/security/request-origin";
 import { prisma } from "@/lib/prisma";
 import { learnerFeedbackForCorrectness, toRandomPracticeResultDTO } from "@/lib/dto/submission";
+import { gradedReviewKey, practiceReviewSnapshot } from "@/lib/graded-review-key";
+import type { ReviewAnswerKey } from "@/lib/submission-review-data";
 import { checkConfiguredRateLimit, RATE_LIMITS } from "@/lib/security/rate-limit";
 import { ListeningLearnerUnavailableError, requireLearnerProblemsAvailable } from "@/lib/listening-learner-access";
 import {
   PracticeSubmissionInputError,
-  MINIMIZED_SUBMISSION_ANSWERS,
   parseRandomPracticeSubmissionBody,
   readBoundedPracticeRequestBody,
   requireAnswerKeysBelongToQuestions,
@@ -67,7 +68,7 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  let results: Array<{ question: (typeof questions)[number]; studentAnswer: unknown } & ReturnType<typeof checkQuestionAnswer>>;
+  let results: Array<{ question: (typeof questions)[number]; studentAnswer: unknown; reviewKey?: ReviewAnswerKey } & ReturnType<typeof checkQuestionAnswer>>;
   try {
     results = await prisma.$transaction(async (tx) => {
     // Repeat eligibility and answer validation against the transaction's
@@ -82,7 +83,7 @@ export async function POST(request: Request) {
     const currentResults = currentQuestions.map((question) => {
       const studentAnswer = body.answers?.[question.id] ?? "";
       const checked = checkQuestionAnswer(question, studentAnswer);
-      return { question, studentAnswer, ...checked };
+      return { question, studentAnswer, ...checked, reviewKey: gradedReviewKey(question, checked.correctAnswer) };
     });
     const groups = new Map<string, typeof currentResults>();
     for (const result of currentResults) {
@@ -118,7 +119,7 @@ export async function POST(request: Request) {
           status,
           score,
           total,
-          answers: toJson(MINIMIZED_SUBMISSION_ANSWERS),
+          answers: toJson(practiceReviewSnapshot(group)),
           submissionAnswers: {
             create: group.map((result) => ({
               questionId: result.question.id,
@@ -165,7 +166,7 @@ export async function POST(request: Request) {
   const total = results.filter((result) => result.isCorrect !== null).length;
   const score = results.filter((result) => result.isCorrect === true).length;
 
-  // Build learner-safe response — correct answers are NOT sent to the client
+  // Release the display keys only after every per-problem submission commits.
   const response = toRandomPracticeResultDTO({
     status: getSubmissionStatus(results),
     score,
@@ -174,6 +175,7 @@ export async function POST(request: Request) {
       questionId: result.question.id,
       isCorrect: result.isCorrect,
       explanation: result.question.explanation,
+      reviewKey: result.reviewKey,
     })),
   });
 

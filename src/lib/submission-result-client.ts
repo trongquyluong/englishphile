@@ -1,4 +1,5 @@
 import type { SubmissionResultPayload } from "@/lib/problem-types";
+import { normalizeReviewAnswerKey, normalizeReviewStudentAnswer } from "@/lib/submission-review-data";
 
 const MAX_EXPLANATION_LENGTH = 4_000;
 
@@ -54,11 +55,14 @@ function parseResultPayload(value: unknown, questionIds?: string[]): SubmissionR
       }
       explanation = answer.explanation;
     }
+    const studentAnswer = questionIds ? undefined : normalizeReviewStudentAnswer(answer.studentAnswer);
     normalizedAnswers.push({
       questionId: answer.questionId,
       isCorrect: answer.isCorrect,
       feedback: answer.feedback,
       ...(explanation ? { explanation } : {}),
+      ...(studentAnswer !== undefined ? { studentAnswer } : {}),
+      ...normalizeReviewAnswerKey(answer),
     });
   }
 
@@ -73,6 +77,8 @@ function parseResultPayload(value: unknown, questionIds?: string[]): SubmissionR
     typeof item.languageTag !== "string" || typeof item.transcript !== "string")) throw new Error("Invalid submission result");
   return {
     ...(typeof result.submissionId === "string" ? { submissionId: result.submissionId } : {}),
+    ...(!questionIds && typeof result.submittedAt === "string" && Number.isFinite(Date.parse(result.submittedAt))
+      ? { submittedAt: result.submittedAt } : {}),
     status: result.status,
     score: result.score,
     total: result.total,

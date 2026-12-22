@@ -63,17 +63,22 @@ describe("Phase 1D-A static wiring checks (not runtime/browser evidence)", () =>
     expect(learnerMapper).not.toContain("explanation: question.explanation");
   });
 
-  it("learner review pages no longer render canonical-answer fields", () => {
+  it("keeps answer keys out of analytics and wrong-question lists", () => {
     for (const file of [
       "src/app/analytics/page.tsx",
       "src/app/analytics/skills/[skillType]/page.tsx",
       "src/app/wrong-questions/page.tsx",
-      "src/app/contests/[id]/result/page.tsx",
     ]) {
       const content = source(file);
       expect(content).not.toContain("summarizeCorrectAnswer");
       expect(content).not.toMatch(/item\.correctAnswer|question\.correctAnswer|answer\.correctAnswer/);
-      if (file === "src/app/contests/[id]/result/page.tsx") expect(content).toContain("toLearnerContestResult(attempt.answersJson)");
     }
+  });
+
+  it("releases contest review keys through the finalized owner-scoped result page", () => {
+    const content = source("src/app/contests/[id]/result/page.tsx");
+    expect(content).toContain("userId: user.id");
+    expect(content).toContain("toLearnerContestResult(attempt.answersJson)");
+    expect(content.indexOf("isFinalizedContestAttemptForResult(attempt)")).toBeLessThan(content.indexOf("buildContestReviewSections(contest"));
   });
 });

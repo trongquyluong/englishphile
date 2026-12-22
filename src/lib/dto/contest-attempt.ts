@@ -1,5 +1,6 @@
 import type { QuestionType } from "@prisma/client";
 import { MAX_CELL_TEXT_LENGTH, MAX_FILE_SIZE_BYTES, MAX_QUESTIONS, MAX_SECTIONS } from "@/lib/import/resource-limits";
+import { normalizeReviewAnswerKey, type ReviewAnswerKey } from "@/lib/submission-review-data";
 
 type RecordValue = Record<string, unknown>;
 
@@ -31,10 +32,12 @@ export type LearnerContestQuestionResult = {
   rootWord?: string | null;
   studentAnswer?: unknown;
   isCorrect: boolean | null;
+  reviewKey?: ReviewAnswerKey;
 };
 
 export type LearnerContestResult = {
-  version: 1;
+  version: 1 | 2;
+  containsListening?: boolean;
   score: number;
   total: number;
   sectionBreakdown: Array<{ section: string; score: number; total: number; needsReview: number }>;
@@ -42,7 +45,9 @@ export type LearnerContestResult = {
   sectionResults: Array<{ sectionId: string; sectionTitle: string; skillType?: string; results: LearnerContestQuestionResult[] }>;
 };
 
-type ParseState = { resultCount: number };
+type ParseState = { resultCount: number; keySource: "snapshot" | "legacy" | "none" };
+
+const CHOICE_TYPES = new Set<QuestionType>(["MCQ", "GUIDED_CLOZE", "READING_MCQ", "LISTENING_MCQ", "PRONUNCIATION_ODD_ONE_OUT"]);
 
 function byteLength(value: string) { return Buffer.byteLength(value, "utf8"); }
 function record(value: unknown): RecordValue | null {
@@ -126,6 +131,18 @@ function parseQuestionResult(value: unknown, state: ParseState): LearnerContestQ
     if (!answer.ok) return null;
     result.studentAnswer = answer.value;
   }
+  if (state.keySource === "snapshot") {
+    const key = normalizeReviewAnswerKey(ownDataValue(item, "reviewKey"));
+    if (key) result.reviewKey = key;
+  } else if (state.keySource === "legacy") {
+    // The original scorer persisted this field before the v1 storage allowlist.
+    const correctAnswer = ownDataValue(item, "correctAnswer");
+    const key = normalizeReviewAnswerKey({
+      correctAnswer,
+      correctOptionId: questionType && CHOICE_TYPES.has(questionType) ? correctAnswer : undefined,
+    });
+    if (key) result.reviewKey = key;
+  }
   return result;
 }
 
@@ -135,9 +152,12 @@ function parseResultArray(value: unknown, state: ParseState): LearnerContestQues
   return parsed.some((entry) => entry === null) ? null : parsed as LearnerContestQuestionResult[];
 }
 
-function parseContestResult(value: unknown, allowLegacy: boolean): LearnerContestResult | null {
+function parseContestResult(value: unknown, finalizedClassification?: boolean): LearnerContestResult | null {
   const source = record(value);
-  if (!source || (source.version !== 1 && !(allowLegacy && source.version === undefined))) return null;
+  if (!source || (source.version !== undefined && source.version !== 1 && source.version !== 2)) return null;
+  const version = finalizedClassification !== undefined || source.version === 2 ? 2 : 1;
+  const containsListening = finalizedClassification ?? ownDataValue(source, "containsListening");
+  if (version === 2 && typeof containsListening !== "boolean") return null;
   const score = boundedNumber(source.score);
   const total = boundedNumber(source.total);
   if (score === null || total === null || score > total) return null;
@@ -148,7 +168,10 @@ function parseContestResult(value: unknown, allowLegacy: boolean): LearnerContes
     || !Array.isArray(rawSections) || rawSections.length > CONTEST_ATTEMPT_LIMITS.maxSections
     || !Array.isArray(rawBreakdown) || rawBreakdown.length > CONTEST_ATTEMPT_LIMITS.maxBreakdownEntries) return null;
 
-  const state: ParseState = { resultCount: 0 };
+  const state: ParseState = {
+    resultCount: 0,
+    keySource: version === 2 ? "snapshot" : source.version === undefined ? "legacy" : "none",
+  };
   const problems = rawProblems.map((value) => {
     const item = record(value);
     const results = item ? parseResultArray(item.results, state) : null;
@@ -182,30 +205,34 @@ function parseContestResult(value: unknown, allowLegacy: boolean): LearnerContes
   if ([...problems, ...sectionResults, ...sectionBreakdown].some((entry) => entry === null)) return null;
 
   const output: LearnerContestResult = {
-    version: 1,
+    version,
+    ...(version === 2 && typeof containsListening === "boolean" ? { containsListening } : {}),
     score,
     total,
     problems: problems as LearnerContestResult["problems"],
     sectionResults: sectionResults as LearnerContestResult["sectionResults"],
     sectionBreakdown: sectionBreakdown as LearnerContestResult["sectionBreakdown"],
   };
-  return byteLength(JSON.stringify(output)) <= CONTEST_ATTEMPT_LIMITS.maxStoredBytes ? output : null;
+  // Maintain the existing response/snapshot budget. The new keys have their
+  // own per-answer length bound and share the question count limit above.
+  const base = JSON.stringify(output, (key, field) => key === "reviewKey" || key === "containsListening" ? undefined : field);
+  return byteLength(base) <= CONTEST_ATTEMPT_LIMITS.maxStoredBytes ? output : null;
 }
 
 /**
- * New-write boundary. Prompt/title/rootWord are exact learner-visible presentation
- * snapshots retained only so later editorial changes do not rewrite historical review.
+ * Finalization boundary. Store the graded display keys and the classification
+ * from the same contest revision, along with the existing presentation snapshot.
  */
-export function toStoredContestAttemptResult(source: unknown): LearnerContestResult {
-  const parsed = parseContestResult(source, true);
+export function toStoredContestAttemptResult(source: unknown, containsListening: boolean): LearnerContestResult {
+  const parsed = parseContestResult(source, containsListening);
   if (!parsed) throw new Error("Contest result could not be safely stored.");
   return parsed;
 }
 
-/** Positive reader for only version 1 and the documented pre-version legacy shape. */
+/** Reader for finalized attempts. Only v2 provides immutable Listening classification. */
 export function toLearnerContestResult(value: unknown): LearnerContestResult | null {
   try {
-    return parseContestResult(value, true);
+    return parseContestResult(value);
   } catch {
     return null;
   }

@@ -1076,3 +1076,12 @@ PR21B checkpoint ngày 2026-08-25 ghi nhận kết quả Preview thực tế `BL
 PR22 vẫn cần ủy quyền riêng và chưa hoàn tất; `BLOCKED_OTHER` không mở khóa PR22.
 
 Không truy cập hoặc thay đổi Englishphile Production hiện hữu; mã nguồn vẫn fail-closed nên workflow không khả dụng ở Production.
+
+### Post-submission answer review
+
+Gym, random practice, and Contests release display-only official answers on the
+learner's finalized results. Version 2 attempt snapshots store the graded key
+in the existing JSON fields. Taking payloads use the existing learner
+presentation DTOs. Older attempts use a retained grading key when available,
+or resolve keys when the current published revision matches the submission. The Listening availability
+gate still applies, including to legacy contest attempts without a classification.

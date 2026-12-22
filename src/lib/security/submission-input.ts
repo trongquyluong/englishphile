@@ -13,8 +13,6 @@ export const PRACTICE_INPUT_LIMITS = {
   maxAnswersBytes: 64 * 1024,
 } as const;
 
-export const MINIMIZED_SUBMISSION_ANSWERS = Object.freeze({ version: 1 as const });
-
 const FORBIDDEN_PROPERTY_NAMES = new Set(["__proto__", "prototype", "constructor"]);
 
 export class PracticeSubmissionInputError extends Error {

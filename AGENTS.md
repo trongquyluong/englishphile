@@ -66,6 +66,7 @@ Instructions for future Codex agents working on Englishphile:
 - Do not expose one student’s analytics or submissions to another student.
 - Do not count needs-review writing or non-exact sentence transformation answers as correct/incorrect; the manual-grading application surface is retired.
 - Keep recommendation logic deterministic unless the user explicitly asks for AI recommendations.
+- Release official answers for Gym, random practice, and contest questions only after the learner's own attempt is finalized. Taking payloads must omit official answers and explanations.
 - Student recommendations must use `PUBLISHED` problems only.
 - Treat retained `ManualGrade` rows as historical data; no active application surface may create or update them.
 - Preserve the content pack workflow under `/admin/content-packs`, `/admin/content-qa`, and `/admin/import`.

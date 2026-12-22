@@ -26,14 +26,12 @@ describe("problem page admin question scope", () => {
     mocks.findProblem.mockResolvedValue({ contentStatus: "PUBLISHED", skillType: "READING", questionType: "READING_MCQ", questions: [{ id: "published", skillType: "READING", type: "READING_MCQ", metadata: null, contentStatus: "PUBLISHED", updatedAt }, { id: "draft", skillType: "READING", type: "READING_MCQ", metadata: null, contentStatus: "DRAFT", updatedAt }] });
     const tree = await ProblemDetailPage({ params: Promise.resolve({ slug: "example" }) });
     expect(mocks.toDTO.mock.calls[0][0].questions.map((question: { id: string }) => question.id)).toEqual(["published"]);
-    const children = tree.props.children as Array<{ props: { questionSetVersion?: string } }>;
-    expect(children[1].props.questionSetVersion).toBe(createHmac("sha256", "synthetic-test-key").update("englishphile:question-revision:v1\0").update(JSON.stringify([["published", updatedAt.toISOString()]])).digest("hex"));
+    expect(tree.props.questionSetVersion).toBe(createHmac("sha256", "synthetic-test-key").update("englishphile:question-revision:v1\0").update(JSON.stringify([["published", updatedAt.toISOString()]])).digest("hex"));
   });
   it("keeps non-published admin problem as a non-persisting preview", async () => {
     mocks.findProblem.mockResolvedValue({ contentStatus: "DRAFT", skillType: "READING", questionType: "READING_MCQ", questions: [{ id: "draft", skillType: "READING", type: "READING_MCQ", metadata: null, contentStatus: "DRAFT", updatedAt: new Date("2026-01-01T00:00:00.000Z") }] });
     const tree = await ProblemDetailPage({ params: Promise.resolve({ slug: "example" }) });
-    const children = tree.props.children as Array<{ props: { previewMode?: boolean } }>;
-    expect(children[1].props.previewMode).toBe(true);
+    expect(tree.props.previewMode).toBe(true);
     expect(mocks.toDTO.mock.calls[0][0].questions).toHaveLength(1);
   });
   it("loads an owned saved submission when requested by query parameter on a published problem", async () => {
@@ -62,7 +60,6 @@ describe("problem page admin question scope", () => {
       userId: "synthetic-admin",
       problemId: "prob-1",
     });
-    const children = tree.props.children as Array<{ props: { initialResult?: unknown } }>;
-    expect(children[1].props.initialResult).toEqual(savedResult);
+    expect(tree.props.initialResult).toEqual(savedResult);
   });
 });
