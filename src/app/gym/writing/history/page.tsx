@@ -20,7 +20,8 @@ export default async function GymWritingHistoryPage() {
     ? new Map((await getContestProjection()).writing.map(prompt => [prompt.slug, prompt])) : null;
   const entries = history.flatMap(({ id, promptSlug, createdAt }) => {
     const prompt = projected?.get(promptSlug) ?? getWritingPromptBySlug(promptSlug);
-    return prompt ? [{ id, prompt, createdAt }] : [];
+    if (!prompt && !promptSlug.startsWith("contest-writing:")) return [];
+    return [{ id, promptSlug, title: prompt?.sourceTitle ?? prompt?.title ?? "Đề luyện hiện chưa khả dụng", createdAt }];
   });
 
   return (
@@ -33,11 +34,11 @@ export default async function GymWritingHistoryPage() {
       </header>
       {entries.length ? (
         <ul className="ruled-list bg-panel">
-          {entries.map(({ id, prompt, createdAt }) => (
+          {entries.map(({ id, promptSlug, title, createdAt }) => (
             <li key={id}>
-              <Link href={writingReviewHref(prompt.slug, id)} prefetch={false}
+              <Link href={writingReviewHref(promptSlug, id)} prefetch={false}
                 className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm hover:underline">
-                <span className="min-w-0 break-words font-semibold">{prompt.sourceTitle ?? prompt.title}</span>
+                <span className="min-w-0 break-words font-semibold">{title}</span>
                 <time dateTime={createdAt.toISOString()} className="text-ink-soft">
                   {createdAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                 </time>

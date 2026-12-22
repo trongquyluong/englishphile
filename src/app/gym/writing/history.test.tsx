@@ -89,4 +89,13 @@ describe("Gym Writing history", () => {
     await expect(GymWritingHistoryPage()).rejects.toThrow("SIGN_IN");
     expect(mocks.history).not.toHaveBeenCalled();
   });
+
+  it("keeps a historical entry when the projected archive is withdrawn", async () => {
+    mocks.history.mockResolvedValue([
+      { id: "withdrawn", promptSlug: "contest-writing:withdrawn:essay", createdAt: new Date(0) },
+    ]);
+    const html = renderToStaticMarkup(await GymWritingHistoryPage());
+    expect(html).toContain("writingSubmission=withdrawn#writing-grade-result");
+    expect(html).toContain("Đề luyện hiện chưa khả dụng");
+  });
 });

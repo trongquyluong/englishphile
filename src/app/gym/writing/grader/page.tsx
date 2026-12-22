@@ -34,8 +34,8 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
 
   const promptData = promptSlug ? await resolveWritingPrompt(promptSlug) : null;
 
-  if (isReviewOnlyWritingPrompt(promptSlug)) {
-    if (!user || !promptData || !submissionId) notFound();
+  if (isReviewOnlyWritingPrompt(promptSlug) || (!promptData && promptSlug.startsWith("contest-writing:"))) {
+    if (!user || !submissionId) notFound();
     const saved = await getLatestWritingReview(user.id, promptSlug, submissionId);
     if (!saved) notFound();
     return (
@@ -43,12 +43,14 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
         <Link href="/gym/writing" className="justify-self-start text-accent underline">Quay lại Gym Writing</Link>
         <header>
           <p className="text-sm text-ink-soft">Bài viết đã lưu</p>
-          <h1 className="font-serif text-3xl font-semibold">{promptData.sourceTitle ?? promptData.title}</h1>
-          {promptData.examOrigin ? <p className="mt-2 text-sm text-ink-soft">{promptData.examOrigin}</p> : null}
+          <h1 className="font-serif text-3xl font-semibold">{promptData?.sourceTitle ?? promptData?.title ?? "Lượt viết đã lưu"}</h1>
+          {promptData?.examOrigin ? <p className="mt-2 text-sm text-ink-soft">{promptData.examOrigin}</p> : null}
         </header>
         <section className="surface grid gap-4 rounded-2xl p-5">
-          <h2 className="font-semibold">Đề bài</h2>
-          <p lang="en">{promptData.statement}</p>
+          {promptData ? <>
+            <h2 className="font-semibold">Đề bài</h2>
+            <p lang="en">{promptData.statement}</p>
+          </> : <p className="text-sm text-ink-soft">Đề luyện hiện chưa khả dụng.</p>}
           <h2 className="font-semibold">Bài viết của bạn</h2>
           <p lang="en" className="whitespace-pre-wrap break-words">{saved.essayText}</p>
         </section>

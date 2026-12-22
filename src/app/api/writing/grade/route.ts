@@ -190,6 +190,9 @@ export async function POST(request: Request) {
   }
 
   const rubric = "rubric" in prompt && typeof prompt.rubric === "string" ? prompt.rubric : undefined;
+  // The stable slug resolves projected prompts from TimedMockPaper. Keep the
+  // legacy required column empty for those submissions.
+  const promptText = "task" in prompt ? "" : prompt.statement;
   if (!enabled && !rubric) {
     return respond("Tính năng chấm bài Writing chưa sẵn sàng.", 503);
   }
@@ -221,7 +224,7 @@ export async function POST(request: Request) {
           id,
           userId: user.id,
           promptSlug: prompt.slug,
-          promptText: prompt.statement,
+          promptText,
           essayType: prompt.essayType,
           targetWordCount: parsed.data.targetWordCount,
           essayText: parsed.data.essayText,
@@ -325,7 +328,7 @@ export async function POST(request: Request) {
     const { model, ...result } = graded;
     const data = {
       promptSlug: prompt.slug,
-      promptText: prompt.statement,
+      promptText,
       essayType: prompt.essayType,
       targetWordCount: target,
       essayText: parsed.data.essayText,

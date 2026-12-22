@@ -487,7 +487,7 @@ describe("Writing grade route daily quota boundaries", () => {
     expect(body).not.toHaveProperty("rubric");
     expect(JSON.stringify(body)).not.toContain("synthetic-70b");
     expect(mocks.createWritingSubmission).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ essayText, resultJson: expect.objectContaining({
+      data: expect.objectContaining({ essayText, promptText: "", resultJson: expect.objectContaining({
         grader: expect.objectContaining({ promptVersion: "practice-writing-bands-v2" }),
       }) }),
     }));
