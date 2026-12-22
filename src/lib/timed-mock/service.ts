@@ -12,6 +12,7 @@ import { learnerPaper, mockOriginalPoints, mockPaperSchema, mockPaperSettings, m
 import { scoreMock, validAnswer, writingTasks, type MockResult } from "./scoring";
 import { projectWritingCriteria, projectWritingFeedback } from "./writing-feedback";
 
+import { gymMockAttemptPrefix } from "./attempt-scope";
 import { projectMockReview } from "./review";
 import { visibleMockScore } from "./published-score";
 
@@ -157,7 +158,7 @@ async function complete(tx: Transaction, row: TimedMockAttempt, now: Date) {
 
 export async function lockMockAttempt(tx: Transaction, id: string, userId?: string, contestId?: string) {
   const rows = await tx.$queryRaw<TimedMockAttempt[]>`
-    SELECT * FROM "TimedMockAttempt" WHERE "id" = ${id}
+    SELECT * FROM "TimedMockAttempt" WHERE "id" = ${id} AND "id" NOT LIKE ${gymMockAttemptPrefix + "%"}
     ${userId ? Prisma.sql`AND "userId" = ${userId}` : Prisma.empty}
     ${contestId ? Prisma.sql`AND "contestId" = ${contestId}` : Prisma.empty}
     FOR UPDATE`;
@@ -230,7 +231,7 @@ export async function latestMock(slug: string, userId: string) {
   const contest = await contestForMock(slug);
   if (!contest) return null;
   const row = await prisma.timedMockAttempt.findFirst({
-    where: { contestId: contest.id, userId }, orderBy: [{ startedAt: "desc" }, { id: "desc" }], select: { id: true },
+    where: { contestId: contest.id, userId, NOT: { id: { startsWith: gymMockAttemptPrefix } } }, orderBy: [{ startedAt: "desc" }, { id: "desc" }], select: { id: true },
   });
   return row ? changeMock(slug, row.id, userId, { operation: "read" }) : null;
 }
@@ -239,7 +240,7 @@ export async function getMockReview(slug: string, attemptId: string, userId: str
   const contest = await contestForMock(slug);
   if (!contest) return null;
   const attempt = await prisma.timedMockAttempt.findFirst({
-    where: { id: attemptId, contestId: contest.id, userId, submittedAt: { not: null } },
+    where: { id: attemptId, contestId: contest.id, userId, submittedAt: { not: null }, NOT: { id: { startsWith: gymMockAttemptPrefix } } },
     select: { paper: true, answers: true, result: true, gradingUntil: true },
   });
   if (!attempt?.result) return null;

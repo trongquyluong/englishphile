@@ -1,3 +1,4 @@
+import { gymMockAttemptPrefix } from "@/lib/timed-mock/attempt-scope";
 import { Prisma } from "@prisma/client";
 import { ERROR_ANSWER_FIELDS, WRITING_ANSWER_FIELDS } from "./answer-evidence";
 import type { AnalyticsPeriod } from "./period";
@@ -100,7 +101,7 @@ export function learningQuery(period: AnalyticsPeriod, ownerEmail: string, qaIds
           WHERE ${hasAnswer(Prisma.sql`(result.value -> 'studentAnswer')`, practiceFields)}
         )
       UNION ALL
-      SELECT m."userId", m."submittedAt", 'mock'
+      SELECT m."userId", m."submittedAt", CASE WHEN m.id LIKE ${gymMockAttemptPrefix + "%"} THEN 'gym' ELSE 'mock' END
       FROM "TimedMockAttempt" m JOIN learners l ON l.id = m."userId" CROSS JOIN bounds b
       WHERE m."submittedAt" < b.end_at AND EXISTS (
         SELECT 1 FROM jsonb_each(CASE WHEN jsonb_typeof(m.answers) = 'object' THEN m.answers ELSE '{}'::jsonb END) AS a(key, answer)

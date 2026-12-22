@@ -53,3 +53,41 @@ export function projectionFixture(level: SchoolLevel, slug = `archive-${level.to
     sourceName: "Sở GD&ĐT tỉnh thử nghiệm", createdAt: new Date("2025-01-01T00:00:00Z"), timedMockPaper: { paper },
   };
 }
+
+
+export function objectiveProjectionFixture(level: SchoolLevel, slug?: string): ContestPaperRow {
+  const fixture = projectionFixture(level, slug);
+  const paper = fixture.timedMockPaper!.paper as MockPaper;
+  const choices = [{ id: "a", text: "Rebuilding the wetland" }, { id: "b", text: "An indoor exhibition" }];
+  const sourceLine = fixture.sourceName!;
+  const passage = [
+    "When a wetland beside the railway was drained, birds began to disappear from the valley. A group of local volunteers mapped the stream and recorded which plants survived each winter. Their notes showed that the shallow pools were especially important in spring.",
+    "The team started by removing a concrete barrier that stopped the stream from spreading after heavy rain. Within months, seedlings appeared along the bank. Volunteers left some stretches alone so that they could compare them with the areas where they had worked.",
+    "The first results surprised the researchers. A sudden increase in insects followed the arrival of the plants, but the number of birds grew more slowly. The volunteers agreed to visit the same points every week so that they could tell seasonal changes from lasting ones.",
+    "Students made simple water gauges from old jars and measured the water depth before school. None of the measurements explained the changes on its own. Taken over several seasons, the records suggested that the valley held water for longer after rain.",
+    "The team shared the results with farms upstream. Several farmers tried leaving wider strips of grass beside drainage ditches. The grass slowed water that would otherwise carry soil into the stream. During dry weather, the same strips gave small mammals a place to shelter.",
+    "After five years the valley had become a useful place to teach field science. Visitors could compare old maps and photographs rather than rely on memory. The volunteers still collect samples regularly, because the restored site will continue to change as the climate and surrounding land use change.",
+  ].join("\n\n");
+  const sections: MockPaper["sections"] = [
+    { id: "field-notes", category: "READING", title: fixture.title, instructions: sourceLine + "\nRead the passage and answer each question.",
+      passage: fixture.title + "\n" + passage, subjectGroups: [
+        { first: 1, last: 1, title: fixture.title, instructions: "Choose the best title." },
+        { first: 2, last: 2, title: sourceLine, instructions: "Use no more than two words." },
+      ], questions: [
+        { id: "field-title", type: "choice", originalNumber: 9, prompt: "What is the best title?", points: 2, key: "a", acceptedKeys: ["a", "b"], choices },
+        { id: "field-work", type: "text", originalNumber: 10, prompt: "What slowed the runoff?", points: 3, wordLimit: 2,
+          variants: ["grass", "wider grass", "wide grass strips"], explanation: fixture.title + "\nThe grass strips slowed the runoff." },
+      ] },
+    { id: "phonology", category: "LEXICO_GRAMMAR", title: "Phát âm", instructions: "Choose the word with a different stress pattern.", questions: [
+      { id: "sound-1", type: "choice", originalNumber: 11, prompt: "Choose the odd one out.", points: 1, key: "b",
+        choices: [{ id: "a", text: "pattern" }, { id: "b", text: "believe" }] },
+    ] },
+    { id: "prepositions", category: "LEXICO_GRAMMAR", title: "Giới từ", instructions: "Complete each sentence.", questions: [
+      { id: "prep-1", type: "text", originalNumber: 12, prompt: "She is fond ___ birds.", points: 1, variants: ["of"] },
+    ] },
+  ];
+  paper.sections.push(...sections);
+  paper.registration!.originalQuestions! += 4;
+  paper.registration!.originalPoints! += 7;
+  return fixture;
+}

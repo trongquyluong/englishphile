@@ -17,11 +17,12 @@ import { truncateAtWordBoundary } from "@/lib/writing-task";
 
 type Filters = ReturnType<typeof readWritingFilters>;
 
-export function GymWritingCatalog({ rows, initial, signedIn, rewriteCounts, rewriteCatalog }: {
+export function GymWritingCatalog({ rows, initial, signedIn, rewriteCounts, writingCounts, rewriteCatalog }: {
   rows: WritingCatalogRow[];
   initial: Filters;
   signedIn: boolean;
   rewriteCounts: CatalogCounts;
+  writingCounts?: Partial<Record<string, number>>;
   rewriteCatalog?: CatalogPage;
 }) {
   const router = useRouter();
@@ -46,7 +47,7 @@ export function GymWritingCatalog({ rows, initial, signedIn, rewriteCounts, rewr
   const matches = useMemo(() => filterWritingRows(rows, { ...filters, format: "all" }, drafts), [rows, filters, drafts]);
   const visible = filters.format === "all" ? matches : matches.filter(row => row.format === filters.format);
   const formats = (["all", ...writingFormatsByLevel[filters.level]] as const).filter(format =>
-    format !== "story" || rows.some(row => row.level === filters.level && row.format === format));
+    format !== "story" || Boolean(writingCounts?.[filters.level + ":story"]) || rows.some(row => row.level === filters.level && row.format === format));
   const activeFormat = formats.includes(filters.format) ? filters.format : "all";
   const shown = activeFormat === filters.format ? visible : matches;
 
@@ -91,7 +92,8 @@ export function GymWritingCatalog({ rows, initial, signedIn, rewriteCounts, rewr
           ? "border-accent font-semibold text-accent-strong" : "border-transparent text-ink-soft hover:text-foreground"}`}
         onClick={() => update({ ...filters, format })}>
         {format === "all" ? "Tất cả" : writingFormatLabels[format]} <span className="tabular-nums">({format === "transformation"
-          ? rewriteCounts[filters.level] : format === "all" ? matches.length : matches.filter(row => row.format === format).length})</span>
+          ? rewriteCounts[filters.level] : writingCounts
+            ? writingCounts[filters.level + ":" + format] ?? 0 : format === "all" ? matches.length : matches.filter(row => row.format === format).length})</span>
       </button>)}
     </div>
 

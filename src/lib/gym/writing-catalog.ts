@@ -1,5 +1,5 @@
 import type { CatalogParams, PracticeDifficulty, SchoolLevel } from "@/lib/gym/catalog";
-import { practiceDifficulties } from "@/lib/gym/catalog";
+import { foldCatalogSearch, practiceDifficulties } from "@/lib/gym/catalog";
 
 export const writingFormatLabels = {
   paragraph: "Paragraph",
@@ -84,25 +84,19 @@ export function writingRowStatus(row: WritingCatalogRow, draftTimestamp?: number
   return row.progress?.status ?? "new";
 }
 
-function fold(value: string) {
-  return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d")
-    .replace(/(\p{L})&(?=\p{L})/gu, "$1")
-    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-}
-
 export function filterWritingRows(
   rows: WritingCatalogRow[],
   filters: WritingFilters,
   drafts: ReadonlyMap<string, number>,
 ) {
-  const words = fold(filters.query).split(" ").filter(Boolean);
+  const words = foldCatalogSearch(filters.query).split(" ").filter(Boolean);
   return rows.filter(row => {
     if (filters.level !== row.level ||
       (filters.format !== "all" && filters.format !== row.format) ||
       (filters.difficulty && filters.difficulty !== row.difficulty) ||
       (filters.status && filters.status !== writingRowStatus(row, drafts.get(row.slug)))) return false;
     if (!words.length) return true;
-    const searchable = fold([row.title, row.topic, row.examOrigin, row.essayType].join(" "));
+    const searchable = foldCatalogSearch([row.title, row.topic, row.examOrigin, row.essayType].join(" "));
     return words.every(word => searchable.includes(word));
   });
 }

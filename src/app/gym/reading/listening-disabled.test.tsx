@@ -6,6 +6,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const mocks = vi.hoisted(() => ({ user: vi.fn(), query: vi.fn(), transaction: vi.fn() }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.user }));
+vi.mock("@/lib/gym/contest-projection.server", () => ({ getContestPracticeIndex: async () => [], contestPracticeSupplement: vi.fn() }));
 vi.mock("@/lib/diagnostic", () => ({ hasCompletedDiagnostic: vi.fn() }));
 vi.mock("@/lib/prisma", () => ({ prisma: { $queryRaw: mocks.query, $transaction: mocks.transaction } }));
 
@@ -14,7 +15,7 @@ import GymReadingPage from "./page";
 describe("Reading level selection", () => {
   afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
-  it.each(["0", "1"])("uses one count query before selecting a level (Listening flag %s)", async flag => {
+  it.each(["0", "1"])("uses one native count query before selecting a level (Listening flag %s)", async flag => {
     vi.stubEnv("LISTENING_LEARNER_ENABLED", flag);
     mocks.user.mockResolvedValue(null);
     mocks.query.mockResolvedValue([{ level: "THCS", count: 15 }, { level: "THPT", count: 3 }]);
