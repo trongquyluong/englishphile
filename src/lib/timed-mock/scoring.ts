@@ -1,3 +1,4 @@
+import type { WritingSource } from "@/lib/writing-prompts";
 import type { MockAnswer, MockAnswers, MockCategory, MockPaper, MockQuestion, RubricCriterion } from "./paper";
 import { mockScoredPoints, sections } from "./paper";
 import { admissionExam } from "./admission-editions";
@@ -73,6 +74,7 @@ export type WritingTask = {
   optionId: string | null;
   prompt: string;
   selectedPrompt: string;
+  source?: WritingSource;
   text: string;
   rubric: RubricCriterion[];
   description: ReturnType<typeof describeMockWritingTask>;

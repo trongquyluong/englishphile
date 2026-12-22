@@ -16,6 +16,8 @@ const maxStrengths = 2;
 const maxRevisionSteps = 3;
 const maxErrors = 10;
 const maxImprovements = 3;
+const practiceAnnotationLimit = maxErrors + maxImprovements + maxStrengths;
+type WritingScope = "contest" | "practice";
 const annotationLimit = (task: WritingTask) => task.description.genre === "letter" ? 6 : maxAnnotations;
 const strength = z.strictObject({ comment: text(limits.strength), evidence });
 const annotation = z.strictObject({
@@ -39,6 +41,7 @@ const criterion = z.strictObject({ score: z.number(), comment: text(limits.crite
 const requirement = z.strictObject({ status: z.enum(requirementStates), comment: text(limits.requirement) });
 
 const bodySchema = feedbackBody.extend({
+  annotations: z.array(annotation).max(practiceAnnotationLimit),
   optionId: z.string().max(64),
   criteria: z.record(z.string(), criterion),
   requirements: z.record(z.string(), requirement),
@@ -48,7 +51,7 @@ const storedFeedback = z.object({
   schemaVersion: z.literal(2),
   model: z.string().min(1).max(120),
   rubricVersion: text(64),
-  promptVersion: z.enum(["contest-writing-v2", "contest-writing-bands-v2"]),
+  promptVersion: z.enum(["contest-writing-v2", "contest-writing-bands-v2", "practice-writing-bands-v2"]),
   wordCount: z.number().int().nonnegative(),
   data: bodySchema,
 });
@@ -121,7 +124,7 @@ const notePriority = { error: 0, improve: 1, improvement: 1, praise: 2 };
 
 function normalizeNotes(
   raw: Record<string, unknown>, task: WritingTask, paragraphs: ReturnType<typeof writingParagraphs>,
-  requirements: FeedbackBody["requirements"],
+  requirements: FeedbackBody["requirements"], scope: WritingScope,
 ) {
   const criterionIds = new Set(task.rubric.map(({ id }) => id));
   const seenErrors = new Set<string>();
@@ -152,7 +155,7 @@ function normalizeNotes(
   const fixes = notes.filter(note => note.kind !== "praise").sort((a, b) => notePriority[a.kind] - notePriority[b.kind]);
   const praise = notes.filter(note => note.kind === "praise" && (!note.evidence || !praisesErroneousSentence(paragraphs, errors, note.evidence)))
     .slice(0, maxStrengths);
-  const annotations = [...fixes, ...praise].slice(0, annotationLimit(task));
+  const annotations = [...fixes, ...praise].slice(0, scope === "practice" ? practiceAnnotationLimit : annotationLimit(task));
   const strengths = list(raw.strengths).flatMap(entry => {
     const item = record(entry);
     const parsed = strength.safeParse({ comment: clipText(item?.comment, limits.strength), evidence: normalizeEvidence(item?.evidence, paragraphs) });
@@ -162,7 +165,7 @@ function normalizeNotes(
 }
 
 function normalizeFeedbackBody(
-  value: unknown, task: WritingTask, paragraphs: ReturnType<typeof writingParagraphs>,
+  value: unknown, task: WritingTask, paragraphs: ReturnType<typeof writingParagraphs>, scope: WritingScope,
 ): FeedbackBody | null {
   const raw = record(value);
   const rawCriteria = record(raw?.criteria);
@@ -182,7 +185,7 @@ function normalizeFeedbackBody(
       comment: clipText(item?.comment, limits.requirement) ?? "Chưa có nhận xét cho yêu cầu này." });
     return parsed.success ? [[id, parsed.data]] : [];
   }));
-  const { annotations, strengths } = normalizeNotes(raw, task, paragraphs, requirements);
+  const { annotations, strengths } = normalizeNotes(raw, task, paragraphs, requirements, scope);
   const parsed = bodySchema.safeParse({
     summary: clipText(raw.summary, limits.summary) ?? "Xem điểm và nhận xét theo từng tiêu chí.",
     strengths, annotations,
@@ -198,7 +201,8 @@ export function projectWritingFeedback(value: unknown, task: WritingTask, rubric
   const { wordCount } = parsed.data;
   if (record(parsed.data.data)?.optionId !== (task.optionId ?? "") || wordCount !== countWords(task.text) || parsed.data.rubricVersion !== rubricVersion) return null;
   const paragraphs = writingParagraphs(task.text);
-  const data = normalizeFeedbackBody(parsed.data.data, task, paragraphs);
+  const scope = parsed.data.promptVersion === "practice-writing-bands-v2" ? "practice" : "contest";
+  const data = normalizeFeedbackBody(parsed.data.data, task, paragraphs, scope);
   if (!data || task.rubric.some(({ id }) => saved.find(row => row.id === id)?.score !== data.criteria[id].score)) return null;
 
   const criteria = task.rubric.map(({ id }) => ({ id, comment: data.criteria[id].comment }));
@@ -313,7 +317,7 @@ export function decodeContestProofreading(value: unknown, tasks: WritingTask[], 
 
 export function decodeContestWriting(
   value: unknown, tasks: WritingTask[], paperVersion: string, integerPoints: boolean, model: string,
-  proofread: ReadonlyMap<string, ContestProofreading>, diagnostic?: ValidationDiagnostic,
+  proofread: ReadonlyMap<string, ContestProofreading>, diagnostic?: ValidationDiagnostic, scope: WritingScope = "contest",
 ) {
   const raw = record(record(value)?.tasks);
   if (!raw) {
@@ -360,9 +364,9 @@ export function decodeContestWriting(
       ...observations.errors.map(note => noteFor("error", note.category === "spelling" || note.category === "word_choice" ? "vocabulary" : "grammar", note)),
       ...observations.improvements.map(note => noteFor("improve", "vocabulary", note)),
       ...strengths.map(note => noteFor("praise", "task", note)),
-    ].slice(0, annotationLimit(task));
+    ].slice(0, scope === "practice" ? practiceAnnotationLimit : annotationLimit(task));
     const feedback: StoredWritingFeedback = {
-      schemaVersion: 2, model, rubricVersion: paperVersion, promptVersion: "contest-writing-bands-v2", wordCount,
+      schemaVersion: 2, model, rubricVersion: paperVersion, promptVersion: scope === "practice" ? "practice-writing-bands-v2" : "contest-writing-bands-v2", wordCount,
       data: {
         optionId: task.optionId ?? "", summary: clipText(comments?.summary, limits.summary) ?? "Xem điểm và nhận xét theo từng tiêu chí.",
         annotations, strengths: [], requirements: {},

@@ -6,7 +6,7 @@
 | --- | --- |
 | Hà Nội 2025–2026 | Rubric Englishphile. Nghị luận 200–250 từ. Bốn tiêu chí 10/7/6/7 đơn vị nguyên. Bài viết tối đa 3,0 và bài thi tối đa 17 điểm. Ví dụ 23 đơn vị hiển thị 2,3. |
 | Nghệ An 2026–2027, Bảng A | Barem thi thử bổ sung. Thư khoảng 80–100 từ, 7/4/4/5 đơn vị. Lựa chọn truyện 200–250 từ và có câu mở bắt buộc, 10/6/7/7. Lựa chọn nghị luận ít nhất 250 từ, dùng rubric của lựa chọn trong snapshot. Hai bài viết tối đa 20 và 30 điểm, toàn bài có Nghe tối đa 200. Barem lưu chưa quy định bước điểm riêng nên giữ độ phân giải điểm hiện hành. |
-| Gym Writing | Giữ hợp đồng /30, bốn mục 9/9/9/3 và bước 0,5. Dùng dạng bài, câu hỏi và độ dài từ ngân hàng trên server. Mục chưa biết được để trống khi chấm. Mức tối thiểu 80 và tối đa 700 từ để gửi một bài Gym vẫn áp dụng. |
+| Gym Writing | Giữ hợp đồng /30, bốn mục 9/9/9/3 và lưu điểm đến một chữ số thập phân. Mục ngôn ngữ gồm từ vựng /4 và ngữ pháp /5. Mỗi lỗi chính tả hoặc dấu câu đã đối chiếu trừ 0,5 hoặc 1 điểm ở mục chính tả và trình bày theo mức độ. Dùng dạng bài, câu hỏi và độ dài từ ngân hàng trên server. Mục chưa biết được để trống khi chấm. Mức tối thiểu 80 và tối đa 700 từ để gửi một bài Gym vẫn áp dụng. |
 
 Các định nghĩa bù cho snapshot cũ chỉ áp dụng đúng phiên bản và ID đã đối chiếu. Phiên bản khác có thể lưu `writingTask` trong JSON của câu hoặc lựa chọn, với các yêu cầu có ID ổn định, thể loại, độ dài, người nhận, giọng điệu, câu mở và bước điểm nếu có. Đề không ghi đích độ dài thì không hiện một mốc suy diễn. Bài luyện tập, đề riêng, barem gốc và bài mẫu lưu trong hệ thống hiện hành. Rubric chính thức chỉ được gắn nhãn đó khi có căn cứ đúng đề. [Hướng dẫn nguồn và barem bổ sung Nghệ An](HSG_NGHE_AN_2026_2027_MOCK.md)
 
@@ -18,9 +18,10 @@ Các bản hướng dẫn chấm Việt Nam cho thấy tỉ trọng thay đổi 
 
 ## Bật thử và quay về
 
-- Bật `WRITING_GRADER_V2_ENABLED=1` trên Preview hoặc môi trường phát triển cô lập. Production luôn dùng bản chấm trước trong PR này. Hạ cờ về `0` để các lần chấm mới quay về bản trước. Dữ liệu v2 đã lưu vẫn đọc được.
+- Gym Writing dùng hai lượt chấm như Timed Mock khi dịch vụ chấm được cấu hình. Lượt đầu kiểm tra lỗi và gợi ý cách diễn đạt. Lượt sau đối chiếu yêu cầu đề và xếp mức theo tiêu chí. Máy chủ tính điểm từ các mức, lỗi đã đối chiếu và độ dài bài.
+- Đặt `WRITING_GRADER_V2_ENABLED=0` để tạm ngưng chấm Gym Writing cho học viên. Học viên vẫn lưu được bài và xem các lượt cũ. Admin vẫn dùng được dịch vụ chấm khi đã được cấu hình. Mỗi lời gọi nhà cung cấp của học viên dùng hạn mức hệ thống trong cùng một lượt chấm.
 - Không có thay đổi Prisma hay migration mới. Database Preview mới cần chạy các migration đã có trước khi nạp fixture. Không chạy seed trên dữ liệu đang dùng.
-- Transport dùng 2.000 output tokens và timeout 50 giây. Schema và kiểm tra căn cứ cùng chạy trên server. Smoke với Workers AI có thể bật riêng bằng `WRITING_PROVIDER_SMOKE=1 npm test -- src/lib/timed-mock/writing-feedback.test.ts` cùng biến provider của Preview. Chỉ dùng bài tự soạn. [Cloudflare Workers AI JSON Mode](https://developers.cloudflare.com/workers-ai/features/json-mode/)
+- Mỗi lời gọi nhà cung cấp có thời gian chờ tối đa 50 giây. Lượt soát lỗi cho một đề dùng tối đa 2.500 token đầu ra và lượt đánh giá dùng tối đa 1.600 token. Schema và kiểm tra căn cứ cùng chạy trên server. Smoke với Workers AI có thể bật riêng bằng `WRITING_PROVIDER_SMOKE=1 npm test -- src/lib/timed-mock/writing-feedback.test.ts` cùng biến provider của Preview. Chỉ dùng bài tự soạn. [Cloudflare Workers AI JSON Mode](https://developers.cloudflare.com/workers-ai/features/json-mode/)
 - Giữ tệp dữ liệu riêng và kết quả thô ngoài Git. Dùng số tổng hợp khi đối soát quota. Khảo sát provider không được dùng khóa Production cho Preview.
 
 ## Hiệu chuẩn ngoại tuyến

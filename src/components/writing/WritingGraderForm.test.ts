@@ -65,16 +65,16 @@ describe("Writing grader immediate quota transition", () => {
     );
 
     expect(html).toContain("Còn");
-    expect(html).toContain("1</span>/2 lượt chấm bài hôm nay");
+    expect(html).toContain("1/2 lượt chấm hôm nay");
     expect(html).toContain(essayText);
     expect(html).toContain("PERSISTED-FEEDBACK-SENTINEL");
-    expect(html).toContain("kết quả chấm gần nhất");
+    expect(html).toContain("Nhận xét chung");
     expect(html).toContain('id="writing-grade-result"');
     expect(html).not.toContain("Cloudflare");
     expect(html).not.toContain("Workers AI");
     expect(html).not.toContain("thông tin nhạy cảm");
     expect(html).not.toContain("Điểm do AI");
-    expect(html).toContain("chỉ dùng để định hướng luyện tập");
+    expect(html).toContain("giúp bạn chọn nội dung cần luyện thêm");
     expect(html).not.toContain("Đáp án đúng");
     expect(html).not.toContain("Bài viết chính xác");
   });
@@ -104,8 +104,9 @@ describe("Writing grader availability", () => {
         }),
       );
 
-      expect(html).toContain("Tính năng chấm bài Writing chưa sẵn sàng.");
-      expect(html).toMatch(/<fieldset[^>]* disabled=""/);
+      expect(html).toContain(isAuthenticated ? "Tính năng chấm bài Writing chưa sẵn sàng." : "để viết và nộp bài.");
+      expect(html).toMatch(/<textarea[^>]* readOnly=""/i);
+      if (isAuthenticated) expect(html).toMatch(/<button type="submit"[^>]* disabled=""/);
       expect(html).not.toContain("Cloudflare");
       expect(html).not.toContain("Workers AI");
     },

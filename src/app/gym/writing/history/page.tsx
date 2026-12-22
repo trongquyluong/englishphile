@@ -34,7 +34,7 @@ export default async function GymWritingHistoryPage() {
             <li key={id}>
               <Link href={writingReviewHref(prompt.slug, id)} prefetch={false}
                 className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm hover:underline">
-                <span className="min-w-0 break-words font-semibold">{prompt.title}</span>
+                <span className="min-w-0 break-words font-semibold">{prompt.sourceTitle ?? prompt.title}</span>
                 <time dateTime={createdAt.toISOString()} className="text-ink-soft">
                   {createdAt.toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
                 </time>

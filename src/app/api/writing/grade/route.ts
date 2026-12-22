@@ -9,6 +9,7 @@ import {
   WritingGraderError,
   writingPracticeV2Enabled,
 } from "@/lib/ai/writing-grader";
+import { gradePracticeWriting, PRACTICE_RUBRIC_VERSION } from "@/lib/ai/practice-writing";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isContentAdminIdentity } from "@/lib/auth/content-admin-policy";
 import { recordSubmissionActivity } from "@/lib/streak/service";
@@ -37,7 +38,7 @@ import {
 import { getWritingPromptBySlug, isReviewOnlyWritingPrompt, mapEssayTypeToGraderValue } from "@/lib/writing-prompts";
 
 // Grading calls the AI provider and can take longer than the default limit.
-export const maxDuration = 120;
+export const maxDuration = 240;
 
 // Allow JSON escaping of each supported UTF-16 code unit plus the JSON envelope.
 const MAX_WRITING_REQUEST_BYTES = WRITING_GRADER_MAX_ESSAY_CHARS * 6 + 4096;
@@ -227,7 +228,7 @@ export async function POST(request: Request) {
       });
       await recordSubmissionActivity(user.id, "writing", submission.createdAt);
       return NextResponse.json({
-        saved: true, rubric, reviewTimestamp: submission.createdAt.getTime(),
+        saved: true, reviewTimestamp: submission.createdAt.getTime(),
       }, { headers: { "Cache-Control": "no-store" } });
     } catch {
       return errorResponse("Chưa thể lưu bài viết. Vui lòng thử lại.", 503);
@@ -270,32 +271,35 @@ export async function POST(request: Request) {
   const essayType = mapEssayTypeToGraderValue(prompt.essayType);
   const target = v2 ? targetWordCountOptions.find(option => option.label === prompt.targetWordCount)?.value
     ?? parsed.data.targetWordCount : parsed.data.targetWordCount;
+  const providerDailyLimit = dailyLimit;
   let graded: Awaited<ReturnType<typeof gradeEssay>>;
   try {
     // Call AI grader OUTSIDE the database transaction
-    graded = await gradeEssay({
+    const provider = {
+      rateLimitExempt: admin,
+      authorizeFallback: providerDailyLimit ? async () => {
+        const allowance = await reserveRateLimits([
+          RATE_LIMITS.WRITING_GRADE(user.id), RATE_LIMITS.WRITING_GRADE_GLOBAL,
+          RATE_LIMITS.WRITING_GRADE_DAILY_GLOBAL(getUtcQuotaKey(new Date()), providerDailyLimit),
+        ], { pruneExpired: true });
+        if (allowance.status !== "allowed") {
+          throw new WritingGraderError(allowance.status === "rate-limited" ? "PROVIDER_RATE_LIMITED" : "PROVIDER_ERROR",
+            "Writing provider admission failed");
+        }
+      } : undefined,
+    };
+    graded = rubric
+      ? await gradePracticeWriting({ ...prompt, rubric }, parsed.data.essayText, provider)
+      : await gradeEssay({
       prompt: prompt.statement,
       essayType: essayType as "opinion" | "discussion" | "advantage-disadvantage" | "outweigh" | "cause-effect-solution" | "double-question" | "other",
       targetWordCount: target,
       ...(v2 ? {
         bankWordTarget: prompt.targetWordCount ?? null,
         writingFormat: prompt.writingFormat,
-        ...(rubric ? { taskRubric: rubric, taskSource: prompt.source, taskAudience: prompt.audience } : {}),
       } : {}),
       essayText: parsed.data.essayText,
-    }, {
-      rateLimitExempt: admin,
-      authorizeFallback: dailyLimit ? async () => {
-        const allowance = await reserveRateLimits([
-          RATE_LIMITS.WRITING_GRADE(user.id), RATE_LIMITS.WRITING_GRADE_GLOBAL,
-          RATE_LIMITS.WRITING_GRADE_DAILY_GLOBAL(getUtcQuotaKey(new Date()), dailyLimit),
-        ], { pruneExpired: true });
-        if (allowance.status !== "allowed") {
-          throw new WritingGraderError(allowance.status === "rate-limited" ? "PROVIDER_RATE_LIMITED" : "PROVIDER_ERROR",
-            "Writing fallback admission failed");
-        }
-      } : undefined,
-    });
+    }, provider);
   } catch (error) {
     const remaining = reservationId ? await releaseFailedGradeReservation(reservationId, user.id) : undefined;
     if (error instanceof WritingGraderError) {
@@ -325,7 +329,8 @@ export async function POST(request: Request) {
       essayText: parsed.data.essayText,
       resultJson: (v2 ? {
         ...result, grader: {
-          schemaVersion: 2, promptVersion: "practice-writing-v2", rubricVersion: "practice-30-v1",
+          schemaVersion: 2, promptVersion: rubric ? "practice-writing-bands-v2" : "practice-writing-v2",
+          rubricVersion: rubric ? PRACTICE_RUBRIC_VERSION : "practice-30-v1",
           model, wordCount, bankWordTarget: prompt.targetWordCount ?? null,
         },
       } : result) as unknown as Prisma.InputJsonValue,
@@ -344,7 +349,6 @@ export async function POST(request: Request) {
     const remaining = admin ? undefined : await readAuthoritativeRemaining(user.id);
     return NextResponse.json({
       result,
-      ...(rubric ? { rubric } : {}),
       ...(timestampValid ? { reviewTimestamp } : {}),
       ...(remaining === undefined ? {} : { remaining }),
     }, { headers: { "Cache-Control": "no-store" } });

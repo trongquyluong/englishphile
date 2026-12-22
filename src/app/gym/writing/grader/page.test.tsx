@@ -14,7 +14,7 @@ vi.mock("@/lib/auth/session", () => ({
   getCurrentUser: mocks.getCurrentUser,
 }));
 vi.mock("@/lib/ai/writing-grader", () => ({
-  writingGraderV2Enabled: () => false,
+  writingPracticeV2Enabled: () => false,
   isWritingGraderEnabled: mocks.isWritingGraderEnabled,
 }));
 vi.mock("@/lib/writing-prompts", async original => ({
@@ -170,7 +170,7 @@ describe("Writing grader review page boundary", () => {
     const page = await WritingGraderPage({
       searchParams: Promise.resolve({ prompt: "machines-at-home", writingSubmission: "old-submission" }),
     });
-    expect(mocks.getLatestWritingReview).toHaveBeenCalledWith("current-user", "machines-at-home", undefined, "old-submission");
+    expect(mocks.getLatestWritingReview).toHaveBeenCalledWith("current-user", "machines-at-home", "old-submission");
     expect(findElement(page, WritingGraderForm)).toBeNull();
     expect(mocks.getWritingQuotaStatus).not.toHaveBeenCalled();
     expect(mocks.deriveWritingDraftKey).not.toHaveBeenCalled();

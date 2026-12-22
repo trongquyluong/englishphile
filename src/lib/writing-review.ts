@@ -19,7 +19,6 @@ export function writingReviewHref(prompt: string, writingSubmission: string) {
 export async function getLatestWritingReview(
   userId: string,
   promptSlug: string,
-  rubric?: string,
   submissionId?: string,
 ): Promise<WritingReviewData | null> {
   if (!userId || !promptSlug || (submissionId !== undefined && (!submissionId || submissionId.length > 256))) return null;
@@ -57,7 +56,6 @@ export async function getLatestWritingReview(
   if (!isWritingReviewTimestamp(reviewTimestamp)) return null;
 
   return {
-    ...(rubric ? { rubric } : {}),
     essayText: submission.essayText,
     targetWordCount: submission.targetWordCount as TargetWordCount,
     result,

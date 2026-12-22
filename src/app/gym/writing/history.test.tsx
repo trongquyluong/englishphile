@@ -40,20 +40,20 @@ describe("Gym Writing history", () => {
     mocks.latest.mockResolvedValue([]);
   });
 
-  it("offers history before choosing a level without reading any Writing submissions", async () => {
+  it("offers history and defaults to the THCS catalog, without querying full history", async () => {
     const html = renderToStaticMarkup(await GymWritingPage());
     expect(html).toContain('href="/gym/writing/history"');
     expect(html).toContain("Bài viết đã lưu");
-    expect(html).toContain("Vui lòng chọn cấp học");
-    expect(html).not.toContain("Danh sách bài luyện");
+    expect(html).toContain("38 đề THCS");
+    expect(html).toContain("Buổi học sửa đồ ở trường");
     expect(mocks.history).not.toHaveBeenCalled();
-    expect(mocks.latest).not.toHaveBeenCalled();
+    expect(mocks.latest).toHaveBeenCalledOnce();
   });
 
   it("loads only per-row results when a learner chooses a level", async () => {
     const html = renderToStaticMarkup(await GymWritingPage({ searchParams: Promise.resolve({ level: "THCS" }) }));
     expect(html).toContain('href="/gym/writing/history"');
-    expect(html).toContain("Danh sách bài luyện");
+    expect(html).toContain("38 đề THCS");
     expect(mocks.latest).toHaveBeenCalledOnce();
     expect(mocks.history).not.toHaveBeenCalled();
   });
@@ -71,7 +71,7 @@ describe("Gym Writing history", () => {
       take: 50,
     });
     expect(html).toContain("writingSubmission=saved#writing-grade-result");
-    expect(html).toContain("[THCS] WRITING 1");
+    expect(html).toContain("Buổi học sửa đồ ở trường");
   });
 
   it("does not query any history when sign-in is required", async () => {
