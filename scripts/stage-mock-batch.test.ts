@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { runBatch } from "./stage-mock-batch";
+import { projectionFixture } from "../src/lib/gym/contest-projection.fixture";
+import type { MockPaper } from "../src/lib/timed-mock/paper";
 import { mockListeningCoverageLabel, mockOriginalPoints, mockPaperSchema, mockPracticeCoverage, mockQuestionCoverageLabel } from "../src/lib/timed-mock/paper";
 
 const url = "https://example.invalid/paper";
@@ -63,6 +65,16 @@ describe("archived contest batch", () => {
     ]);
     expect(report.failed).toBe(2);
     expect(report.entries.map(row => row.status)).toEqual(["CHECKSUM", "VALID", "DUPLICATE_PAPER"]);
+  });
+
+  it("accepts a national paper with Summary and Report using the HSGQG prefix", async () => {
+    const slug = "national-synthetic";
+    const { registration, ...nationalPaper } = projectionFixture("THPT", slug).timedMockPaper!.paper as MockPaper;
+    const bytes = JSON.stringify(nationalPaper);
+    await writeFile(join(directory, slug + ".json"), bytes);
+    const fixture = { ...entry(slug, bytes, "THPT"), registration, title: "[HSGQG] Đề mô phỏng" };
+    expect(await run([fixture])).toMatchObject({ failed: 0, entries: [{ status: "VALID", kind: "HSGQG" }] });
+    expect((await run([{ ...fixture, title: "[HSG] Đề mô phỏng" }])).failed).toBe(1);
   });
 
   it("validates a practice denominator without claiming original points or coverage", async () => {

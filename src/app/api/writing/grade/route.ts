@@ -33,9 +33,10 @@ import {
   targetWordCountValues,
   WRITING_GRADER_MAX_ESSAY_CHARS,
   WRITING_GRADER_MAX_WORDS,
-  WRITING_GRADER_MIN_WORDS,
+  writingMinimumWords,
 } from "@/lib/writing-grader-shared";
-import { getWritingPromptBySlug, isReviewOnlyWritingPrompt, mapEssayTypeToGraderValue } from "@/lib/writing-prompts";
+import { isReviewOnlyWritingPrompt, mapEssayTypeToGraderValue } from "@/lib/writing-prompts";
+import { resolveWritingPrompt } from "@/lib/gym/contest-projection.server";
 
 // Grading calls the AI provider and can take longer than the default limit.
 export const maxDuration = 240;
@@ -183,20 +184,24 @@ export async function POST(request: Request) {
   const gradingAvailable = enabled && v2;
 
   // Resolve the authored prompt and rubric by slug on the server.
-  const prompt = getWritingPromptBySlug(parsed.data.promptSlug);
+  const prompt = await resolveWritingPrompt(parsed.data.promptSlug);
   if (!prompt) {
     return respond("Đề bài không hợp lệ. Vui lòng chọn đề từ Gym Writing.", 400);
   }
 
   const rubric = "rubric" in prompt && typeof prompt.rubric === "string" ? prompt.rubric : undefined;
+  // The stable slug resolves projected prompts from TimedMockPaper. Keep the
+  // legacy required column empty for those submissions.
+  const promptText = "task" in prompt ? "" : prompt.statement;
   if (!enabled && !rubric) {
     return respond("Tính năng chấm bài Writing chưa sẵn sàng.", 503);
   }
 
   const wordCount = countWords(parsed.data.essayText);
-  if (wordCount < WRITING_GRADER_MIN_WORDS) {
+  const minimumWords = writingMinimumWords(rubric ? prompt.targetWordCount : undefined);
+  if (wordCount < minimumWords) {
     return respond(
-      `Bài viết hiện có ${wordCount} từ — quá ngắn để chấm chính xác. Hãy viết ít nhất ${WRITING_GRADER_MIN_WORDS} từ.`,
+      `Bài viết hiện có ${wordCount} từ — quá ngắn để chấm chính xác. Hãy viết ít nhất ${minimumWords} từ.`,
       400,
     );
   }
@@ -219,7 +224,7 @@ export async function POST(request: Request) {
           id,
           userId: user.id,
           promptSlug: prompt.slug,
-          promptText: prompt.statement,
+          promptText,
           essayType: prompt.essayType,
           targetWordCount: parsed.data.targetWordCount,
           essayText: parsed.data.essayText,
@@ -323,7 +328,7 @@ export async function POST(request: Request) {
     const { model, ...result } = graded;
     const data = {
       promptSlug: prompt.slug,
-      promptText: prompt.statement,
+      promptText,
       essayType: prompt.essayType,
       targetWordCount: target,
       essayText: parsed.data.essayText,

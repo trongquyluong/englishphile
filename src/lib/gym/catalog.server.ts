@@ -147,15 +147,15 @@ async function classifyLevel(tx: Prisma.TransactionClient, skills: SkillType[], 
   });
 }
 
-type Supplement = { level: SchoolLevel; format: PracticeFormat; difficulty: PracticeDifficulty; row: CatalogRow };
+export type PracticeCatalogSupplement = { level: SchoolLevel; format: PracticeFormat; difficulty: PracticeDifficulty; row: CatalogRow };
 
 export async function getProblemCatalog(
-  skills: SkillType[], listeningEnabled: boolean, filters: CatalogSelection, userId?: string, supplemental?: Supplement[],
+  skills: SkillType[], listeningEnabled: boolean, filters: CatalogSelection, userId?: string,
+  supplemental: PracticeCatalogSupplement[] = [], writing = false,
 ): Promise<CatalogPage> {
-  const writing = supplemental !== undefined;
   async function countsWithSupplement(tx: Pick<Prisma.TransactionClient, "$queryRaw">) {
     const counts = await countCatalog(tx, skills, listeningEnabled, writing);
-    for (const item of supplemental ?? []) counts[item.level]++;
+    for (const item of supplemental) counts[item.level]++;
     return counts;
   }
   if (!filters.level) return { counts: await countsWithSupplement(prisma), pendingFilters: filters };
@@ -164,7 +164,7 @@ export async function getProblemCatalog(
   return prisma.$transaction(async tx => {
     const counts = await countsWithSupplement(tx);
     const classifications = counts[level] ? await classifyLevel(tx, skills, listeningEnabled, level, writing) : [];
-    const supplementsAtLevel = (supplemental ?? []).filter(item => item.level === level);
+    const supplementsAtLevel = supplemental.filter(item => item.level === level);
     const formats = new Set([...classifications.flatMap(row => row.formats), ...supplementsAtLevel.map(item => item.format)]);
     const genres = new Set(classifications.flatMap(row => row.genres ?? []));
     const normalized = normalizeCatalogFilters(filters, formats, genres);

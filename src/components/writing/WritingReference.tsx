@@ -41,7 +41,7 @@ export function WritingReference({ source, report }: { source: WritingSource; re
             onClick={() => setSize(index)}>{label}</button>)}
         </div>
       </div>
-      <h3 lang="en" className="font-serif text-xl font-semibold wrap-anywhere">{source.title}</h3>
+      <h3 className="font-serif text-xl font-semibold wrap-anywhere">{source.title}</h3>
       <div lang="en" className={`grid gap-3 font-serif leading-relaxed wrap-anywhere ${sizes[size].className}`}>
         {source.text.split(/\r?\n(?:[\t ]*\r?\n)*/u).filter(item => item.trim()).map((paragraph, index) => <p key={index}>{paragraph}</p>)}
       </div>
@@ -51,7 +51,7 @@ export function WritingReference({ source, report }: { source: WritingSource; re
   return <section className="grid min-w-0 gap-3" aria-labelledby={caption}>
     <div>
       <h3 id={caption} lang="en" className="font-serif text-xl font-semibold wrap-anywhere">{source.title}</h3>
-      <p lang="en" className="mt-1 text-sm text-ink-soft wrap-anywhere">{source.unit}</p>
+      {source.unit ? <p lang="en" className="mt-1 text-sm text-ink-soft wrap-anywhere">{source.unit}</p> : null}
     </div>
     {report ? <div role="group" aria-label="Cách xem số liệu" className="flex flex-wrap gap-1">
       {(Object.keys(modes) as Mode[]).map(value => <button key={value} type="button" aria-pressed={mode === value}

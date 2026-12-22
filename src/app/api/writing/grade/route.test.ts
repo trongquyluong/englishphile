@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { projectionFixture } from "@/lib/gym/contest-projection.fixture";
 
 vi.mock("server-only", () => ({}));
 
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   getWritingQuotaStatus: vi.fn(),
   persistCompletedWritingSubmission: vi.fn(),
   createWritingSubmission: vi.fn(),
+  findContests: vi.fn(),
 }));
 
 vi.mock("@/lib/ai/writing-grader", () => {
@@ -43,7 +45,7 @@ vi.mock("@/lib/auth/session", () => ({
   getCurrentUser: mocks.getCurrentUser,
 }));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { writingSubmission: { create: mocks.createWritingSubmission } },
+  prisma: { writingSubmission: { create: mocks.createWritingSubmission }, contest: { findMany: mocks.findContests } },
 }));
 vi.mock("@/lib/streak/service", () => ({ recordSubmissionActivity: vi.fn() }));
 
@@ -447,8 +449,9 @@ describe("Writing grade route daily quota boundaries", () => {
     ).toEqual(["reservation-1", "reservation-2"]);
   });
 
-  it("runs proofreading then assessment on an authored report and persists a new learner-safe grade without admin quota", async () => {
-    const slug = "hsg-writing-thpt-food-waste-collection-v1";
+  it("runs proofreading then assessment on a projected report and persists a new learner-safe grade without admin quota", async () => {
+    const slug = "contest-writing:archive-thpt:report";
+    mocks.findContests.mockResolvedValue([projectionFixture("THPT")]);
     const proofread = { tasks: { [slug]: {
       errors: [{ quote: "Machines is useful", fix: "Machines are useful", category: "grammar", severity: "major", reason: "Cần chia động từ số nhiều." }],
       improvements: [{ quote: "A nice outcome", fix: "A favourable outcome", reason: "Dùng từ cụ thể hơn." }],
@@ -484,7 +487,7 @@ describe("Writing grade route daily quota boundaries", () => {
     expect(body).not.toHaveProperty("rubric");
     expect(JSON.stringify(body)).not.toContain("synthetic-70b");
     expect(mocks.createWritingSubmission).toHaveBeenCalledWith(expect.objectContaining({
-      data: expect.objectContaining({ essayText, resultJson: expect.objectContaining({
+      data: expect.objectContaining({ essayText, promptText: "", resultJson: expect.objectContaining({
         grader: expect.objectContaining({ promptVersion: "practice-writing-bands-v2" }),
       }) }),
     }));

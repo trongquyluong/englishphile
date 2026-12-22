@@ -2,7 +2,7 @@ import type { WritingSource } from "@/lib/writing-prompts";
 import type { MockAnswer, MockAnswers, MockCategory, MockPaper, MockQuestion, RubricCriterion } from "./paper";
 import { mockScoredPoints, sections } from "./paper";
 import { admissionExam } from "./admission-editions";
-import { describeMockWritingTask } from "./writing-task";
+import { describeMockWritingTask, mockWritingSource } from "./writing-task";
 import type { StoredWritingFeedback } from "./writing-feedback";
 
 const normalize = (input: string) => input.normalize("NFKC").replace(/[‘’]/g, "'").trim().replace(/\s+/g, " ").toLowerCase();
@@ -92,10 +92,12 @@ export function writingTasks(paper: MockPaper, answers: MockAnswers) {
       missingSelection = true;
       continue;
     }
+    const description = describeMockWritingTask(paper.version, question, option);
     tasks.push({
       id: question.id,
       optionId: option?.id ?? null,
-      description: describeMockWritingTask(paper.version, question, option),
+      description,
+      source: mockWritingSource(description),
       // The option contains its own topic and instructions. Other choices and
       // any combined question prompt are excluded from the new grader.
       selectedPrompt: option

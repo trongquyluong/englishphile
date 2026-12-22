@@ -9,7 +9,7 @@ import {
   isWritingReviewTimestamp,
   targetWordCountOptions,
   WRITING_GRADER_MAX_WORDS,
-  WRITING_GRADER_MIN_WORDS,
+  writingMinimumWords,
   type TargetWordCount,
   type WritingGradeResult,
   type WritingReviewData,
@@ -389,8 +389,9 @@ export function WritingGraderForm({
       setError("Vui lòng nhập bài viết của bạn vào ô bài làm.");
       return;
     }
-    if (wordCount < WRITING_GRADER_MIN_WORDS) {
-      setError(`Bài viết hiện có ${wordCount} từ — cần ít nhất ${WRITING_GRADER_MIN_WORDS} từ để chấm chính xác.`);
+    const minimumWords = writingMinimumWords(taskBasedGrading ? prompt.targetWordCount : undefined);
+    if (wordCount < minimumWords) {
+      setError(`Bài viết hiện có ${wordCount} từ — cần ít nhất ${minimumWords} từ để chấm chính xác.`);
       return;
     }
     if (wordCount > WRITING_GRADER_MAX_WORDS) {
@@ -499,7 +500,7 @@ export function WritingGraderForm({
               <span>{prompt.formatLabel ?? prompt.essayType}</span>
               {prompt.targetWordCount ? <span>{prompt.targetWordCount}</span> : null}
             </p>
-            {prompt.examOrigin ? <p className="text-sm text-ink-soft">{prompt.examOrigin}</p> : null}
+            {prompt.examOrigin ? <p className="text-sm text-ink-soft wrap-anywhere"><span className="font-semibold">Nguồn đề</span> · {prompt.examOrigin}</p> : null}
           </header>
           <div className="grid min-w-0 gap-2">
             {practiceWorkspace ? <h2 className="text-sm font-semibold">Đề bài</h2> : null}

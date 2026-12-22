@@ -1,6 +1,8 @@
 import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+vi.mock("server-only", () => ({}));
+
 const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
   isWritingGraderEnabled: vi.fn(),

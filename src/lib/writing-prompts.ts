@@ -26,7 +26,7 @@ export type WritingPrompt = {
 
 export type WritingSource =
   | { kind: "text"; title: string; text: string }
-  | { kind: "data"; title: string; unit: string; columns: string[]; rows: string[][] };
+  | { kind: "data"; title: string; unit?: string; columns: string[]; rows: string[][] };
 
 const legacyWritingPrompts: WritingPrompt[] = [
   {
@@ -122,7 +122,7 @@ const legacyWritingPrompts: WritingPrompt[] = [
 ];
 
 export function isReviewOnlyWritingPrompt(slug: string) {
-  return legacyWritingPrompts.some(prompt => prompt.slug === slug);
+  return Boolean(getWritingPromptBySlug(slug));
 }
 
 /**

@@ -14,12 +14,13 @@ import { GymRowAction } from "./GymRowAction";
 
 const quantity = new Intl.NumberFormat("vi-VN");
 
-export function GymCatalog({ title, base, catalog, shortcut, showGenres = false }: {
+export function GymCatalog({ title, base, catalog, shortcut, showGenres = false, embedded = false }: {
   title: string;
   base: string;
   catalog: CatalogPage;
   shortcut?: ReactNode;
   showGenres?: boolean;
+  embedded?: boolean;
 }) {
   const { counts, selected, pendingFilters } = catalog;
   const router = useRouter();
@@ -34,6 +35,7 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
   }, [committed, filtering]);
 
   function updateFilters(next: CatalogSelection) {
+    if (embedded) next = { ...next, format: ["transformation"] };
     latestSelection.current = next;
     startFiltering(() => {
       showSelection(next);
@@ -48,10 +50,11 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
     updateFilters({ ...current, [key]: values, page: 1 });
   }
   const groups = catalogGroups.filter(group => group.key !== "genre" || showGenres);
+  const visibleGroups = embedded ? groups.filter(group => group.key !== "format") : groups;
 
   return (
     <div data-seasonal-page className="mx-auto grid w-full min-w-0 max-w-6xl gap-5">
-      <PageIntro title={title} description={<span className="tabular-nums">{quantity.format(counts.THCS + counts.THPT)} bài khả dụng</span>}
+      {!embedded ? <PageIntro title={title} description={<span className="tabular-nums">{quantity.format(counts.THCS + counts.THPT)} bài khả dụng</span>}
         before={<Link href="/gym" prefetch={false} className="min-h-11 content-center text-sm font-semibold text-accent-strong hover:underline">Về Gym</Link>}>
         <nav aria-label="Cấp học" className="flex flex-wrap gap-2">
           {(Object.keys(schoolLevels) as SchoolLevel[]).map(level => (
@@ -63,12 +66,12 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
           ))}
         </nav>
         {shortcut ? <div className="mt-2">{shortcut}</div> : null}
-      </PageIntro>
+      </PageIntro> : null}
 
       {selected && selection ? (
         <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(13rem,0.3fr)_minmax(0,1fr)] lg:gap-7">
           <section aria-label="Bộ lọc bài luyện" className="index-filter grid gap-4">
-            {groups.map(({ key, label, values }) => {
+            {visibleGroups.map(({ key, label, values }) => {
               const choices = Object.entries(values).filter(([value]) =>
                 selection[key].includes(value) || focusedFilter === key + ":" + value ||
                 (key === "format" ? selected.formats.has(value as PracticeFormat) :
@@ -106,7 +109,7 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false 
                 {quantity.format(selected.count)} / {quantity.format(counts[selected.filters.level])} bài {selected.filters.level}
               </p>
               <span role="status" className="text-ink-soft">{filtering ? "Đang lọc…" : ""}</span>
-              {groups.some(({ key }) => selection[key].length) || focusedFilter === "clear" ? (
+              {visibleGroups.some(({ key }) => selection[key].length) || focusedFilter === "clear" ? (
                 <button type="button" onClick={() => updateFilters({ level: selection.level, difficulty: [], format: [], genre: [], page: 1 })}
                   onFocus={() => setFocusedFilter("clear")} onBlur={() => setFocusedFilter(null)}
                   className="inline-flex min-h-11 items-center rounded-sm font-medium text-accent-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Xóa bộ lọc</button>

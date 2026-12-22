@@ -2,11 +2,13 @@ import type { CatalogParams, PracticeDifficulty, SchoolLevel } from "@/lib/gym/c
 import { practiceDifficulties } from "@/lib/gym/catalog";
 
 export const writingFormatLabels = {
-  paragraph: "Đoạn văn",
-  letter: "Thư / Email",
-  essay: "Bài luận",
-  summary: "Tóm tắt",
-  report: "Báo cáo số liệu",
+  paragraph: "Paragraph",
+  letter: "Letter / Email",
+  essay: "Essay",
+  story: "Story",
+  summary: "Summary",
+  report: "Report",
+  transformation: "Sentence Transformation",
 } as const;
 
 type WritingFormat = keyof typeof writingFormatLabels;
@@ -20,8 +22,8 @@ type WritingFilters = {
 };
 
 export const writingFormatsByLevel = {
-  THCS: ["paragraph", "letter", "essay", "summary"],
-  THPT: ["summary", "report", "essay", "paragraph", "letter"],
+  THCS: ["paragraph", "letter", "essay", "story", "transformation"],
+  THPT: ["summary", "report", "essay", "transformation"],
 } as const satisfies Record<SchoolLevel, readonly WritingFormat[]>;
 
 export const writingStatusLabels: Record<WritingStatus, string> = {
@@ -34,19 +36,17 @@ export const writingStatusLabels: Record<WritingStatus, string> = {
 export type WritingCatalogRow = {
   slug: string;
   level: SchoolLevel;
-  format: WritingFormat;
+  format: Exclude<WritingFormat, "transformation">;
   difficulty: PracticeDifficulty;
-  number: number;
   title: string;
   topic: string;
   essayType: string;
   target: string;
-  examOrigin?: string;
+  examOrigin: string;
   progress?: {
     draftKey: string;
     submittedAt: number | null;
     reviewHref?: string;
-    latestScore?: string;
     bestScore?: string;
     status: "new" | "graded" | "saved";
   };
@@ -86,6 +86,7 @@ export function writingRowStatus(row: WritingCatalogRow, draftTimestamp?: number
 
 function fold(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d")
+    .replace(/(\p{L})&(?=\p{L})/gu, "$1")
     .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 

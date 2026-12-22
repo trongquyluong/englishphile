@@ -4,6 +4,7 @@ import styles from "./mock-desk.module.css";
 import { countWords } from "@/lib/writing-grader-shared";
 import { MockPrompt } from "./MockDesk";
 import { describeWritingLength } from "@/lib/writing-task";
+import { WritingReference } from "@/components/writing/WritingReference";
 
 export function MockQuestionInput({ question, value, onChange }: {
   question: LearnerQuestion;
@@ -37,12 +38,14 @@ export function MockQuestionInput({ question, value, onChange }: {
     const writing = typeof value === "object" && "text" in value ? value : { text: "", choice: "" };
     const selected = question.choices.find(choice => choice.id === writing.choice);
     const length = selected?.length ?? question.length;
+    const source = selected?.source ?? question.source;
     return <div className="grid gap-3">
       {question.choices.map(choice => <label key={choice.id} className={styles.option}>
         <input className="mt-1.5" type="radio" name={question.id} checked={selected?.id === choice.id}
           onChange={() => onChange({ ...writing, choice: choice.id })} />
         <span className="whitespace-pre-line">{choice.prompt}<span className="mt-2 block text-sm text-ink-soft">{choice.instructions}</span></span>
       </label>)}
+      {source ? <WritingReference source={source} report={source.kind === "data"} /> : null}
       <label className="grid gap-1">Bài viết
         <textarea className="field min-h-52 p-3" value={writing.text} maxLength={8000}
           disabled={Boolean(question.choices.length && !selected)}
