@@ -18,7 +18,7 @@ const practiceCriteria = [
 ];
 
 export async function gradePracticeWriting(
-  prompt: WritingPrompt & { rubric: string },
+  prompt: WritingPrompt & { rubric: string; task?: WritingTask["description"] },
   text: string,
   provider: WritingProviderRequest,
 ): Promise<WritingGradeResult & { model: string }> {
@@ -29,7 +29,7 @@ export async function gradePracticeWriting(
     selectedPrompt: prompt.statement,
     text,
     source: prompt.source,
-    description: {
+    description: prompt.task ?? {
       title: prompt.sourceTitle ?? prompt.title,
       genre: prompt.writingFormat,
       audience: prompt.audience,

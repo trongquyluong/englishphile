@@ -22,7 +22,7 @@ const labels: Record<MockReviewStatus, string> = {
 };
 const statusIcons = { correct: Check, partial: Minus, incorrect: X, blank: Minus, pending: Clock3, graded: Check, unscored: Minus };
 
-function ReviewAnswer({ question, item, scoreScale }: { question: LearnerQuestion; item: MockReviewItem; scoreScale: number }) {
+export function ReviewAnswer({ question, item, scoreScale }: { question: LearnerQuestion; item: MockReviewItem; scoreScale: number }) {
   const { answer, accepted, points, explanation } = item;
   const pointsText = (score: number) => formatMockPoints(score, scoreScale);
   const answerLine = (line?: string | number) => line ? `Dòng ${line} · ` : "";

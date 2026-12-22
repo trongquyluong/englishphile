@@ -35,7 +35,8 @@ import {
   WRITING_GRADER_MAX_WORDS,
   WRITING_GRADER_MIN_WORDS,
 } from "@/lib/writing-grader-shared";
-import { getWritingPromptBySlug, isReviewOnlyWritingPrompt, mapEssayTypeToGraderValue } from "@/lib/writing-prompts";
+import { isReviewOnlyWritingPrompt, mapEssayTypeToGraderValue } from "@/lib/writing-prompts";
+import { resolveWritingPrompt } from "@/lib/gym/contest-projection.server";
 
 // Grading calls the AI provider and can take longer than the default limit.
 export const maxDuration = 240;
@@ -183,7 +184,7 @@ export async function POST(request: Request) {
   const gradingAvailable = enabled && v2;
 
   // Resolve the authored prompt and rubric by slug on the server.
-  const prompt = getWritingPromptBySlug(parsed.data.promptSlug);
+  const prompt = await resolveWritingPrompt(parsed.data.promptSlug);
   if (!prompt) {
     return respond("Đề bài không hợp lệ. Vui lòng chọn đề từ Gym Writing.", 400);
   }

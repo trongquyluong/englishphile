@@ -22,6 +22,7 @@ vi.mock("@/lib/diagnostic", () => ({
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect, useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    contest: { findMany: vi.fn().mockResolvedValue([]) },
     timedPracticeAttempt: { findMany: vi.fn().mockResolvedValue([]) },
     problem: { findMany: mocks.findMany, groupBy: mocks.groupBy },
     userSkillProfile: { findUnique: mocks.profileOne, findMany: mocks.profileMany },

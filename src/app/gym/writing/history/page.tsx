@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/prisma";
 import { getWritingPromptBySlug } from "@/lib/writing-prompts";
+import { getContestProjection } from "@/lib/gym/contest-projection.server";
 import { writingReviewHref } from "@/lib/writing-review";
 
 export const metadata: Metadata = { title: "Bài viết đã lưu", robots: { index: false, follow: false } };
@@ -15,8 +16,10 @@ export default async function GymWritingHistoryPage() {
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 50,
   });
+  const projected = history.some(item => item.promptSlug.startsWith("contest-writing:"))
+    ? new Map((await getContestProjection()).writing.map(prompt => [prompt.slug, prompt])) : null;
   const entries = history.flatMap(({ id, promptSlug, createdAt }) => {
-    const prompt = getWritingPromptBySlug(promptSlug);
+    const prompt = projected?.get(promptSlug) ?? getWritingPromptBySlug(promptSlug);
     return prompt ? [{ id, prompt, createdAt }] : [];
   });
 

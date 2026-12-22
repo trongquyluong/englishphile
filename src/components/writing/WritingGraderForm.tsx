@@ -499,7 +499,7 @@ export function WritingGraderForm({
               <span>{prompt.formatLabel ?? prompt.essayType}</span>
               {prompt.targetWordCount ? <span>{prompt.targetWordCount}</span> : null}
             </p>
-            {prompt.examOrigin ? <p className="text-sm text-ink-soft">{prompt.examOrigin}</p> : null}
+            {prompt.examOrigin ? <p className="text-sm text-ink-soft wrap-anywhere"><span className="font-semibold">Nguồn đề</span> · {prompt.examOrigin}</p> : null}
           </header>
           <div className="grid min-w-0 gap-2">
             {practiceWorkspace ? <h2 className="text-sm font-semibold">Đề bài</h2> : null}

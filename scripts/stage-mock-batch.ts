@@ -39,7 +39,7 @@ const entrySchema = z.object({
   }).strict().optional(),
 }).strict().superRefine((entry, ctx) => {
   const { kind, level, slug } = entry.registration;
-  const prefix = kind === "CHUYEN" ? "[CHUYÊN] " : "[HSG] ";
+  const prefix = { CHUYEN: "[CHUYÊN] ", HSG: "[HSG] ", HSGQG: "[HSGQG] " }[kind];
   if (!entry.title.startsWith(prefix) || entry.paperFile !== slug + ".json" ||
       (entry.grade !== undefined && (level === "THCS" ? entry.grade !== 9 : entry.grade === 9))) {
     ctx.addIssue({ code: "custom", message: "Tên, tệp theo slug hoặc lớp không khớp phân loại đề." });
@@ -68,7 +68,10 @@ function fingerprint(paper: MockPaper) {
       item.type, normalized(item.prompt),
       item.type === "choice" ? [normalized(item.material ?? ""), item.choices.map(choice => normalized(choice.text)).sort()] :
       item.type === "text" ? [normalized(item.gap?.prefix ?? ""), normalized(item.gap?.suffix ?? "")] :
-      item.type === "writing" ? item.choices.map(choice => normalized(choice.prompt)) : [],
+      item.type === "writing" ? [
+        ...(item.source ? [item.source] : []),
+        ...item.choices.map(choice => choice.source ? [normalized(choice.prompt), choice.source] : normalized(choice.prompt)),
+      ] : [],
     ]),
   ])));
 }

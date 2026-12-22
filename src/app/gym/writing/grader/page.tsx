@@ -6,10 +6,12 @@ import { GradeResultView, WritingGraderForm } from "@/components/writing/Writing
 import { isWritingGraderEnabled, writingPracticeV2Enabled } from "@/lib/ai/writing-grader";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isContentAdminIdentity } from "@/lib/auth/content-admin-policy";
-import { getWritingPromptBySlug, isReviewOnlyWritingPrompt, toPublicWritingPrompt } from "@/lib/writing-prompts";
+import { isReviewOnlyWritingPrompt, toPublicWritingPrompt } from "@/lib/writing-prompts";
+import { resolveWritingPrompt } from "@/lib/gym/contest-projection.server";
 import { getWritingQuotaStatus } from "@/lib/security/writing-quota";
 import { deriveWritingDraftKey } from "@/lib/security/writing-draft-key";
 import { getLatestWritingReview } from "@/lib/writing-review";
+import { WritingAnnotations } from "@/components/writing/WritingAnnotations";
 
 export const metadata: Metadata = {
   title: "Làm đề Writing",
@@ -30,7 +32,7 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
   const reviewId = submissionId ?? revisionId;
   const promptSlug = typeof params.prompt === "string" ? params.prompt : "";
 
-  const promptData = promptSlug ? getWritingPromptBySlug(promptSlug) : null;
+  const promptData = promptSlug ? await resolveWritingPrompt(promptSlug) : null;
 
   if (isReviewOnlyWritingPrompt(promptSlug)) {
     if (!user || !promptData || !submissionId) notFound();
@@ -41,7 +43,8 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
         <Link href="/gym/writing" className="justify-self-start text-accent underline">Quay lại Gym Writing</Link>
         <header>
           <p className="text-sm text-ink-soft">Bài viết đã lưu</p>
-          <h1 className="font-serif text-3xl font-semibold">{promptData.title}</h1>
+          <h1 className="font-serif text-3xl font-semibold">{promptData.sourceTitle ?? promptData.title}</h1>
+          {promptData.examOrigin ? <p className="mt-2 text-sm text-ink-soft">{promptData.examOrigin}</p> : null}
         </header>
         <section className="surface grid gap-4 rounded-2xl p-5">
           <h2 className="font-semibold">Đề bài</h2>
@@ -49,7 +52,10 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
           <h2 className="font-semibold">Bài viết của bạn</h2>
           <p lang="en" className="whitespace-pre-wrap break-words">{saved.essayText}</p>
         </section>
-        {saved.result ? <GradeResultView result={saved.result} /> : <p className="whitespace-pre-wrap">{saved.feedback ?? "Chưa có nhận xét cho lượt này."}</p>}
+        {saved.result ? <>
+          <GradeResultView result={saved.result} />
+          {saved.result.annotations?.length ? <WritingAnnotations text={saved.essayText} annotations={saved.result.annotations} /> : null}
+        </> : <p className="whitespace-pre-wrap">{saved.feedback ?? "Chưa có nhận xét cho lượt này."}</p>}
       </div>
     );
   }

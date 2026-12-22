@@ -1,15 +1,16 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { projectionFixture } from "@/lib/gym/contest-projection.fixture";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const mocks = vi.hoisted(() => ({
-  user: vi.fn(), requireUser: vi.fn(), history: vi.fn(), latest: vi.fn(),
+  user: vi.fn(), requireUser: vi.fn(), history: vi.fn(), latest: vi.fn(), contests: vi.fn(),
 }));
 vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.user, requireUser: mocks.requireUser }));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { writingSubmission: { findMany: mocks.history }, $queryRaw: mocks.latest },
+  prisma: { writingSubmission: { findMany: mocks.history }, $queryRaw: mocks.latest, contest: { findMany: mocks.contests } },
 }));
 
 vi.mock("@/lib/gym/catalog.server", async () => {
@@ -38,14 +39,16 @@ describe("Gym Writing history", () => {
     mocks.user.mockResolvedValue(learner);
     mocks.requireUser.mockResolvedValue(learner);
     mocks.latest.mockResolvedValue([]);
+    mocks.contests.mockResolvedValue([projectionFixture("THCS"), projectionFixture("THPT")]);
   });
 
   it("offers history and defaults to the THCS catalog, without querying full history", async () => {
     const html = renderToStaticMarkup(await GymWritingPage());
     expect(html).toContain('href="/gym/writing/history"');
     expect(html).toContain("Bài viết đã lưu");
-    expect(html).toContain("38 đề THCS");
-    expect(html).toContain("Buổi học sửa đồ ở trường");
+    expect(html).toContain("4 đề THCS");
+    expect(html).toContain("[THCS] Paragraph 1");
+    expect(html).not.toContain("Buổi học sửa đồ ở trường");
     expect(mocks.history).not.toHaveBeenCalled();
     expect(mocks.latest).toHaveBeenCalledOnce();
   });
@@ -53,9 +56,16 @@ describe("Gym Writing history", () => {
   it("loads only per-row results when a learner chooses a level", async () => {
     const html = renderToStaticMarkup(await GymWritingPage({ searchParams: Promise.resolve({ level: "THCS" }) }));
     expect(html).toContain('href="/gym/writing/history"');
-    expect(html).toContain("38 đề THCS");
+    expect(html).toContain("4 đề THCS");
     expect(mocks.latest).toHaveBeenCalledOnce();
     expect(mocks.history).not.toHaveBeenCalled();
+  });
+
+  it("renders projected transformations in the Writing tabs without provenance", async () => {
+    const html = renderToStaticMarkup(await GymWritingPage({ searchParams: Promise.resolve({ level: "THPT", format: "transformation" }) }));
+    expect(html).toContain("[THPT] Sentence Transformation 1");
+    expect(html).toContain("/gym/practice/contest/");
+    expect(html).not.toContain("tỉnh thử nghiệm");
   });
 
   it("reads a bounded history for the signed-in owner when they open it", async () => {

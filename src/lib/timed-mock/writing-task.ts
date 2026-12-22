@@ -1,10 +1,21 @@
 import { z } from "zod";
 import type { WritingLength } from "@/lib/writing-task";
+import type { WritingSource } from "@/lib/writing-prompts";
 
 const positive = z.number().int().positive().max(8000);
+const tableCell = z.union([z.string().trim().min(1).max(240), z.number().finite()]);
+const dataTable = z.object({
+  title: z.string().trim().min(1).max(240),
+  unit: z.string().trim().min(1).max(80).optional(),
+  columns: z.array(z.string().trim().min(1).max(120)).min(2).max(9),
+  rows: z.array(z.array(tableCell).min(2).max(9)).min(1).max(24),
+}).refine(table => table.rows.every(row => row.length === table.columns.length), { path: ["rows"] });
+
 export const writingTaskMetadata = z.object({
   title: z.string().trim().min(1).max(120),
-  genre: z.enum(["paragraph", "essay", "letter", "story"]),
+  genre: z.enum(["paragraph", "essay", "letter", "story", "summary", "report"]),
+  sourceText: z.string().trim().min(1).max(18000).optional(),
+  dataTable: dataTable.optional(),
   length: z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("minimum"), min: positive }),
     z.object({ kind: z.literal("target"), min: positive, max: positive }),
@@ -21,13 +32,16 @@ export const writingTaskMetadata = z.object({
     required: z.boolean(),
     guidance: z.string().min(1).max(500).optional(),
   })).min(1).max(8).refine(items => new Set(items.map(item => item.id)).size === items.length),
-});
+}).refine(task => Boolean(task.sourceText) === (task.genre === "summary"), { path: ["sourceText"] })
+  .refine(task => Boolean(task.dataTable) === (task.genre === "report"), { path: ["dataTable"] });
 
 export type WritingTaskMetadata = z.infer<typeof writingTaskMetadata>;
 type TaskDescription = {
   title: string;
   length?: WritingLength;
-  genre?: WritingTaskMetadata["genre"] | "summary" | "report";
+  genre?: WritingTaskMetadata["genre"];
+  sourceText?: WritingTaskMetadata["sourceText"];
+  dataTable?: WritingTaskMetadata["dataTable"];
   audience?: string;
   register?: string;
   opening?: string;
@@ -35,6 +49,14 @@ type TaskDescription = {
   rubricLabel?: WritingTaskMetadata["rubricLabel"];
   requirements: WritingTaskMetadata["requirements"];
 };
+
+export function mockWritingSource(task: TaskDescription): WritingSource | undefined {
+  if (task.sourceText) return { kind: "text", title: "Đoạn văn cần tóm tắt", text: task.sourceText };
+  if (task.dataTable) return {
+    kind: "data", title: task.dataTable.title, unit: task.dataTable.unit,
+    columns: task.dataTable.columns, rows: task.dataTable.rows.map(row => row.map(String)),
+  };
+}
 
 const task = (id: string, label: string) => ({ id, label, required: true });
 

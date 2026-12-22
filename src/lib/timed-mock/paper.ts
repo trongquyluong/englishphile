@@ -2,7 +2,7 @@ import { z } from "zod";
 import { mockEditions } from "./feature";
 import { archiveRegistrationSchema, type ArchiveRegistration } from "./archive-registration";
 import { admissionExam } from "./admission-editions";
-import { describeMockWritingTask, writingTaskMetadata } from "./writing-task";
+import { describeMockWritingTask, mockWritingSource, writingTaskMetadata } from "./writing-task";
 import { formatMockPoints } from "./points";
 
 export { formatMockPoints } from "./points";
@@ -78,6 +78,7 @@ export const mockPaperSchema = z.object({
   sections: z.array(z.object({
     id: identifier, category: z.enum(sections), title: z.string().min(1).max(180),
     instructions: z.string().max(3000),
+    gymFormat: z.enum(["mcq", "wordForm", "errorId", "guidedCloze", "openCloze"]).optional(),
     passage: z.string().max(18000).optional(),
     wordBank: z.array(z.object({ label: z.string().min(1).max(24), words: z.array(z.string().min(1).max(80)).min(1).max(20) })).min(1).max(10).optional(),
     supplementalPassage: z.string().max(18000).optional(),
@@ -389,10 +390,10 @@ export function learnerPaper(paper: MockPaper, listeningEnabled: boolean) {
           requiredWord: item.requiredWord, cleanLine: Boolean(section.numberedLines), gap: item.gap, unscored: item.unscored };
         case "correction": return { ...base, type: item.type, points: section.correctionsInAnyOrder ? item.points : base.points, requireLine: item.requireLine };
         case "writing": {
-          const { title, length } = describeMockWritingTask(paper.version, item);
-          return { ...base, type: item.type, title, length, recommendedWords: item.recommendedWords, choices: item.choices.map(choice => {
-            const { title, length } = describeMockWritingTask(paper.version, item, choice);
-            return { id: choice.id, prompt: choice.prompt, instructions: choice.instructions, title, length };
+          const task = describeMockWritingTask(paper.version, item);
+          return { ...base, type: item.type, title: task.title, length: task.length, source: mockWritingSource(task), recommendedWords: item.recommendedWords, choices: item.choices.map(choice => {
+            const selected = describeMockWritingTask(paper.version, item, choice);
+            return { id: choice.id, prompt: choice.prompt, instructions: choice.instructions, title: selected.title, length: selected.length, source: mockWritingSource(selected) };
           }) };
         }
       }
