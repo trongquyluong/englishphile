@@ -1,12 +1,14 @@
 import "server-only";
 
+import { randomInt } from "node:crypto";
 import { Prisma, type QuestionType, type SkillType } from "@prisma/client";
 import { getAuthSecret } from "@/lib/config";
 import { prisma } from "@/lib/prisma";
 import { isTimedPractice } from "@/lib/problems/timed-practice";
+import { gymMockAttemptPrefix } from "@/lib/timed-mock/attempt-scope";
 import { practiceQuestionSetVersion } from "@/lib/question-set-version";
 import {
-  catalogPageSize, catalogPagination, classifyProblem, formatPracticeScore, gymBankForSkill, lexicoDisplayTitle, listeningSchoolLevels, matchCatalogFilters, normalizeCatalogFilters,
+  catalogPageSize, catalogPagination, classifyProblem, foldCatalogSearch, formatPracticeScore, gymBankForSkill, lexicoDisplayTitle, listeningSchoolLevels, matchCatalogFilters, matchCatalogSearch, normalizeCatalogFilters,
   type CatalogCounts, type CatalogPage, type CatalogRow, type CatalogSelection, type PracticeDifficulty, type PracticeFormat, type SchoolLevel,
 } from "./catalog";
 
@@ -101,6 +103,8 @@ type Classification = {
   slug: string;
   skillType: SkillType;
   questionType: QuestionType;
+  title: string;
+  gymNumber: number | null;
   topics: string[];
   questions: { type: QuestionType; metadata?: unknown; options?: unknown }[];
 };
@@ -111,7 +115,7 @@ async function classifyLevel(tx: Prisma.TransactionClient, skills: SkillType[], 
   // returning question IDs, answer choices, prompts or whole metadata objects.
   const entries = await tx.$queryRaw<Classification[]>`
     ${leveledProblems(skills, listeningEnabled, level, writing)}
-    SELECT p.id, p.slug, p."skillType", p."questionType",
+    SELECT p.id, p.slug, p."skillType", p."questionType", p.title, p."gymNumber",
       ARRAY(SELECT t.name FROM "ProblemTopic" pt JOIN "Topic" t ON t.id = pt."topicId" WHERE pt."problemId" = p.id) AS topics,
       (
         SELECT jsonb_agg(DISTINCT jsonb_build_object(
@@ -139,19 +143,49 @@ async function classifyLevel(tx: Prisma.TransactionClient, skills: SkillType[], 
       ) AS questions
     FROM eligible JOIN "Problem" p ON p.id = eligible.id WHERE eligible.level = ${level}
   `;
-  return entries.map(({ id, slug, skillType, questionType, topics, questions }) => {
+  return entries.map(({ id, slug, skillType, questionType, title, gymNumber, topics, questions }) => {
     const classification = classifyProblem(skillType, questions, topics, slug, questionType);
     if (writing) classification.formats = ["transformation"];
     if (skillType === "LISTENING" && authenticListeningProblems.has(slug)) classification.genres = ["authentic"];
-    return { id, ...classification };
+    return { id, slug, title: lexicoDisplayTitle({ title, skillType, gymNumber }, classification.formats), ...classification };
   });
 }
 
-export type PracticeCatalogSupplement = { level: SchoolLevel; format: PracticeFormat; difficulty: PracticeDifficulty; row: CatalogRow };
+export type PracticeCatalogSupplement = {
+  level: SchoolLevel; format: PracticeFormat; difficulty: PracticeDifficulty; row: CatalogRow; contestId?: string;
+};
+
+type ProjectedProgress = { practiceId: string; id: string; score: number | null; max: number | null };
+
+async function projectedProgress(tx: Prisma.TransactionClient, items: PracticeCatalogSupplement[], userId?: string) {
+  const contestIds = [...new Set(items.flatMap(item => item.contestId ?? []))];
+  if (!userId || !contestIds.length) return new Map<string, ProjectedProgress>();
+  const attempts = await tx.$queryRaw<ProjectedProgress[]>`
+    SELECT DISTINCT ON ("paper"->>'practiceId') "paper"->>'practiceId' AS "practiceId", "id",
+      ("result"->>'score')::float AS "score", ("result"->>'max')::float AS "max"
+    FROM "TimedMockAttempt"
+    WHERE "userId" = ${userId} AND "contestId" IN (${Prisma.join(contestIds)})
+      AND "id" LIKE ${gymMockAttemptPrefix + "%"} AND "submittedAt" IS NOT NULL
+      AND "paper"->>'practiceId' IN (${Prisma.join(items.map(item => item.row.id))})
+    ORDER BY "paper"->>'practiceId', "submittedAt" DESC, "id" DESC
+  `;
+  return new Map(attempts.map(attempt => [attempt.practiceId, attempt]));
+}
+
+async function completedProblems(tx: Prisma.TransactionClient, ids: string[], userId?: string) {
+  if (!userId || !ids.length) return new Set<string>();
+  const rows = await tx.$queryRaw<{ problemId: string }[]>`
+    SELECT DISTINCT s."problemId" FROM "Submission" s
+    WHERE s."userId" = ${userId} AND s."problemId" IN (${Prisma.join(ids)})
+      AND s."mode" IN ('SINGLE_PROBLEM', 'RANDOM_PRACTICE')
+      AND NOT EXISTS (SELECT 1 FROM "AssignmentProblemSubmission" legacy WHERE legacy."submissionId" = s."id")
+  `;
+  return new Set(rows.map(row => row.problemId));
+}
 
 export async function getProblemCatalog(
   skills: SkillType[], listeningEnabled: boolean, filters: CatalogSelection, userId?: string,
-  supplemental: PracticeCatalogSupplement[] = [], writing = false,
+  supplemental: PracticeCatalogSupplement[] = [], writing = false, random = false,
 ): Promise<CatalogPage> {
   async function countsWithSupplement(tx: Pick<Prisma.TransactionClient, "$queryRaw">) {
     const counts = await countCatalog(tx, skills, listeningEnabled, writing);
@@ -168,12 +202,40 @@ export async function getProblemCatalog(
     const formats = new Set([...classifications.flatMap(row => row.formats), ...supplementsAtLevel.map(item => item.format)]);
     const genres = new Set(classifications.flatMap(row => row.genres ?? []));
     const normalized = normalizeCatalogFilters(filters, formats, genres);
-    const ids = classifications.filter(row => matchCatalogFilters(row, normalized)).map(row => row.id);
-    const supplements = supplementsAtLevel.filter(item => matchCatalogFilters({ difficulty: item.difficulty, formats: [item.format] }, normalized));
+    const search = foldCatalogSearch(normalized.query ?? "");
+    let problemsMatching = classifications.filter(row => matchCatalogFilters(row, normalized) &&
+      (!search || matchCatalogSearch(search, row.title, row.formats)));
+    let supplements = supplementsAtLevel.filter(item => matchCatalogFilters({ difficulty: item.difficulty, formats: [item.format] }, normalized) &&
+      (!search || matchCatalogSearch(search, item.row.title, [item.format])));
+    const [done, allProgress] = normalized.status ? await Promise.all([
+      completedProblems(tx, problemsMatching.map(row => row.id), userId),
+      projectedProgress(tx, supplements, userId),
+    ]) : [];
+    if (normalized.status) {
+      const completed = normalized.status === "done";
+      problemsMatching = problemsMatching.filter(row => Boolean(done?.has(row.id)) === completed);
+      supplements = supplements.filter(item => Boolean(allProgress?.has(item.row.id)) === completed);
+    }
+    const ids = problemsMatching.map(row => row.id);
     const count = ids.length + supplements.length;
     const { page, pages } = catalogPagination(count, normalized.page);
+    const selected = { filters: { ...normalized, level }, formats, genres, count, page, pages };
+    if (random && count) {
+      const index = randomInt(count);
+      const randomHref = index < supplements.length ? supplements[index].row.href
+        : "/problems/" + encodeURIComponent(problemsMatching[index - supplements.length].slug);
+      return { counts, selected: { ...selected, rows: [], randomHref } };
+    }
     const start = (page - 1) * catalogPageSize;
-    const supplementalRows = supplements.slice(start, start + catalogPageSize).map(item => ({ ...item.row }));
+    const visibleSupplements = supplements.slice(start, start + catalogPageSize);
+    const progress = allProgress ?? await projectedProgress(tx, visibleSupplements, userId);
+    const supplementalRows = visibleSupplements.map(({ row }) => {
+      const attempt = progress.get(row.id);
+      if (!attempt) return row;
+      const query = new URLSearchParams({ submission: attempt.id.slice(gymMockAttemptPrefix.length) });
+      return { ...row, score: formatPracticeScore(attempt.score, attempt.max),
+        reviewHref: row.href + (row.href.includes("?") ? "&" : "?") + query };
+    });
     const take = catalogPageSize - supplementalRows.length;
     const problems = ids.length && take ? await tx.problem.findMany({
       where: { id: { in: ids } },
@@ -189,7 +251,7 @@ export async function getProblemCatalog(
     const rows = await addPracticeResults(tx, problems.map(problem => ({
       ...problem, title: lexicoDisplayTitle(problem, formatsById.get(problem.id) ?? []),
     })), userId);
-    return { counts, selected: { filters: { ...normalized, level }, formats, genres, count, page, pages, rows: [...supplementalRows, ...rows] } };
+    return { counts, selected: { ...selected, rows: [...supplementalRows, ...rows] } };
   }, { isolationLevel: "RepeatableRead" });
 }
 

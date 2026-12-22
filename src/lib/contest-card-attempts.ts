@@ -4,6 +4,7 @@ import { Prisma, type Contest } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { contestDeadline } from "./contests";
 import { summarizeContestScore, type ContestCardScore } from "./contest-card-score";
+import { gymMockAttemptPrefix } from "./timed-mock/attempt-scope";
 import { summarizeMockScore } from "./timed-mock/published-score";
 import type { MockResult } from "./timed-mock/scoring";
 
@@ -39,6 +40,7 @@ export async function getMockCardAttempts(contestIds: string[], userId: string, 
         ) END AS "result"
       FROM "TimedMockAttempt"
       WHERE "contestId" = contest."id" AND "userId" = ${userId} AND "submittedAt" IS NOT NULL
+        AND "id" NOT LIKE ${gymMockAttemptPrefix + "%"}
       ORDER BY "submittedAt" DESC, "startedAt" DESC, "id" DESC LIMIT 1
     ) submitted ON true
     WHERE contest."id" IN (${Prisma.join(contestIds)})

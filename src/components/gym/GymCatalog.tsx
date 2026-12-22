@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { type ReactNode, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import {
-  catalogGroups, catalogHref, schoolLevels,
-  type CatalogFilter, type CatalogPage, type CatalogSelection, type PracticeFormat, type ListeningGenre, type SchoolLevel,
+  catalogGroups, catalogHref, catalogStatuses, schoolLevels,
+  type CatalogFilter, type CatalogPage, type CatalogSelection, type CatalogStatus, type PracticeFormat, type ListeningGenre, type SchoolLevel,
 } from "@/lib/gym/catalog";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { PracticeEntryLink } from "./PracticeEntryLink";
@@ -14,12 +14,13 @@ import { GymRowAction } from "./GymRowAction";
 
 const quantity = new Intl.NumberFormat("vi-VN");
 
-export function GymCatalog({ title, base, catalog, shortcut, showGenres = false, embedded = false }: {
+export function GymCatalog({ title, base, catalog, shortcut, showGenres = false, showProgress = false, embedded = false }: {
   title: string;
   base: string;
   catalog: CatalogPage;
   shortcut?: ReactNode;
   showGenres?: boolean;
+  showProgress?: boolean;
   embedded?: boolean;
 }) {
   const { counts, selected, pendingFilters } = catalog;
@@ -51,6 +52,8 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false,
   }
   const groups = catalogGroups.filter(group => group.key !== "genre" || showGenres);
   const visibleGroups = embedded ? groups.filter(group => group.key !== "format") : groups;
+  const canClear = selection && (selection.query || selection.status || visibleGroups.some(({ key }) => selection[key].length));
+  const randomHref = selected && catalogHref(base, { ...selected.filters, page: 1 }) + "&random=1";
 
   return (
     <div data-seasonal-page className="mx-auto grid w-full min-w-0 max-w-6xl gap-5">
@@ -71,6 +74,30 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false,
       {selected && selection ? (
         <div className="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(13rem,0.3fr)_minmax(0,1fr)] lg:gap-7">
           <section aria-label="Bộ lọc bài luyện" className="index-filter grid gap-4">
+            {showProgress ? <div className="grid gap-4">
+              <form role="search" className="grid gap-2" onSubmit={event => {
+                event.preventDefault();
+                const current = latestSelection.current;
+                if (!current) return;
+                const query = String(new FormData(event.currentTarget).get("q") ?? "").trim();
+                updateFilters({ ...current, query, page: 1 });
+              }}>
+                <label htmlFor="gym-search" className="text-sm font-semibold">Tìm bài luyện</label>
+                <input key={selection.query} id="gym-search" name="q" type="search" maxLength={120} defaultValue={selection.query}
+                  className="field min-h-11 w-full min-w-0 px-3 text-base" />
+                <button type="submit" className="btn btn-secondary justify-self-start">Tìm bài</button>
+              </form>
+              <label className="grid gap-2 text-sm font-semibold">Trạng thái
+                <select className="field min-h-11 w-full min-w-0 px-3 text-base font-normal" value={selection.status ?? ""}
+                  onChange={event => {
+                    const current = latestSelection.current;
+                    if (current) updateFilters({ ...current, status: (event.target.value || undefined) as CatalogStatus | undefined, page: 1 });
+                  }}>
+                  <option value="">Tất cả trạng thái</option>
+                  {Object.entries(catalogStatuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </label>
+            </div> : null}
             {visibleGroups.map(({ key, label, values }) => {
               const choices = Object.entries(values).filter(([value]) =>
                 selection[key].includes(value) || focusedFilter === key + ":" + value ||
@@ -109,7 +136,9 @@ export function GymCatalog({ title, base, catalog, shortcut, showGenres = false,
                 {quantity.format(selected.count)} / {quantity.format(counts[selected.filters.level])} bài {selected.filters.level}
               </p>
               <span role="status" className="text-ink-soft">{filtering ? "Đang lọc…" : ""}</span>
-              {visibleGroups.some(({ key }) => selection[key].length) || focusedFilter === "clear" ? (
+              {showProgress && selected.count > 0 && randomHref ? <button type="button" className="btn btn-secondary" disabled={filtering}
+                onClick={() => startFiltering(() => router.push(randomHref + "&pick=" + crypto.randomUUID()))}>Bài ngẫu nhiên</button> : null}
+              {canClear || focusedFilter === "clear" ? (
                 <button type="button" onClick={() => updateFilters({ level: selection.level, difficulty: [], format: [], genre: [], page: 1 })}
                   onFocus={() => setFocusedFilter("clear")} onBlur={() => setFocusedFilter(null)}
                   className="inline-flex min-h-11 items-center rounded-sm font-medium text-accent-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Xóa bộ lọc</button>

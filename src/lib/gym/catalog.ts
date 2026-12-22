@@ -5,6 +5,10 @@ export const schoolLevels = { THCS: "THCS", THPT: "THPT" } as const;
 export const practiceDifficulties = { easy: "Dễ", medium: "Trung bình", hard: "Khó" } as const;
 export const practiceFormats = {
   mcq: "Multiple Choice",
+  comprehension: "Reading Comprehension",
+  matchingTfng: "Matching & T/F/NG",
+  sentenceArrangement: "Sentence Arrangement",
+  prepositions: "Prepositions",
   gap: "Gap Fill",
   tf: "True / False",
   tfng: "True / False / Not Given",
@@ -243,7 +247,9 @@ export const catalogGroups = [
 ] as const;
 
 export type CatalogFilter = (typeof catalogGroups)[number]["key"];
-export type CatalogSelection = Record<CatalogFilter, string[]> & { level?: SchoolLevel; page: number };
+export const catalogStatuses = { new: "Chưa làm", done: "Đã làm" } as const;
+export type CatalogStatus = keyof typeof catalogStatuses;
+export type CatalogSelection = Record<CatalogFilter, string[]> & { level?: SchoolLevel; query?: string; status?: CatalogStatus; page: number };
 export type CatalogCounts = Record<SchoolLevel, number>;
 export type CatalogPage = {
   counts: CatalogCounts;
@@ -256,12 +262,13 @@ export type CatalogPage = {
     page: number;
     pages: number;
     rows: CatalogRow[];
+    randomHref?: string;
   };
 };
 
 export const catalogPageSize = 24;
 
-export function catalogSelection(params: CatalogParams, showGenres = false): CatalogSelection {
+export function catalogSelection(params: CatalogParams, showGenres = false, showProgress = false): CatalogSelection {
   const level = params.level;
   // Reject ambiguous URLs, including multiple occurrences of the same level.
   const selectedLevel = level === "THCS" || level === "THPT" ? level : undefined;
@@ -272,6 +279,8 @@ export function catalogSelection(params: CatalogParams, showGenres = false): Cat
 
   return {
     level: selectedLevel,
+    ...(showProgress && typeof params.q === "string" ? { query: params.q.trim().slice(0, 120) } : {}),
+    ...(showProgress && (params.status === "new" || params.status === "done") ? { status: params.status } : {}),
     difficulty: valid("difficulty", practiceDifficulties),
     format: valid("format", practiceFormats),
     genre: showGenres ? valid("genre", listeningGenres) : [],
@@ -283,6 +292,8 @@ export function catalogHref(base: string, selection: Partial<CatalogSelection>) 
   const query = new URLSearchParams();
   if (selection.level) query.set("level", selection.level);
   for (const { key } of catalogGroups) selection[key]?.forEach(value => query.append(key, value));
+  if (selection.query) query.set("q", selection.query);
+  if (selection.status) query.set("status", selection.status);
   if (selection.page && selection.page > 1) query.set("page", String(selection.page));
   return query.size ? base + "?" + query : base;
 }
@@ -299,6 +310,17 @@ export function matchCatalogFilters(row: CatalogClassification, filters: Catalog
     (!filters.format.length || row.formats.some(format => filters.format.includes(format))) &&
     (!filters.genre.length || row.genres?.some(genre => filters.genre.includes(genre)))
   );
+}
+
+export function foldCatalogSearch(value: string) {
+  return value.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d")
+    .replace(/(\p{L})&(?=\p{L})/gu, "$1")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+export function matchCatalogSearch(search: string, title: string, formats: readonly PracticeFormat[]) {
+  const searchable = foldCatalogSearch([title, ...formats.map(format => practiceFormats[format])].join(" "));
+  return search.split(" ").every(word => searchable.includes(word));
 }
 
 export function catalogPagination(count: number, requested: number) {

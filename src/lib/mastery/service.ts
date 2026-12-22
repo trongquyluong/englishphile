@@ -5,6 +5,7 @@ import { skillLabels, skillOrder } from "@/lib/labels";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { prisma } from "@/lib/prisma";
 import { countMasteredVocabularyItems } from "@/lib/vocabulary/progress-service";
+import { gymMockAttemptPrefix } from "@/lib/timed-mock/attempt-scope";
 import type { MockResult } from "@/lib/timed-mock/scoring";
 import type { MockState } from "@/lib/timed-mock/service";
 import {
@@ -56,6 +57,7 @@ function readTimedMockScores(userId: string, contestSlug?: string) {
       userId,
       submittedAt: { not: null },
       result: { not: Prisma.AnyNull },
+      NOT: { id: { startsWith: gymMockAttemptPrefix } },
       ...(contestSlug === undefined ? {} : { paperRecord: { contest: { slug: contestSlug } } }),
       ...(isListeningLearnerEnabled() ? {} : { paper: { path: ["excludedListening"], equals: true } }),
     },

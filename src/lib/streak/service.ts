@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { gymMockAttemptPrefix, isGymMockAttempt } from "@/lib/timed-mock/attempt-scope";
 import {
   applyActiveDay, dateInVietnam, DEFAULT_ACTIVITY_DAYS, DEFAULT_WEEKLY_GOAL_DAYS, effectiveStreak,
   emptyActivityDay, emptyStreak, evaluateWeeklyGoal, isWeeklyGoalDays, isoWeekForDate,
@@ -45,7 +46,7 @@ async function loadOrBackfill(tx: Transaction, userId: string, today: string): P
   const [gym, contests, mocks, writing] = await Promise.all([
     tx.submission.findMany({ where: { userId, createdAt: range, ...gymSubmissionWhere }, select: { createdAt: true } }),
     tx.contestAttempt.findMany({ where: { userId, submittedAt: range }, select: { submittedAt: true } }),
-    tx.timedMockAttempt.findMany({ where: { userId, submittedAt: range }, select: { submittedAt: true } }),
+    tx.timedMockAttempt.findMany({ where: { userId, submittedAt: range }, select: { id: true, submittedAt: true } }),
     tx.writingSubmission.findMany({ where: { userId, createdAt: range }, select: { createdAt: true } }),
   ]);
   const days = new Map<string, ActivityDay>();
@@ -59,7 +60,7 @@ async function loadOrBackfill(tx: Transaction, userId: string, today: string): P
   }
   for (const row of gym) add("gym", row.createdAt);
   for (const row of contests) add("contest", row.submittedAt);
-  for (const row of mocks) add("contest", row.submittedAt);
+  for (const row of mocks) add(isGymMockAttempt(row.id) ? "gym" : "contest", row.submittedAt);
   for (const row of writing) add("writing", row.createdAt);
 
   let state = emptyStreak();
@@ -107,11 +108,17 @@ async function syncWeeklyGoal(
 
 async function submittedCount(tx: Transaction, userId: string, source: SubmissionSource, date: string) {
   const range = { gte: vietnamMidnight(date), lt: vietnamMidnight(shiftDate(date, 1)) };
-  if (source === "gym") return tx.submission.count({ where: { userId, createdAt: range, ...gymSubmissionWhere } });
+  if (source === "gym") {
+    const [problems, projected] = await Promise.all([
+      tx.submission.count({ where: { userId, createdAt: range, ...gymSubmissionWhere } }),
+      tx.timedMockAttempt.count({ where: { userId, submittedAt: range, id: { startsWith: gymMockAttemptPrefix } } }),
+    ]);
+    return problems + projected;
+  }
   if (source === "writing") return tx.writingSubmission.count({ where: { userId, createdAt: range } });
   const [contests, mocks] = await Promise.all([
     tx.contestAttempt.count({ where: { userId, submittedAt: range } }),
-    tx.timedMockAttempt.count({ where: { userId, submittedAt: range } }),
+    tx.timedMockAttempt.count({ where: { userId, submittedAt: range, NOT: { id: { startsWith: gymMockAttemptPrefix } } } }),
   ]);
   return contests + mocks;
 }

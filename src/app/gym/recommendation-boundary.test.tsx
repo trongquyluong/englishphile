@@ -14,6 +14,7 @@ vi.mock("@/lib/auth/session", () => ({ getCurrentUser: mocks.user, requireUser: 
 vi.mock("@/lib/analytics/recommendations", () => ({ getRecommendedProblemsForStudent: mocks.fallback }));
 vi.mock("@/lib/analytics/student", () => ({ getStudentSkillStats: mocks.skills, getStudentWrongQuestionStats: mocks.wrong }));
 vi.mock("@/lib/recommendations", () => ({ getPersonalizedRecommendations: mocks.personalized }));
+vi.mock("@/lib/gym/contest-projection.server", () => ({ getContestPracticeIndex: async () => [], contestPracticeSupplement: vi.fn() }));
 vi.mock("@/lib/diagnostic", () => ({
   getLatestDiagnosticAttempt: mocks.latest, hasCompletedDiagnostic: mocks.completed,
   getActiveLearningRecommendations: mocks.active, getLearnerDiagnosticResult: mocks.result,
@@ -124,7 +125,7 @@ describe("disabled learner Listening recommendation boundaries", () => {
     mocks.queryRaw
       .mockResolvedValueOnce([{ level: "THCS", count: 28 }])
       .mockResolvedValueOnce(Array.from({ length: 28 }, (_, index) => ({
-        id: "reading-" + index, slug: "reading-" + index, skillType: "READING",
+        id: "reading-" + index, slug: "reading-" + index, skillType: "READING", title: "Reading " + index, gymNumber: null,
         topics: index < 26 ? ["Dễ"] : ["Khó"], questions: [{ type: "READING_MCQ" }],
       })))
       .mockResolvedValueOnce([{ id: "submission-24", problemId: "reading-24", score: 0, total: 10 }])

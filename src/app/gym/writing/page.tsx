@@ -27,12 +27,15 @@ export default async function GymWritingPage({ searchParams }: { searchParams?: 
   const filters = readWritingFilters(params);
   const isRewrite = filters.format === "transformation";
   const rewriteSelection = { ...catalogSelection(params), level: filters.level, format: ["transformation"] };
-  const supplements = projection.practice.filter(entry => entry.format === "transformation").map(contestPracticeSupplement);
+  const supplements = projection.practice.filter(entry => entry.format === "transformation").map(entry => {
+    const supplement = contestPracticeSupplement(entry);
+    return { ...supplement, row: { ...supplement.row, href: supplement.row.href + "?from=writing" } };
+  });
 
   const [rewrite, progress] = await Promise.all([
     getProblemCatalog([...lexicoSkills, "WRITING"], isListeningLearnerEnabled(), isRewrite ? rewriteSelection : catalogSelection({}),
       isRewrite ? user?.id : undefined, supplements, true),
-    user && projection.writing.length ? prisma.$queryRaw<ProgressRow[]>`
+    !isRewrite && user && projection.writing.length ? prisma.$queryRaw<ProgressRow[]>`
       WITH attempts AS (
         SELECT "id", "promptSlug", "createdAt", "resultJson",
           CASE WHEN "resultJson" @> '{"maxScore":30}'::jsonb AND jsonb_typeof("resultJson" -> 'totalScore') = 'number'
@@ -48,7 +51,14 @@ export default async function GymWritingPage({ searchParams }: { searchParams?: 
   ]);
 
   const bySlug = new Map(progress.map(item => [item.promptSlug, item]));
-  const rows: WritingCatalogRow[] = projection.writing.map(prompt => {
+  const writingCounts = isRewrite ? projection.writing.reduce<Partial<Record<string, number>>>((counts, prompt) => {
+    for (const format of ["all", prompt.writingFormat]) {
+      const key = prompt.level + ":" + format;
+      counts[key] = (counts[key] ?? 0) + 1;
+    }
+    return counts;
+  }, {}) : undefined;
+  const rows: WritingCatalogRow[] = (isRewrite ? [] : projection.writing).map(prompt => {
     const submission = bySlug.get(prompt.slug);
     const grade = toLearnerWritingGradeResult(submission?.resultJson);
     return {
@@ -66,5 +76,5 @@ export default async function GymWritingPage({ searchParams }: { searchParams?: 
     };
   });
   return <GymWritingCatalog key={isRewrite ? `rewrite-${filters.level}` : "writing"} rows={rows} initial={filters} signedIn={Boolean(user)}
-    rewriteCounts={rewrite.counts} rewriteCatalog={isRewrite ? rewrite : undefined} />;
+    rewriteCounts={rewrite.counts} writingCounts={writingCounts} rewriteCatalog={isRewrite ? rewrite : undefined} />;
 }
