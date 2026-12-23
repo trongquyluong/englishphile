@@ -21,7 +21,7 @@ type ReviewState = {
 const emptyReviewState: Omit<ReviewState, "result"> = { overrides: {} };
 
 export function QuestionWorkspace({
-  questions, answers, passages = [], stimulus, children, notice, review,
+  questions, answers, passages = [], stimulus, children, notice, review, initialReviewFilter,
 }: {
   questions: ReviewQuestion[];
   answers: AnswerMap;
@@ -30,6 +30,7 @@ export function QuestionWorkspace({
   children?: ReactNode;
   notice?: ReactNode;
   review?: SubmissionResultPayload | null;
+  initialReviewFilter?: ReviewFilter;
 }) {
   const [takingView, setTakingView] = useState<"passage" | "questions">("passage");
   const [reviewView, setReviewView] = useState<{ result: SubmissionResultPayload; view: "passage" | "questions" }>();
@@ -50,7 +51,7 @@ export function QuestionWorkspace({
   const byId = new Map(rows.map((row) => [row.question.id, row]));
   const state = reviewState?.result === review && reviewState ? reviewState : emptyReviewState;
   const mistake = nextMistake(rows, state.jumpId);
-  const initialFilter = rows.some((row) => row.status === "wrong") ? "wrong" : mistake ? "blank" : "all";
+  const initialFilter = initialReviewFilter ?? (rows.some((row) => row.status === "wrong") ? "wrong" : mistake ? "blank" : "all");
   const filter = state.filter ?? initialFilter;
   const displayed = filter === "all" ? rows : rows.filter((row) => row.status === filter);
   const explaining = rows.filter((row) => row.explanation);

@@ -247,12 +247,11 @@ export function contestPracticeQuestionId(index: number) {
 }
 
 export function scrubContestAttribution(text: string, entry: ProjectedPractice): string {
-  const [title = "", ...tokens] = entry.attribution;
-  const inline = [title, ...tokens.filter(token => token === entry.paper.registration?.slug || token === entry.paper.source.url)];
-  const sourceLines = new Set(tokens.map(token => token.trim().toLowerCase()));
-  const removed = inline.reduce((value, token) => value.replaceAll(token, ""), text);
+  const tokens = entry.attribution.map(token => token.trim()).filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .map(token => token.split(/\s+/u).map(word => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));
+  const removed = tokens.length ? text.replace(new RegExp(tokens.join("|"), "giu"), "") : text;
   return removed.split("\n").filter(line =>
-    !sourceLines.has(line.trim().toLowerCase()) &&
     !/^\s*(?:\[(?:CHUYÊN|HSG(?:QG)?)\]\s*)?(?:SỞ (?:GD[&ĐT]*|GIÁO DỤC)|TRƯỜNG (?:THPT|THCS)\b|KỲ THI\b|ĐỀ (?:THI|CHÍNH THỨC)\b|NĂM HỌC\b|MÃ ĐỀ\b)/iu.test(line),
   ).join("\n");
 }

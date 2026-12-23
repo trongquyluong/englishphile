@@ -16,6 +16,7 @@ export type ReviewRow = {
   selectedId?: string;
   selectedLabel?: string;
   correctOptionId?: string;
+  correctOptionIds?: string[];
   correctAnswer?: string;
   feedback: string;
   explanation?: string;
@@ -64,8 +65,12 @@ export function buildReviewRows(
     const selectedId = matchOption(question, studentAnswer && typeof studentAnswer === "object" ? studentAnswer.part : studentAnswer);
     const correctOptionId = matchOption(question, answer.correctOptionId)
       ?? (!answer.reviewUnavailable ? matchOption(question, answer.correctAnswer?.replace(/\. .+$/, "")) : undefined);
+    const correctOptionIds = answer.correctOptionIds?.flatMap(optionId => {
+      const matched = matchOption(question, optionId);
+      return matched ? [matched] : [];
+    });
     return {
-      question, status, studentAnswer, selectedId, correctOptionId,
+      question, status, studentAnswer, selectedId, correctOptionId, correctOptionIds,
       selectedLabel: answer.correctOptionId && typeof studentAnswer === "string" && studentAnswer.length <= 18 ? studentAnswer : undefined,
       correctAnswer: answer.correctAnswer,
       feedback: answer.feedback,
@@ -96,6 +101,9 @@ export function reviewOptionLabel(row: ReviewRow) {
 }
 
 export function reviewKeyLabel(row: ReviewRow) {
+  if (row.correctOptionIds?.length) {
+    return row.correctOptionIds.map(id => optionDisplay({ id, text: "" }).display).join(" / ");
+  }
   return row.correctOptionId
     ? optionDisplay({ id: row.correctOptionId, text: "" }).display
     : row.correctAnswer;

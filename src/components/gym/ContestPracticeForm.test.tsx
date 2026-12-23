@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { gappedProjectionFixture } from "@/lib/gym/contest-projection.fixture";
+import { gappedProjectionFixture, objectiveProjectionFixture } from "@/lib/gym/contest-projection.fixture";
 import { projectContestPapers, toLearnerContestPractice } from "@/lib/gym/contest-projection";
 import { gradeContestPractice } from "@/lib/gym/contest-practice-grading.server";
 import { contestPracticeWorkspace } from "@/lib/gym/contest-practice-workspace";
@@ -39,6 +39,17 @@ describe("projected Contest practice workspace", () => {
     expect(markup).toContain('data-review-tone="wrong"');
     expect(markup).toContain("FIXTURE-ONLY-RATIONALE-0");
     expect(markup).toContain("đáp án C");
+  });
+
+  it("opens all graded questions and marks every accepted option even with a blank answer", () => {
+    const projected = projectContestPapers([objectiveProjectionFixture("THPT")]).practice.find(item => item.bank === "reading")!;
+    const reading = toLearnerContestPractice(projected);
+    const graded = gradeContestPractice(projected, reading.revision, { "q-1": "b" });
+    expect(graded.grade?.items["q-1"].status).toBe("correct");
+    const markup = renderToStaticMarkup(<ContestPracticeForm {...form} practice={reading} initialGrade={graded.grade} />);
+    expect(markup.match(/data-review-tone="correct" class="review-choice/g)).toHaveLength(2);
+    expect(markup).toContain('data-question-id="q-2"');
+    expect(markup).toContain("grass / wider grass / wide grass strips");
   });
 
   it("associates group-only passages to their source questions", () => {

@@ -21,6 +21,7 @@ export interface QuestionResultDTO {
   /** Official, display-only answer released to the owner after finalization. */
   correctAnswer?: string;
   correctOptionId?: string;
+  correctOptionIds?: string[];
   presentation?: ReviewPresentation;
   /** Authored explanation shown only after submission when available */
   explanation?: string;

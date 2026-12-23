@@ -49,7 +49,7 @@ export function SubmissionResult({ result, rows, isExpanded, toggleExplanation, 
 
 function ReviewedQuestion({ row, expanded, onToggle }: { row: ReviewRow; expanded: boolean; onToggle?: () => void }) {
   const explanationId = useId();
-  const { question, status, studentAnswer, selectedId, correctOptionId, correctAnswer, explanation, feedback } = row;
+  const { question, status, studentAnswer, selectedId, correctOptionId, correctOptionIds, correctAnswer, explanation, feedback } = row;
   const Icon = icons[status];
   const picked = reviewOptionLabel(row);
   const key = reviewKeyLabel(row);
@@ -75,7 +75,7 @@ function ReviewedQuestion({ row, expanded, onToggle }: { row: ReviewRow; expande
       ) : null}
       {!row.reviewUnavailable && question.options?.length ? (
         <ChoiceOptions options={question.options} formatted={question.formatted} name={question.id} label={`Các lựa chọn của câu ${question.number}`}
-          review={{ selectedId, correctOptionId, markedWrong: status === "wrong" }} />
+          review={{ selectedId, correctOptionId, correctOptionIds, markedWrong: status === "wrong" }} />
       ) : null}
       {studentAnswer !== undefined && studentAnswer !== null && (!(selectedId || row.selectedLabel && status === "wrong") || typeof studentAnswer === "object") && status !== "blank" ? (
         typeof studentAnswer === "object" ? (

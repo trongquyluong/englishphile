@@ -73,7 +73,7 @@ export function WorkspacePassage({ passage, questions, answers, review, jump }: 
     for (const [number, target] of targets) {
       const row = review.get(target.id);
       if (!row) continue;
-      const label = reviewKeyLabel(row)?.trim().toUpperCase();
+      const label = (row.correctOptionId ?? reviewKeyLabel(row))?.trim().toUpperCase();
       const paragraph = removed.paragraphs.find((item) => item.label === label);
       if (!paragraph) continue;
       placements.set(number, { label: paragraph.label, text: paragraph.text, status: row.status });
