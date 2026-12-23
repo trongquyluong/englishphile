@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ArrowLeft, AlertTriangle } from "lucide-react";
 import { GradeResultView, WritingGraderForm } from "@/components/writing/WritingGraderForm";
+import { WritingPrompt } from "@/components/writing/WritingPrompt";
 import { isWritingGraderEnabled, writingPracticeV2Enabled } from "@/lib/ai/writing-grader";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isContentAdminIdentity } from "@/lib/auth/content-admin-policy";
@@ -49,7 +50,7 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
         <section className="surface grid gap-4 rounded-2xl p-5">
           {promptData ? <>
             <h2 className="font-semibold">Đề bài</h2>
-            <p lang="en">{promptData.statement}</p>
+            <WritingPrompt text={promptData.statement} />
           </> : <p className="text-sm text-ink-soft">Đề luyện hiện chưa khả dụng.</p>}
           <h2 className="font-semibold">Bài viết của bạn</h2>
           <p lang="en" className="whitespace-pre-wrap break-words">{saved.essayText}</p>

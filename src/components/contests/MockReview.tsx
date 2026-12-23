@@ -7,6 +7,7 @@ import { formatMockPoints, mockListeningCoverageLabel, mockQuestionCoverageLabel
 import { indexMockQuestions, type LearnerQuestion } from "@/lib/timed-mock/progress";
 import type { MockReviewItem, MockReviewStatus, projectMockReview } from "@/lib/timed-mock/review";
 import type { PendingReason } from "@/lib/timed-mock/scoring";
+import { WritingPrompt } from "@/components/writing/WritingPrompt";
 import { MockWritingReview } from "./MockWritingReview";
 import { pendingNotes } from "./mock-writing-status";
 import { focusMockQuestion, MockDesk, MockDialog, MockPrompt, QuestionBoard, QuestionPager, type BoardEntry } from "./MockDesk";
@@ -134,7 +135,10 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review }:
                 <Icon size={16} />{labels[status]}
               </span>
             </div>
-            <h3 ref={heading} tabIndex={-1} className={styles.questionTitle + " whitespace-pre-line"} lang="en"><MockPrompt text={current.question.prompt} /></h3>
+            {current.question.type === "writing" ? <WritingPrompt text={current.question.prompt}
+              heading={text => <h3 ref={heading} tabIndex={-1} lang="en" className={styles.questionTitle + " whitespace-pre-line"}><MockPrompt text={text} /></h3>}
+              renderText={text => <MockPrompt text={text} />} />
+              : <h3 ref={heading} tabIndex={-1} lang="en" className={styles.questionTitle + " whitespace-pre-line"}><MockPrompt text={current.question.prompt} /></h3>}
             {item.status === "pending" && review.pending ? <p className="mt-3 text-sm text-ink-soft" role="status">
               {review.grading ? "Đang xử lý bài viết đã nộp." : pendingNotes[review.pending]}{" "}
               <Link href={href} prefetch={false} className="font-semibold underline">Về bảng điểm sơ bộ</Link>

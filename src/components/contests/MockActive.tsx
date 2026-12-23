@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { categoryLabels, formatMockPoints, mockListeningCoverageLabel, mockQuestionCoverageLabel, type MockPracticeCoverage, type LearnerPaper, type MockAnswers } from "@/lib/timed-mock/paper";
 import { answerProgress, indexMockQuestions } from "@/lib/timed-mock/progress";
 import { focusMockQuestion, MockDesk, MockDialog, MockPrompt, QuestionBoard, QuestionPager } from "./MockDesk";
+import { WritingPrompt } from "@/components/writing/WritingPrompt";
 import { MockQuestionInput } from "./MockQuestionInput";
 import styles from "./mock-desk.module.css";
 
@@ -146,7 +147,10 @@ export function MockActive({
             {marked ? "Đã đánh dấu" : "Đánh dấu xem lại"}
           </button>
         </div>
-        <h2 id="mock-active-question" ref={heading} tabIndex={-1} lang="en" className={styles.questionTitle + " whitespace-pre-line"}><MockPrompt text={question.prompt} /></h2>
+        {question.type === "writing" ? <WritingPrompt text={question.prompt}
+          heading={text => <h2 id="mock-active-question" ref={heading} tabIndex={-1} lang="en" className={styles.questionTitle + " whitespace-pre-line"}><MockPrompt text={text} /></h2>}
+          renderText={text => <MockPrompt text={text} />} />
+          : <h2 id="mock-active-question" ref={heading} tabIndex={-1} lang="en" className={styles.questionTitle + " whitespace-pre-line"}><MockPrompt text={question.prompt} /></h2>}
         <fieldset aria-labelledby="mock-active-question" disabled={busy || isExpired} className="mt-4 min-w-0">
           <MockQuestionInput question={question} value={answers[question.id]} onChange={answer => onEdit(question.id, answer)} />
         </fieldset>

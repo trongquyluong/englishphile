@@ -18,6 +18,7 @@ import { PracticeFullscreenButton } from "@/components/problems/GymPracticeToolb
 import { exitPracticeFullscreen, requestPracticeFullscreen } from "@/lib/gym/fullscreen";
 import { authUrl } from "@/lib/auth/return-destination";
 import { readWritingLength } from "@/lib/writing-task";
+import { WritingPrompt as WritingPromptContent } from "./WritingPrompt";
 import { WritingReference } from "./WritingReference";
 import { WritingTimer } from "./WritingTimer";
 import { WritingAnnotations } from "./WritingAnnotations";
@@ -504,7 +505,7 @@ export function WritingGraderForm({
           </header>
           <div className="grid min-w-0 gap-2">
             {practiceWorkspace ? <h2 className="text-sm font-semibold">Đề bài</h2> : null}
-            <p lang="en" className="text-base leading-7 whitespace-pre-line wrap-anywhere">{prompt.statement}</p>
+            <WritingPromptContent text={prompt.statement} />
             {prompt.audience ? <p className="text-sm text-ink-soft">Người nhận · <span lang="en">{prompt.audience}</span></p> : null}
           </div>
           {prompt.source ? <WritingReference source={prompt.source} report={prompt.writingFormat === "report"} /> : null}
