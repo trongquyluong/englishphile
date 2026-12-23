@@ -9,7 +9,7 @@ import {
 } from "./exam-preferences";
 
 export function ExamShell({
-  title, exitHref, exitLabel = "Về kho bài luyện", answered, total, confirmExit, action, timer, result, children, headingRef,
+  title, exitHref, exitLabel = "Về kho bài luyện", answered, total, confirmExit, action, timer, result, children, headingRef, focusMode = true,
 }: {
   title: string;
   exitHref: string;
@@ -19,9 +19,10 @@ export function ExamShell({
   confirmExit: boolean;
   action?: ReactNode;
   timer?: ReactNode;
-  result?: { score: number; total: number };
+  result?: { score: number; total: number; label?: string };
   children: ReactNode;
   headingRef?: Ref<HTMLHeadingElement>;
+  focusMode?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const exit = useRef<HTMLAnchorElement>(null);
@@ -32,7 +33,7 @@ export function ExamShell({
   const resultTone = accuracy === null ? "ungraded" : accuracy >= 80 ? "correct" : accuracy >= 50 ? "blank" : "wrong";
 
   return (
-    <div data-exam-shell className="exam-shell flex min-w-0 flex-col bg-background text-foreground">
+    <div data-exam-shell data-exam-focus={focusMode || undefined} className="exam-shell flex min-w-0 flex-col bg-background text-foreground">
       <header className="exam-topbar sticky top-0 z-20 grid h-[52px] shrink-0 items-center border-b border-line bg-panel px-1 sm:px-3">
         <Link
           href={exitHref}
@@ -59,9 +60,9 @@ export function ExamShell({
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {result ? (
               <span role="status" data-review-tone={resultTone} className="review-tint shrink-0 rounded-md px-1 py-0.5 text-xs font-semibold whitespace-nowrap tabular-nums sm:px-1.5 sm:py-1">
-                {accuracy === null ? "Chưa tính điểm" : (
+                {result.label ?? (accuracy === null ? "Chưa tính điểm" : (
                   <>{result.score}/{result.total}<span className="sr-only sm:not-sr-only"> đúng</span> · {accuracy}%</>
-                )}
+                ))}
               </span>
             ) : (
               <span title="Tiến độ trả lời" className="shrink-0 whitespace-nowrap rounded-md bg-panel-muted px-1 py-0.5 text-xs font-semibold text-foreground tabular-nums sm:px-1.5 sm:py-1">

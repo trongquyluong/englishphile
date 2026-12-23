@@ -91,3 +91,36 @@ export function objectiveProjectionFixture(level: SchoolLevel, slug?: string): C
   paper.registration!.originalPoints! += 7;
   return fixture;
 }
+
+
+export function gappedProjectionFixture(): ContestPaperRow {
+  const fixture = projectionFixture("THPT", "focus-archive");
+  const paper = fixture.timedMockPaper!.paper as MockPaper;
+  const sharedOptions = [
+    { id: "a", text: "The group planted native flowers along the path." },
+    { id: "b", text: "They wrote down the changes before sharing the report." },
+    { id: "c", text: "Wet soil made it difficult to move the equipment." },
+    { id: "d", text: "The empty storage shed stood beside a railway." },
+  ];
+  paper.sections = [{
+    id: "field-reading", category: "READING", title: "Gapped Text",
+    instructions: "Choose the paragraph that fits each gap.",
+    passage: [
+      "The students prepared a plan to restore the old school garden.",
+      "[9]",
+      "The following spring they compared their notes with the photographs from September.",
+      "[10]",
+      "Several classes used those records for their science projects the next year.",
+      "[11]",
+      "The volunteers finished the report on the last day of term.",
+    ].join("\n\n"),
+    sharedOptions,
+    questions: sharedOptions.slice(0, 3).map(({ id }, index) => ({
+      id: "gap-" + index, originalNumber: index + 9, type: "choice", prompt: "[" + (index + 9) + "]",
+      points: 1, choices: sharedOptions, key: id, explanation: "FIXTURE-ONLY-RATIONALE-" + index,
+    })),
+  }];
+  paper.registration!.originalQuestions = 3;
+  paper.registration!.originalPoints = 3;
+  return fixture;
+}

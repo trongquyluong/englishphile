@@ -1,14 +1,10 @@
-[data-problem-page]:has([data-exam-shell]) > [data-gym-page-heading] { display: none; }
+[data-problem-page]:has([data-exam-focus]) > [data-gym-page-heading] { display: none; }
 
-.site-shell:has(> main > :is([data-exam-shell], .exam-contest, [data-problem-page]:has([data-exam-shell]))) {
-  min-height: 100dvh;
-}
-
-.site-shell:has(> main > :is([data-exam-shell], .exam-contest, [data-problem-page]:has([data-exam-shell]))) > :is([data-shell-navigation], [data-shell-verification], [data-shell-footer]) {
+.site-shell:has(> #main-content [data-exam-focus]) > :is([data-shell-navigation], [data-shell-verification], [data-shell-footer]) {
   display: none;
 }
 
-.site-shell > main:has(> :is([data-exam-shell], .exam-contest, [data-problem-page]:has([data-exam-shell]))) {
+.site-shell > #main-content:has([data-exam-focus]) {
   max-width: none;
   padding: 0;
 }
@@ -28,8 +24,9 @@
   --review-blank-fill: light-dark(#fbf0d9, #493a25);
   --review-blank-line: light-dark(#957140, #bf9e66);
   position: relative;
-  min-height: 100dvh;
 }
+
+[data-exam-focus] { min-height: 100dvh; }
 
 [data-exam-size="sm"] .exam-shell { --exam-font-size: 0.875rem; }
 [data-exam-size="lg"] .exam-shell { --exam-font-size: 1.125rem; }
@@ -168,7 +165,7 @@
 .exam-separator { display: none; }
 
 @media (width < 48rem) {
-  html:has(.site-shell > main > :is([data-exam-shell], .exam-contest, [data-problem-page]:has([data-exam-shell]))) { scroll-padding-top: 52px; }
+  html:has(.site-shell > #main-content [data-exam-focus]) { scroll-padding-top: 52px; }
   .exam-choice[data-density="token"] { min-width: 2.25rem; }
   .exam-body .field { font-size: 1rem; }
   .exam-split[data-mobile-view="questions"] > .exam-stimulus,
@@ -177,10 +174,9 @@
 }
 
 @media (width >= 48rem) {
-  html:has(.site-shell > main > :is([data-exam-shell], .exam-contest, [data-problem-page]:has([data-exam-shell]))) { overflow: hidden; }
+  html:has(.site-shell > #main-content [data-exam-focus]) { overflow: hidden; }
 
-  .site-shell > main > [data-exam-shell],
-  .site-shell > main > .exam-contest > [data-exam-shell] {
+  #main-content [data-exam-focus] {
     height: 100dvh;
     max-height: 100dvh;
     overflow: hidden;

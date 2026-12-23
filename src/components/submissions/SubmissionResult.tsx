@@ -74,7 +74,7 @@ function ReviewedQuestion({ row, expanded, onToggle }: { row: ReviewRow; expande
         <QuestionRootWord question={{ type: question.type, prompt: question.prompt, rootWord: question.rootWord }} className="mb-2" />
       ) : null}
       {!row.reviewUnavailable && question.options?.length ? (
-        <ChoiceOptions options={question.options} name={question.id} label={`Các lựa chọn của câu ${question.number}`}
+        <ChoiceOptions options={question.options} formatted={question.formatted} name={question.id} label={`Các lựa chọn của câu ${question.number}`}
           review={{ selectedId, correctOptionId, markedWrong: status === "wrong" }} />
       ) : null}
       {studentAnswer !== undefined && studentAnswer !== null && (!(selectedId || row.selectedLabel && status === "wrong") || typeof studentAnswer === "object") && status !== "blank" ? (

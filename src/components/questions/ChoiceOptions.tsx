@@ -1,12 +1,13 @@
 "use client";
 
 import { useId } from "react";
+import { ExamText } from "@/components/exam/ExamText";
 import { Check, X } from "lucide-react";
 import type { Option } from "@/lib/problem-types";
 import { optionDisplay, optionLayout } from "@/components/exam/exam-questions";
 
 export function ChoiceOptions({
-  options, name, label, value, onChange, disabled, used, required, review,
+  options, name, label, value, onChange, disabled, used, required, review, formatted,
 }: {
   options: Option[];
   name: string;
@@ -16,6 +17,7 @@ export function ChoiceOptions({
   disabled?: boolean;
   used?: Map<string, number[]>;
   required?: boolean;
+  formatted?: boolean;
   review?: { selectedId?: string; correctOptionId?: string; markedWrong: boolean };
 }) {
   const descriptionId = useId();
@@ -31,7 +33,7 @@ export function ChoiceOptions({
           const words = (
             <>
               {layout === "list" && !option.labelOnly ? <span className="shrink-0 font-semibold">{option.id}.</span> : null}
-              <span className="min-w-0 whitespace-pre-line break-words">{option.display}</span>
+              <span className="min-w-0 whitespace-pre-line break-words"><ExamText text={option.display} formatted={formatted} /></span>
             </>
           );
           if (review) {

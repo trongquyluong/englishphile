@@ -1,5 +1,7 @@
 "use client";
 
+import { ExamText } from "@/components/exam/ExamText";
+
 import { ArrowLeft, ArrowRight, Bookmark, Check, Minus, X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { categoryLabels, sections, type LearnerPaper } from "@/lib/timed-mock/paper";
@@ -80,12 +82,7 @@ export function QuestionBoard({ entries, current, onJump, review = false }: {
 }
 
 export function MockPrompt({ text }: { text: string }) {
-  return text.split(/(\*\*[^*]+\*\*|(?<!_)__[^_]+__(?!_))/).map((part, index) => {
-    if (index % 2 === 0) return part;
-    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
-    if (part.startsWith("__") && part.endsWith("__")) return <span key={index} className="underline">{part.slice(2, -2)}</span>;
-    return part;
-  });
+  return <ExamText text={text} formatted />;
 }
 
 export function MockDesk({ section, questionId, board, children }: {

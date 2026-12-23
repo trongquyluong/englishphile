@@ -1,7 +1,7 @@
 import type { AnswerMap, Option } from "@/lib/problem-types";
 
-export type ExamQuestion = { id: string; number: number; prompt?: string | null; options?: Option[] };
-export type ExamPassage = { text: string; questionIds: string[] };
+export type ExamQuestion = { id: string; number: number; prompt?: string | null; options?: Option[]; formatted?: boolean };
+export type ExamPassage = { text: string; questionIds: string[]; formatted?: boolean };
 
 export function isAnswered(answer: unknown): boolean {
   if (answer && typeof answer === "object") {

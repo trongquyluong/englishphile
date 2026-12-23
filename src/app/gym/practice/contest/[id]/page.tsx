@@ -31,14 +31,14 @@ export default async function ContestPracticePage({ params, searchParams }: {
     return "/gym/practice/contest/" + practice.id + (search.size ? "?" + search : "");
   };
   const draftKey = "englishphile:gym-projection:" + (user ? deriveWritingDraftKey(user.id, practice.id) : "guest:" + practice.id) + ":" + practice.revision;
-  return <>
-    <ContestPracticeForm key={submission ?? "practice"} practice={practice} fromWriting={fromWriting}
+  return <ContestPracticeForm key={submission ?? "practice"} practice={practice} fromWriting={fromWriting}
       draftKey={draftKey} practiceHref={practiceHref()} signedIn={Boolean(user)}
       initialGrade={history?.review?.grade}
       previousScore={history?.review?.grade ? undefined : history?.review?.summary}
-      submit={submitContestPractice.bind(null, practice.id, practice.revision)} />
-    {history && (history.attempts.length > 0 || history.page > 1) ? <section id="lich-su" className="mx-auto mt-8 grid w-full max-w-6xl gap-3">
-      <h2 className="section-title">Lịch sử nộp bài</h2>
+      submit={submitContestPractice.bind(null, practice.id, practice.revision)}
+      history={history && (history.attempts.length > 0 || history.page > 1) ? <details id="lich-su" className="relative z-20 shrink-0 border-t border-line bg-panel px-4 py-2">
+      <summary className="cursor-pointer text-sm font-semibold text-accent-strong">Lịch sử nộp bài</summary>
+      <div className="absolute inset-x-0 bottom-full max-h-64 overflow-y-auto border border-line bg-panel px-4">
       <ul className="ruled-list bg-panel">
         {history.attempts.map(attempt => <li key={attempt.token} className="flex flex-wrap items-center justify-between gap-x-4 px-4 py-2">
           {attempt.date ? <time dateTime={attempt.date} className="tabular-nums">{dateFormat.format(new Date(attempt.date))}</time> : null}
@@ -54,6 +54,6 @@ export default async function ContestPracticePage({ params, searchParams }: {
         <span>Trang {history.page}</span>
         {history.hasNext ? <Link className="btn btn-secondary" href={practiceHref({ history: String(history.page + 1) }) + "#lich-su"}>Trang sau</Link> : null}
       </nav> : null}
-    </section> : null}
-  </>;
+      </div>
+    </details> : null} />;
 }

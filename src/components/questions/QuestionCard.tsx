@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import { ExamText } from "@/components/exam/ExamText";
 import { isAnswered, isGapPrompt, type ExamQuestion } from "@/components/exam/exam-questions";
 
 export function QuestionCard({ question, answer, prompt, status, header, children }: {
@@ -19,7 +20,7 @@ export function QuestionCard({ question, answer, prompt, status, header, childre
         <span className={`shrink-0 rounded-md px-1.5 text-xs font-semibold tabular-nums ${done ? "bg-accent-soft text-accent-strong" : "bg-panel-muted text-ink-soft"}`}>
           Câu {question.number}{status ? null : <span className="sr-only">{done ? ", đã trả lời" : ", chưa trả lời"}</span>}
         </span>
-        {prompt ? <span className={`min-w-0 whitespace-pre-line break-words ${gap ? "text-xs text-ink-soft" : "font-medium"}`}>{prompt}</span> : null}
+        {prompt ? <span className={`min-w-0 whitespace-pre-line break-words ${gap ? "text-xs text-ink-soft" : "font-medium"}`}><ExamText text={prompt} formatted={question.formatted} /></span> : null}
         {header}
       </h2>
       {children ? <div className="mt-1.5 min-w-0">{children}</div> : null}

@@ -396,7 +396,7 @@ export function ProblemClient({ problem, displayTitle, backHref, history, isAuth
   }
 
   return (
-    <ExamShell title={displayTitle ?? problem.title} exitHref={bank} answered={answeredCount} total={questions.length}
+    <ExamShell focusMode={!previewMode} title={displayTitle ?? problem.title} exitHref={bank} answered={answeredCount} total={questions.length}
       confirmExit={Boolean(answeredCount || pending) && !previewMode} result={result ?? undefined} action={action}
       headingRef={resultHeading}
       timer={!result ? <>

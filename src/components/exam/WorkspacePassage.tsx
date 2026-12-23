@@ -1,25 +1,27 @@
 "use client";
 
 import { Fragment, useState } from "react";
+import { ExamText } from "./ExamText";
 import type { AnswerMap } from "@/lib/problem-types";
 import { getGapTargets, splitRemovedParagraphs, type ExamPassage, type ExamQuestion } from "./exam-questions";
 import { reviewKeyLabel, reviewOptionLabel, reviewStatusLabels, type ReviewRow } from "./review-model";
 
 type GapPlacement = { label: string; text: string; status: ReviewRow["status"] };
 
-function PassageText({ text, targets, answers, review, placements, jump }: {
+function PassageText({ text, formatted, targets, answers, review, placements, jump }: {
   text: string;
+  formatted?: boolean;
   targets: Map<number, ExamQuestion>;
   answers: AnswerMap;
   review?: Map<string, ReviewRow>;
   placements?: Map<number, GapPlacement>;
   jump: (id: string) => void;
 }) {
-  if (!targets.size) return <div className="exam-passage">{text}</div>;
+  if (!targets.size) return <div className="exam-passage"><ExamText text={text} formatted={formatted} /></div>;
   return (
     <div className="exam-passage">
       {text.split(/(\[\d+\])/g).map((part, index) => {
-        if (index % 2 === 0) return part;
+        if (index % 2 === 0) return <ExamText key={index} text={part} formatted={formatted} />;
         const target = targets.get(Number(part.slice(1, -1)));
         if (!target) return part;
         const answer = target.options?.find((option) => option.id === answers[target.id]);
@@ -43,7 +45,7 @@ function PassageText({ text, targets, answers, review, placements, jump }: {
             {paragraph ? (
               <aside data-review-tone={paragraph.status} className="review-insertion my-2 rounded-md border-s-2 px-3 py-2">
                 <p className="mb-1 text-xs font-semibold">Đoạn {paragraph.label} — Đáp án đúng cho [{target.number}] · {reviewStatusLabels[paragraph.status]}</p>
-                <p>{paragraph.text}</p>
+                <p><ExamText text={paragraph.text} formatted={formatted} /></p>
               </aside>
             ) : null}
           </Fragment>
@@ -89,12 +91,12 @@ export function WorkspacePassage({ passage, questions, answers, review, jump }: 
               Đoạn {entry.label} · Đáp án của {used.get(entry.label)?.map((number) => `[${number}]`).join(", ")}
             </span>
           ) : null}
-          <p>{entry.source}</p>
+          <p><ExamText text={entry.source} formatted={passage.formatted} /></p>
         </div>
       ))}
     </div>
   ) : null;
-  const passageText = (text: string) => <PassageText text={text} targets={targets} answers={answers} review={review}
+  const passageText = (text: string) => <PassageText text={text} formatted={passage.formatted} targets={targets} answers={answers} review={review}
     placements={insert ? placements : undefined} jump={jump} />;
 
   return (
