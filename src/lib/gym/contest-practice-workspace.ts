@@ -61,10 +61,12 @@ export function contestPracticeReview(
     if (!item) return [];
     const { accepted, answer, status } = item;
     const correctOptionId = accepted?.type === "choice" ? accepted.id.toUpperCase() : undefined;
+    const correctOptionIds = accepted?.type === "choice" && accepted.acceptedKeys && accepted.acceptedKeys.length > 1
+      ? accepted.acceptedKeys.map(id => id.toUpperCase()) : undefined;
     const correctAnswer = accepted?.type === "text" ? accepted.variants.join(" / ")
       : accepted?.type === "correction" ? accepted.pairs.map(({ line, mistake, correction }) =>
         [line === undefined ? null : `Dòng ${line}`, `${mistake} → ${correction}`].filter(Boolean).join(" · ")).join("\n")
-        : correctOptionId;
+        : correctOptionIds?.join(" / ") ?? correctOptionId;
     const studentAnswer = typeof answer === "string" ? answer
       : answer && "mistake" in answer ? [answer.line && `Dòng ${answer.line}`, answer.mistake, answer.correction].filter(Boolean).join(" → ")
         : status === "blank" ? null : undefined;
@@ -75,7 +77,7 @@ export function contestPracticeReview(
     return [{
       questionId: id,
       isCorrect: status === "correct" ? true : status === "unscored" ? null : false,
-      studentAnswer, correctOptionId, correctAnswer, explanation: item.explanation,
+      studentAnswer, correctOptionId, correctOptionIds, correctAnswer, explanation: item.explanation,
       feedback,
     }];
   });

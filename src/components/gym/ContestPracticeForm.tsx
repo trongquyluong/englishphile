@@ -147,7 +147,7 @@ export function ContestPracticeForm({ practice, practiceHref, fromWriting, signe
           <p className="mt-2">Bài luyện đã cập nhật. Bạn vẫn có thể xem điểm của lượt nộp này.</p>
         </section>
       ) : (
-        <QuestionWorkspace questions={questions} answers={displayAnswers} passages={passages} stimulus={stimulus} review={review}
+        <QuestionWorkspace questions={questions} answers={displayAnswers} passages={passages} stimulus={stimulus} review={review} initialReviewFilter="all"
           notice={section.instructions ? <p lang="en" className="whitespace-pre-line px-3 py-2 text-sm leading-6"><MockPrompt text={section.instructions} /></p> : null}>
           {section.questions.map((question, index) => {
             const group = section.groups?.find(group => group.first === index + 1);

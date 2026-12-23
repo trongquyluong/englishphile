@@ -152,6 +152,29 @@ describe("Contest projection", () => {
   });
 
   it.each([
+    ["reading", "comprehension", "grass"],
+    ["use-of-english", "wordForm", "importance"],
+  ] as const)("keeps the source attribution out of %s taking data and grading responses", (bank, format, answer) => {
+    const fixture = objectiveProjectionFixture("THPT");
+    const paper = fixture.timedMockPaper!.paper as MockPaper;
+    const section = paper.sections.find(item => item.id === (bank === "reading" ? "field-notes" : "word-formation"))!;
+    const question = section.questions.find(item => item.type === "text")!;
+    const title = fixture.title.toLowerCase().replaceAll(" ", "  ");
+    question.prompt += ` (${title} / ${fixture.sourceName!.toLowerCase()})`;
+    question.explanation = `Graded rationale (${title} / ${fixture.sourceName!.toLowerCase()} / ${fixture.slug} / ${paper.source.url})`;
+    const entry = projectContestPapers([fixture]).practice.find(item => item.bank === bank && item.format === format)!;
+    const learner = toLearnerContestPractice(entry);
+    const taking = JSON.stringify(learner);
+    const keys = bank === "reading" ? { "q-2": answer } : { "q-1": answer };
+    const submitted = gradeContestPractice(entry, learner.revision, keys);
+    const review = JSON.stringify(submitted.grade);
+    expect(taking).not.toMatch(/examOrigin|kỳ thi thử nghiệm|sở gd&đt|archive-thpt|example\.invalid|"(?:key|acceptedKeys|variants|explanation)":/iu);
+    expect(review).toContain("Graded rationale");
+    expect(review).toContain(answer);
+    expect(review).not.toMatch(/examOrigin|kỳ thi thử nghiệm|sở gd&đt|archive-thpt|example\.invalid/iu);
+  });
+
+  it.each([
     ["Guided Cloze", "Điền từ có lựa chọn", "choice", "guidedCloze"],
     ["Open Cloze", "Điền một từ", "text", "openCloze"],
     ["Gapped Text", "Ghép câu vào đoạn văn", "choice", "gappedText"],

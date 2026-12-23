@@ -18,7 +18,7 @@ export function ChoiceOptions({
   used?: Map<string, number[]>;
   required?: boolean;
   formatted?: boolean;
-  review?: { selectedId?: string; correctOptionId?: string; markedWrong: boolean };
+  review?: { selectedId?: string; correctOptionId?: string; correctOptionIds?: string[]; markedWrong: boolean };
 }) {
   const descriptionId = useId();
   const display = options.map(optionDisplay);
@@ -38,7 +38,7 @@ export function ChoiceOptions({
           );
           if (review) {
             const selected = option.id === review.selectedId;
-            const verified = option.id === review.correctOptionId;
+            const verified = option.id === review.correctOptionId || review.correctOptionIds?.includes(option.id);
             const wrong = selected && review.markedWrong;
             const Icon = verified ? Check : wrong ? X : null;
             return (
