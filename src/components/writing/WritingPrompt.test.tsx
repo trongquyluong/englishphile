@@ -34,3 +34,43 @@ it("renders unsupported images, raw HTML, and an inconsistent table as inert tex
   expect(html).toContain("![Outside](https://example.com/exam.png)");
   expect(html).toContain("| Missing value |");
 });
+
+it("renders bold in column headers, year labels and data cells", () => {
+  const text = [
+    "| **Year** | Group |",
+    "| :---: | --- |",
+    "| **2002** | **Men** and **Women** |",
+  ].join("\n");
+  const html = renderToStaticMarkup(<WritingPrompt text={text} />);
+  expect(html).toMatch(/<th[^>]*scope="col"[^>]*><strong>Year<\/strong><\/th>/u);
+  expect(html).toMatch(/<th[^>]*scope="row"[^>]*><strong>2002<\/strong><\/th>/u);
+  expect(html).toMatch(/<td[^>]*><strong>Men<\/strong> and <strong>Women<\/strong><\/td>/u);
+  expect(html).not.toContain("**");
+});
+
+it("renders multiple bold phrases in a paragraph and leaves an unmatched marker literal", () => {
+  const html = renderToStaticMarkup(<WritingPrompt text={"Compare **2002** with **2010**; see **notes"} />);
+  expect(html).toContain("Compare <strong>2002</strong> with <strong>2010</strong>; see **notes");
+});
+
+it("preserves plain text and escaped markers", () => {
+  const html = renderToStaticMarkup(<WritingPrompt text={"Plain text.\n\\**Literal** and *****."} />);
+  expect(html).toContain("Plain text.\n\\**Literal** and *****.");
+  expect(html).not.toContain("<strong");
+});
+
+it("escapes HTML-like text inside and outside strong elements and preserves escaped table pipes", () => {
+  const text = [
+    'Use **<script>example</script> & "quotes"** alongside <b>plain</b>.',
+    "",
+    "| Label | Value |",
+    "| --- | --- |",
+    "| A | **<script> & B \\| C** |",
+  ].join("\n");
+  const html = renderToStaticMarkup(<WritingPrompt text={text} />);
+  expect(html).toContain("<strong>&lt;script&gt;example&lt;/script&gt; &amp; &quot;quotes&quot;</strong>");
+  expect(html).toContain("&lt;b&gt;plain&lt;/b&gt;");
+  expect(html).toContain("<strong>&lt;script&gt; &amp; B | C</strong>");
+  expect(html).not.toContain("<script");
+  expect(html).not.toContain("<b>");
+});

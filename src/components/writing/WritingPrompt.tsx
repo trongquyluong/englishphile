@@ -83,6 +83,13 @@ function promptBlocks(text: string): PromptBlock[] {
   return blocks;
 }
 
+function renderBold(text: string) {
+  const bold = /(?<![\\*])\*\*(?![\s*])((?:[^*\r\n]|\*(?!\*))+?)(?<![\\\s])\*\*(?!\*)/u;
+  return text.split(bold).map((part, index) =>
+    index % 2 === 0 ? part : <strong key={index}>{part}</strong>,
+  );
+}
+
 export function WritingPrompt({ text, heading, renderText }: {
   text: string;
   heading?: (text: string) => ReactNode;
@@ -96,7 +103,7 @@ export function WritingPrompt({ text, heading, renderText }: {
     {(leadingText === undefined ? blocks : blocks.slice(1)).map((block, index) => {
       if (block.kind === "text") {
         return <p key={index} className="text-base leading-7 whitespace-pre-line wrap-anywhere">
-          {renderText ? renderText(block.text) : block.text}
+          {renderText ? renderText(block.text) : renderBold(block.text)}
         </p>;
       }
       if (block.kind === "image") {
@@ -107,11 +114,11 @@ export function WritingPrompt({ text, heading, renderText }: {
         className="min-w-0 overflow-x-auto rounded-lg border border-line bg-panel focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
         <table className="w-full text-left text-sm" aria-label="Bảng số liệu của đề bài">
           <thead className="bg-panel-muted"><tr>{block.columns.map((label, column) =>
-            <th key={column} scope="col" className="border-b border-line px-3 py-2">{label}</th>
+            <th key={column} scope="col" className="border-b border-line px-3 py-2">{renderBold(label)}</th>
           )}</tr></thead>
           <tbody>{block.rows.map(([label, ...cells], row) => <tr key={row}>
-            <th scope="row" className="border-b border-line px-3 py-2">{label}</th>
-            {cells.map((cell, column) => <td key={column} className="border-b border-line px-3 py-2 tabular-nums">{cell}</td>)}
+            <th scope="row" className="border-b border-line px-3 py-2">{renderBold(label)}</th>
+            {cells.map((cell, column) => <td key={column} className="border-b border-line px-3 py-2 tabular-nums">{renderBold(cell)}</td>)}
           </tr>)}</tbody>
         </table>
       </div>;
