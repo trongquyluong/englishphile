@@ -65,6 +65,13 @@ describe("review spacing", () => {
     });
   });
 
+  it("introduces a newly queued word at its first due review without counting it as studied", () => {
+    const [item] = vocabulary;
+    const progress = readProgress(JSON.stringify({ [item.id]: { stage: 0, dueAt: 1, attempts: 0 } }));
+    expect(partitionStudyDeck([item], progress, 2)).toEqual({ due: [item], fresh: [], learned: 0 });
+    expect(buildSession([item], progress, "review", 2)[0]).toMatchObject({ item, activity: "flashcard" });
+  });
+
   it("uses only the due items when fewer than ten are ready", () => {
     const [first, second, third] = vocabulary;
     const progress = {

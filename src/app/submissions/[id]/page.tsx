@@ -22,7 +22,7 @@ export default async function SubmissionPage({ params }: { params: Promise<{ id:
 
   const saved = await prisma.submission.findFirst({
     where: { id, userId: user.id },
-    select: { problem: { select: { slug: true, title: true, contentStatus: true, gymRetirementReason: true } } },
+    select: { problem: { select: { id: true, slug: true, title: true, contentStatus: true, gymRetirementReason: true } } },
   });
   const problem = saved?.problem;
   const available = problem?.contentStatus === "PUBLISHED" && !problem.gymRetirementReason;
@@ -31,7 +31,8 @@ export default async function SubmissionPage({ params }: { params: Promise<{ id:
     <ExamShell title={available ? problem.title : "Kết quả bài luyện"} exitHref="/gym" total={result.total}
       answered={0} confirmExit={false} result={result}
       action={available ? <Link href={`/problems/${encodeURIComponent(problem.slug)}?retry=1`} className="exam-submit btn btn-secondary">Làm lại</Link> : null}>
-      <QuestionWorkspace questions={questions} answers={{}} passages={collectPassages(questions)} review={result} />
+      <QuestionWorkspace questions={questions} answers={{}} passages={collectPassages(questions)} review={result}
+        highlightScope={problem ? `gym-${problem.id}` : `submission-${id}`} />
     </ExamShell>
   );
 }

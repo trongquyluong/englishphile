@@ -61,6 +61,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
   const activitySent = useRef(false);
   const handledDueLink = useRef(false);
   const sync = useRef<ReturnType<typeof createVocabularyProgressSync> | null>(null);
+  const syncCatalog = useRef<ReadonlyMap<string, StudyItem>>(new Map());
   const subscribe = useCallback((onChange: () => void) => subscribeProgress(onChange, ownerId), [ownerId]);
   const snapshot = useCallback(() => getProgressSnapshot(ownerId), [ownerId]);
   const rawProgress = useSyncExternalStore(subscribe, snapshot, getServerProgressSnapshot);
@@ -91,7 +92,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
     }
     return { due, hasUnloadedItems };
   }, [reviewCatalog, progress, now]);
-  const loadReference = reviewDue && !loading && progressReady && dueItems.hasUnloadedItems && referenceBank === null;
+  const loadReference = !loading && progressReady && dueItems.hasUnloadedItems && referenceBank === null;
   const awaitingDue = loading || !progressReady || (loadReference && dueItems.due.length < sessionSize);
 
   useEffect(() => {
@@ -115,8 +116,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
 
   useEffect(() => {
     if (!ownerId) return;
-    const itemIds = new Set(items.map(({ id }) => id));
-    const client = createVocabularyProgressSync(ownerId, (id) => itemIds.has(id));
+    const client = createVocabularyProgressSync(ownerId, (id) => syncCatalog.current.has(id));
     sync.current = client;
     let active = true;
     const reconcile = () => {
@@ -135,7 +135,11 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
       client.dispose();
       sync.current = null;
     };
-  }, [items, ownerId]);
+  }, [ownerId]);
+  useEffect(() => {
+    syncCatalog.current = reviewCatalog;
+    void sync.current?.reconcile();
+  }, [reviewCatalog]);
   const sharePath = `/vocabulary?level=${level}` + (kind === "all" ? "" : `&kind=${kind}`);
   const total = run?.mode === "match" ? run.groups.length : run?.steps.length ?? 0;
   const finished = run !== null && run.index >= total;

@@ -114,6 +114,47 @@
   white-space: pre-wrap;
 }
 
+[data-highlight-color="yellow"] { --exam-highlight: light-dark(#ffe58c, #66501a); }
+[data-highlight-color="green"] { --exam-highlight: light-dark(#bbebbc, #29523b); }
+[data-highlight-color="blue"] { --exam-highlight: light-dark(#c4e7ff, #294e68); }
+
+mark[data-highlight-color] {
+  border-radius: 0.15em;
+  background: var(--exam-highlight);
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+.exam-highlight-swatch {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  border: 1px solid var(--ink-soft);
+  border-radius: 50%;
+  background: var(--exam-highlight);
+}
+
+.exam-annotation-tools {
+  position: fixed;
+  z-index: 30;
+  visibility: hidden;
+  inline-size: min(18rem, calc(100vw - 1rem));
+  overflow: auto;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.625rem;
+  padding: 0.375rem;
+  background: var(--panel);
+  color: var(--foreground);
+  box-shadow: var(--shadow-float);
+  font-size: 0.875rem;
+}
+
+.exam-annotation-tools :is(button, a):focus-visible,
+mark[data-highlight-color]:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: -2px;
+}
+
 .exam-gap {
   display: inline-block;
   min-width: 2.25em;

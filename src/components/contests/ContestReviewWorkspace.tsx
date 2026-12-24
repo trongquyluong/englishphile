@@ -13,10 +13,11 @@ function formatElapsed(seconds: number) {
 }
 
 export function ContestReviewWorkspace({
-  title, slug, score, total, timeSpent, submittedAt, status, sections, breakdown, canRetry, leaderboard, badge,
+  title, slug, attemptId, score, total, timeSpent, submittedAt, status, sections, breakdown, canRetry, leaderboard, badge,
 }: {
   title: string;
   slug: string;
+  attemptId: string;
   score: number;
   total: number;
   timeSpent?: number | null;
@@ -73,7 +74,8 @@ export function ContestReviewWorkspace({
         </div>
       </div>
       {section ? (
-        <QuestionWorkspace key={section.id} questions={section.questions} answers={{}} passages={section.passages} review={section.result} />
+        <QuestionWorkspace key={section.id} questions={section.questions} answers={{}} passages={section.passages} review={section.result}
+          highlightScope={`contest-${attemptId}-${section.id}`} />
       ) : <p className="p-4 text-sm text-ink-soft">Lượt làm này chưa có dữ liệu câu hỏi.</p>}
     </ExamShell>
   );

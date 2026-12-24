@@ -36,6 +36,22 @@ export const getUserVocabularySummary = cache(async (userId: string) => {
 export class InvalidVocabularyProgress extends Error {}
 export class VocabularyProgressThrottled extends Error {}
 
+export async function vocabularyItemIsTracked(userId: string, itemId: string) {
+  return Boolean(await prisma.userVocabularyProgress.findUnique({
+    where: { userId_itemId: { userId, itemId } },
+    select: { itemId: true },
+  }));
+}
+
+export async function enqueueVocabularyItem(userId: string, itemId: string) {
+  if (!isCatalogVocabularyId(itemId)) throw new InvalidVocabularyProgress("Unknown vocabulary item");
+  const { count } = await prisma.userVocabularyProgress.createMany({
+    data: { userId, itemId, stage: 0, dueAt: new Date(), attempts: 0 },
+    skipDuplicates: true,
+  });
+  return { alreadyExisted: count === 0 };
+}
+
 export async function syncUserVocabularyProgress(userId: string, entries: unknown) {
   const rows = parseVocabularySyncEntries(entries);
   if (!rows || rows.some(({ itemId }) => !isCatalogVocabularyId(itemId))) {

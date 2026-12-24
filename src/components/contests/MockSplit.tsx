@@ -62,7 +62,7 @@ export function MockSplit({ material, children, gym = false }: { material: React
         "--mock-min-column": `${minColumn}px`,
         "--mock-divider-width": `${handleWidth}px`,
       } as CSSProperties}>
-      {material !== null ? <section key="material" id={materialId} className={styles.material} aria-label={gym ? "Đoạn văn đọc hiểu" : "Ngữ liệu"} tabIndex={gym ? 0 : undefined}>{material}</section> : null}
+      {material !== null ? <section key="material" id={materialId} data-mock-material className={styles.material} aria-label={gym ? "Đoạn văn đọc hiểu" : "Ngữ liệu"} tabIndex={gym ? 0 : undefined}>{material}</section> : null}
       {material !== null ? <div key="separator" className={styles.separator} tabIndex={0} role="separator"
         aria-label={gym ? "Độ rộng đoạn văn đọc hiểu" : "Độ rộng cột ngữ liệu. Dùng phím mũi tên để chỉnh, Home để đặt lại"}
         aria-orientation="vertical" aria-controls={materialId}

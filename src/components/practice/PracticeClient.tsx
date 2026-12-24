@@ -68,7 +68,7 @@ export function PracticeClient({ questions, questionSetVersion, scopeNotice }: P
       }>
       {error ? <p role="alert" className="bg-danger-soft px-3 py-2 text-sm font-medium text-danger">{error}</p> : null}
       {scopeNotice ? <p className="px-3 py-2 text-xs text-ink-soft">{scopeNotice}</p> : null}
-      <QuestionWorkspace questions={items} answers={answers} passages={passages} review={result}>
+      <QuestionWorkspace questions={items} answers={answers} passages={passages} review={result} highlightScope={`random-${questionSetVersion}`}>
         <QuestionRenderer questions={items} answers={answers} onChange={onChange} disabled={isSubmitting} />
       </QuestionWorkspace>
     </ExamShell>

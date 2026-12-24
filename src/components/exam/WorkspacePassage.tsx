@@ -1,29 +1,44 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { ExamText } from "./ExamText";
 import type { AnswerMap } from "@/lib/problem-types";
 import { getGapTargets, splitRemovedParagraphs, type ExamPassage, type ExamQuestion } from "./exam-questions";
 import { reviewKeyLabel, reviewOptionLabel, reviewStatusLabels, type ReviewRow } from "./review-model";
+import { highlightPieces } from "./passage-highlights";
+import { PassageHighlightTools } from "./PassageHighlightTools";
+import { usePassageHighlights } from "./use-passage-highlights";
 
-type GapPlacement = { label: string; text: string; status: ReviewRow["status"] };
+type GapPlacement = { label: string; text: string; start: number; status: ReviewRow["status"] };
 
-function PassageText({ text, formatted, targets, answers, review, placements, jump }: {
+function splitPassageMarkers(text: string) {
+  const parts: { part: string; start: number; marker: boolean }[] = [];
+  let start = 0;
+  for (const match of text.matchAll(/\[\d+\]/g)) {
+    parts.push({ part: text.slice(start, match.index), start, marker: false });
+    parts.push({ part: match[0], start: match.index, marker: true });
+    start = match.index + match[0].length;
+  }
+  parts.push({ part: text.slice(start), start, marker: false });
+  return parts;
+}
+
+function PassageText({ text, renderText, targets, answers, review, placements, jump }: {
   text: string;
-  formatted?: boolean;
+  renderText: (text: string, start: number) => ReactNode;
   targets: Map<number, ExamQuestion>;
   answers: AnswerMap;
   review?: Map<string, ReviewRow>;
   placements?: Map<number, GapPlacement>;
   jump: (id: string) => void;
 }) {
-  if (!targets.size) return <div className="exam-passage"><ExamText text={text} formatted={formatted} /></div>;
+  if (!targets.size) return <div className="exam-passage" data-passage-flow>{renderText(text, 0)}</div>;
   return (
-    <div className="exam-passage">
-      {text.split(/(\[\d+\])/g).map((part, index) => {
-        if (index % 2 === 0) return <ExamText key={index} text={part} formatted={formatted} />;
+    <div className="exam-passage" data-passage-flow>
+      {splitPassageMarkers(text).map(({ part, start, marker: isMarker }, index) => {
+        if (!isMarker) return <Fragment key={index}>{renderText(part, start)}</Fragment>;
         const target = targets.get(Number(part.slice(1, -1)));
-        if (!target) return part;
+        if (!target) return <Fragment key={index}>{renderText(part, start)}</Fragment>;
         const answer = target.options?.find((option) => option.id === answers[target.id]);
         const row = review?.get(target.id);
         const picked = row ? reviewOptionLabel(row) : undefined;
@@ -45,7 +60,7 @@ function PassageText({ text, formatted, targets, answers, review, placements, ju
             {paragraph ? (
               <aside data-review-tone={paragraph.status} className="review-insertion my-2 rounded-md border-s-2 px-3 py-2">
                 <p className="mb-1 text-xs font-semibold">Đoạn {paragraph.label} — Đáp án đúng cho [{target.number}] · {reviewStatusLabels[paragraph.status]}</p>
-                <p><ExamText text={paragraph.text} formatted={formatted} /></p>
+                <p data-passage-flow>{renderText(paragraph.text, paragraph.start)}</p>
               </aside>
             ) : null}
           </Fragment>
@@ -55,16 +70,20 @@ function PassageText({ text, formatted, targets, answers, review, placements, ju
   );
 }
 
-export function WorkspacePassage({ passage, questions, answers, review, jump }: {
+export function WorkspacePassage({ passage, questions, answers, review, jump, highlightScope, plainClassName }: {
   passage: ExamPassage;
   questions: ExamQuestion[];
   answers: AnswerMap;
   review?: Map<string, ReviewRow>;
   jump: (id: string) => void;
+  highlightScope?: string;
+  plainClassName?: string;
 }) {
   const [separated, setSeparated] = useState(false);
   const [insert, setInsert] = useState(false);
-  const removed = splitRemovedParagraphs(passage.text);
+  const article = useRef<HTMLElement>(null);
+  const annotations = usePassageHighlights(article, highlightScope, passage.text);
+  const removed = plainClassName ? null : splitRemovedParagraphs(passage.text);
   const targets = getGapTargets(removed?.passage ?? passage.text, questions.filter((question) => passage.questionIds.includes(question.id)));
   const split = separated && removed;
   const placements = new Map<number, GapPlacement>();
@@ -76,9 +95,32 @@ export function WorkspacePassage({ passage, questions, answers, review, jump }: 
       const label = (row.correctOptionId ?? reviewKeyLabel(row))?.trim().toUpperCase();
       const paragraph = removed.paragraphs.find((item) => item.label === label);
       if (!paragraph) continue;
-      placements.set(number, { label: paragraph.label, text: paragraph.text, status: row.status });
+      placements.set(number, {
+        label: paragraph.label,
+        text: paragraph.text,
+        start: paragraph.start + paragraph.source.length - paragraph.text.length,
+        status: row.status,
+      });
       used.set(paragraph.label, [...(used.get(paragraph.label) ?? []), number]);
     }
+  }
+
+  function renderText(text: string, start: number, formatted = passage.formatted) {
+    return <ExamText text={text} formatted={formatted} renderText={highlightScope ? (part, offset) =>
+      highlightPieces(part, start + offset, annotations.highlights).map((piece) => {
+        const { highlight } = piece;
+        const content = <span data-passage-offset={piece.start}>{piece.text}</span>;
+        return highlight ? (
+          <mark key={piece.start} data-highlight-color={highlight.color} role="button" tabIndex={0}
+            aria-label={`Sửa highlight: ${piece.text}`} onClick={(event) => annotations.edit(highlight, event.currentTarget)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" && event.key !== " ") return;
+              event.preventDefault();
+              annotations.edit(highlight, event.currentTarget);
+              requestAnimationFrame(() => article.current?.querySelector<HTMLElement>("[data-passage-toolbar] button")?.focus({ preventScroll: true }));
+            }}>{content}</mark>
+        ) : <Fragment key={piece.start}>{content}</Fragment>;
+      }) : undefined} />;
   }
 
   const annotatedList = removed && used.size > 0 ? (
@@ -91,16 +133,20 @@ export function WorkspacePassage({ passage, questions, answers, review, jump }: 
               Đoạn {entry.label} · Đáp án của {used.get(entry.label)?.map((number) => `[${number}]`).join(", ")}
             </span>
           ) : null}
-          <p><ExamText text={entry.source} formatted={passage.formatted} /></p>
+          <p data-passage-flow>{renderText(entry.source, entry.start)}</p>
         </div>
       ))}
     </div>
   ) : null;
-  const passageText = (text: string) => <PassageText text={text} formatted={passage.formatted} targets={targets} answers={answers} review={review}
+  const passageText = (text: string) => <PassageText text={text} renderText={renderText} targets={targets} answers={answers} review={review}
     placements={insert ? placements : undefined} jump={jump} />;
 
   return (
-    <article className="flex min-h-0 flex-col" aria-label="Đoạn văn">
+    <article ref={article} className="flex min-h-0 flex-col" aria-label="Đoạn văn">
+      {highlightScope ? <div className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-line px-3">
+        <h2 tabIndex={-1} data-passage-heading className="text-sm font-semibold">Bài đọc</h2>
+        {annotations.highlights.length ? <button type="button" className="exam-tool px-2" onClick={() => annotations.remove()}>Xóa highlight</button> : null}
+      </div> : null}
       {removed ? (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-1 border-b border-line px-3 py-1">
           <div className="flex flex-wrap gap-1" role="group" aria-label="Cách xem đoạn văn">
@@ -115,13 +161,15 @@ export function WorkspacePassage({ passage, questions, answers, review, jump }: 
           ) : null}
         </div>
       ) : null}
-      {split ? (
+      {plainClassName ? (
+        <div className={plainClassName} lang="en" data-passage-flow>{renderText(passage.text, 0)}</div>
+      ) : split ? (
         <div className="grid min-h-0 grid-rows-2">
           <div tabIndex={0} role="region" aria-label="Đoạn văn chính" className="exam-scroll min-h-0 max-md:max-h-[40dvh] max-md:overflow-y-auto">
             {passageText(split.passage)}
           </div>
           <div tabIndex={0} role="region" aria-label={`Các đoạn ${split.range}`} className="exam-scroll min-h-0 border-t border-line max-md:max-h-[40dvh] max-md:overflow-y-auto">
-            {annotatedList ?? <div className="exam-passage">{split.removed}</div>}
+            {annotatedList ?? <div className="exam-passage" data-passage-flow>{renderText(split.removed, passage.text.length - split.removed.length, false)}</div>}
           </div>
         </div>
       ) : (
@@ -129,6 +177,9 @@ export function WorkspacePassage({ passage, questions, answers, review, jump }: 
           {annotatedList && removed ? <>{passageText(removed.passage)}{annotatedList}</> : passageText(passage.text)}
         </div>
       )}
+      {annotations.active ? <PassageHighlightTools key={`${annotations.active.start}-${annotations.active.end}-${Boolean(review)}`}
+        selection={annotations.active} review={Boolean(review)} paint={annotations.paint} remove={annotations.remove} close={annotations.close}
+        currentColor={annotations.highlights.find(({ id }) => id === annotations.active?.markId)?.color} /> : null}
     </article>
   );
 }

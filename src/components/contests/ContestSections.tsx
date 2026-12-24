@@ -104,10 +104,11 @@ function sectionNotice(statement: string | null, instructions: string | null) {
 }
 
 // Problem-backed contests keep the original form field namespace and question widgets.
-export function ProblemSection({ contestProblem, problemIndex, questionOffset = 0 }: {
+export function ProblemSection({ contestProblem, problemIndex, questionOffset = 0, attemptId }: {
   contestProblem: ContestWithProblems["problems"][number];
   problemIndex: number;
   questionOffset?: number;
+  attemptId?: string;
 }) {
   const problem = contestProblem.problem;
   const isSentenceTransformation = problem.questions.some((question) => question.type === "SENTENCE_TRANSFORMATION");
@@ -124,7 +125,7 @@ export function ProblemSection({ contestProblem, problemIndex, questionOffset = 
   if (passages.length === 1) passages[0].questionIds = items.map((item) => item.id);
 
   return (
-    <ContestQuestionWorkspace questions={items} passages={passages}
+    <ContestQuestionWorkspace questions={items} passages={passages} highlightScope={attemptId ? `contest-${attemptId}-problem:${problem.id}` : undefined}
       notice={sectionNotice(problem.statement, problem.instructions)}>
       {problem.questions.map((question, index) => {
         const item = items[index];
@@ -150,7 +151,7 @@ export function ProblemSection({ contestProblem, problemIndex, questionOffset = 
   );
 }
 
-export function BuilderSection({ section, globalQuestionOffset }: {
+export function BuilderSection({ section, globalQuestionOffset, attemptId }: {
   section: {
     id: string;
     title: string;
@@ -170,6 +171,7 @@ export function BuilderSection({ section, globalQuestionOffset }: {
     }[];
   };
   globalQuestionOffset: number;
+  attemptId?: string;
 }) {
   const isListening = section.questions.some((question) => listeningType(question.type));
   const isSentenceTransformation = section.questions.some((question) => question.type === "SENTENCE_TRANSFORMATION");
@@ -196,7 +198,7 @@ export function BuilderSection({ section, globalQuestionOffset }: {
     );
   });
   return (
-    <ContestQuestionWorkspace questions={items}
+    <ContestQuestionWorkspace questions={items} highlightScope={attemptId ? `contest-${attemptId}-section:${section.id}` : undefined}
       passages={passage ? [{ text: passage, questionIds: items.map((item) => item.id) }] : []}
       listening={isListening ? projectListeningMediaPresentation(section.metadata) : undefined}
       notice={sectionNotice(null, section.instructions)}>

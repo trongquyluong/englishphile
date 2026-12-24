@@ -1,6 +1,9 @@
 "use client";
 
 import { ExamText } from "@/components/exam/ExamText";
+import { WorkspacePassage } from "@/components/exam/WorkspacePassage";
+import { highlightStorageKey } from "@/components/exam/passage-highlights";
+import type { ReviewRow } from "@/components/exam/review-model";
 
 import { ArrowLeft, ArrowRight, Bookmark, Check, Minus, X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
@@ -85,17 +88,30 @@ export function MockPrompt({ text }: { text: string }) {
   return <ExamText text={text} formatted />;
 }
 
-export function MockDesk({ section, questionId, board, children }: {
+const mockReviewRows = new Map<string, ReviewRow>();
+
+export function MockDesk({ section, questionId, board, children, attemptId, review = false }: {
   section: LearnerPaper[number] & { transcript?: string };
   questionId: string;
   board: ReactNode;
   children: ReactNode;
+  attemptId: string;
+  review?: boolean;
 }) {
   const position = section.questions.findIndex(question => question.id === questionId) + 1;
   const question = section.questions[position - 1];
   const questionMaterial = question?.type === "choice" ? question.material : undefined;
   const group = section.subjectGroups?.find(group => position >= group.first && position <= group.last);
   const split = Boolean(section.audio || section.passage || section.numberedLines || section.wordBank || section.supplementalPassage || section.sharedOptions || questionMaterial || group?.passage);
+  function passage(text: string) {
+    if (section.category === "LISTENING" || section.category === "WRITING") {
+      return <div className={styles.passage} lang="en"><MockPrompt text={text} /></div>;
+    }
+    const scope = `mock-${attemptId}-${section.id}`;
+    return <WorkspacePassage key={highlightStorageKey(scope, text)} passage={{ text, questionIds: [], formatted: true }}
+      highlightScope={scope} questions={[]} answers={{}} review={review ? mockReviewRows : undefined}
+      jump={() => {}} plainClassName={styles.passage} />;
+  }
   const content = <>
     <h2 className="text-base font-semibold">{section.title}</h2>
     {section.instructions ? <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">{section.instructions}</p> : null}
@@ -104,9 +120,9 @@ export function MockDesk({ section, questionId, board, children }: {
       <summary className="min-h-11 cursor-pointer content-center font-semibold">Bản chép lời</summary>
       <div lang="en" className="whitespace-pre-wrap text-sm leading-6">{section.transcript}</div>
     </details> : null}
-    {group?.passage ? <div className={styles.passage} lang="en"><MockPrompt text={group.passage} /></div> : null}
-    {section.passage ? <div className={styles.passage} lang="en"><MockPrompt text={section.passage} /></div> : null}
-    {questionMaterial ? <div className={styles.passage} lang="en"><MockPrompt text={questionMaterial} /></div> : null}
+    {group?.passage ? passage(group.passage) : null}
+    {section.passage ? passage(section.passage) : null}
+    {questionMaterial ? passage(questionMaterial) : null}
     {section.wordBank ? <table className="w-full border-collapse text-sm" aria-label="Ngân hàng từ">
       <tbody>{section.wordBank.map(row => <tr key={row.label}>
         <th scope="row" className="border border-line p-2 text-left">{row.label}</th>
@@ -120,7 +136,7 @@ export function MockDesk({ section, questionId, board, children }: {
       </li>)}
     </ol> : null}
     {section.supplementalPassage && (!section.subjectGroups || group?.last === section.questions.length)
-      ? <div className={styles.passage} lang="en"><MockPrompt text={section.supplementalPassage} /></div> : null}
+      ? passage(section.supplementalPassage) : null}
     {section.sharedOptions ? <dl className="grid gap-3 text-sm leading-relaxed" lang="en">
       {section.sharedOptions.map(option => <div key={option.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)]">
         <dt className="font-semibold">{option.id.toUpperCase()}</dt><dd>{option.text}</dd>

@@ -88,7 +88,8 @@ export function isReviewProgress(value: unknown): value is ReviewProgress {
   const { stage, dueAt, attempts } = value as Partial<Record<keyof ReviewProgress, unknown>>;
   return typeof stage === "number" && Number.isInteger(stage) && stage >= 0 && stage <= reviewIntervals.length &&
     typeof dueAt === "number" && Number.isSafeInteger(dueAt) && dueAt >= 0 && dueAt <= maxTimestamp &&
-    typeof attempts === "number" && Number.isSafeInteger(attempts) && attempts >= 1 && attempts <= maxAttempts;
+    typeof attempts === "number" && Number.isSafeInteger(attempts) && attempts >= 0 && attempts <= maxAttempts &&
+    (attempts > 0 || stage === 0);
 }
 
 export function sanitizeProgress(rows: unknown): Progress {
@@ -164,7 +165,8 @@ export function buildMatchGroups(steps: readonly PracticeStep[], random = Math.r
 export function partitionStudyDeck(items: readonly StudyItem[], progress: Progress, now: number) {
   const due = items.filter((item) => progress[item.id]?.dueAt <= now);
   const fresh = items.filter((item) => !progress[item.id]);
-  return { due, fresh, learned: items.length - fresh.length };
+  const learned = items.filter((item) => (progress[item.id]?.attempts ?? 0) > 0).length;
+  return { due, fresh, learned };
 }
 
 export function buildSession(items: readonly StudyItem[], progress: Progress, mode: Mode, now: number, random = Math.random) {
@@ -178,8 +180,8 @@ export function buildSession(items: readonly StudyItem[], progress: Progress, mo
   const card = (item: StudyItem): PracticeStep => ({ item, activity: "flashcard", gapIndex: 0 });
 
   if (mode === "review") {
-    const introduced = selected.filter((item) => !progress[item.id]);
-    const returning = selected.filter((item) => progress[item.id]);
+    const introduced = selected.filter((item) => attempts(item) === 0);
+    const returning = selected.filter((item) => attempts(item) > 0);
     return [
       ...introduced.map(card),
       ...returning.map((item) => recall(item, attempts(item) % 2 === 0 ? 0 : 1)),

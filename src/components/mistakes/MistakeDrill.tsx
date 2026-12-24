@@ -109,7 +109,7 @@ export function MistakeDrill({ category, level }: Pick<MistakeFilters, "category
         : <button type="submit" className="exam-submit btn btn-primary" disabled={pending}>{pending ? "Đang chấm…" : "Nộp bài"}</button>}
       result={review ? { score: review.score ?? 0, total: workspace.questions.length } : undefined}>
       {error ? <p role="alert" className="shrink-0 bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
-      <QuestionWorkspace questions={workspace.questions} passages={workspace.passages} answers={answers} review={review} initialReviewFilter="all"
+      <QuestionWorkspace questions={workspace.questions} passages={workspace.passages} answers={answers} review={review} initialReviewFilter="all" highlightScope="mistake-drill"
         renderReviewAction={({ question }) => {
           const item = grade?.items.find(item => item.id === question.id);
           return grade && item ? <>

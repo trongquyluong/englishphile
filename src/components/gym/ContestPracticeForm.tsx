@@ -159,6 +159,7 @@ export function ContestPracticeForm({ practice, practiceHref, fromWriting, signe
         </section>
       ) : (
         <QuestionWorkspace questions={questions} answers={displayAnswers} passages={passages} stimulus={stimulus} review={review} initialReviewFilter="all"
+          highlightScope={`gym-section-${practiceHref}`}
           renderReviewAction={({ question }) => {
             const accepted = grade?.items[question.id]?.accepted;
             return explanationAccess && (accepted?.type === "choice" || accepted?.type === "text") ? (

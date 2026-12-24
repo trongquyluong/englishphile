@@ -113,7 +113,7 @@ export function MockActive({
   </ul>;
 
   return <div className={styles.shell}>
-    <header className={styles.toolbar}>
+    <header className={styles.toolbar} data-mock-topbar>
       <h1 className="sr-only">{title}</h1>
       <p className={`${styles.toolbarTitle} truncate text-sm font-semibold sm:text-base`}>{section.title}</p>
       <div className={styles.utility}>
@@ -138,7 +138,7 @@ export function MockActive({
       {mockQuestionCoverageLabel(practice)} · {mockListeningCoverageLabel(practice)}
     </p> : null}
 
-    <MockDesk section={section} questionId={question.id} board={board}>
+    <MockDesk section={section} questionId={question.id} board={board} attemptId={attemptId}>
       <section className={styles.questionPanel} aria-labelledby="mock-active-question">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-semibold">Câu {number} <span className="font-normal text-ink-soft">· {question.type === "choice" && question.unscored ? "Không tính điểm" : `${formatMockPoints(question.points, scoreScale)} điểm`}</span></p>
