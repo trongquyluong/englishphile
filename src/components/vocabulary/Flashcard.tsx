@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
+import { PronunciationButtons } from "@/components/vocab/PronunciationButtons";
 import { kindLabels, meaningLanguage, vocabularyMeaning, type Outcome, type PracticeStep } from "@/lib/vocabulary/model";
 import styles from "./Flashcard.module.css";
 
@@ -13,6 +14,7 @@ export function Flashcard({ step, onGrade }: { step: PracticeStep; onGrade: (out
   const language = meaningLanguage(item);
   const meaning = vocabularyMeaning(item);
   const heading = useRef<HTMLHeadingElement>(null);
+  const card = useRef<HTMLElement>(null);
 
   useEffect(() => { heading.current?.focus(); }, []);
 
@@ -20,7 +22,7 @@ export function Flashcard({ step, onGrade }: { step: PracticeStep; onGrade: (out
   const topic = item.topic ? ` · ${item.topic}` : "";
 
   return (
-    <article className="space-y-3" aria-label="Thẻ từ vựng" onKeyDown={(event) => {
+    <article ref={card} className="space-y-3" aria-label="Thẻ từ vựng" onKeyDown={(event) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat || event.nativeEvent.isComposing) return;
       if (event.key === " " && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault();
@@ -54,6 +56,7 @@ export function Flashcard({ step, onGrade }: { step: PracticeStep; onGrade: (out
       </div>
       <p className="sr-only" role="status">{flipped ? <>Mặt sau. <span lang={language}>{meaning}</span></> : "Mặt trước."}</p>
       <div className="flex flex-wrap items-center gap-2">
+        <PronunciationButtons term={item.term} size="md" shortcutScope={card} />
         <button
           type="button"
           className={`btn ${flipped ? "btn-secondary" : "btn-primary"} rounded-lg`}

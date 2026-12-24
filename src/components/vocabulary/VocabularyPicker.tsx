@@ -1,5 +1,7 @@
 "use client";
 
+import { PronunciationButtons } from "@/components/vocab/PronunciationButtons";
+
 import { useDeferredValue, useEffect, useId, useMemo, useState } from "react";
 import { Check, Plus, Search, X } from "lucide-react";
 import { lexiconSize, loadLexicon, loadVocabularyPronunciations } from "@/lib/vocabulary/lexicon";
@@ -168,8 +170,8 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
             const active = selectedIds.has(item.id);
             const ipa = pronunciations ? vocabularyPronunciationForTerm(pronunciations, item.term) : null;
             return (
-              <li key={item.id}>
-                <button type="button" disabled={!active && selected.length >= sessionSize} className="flex min-h-[44px] w-full items-center justify-between gap-3 px-3 py-3.5 text-left enabled:hover:bg-panel-muted disabled:opacity-70" onClick={() => onSelect(item)} aria-pressed={active}>
+              <li key={item.id} className="flex flex-wrap items-center sm:flex-nowrap">
+                <button type="button" disabled={!active && selected.length >= sessionSize} className="flex min-h-[44px] min-w-0 flex-[1_1_15rem] items-center justify-between gap-3 px-3 py-3.5 text-left enabled:hover:bg-panel-muted disabled:opacity-70" onClick={() => onSelect(item)} aria-pressed={active}>
                   <span className="min-w-0">
                     <span className="block wrap-anywhere font-serif text-xl leading-tight font-semibold" lang="en">{item.term}</span>
                     {ipa ? <span className="block wrap-anywhere text-sm text-ink-soft">Anh–Mỹ {ipa}</span> : null}
@@ -182,6 +184,7 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
                     {active ? <Check className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
                   </span>
                 </button>
+                <PronunciationButtons term={item.term} className="px-3 pb-3 sm:pb-0" />
               </li>
             );
           })}

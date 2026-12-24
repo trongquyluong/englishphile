@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
+import { PronunciationButtons } from "@/components/vocab/PronunciationButtons";
 import { kindLabels, matchesAnswer, meaningLanguage, vocabularyMeaning, type Outcome, type PracticeStep } from "@/lib/vocabulary/model";
 
 type PracticeCardProps = {
@@ -22,6 +23,7 @@ export function PracticeCard({ step, onReview, onNext }: PracticeCardProps) {
   const [hint, setHint] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const card = useRef<HTMLElement>(null);
   const action = useRef<HTMLButtonElement>(null);
   const gap = item.gaps?.[gapIndex];
   const answers = gap?.answers ?? [item.term];
@@ -43,7 +45,7 @@ export function PracticeCard({ step, onReview, onNext }: PracticeCardProps) {
   }
 
   return (
-    <article className="overflow-hidden rounded-xl border border-line bg-panel">
+    <article ref={card} className="overflow-hidden rounded-xl border border-line bg-panel">
       <div className="border-b border-line bg-paper px-5 py-5 sm:px-8 sm:py-6">
         <p className="text-sm font-medium text-ink-soft">{item.level ?? "Chưa gắn mức"} · {kindLabels[item.kind]}{item.topic ? ` · ${item.topic}` : ""}</p>
         <h2 ref={heading} tabIndex={-1} className="section-title mt-2 w-fit scroll-mt-28 focus-visible:outline-accent">
@@ -73,6 +75,7 @@ export function PracticeCard({ step, onReview, onNext }: PracticeCardProps) {
                 ) : null}
                 {item.note ? <p className="text-sm leading-6 text-ink-soft">{item.note}</p> : null}
               </div>
+              <PronunciationButtons term={item.term} size="md" shortcutScope={card} />
               <button ref={action} type="button" className="btn btn-primary rounded-lg" onClick={onNext}>
                 Tiếp theo <ArrowRight className="size-4" aria-hidden="true" />
               </button>
