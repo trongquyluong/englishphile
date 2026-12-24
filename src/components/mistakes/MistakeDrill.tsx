@@ -11,13 +11,14 @@ import type { ReviewQuestion } from "@/components/exam/review-model";
 import { ChoiceOptions } from "@/components/questions/ChoiceOptions";
 import { QuestionCard } from "@/components/questions/QuestionCard";
 import type { DrillGrade, DrillStart } from "@/lib/mistakes/drill.server";
-import type { MistakeFilters } from "@/lib/mistakes/contracts";
+import type { DrillFilters } from "@/lib/mistakes/contracts";
+import { gymTaskRoute } from "@/lib/diagnostics/weakness-summary";
 import type { SubmissionResultPayload } from "@/lib/problem-types";
 
 const dates = new Intl.DateTimeFormat("vi-VN", { dateStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
 const exit = "/mistakes";
 
-export function MistakeDrill({ category, level }: Pick<MistakeFilters, "category" | "level">) {
+export function MistakeDrill({ category, level, taskType }: DrillFilters) {
   const [start, setStart] = useState<DrillStart>();
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [grade, setGrade] = useState<DrillGrade>();
@@ -31,7 +32,7 @@ export function MistakeDrill({ category, level }: Pick<MistakeFilters, "category
     const abort = new AbortController();
     fetch("/api/mistakes/drill", {
       method: "POST", headers: { "Content-Type": "application/json" }, signal: abort.signal,
-      body: JSON.stringify({ category, level }),
+      body: JSON.stringify({ category, level, taskType }),
     }).then(async response => {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
@@ -40,7 +41,7 @@ export function MistakeDrill({ category, level }: Pick<MistakeFilters, "category
       if (!abort.signal.aborted) setError(error instanceof TypeError ? "Hãy kiểm tra kết nối rồi thử lại." : error.message);
     });
     return () => abort.abort();
-  }, [category, level, reloadKey]);
+  }, [category, level, taskType, reloadKey]);
 
   const workspace = useMemo(() => {
     const passages = new Map<string, ExamPassage>();
@@ -94,9 +95,12 @@ export function MistakeDrill({ category, level }: Pick<MistakeFilters, "category
 
   if (!start?.session) return <section className="mx-auto w-full max-w-2xl space-y-4 py-8">
     <h1 className="page-title">Ôn lại câu sai</h1>
-    <p role="status" className="text-ink-soft">{error || (start ? "Chưa có câu đến hạn phù hợp với bộ lọc." : "Đang chọn câu đến hạn…")}</p>
+    <p role="status" className="text-ink-soft">{error || (taskType
+      ? (start ? "Bạn không còn câu đang theo dõi thuộc dạng này." : "Đang chọn câu theo dạng bài…")
+      : (start ? "Chưa có câu đến hạn phù hợp với bộ lọc." : "Đang chọn câu đến hạn…"))}</p>
     <div className="flex flex-wrap gap-2">
       <Link href={exit} className="btn btn-secondary">Về Sổ lỗi sai</Link>
+      {taskType && start ? <Link href={gymTaskRoute(taskType)} className="btn btn-primary">Chọn câu mới trong Gym</Link> : null}
       {error ? <button type="button" className="btn btn-primary" onClick={() => { setError(""); setReloadKey(value => value + 1); }}>Thử chọn lại</button> : null}
     </div>
   </section>;

@@ -24,7 +24,7 @@ function readScore(value: Prisma.JsonValue) {
   if (typeof score === "number" && typeof max === "number") return { score, max };
 }
 
-function reviewSavedPractice(entry: ProjectedPractice, saved: { paper: Prisma.JsonValue; answers: Prisma.JsonValue; result: Prisma.JsonValue }) {
+export function reviewSavedPractice(entry: ProjectedPractice, saved: { paper: Prisma.JsonValue; answers: Prisma.JsonValue; result: Prisma.JsonValue }) {
   const ref = readPracticeRef(saved.paper);
   const score = readScore(saved.result);
   if (ref?.practiceId !== entry.id || !score) return;

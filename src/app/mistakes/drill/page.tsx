@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Ôn lại câu sai", robots: { index
 
 export default async function MistakeDrillPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const [user, search] = await Promise.all([getCurrentUser(), searchParams]);
-  const parsed = drillFilters.safeParse({ category: search.category, level: search.level });
+  const parsed = drillFilters.safeParse({ category: search.category, level: search.level, taskType: search.taskType });
   const filters = parsed.success ? parsed.data : {};
   if (!user) return <MistakeSignIn next="/mistakes/drill" />;
-  return <MistakeDrill key={JSON.stringify(filters)} category={filters.category} level={filters.level} />;
+  return <MistakeDrill key={JSON.stringify(filters)} {...filters} />;
 }

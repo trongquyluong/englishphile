@@ -123,7 +123,7 @@ function taggedFormat(value: unknown, choices: Record<string, PracticeFormat>) {
   return typeof value === "string" && Object.hasOwn(choices, value) ? choices[value] : undefined;
 }
 
-function taskFormat(question: CatalogQuestion, skill: SkillType): PracticeFormat | undefined {
+export function taskFormat(question: CatalogQuestion, skill: SkillType): PracticeFormat | undefined {
   const metadata = record(question.metadata);
   const listening = record(metadata.listening);
   if (skill === "READING") {

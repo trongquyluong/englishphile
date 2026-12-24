@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { POST as AI } from "@/app/api/explanations/question/route";
+import { getWeaknessSummary } from "@/lib/diagnostics/weakness.server";
 import { toLearnerContestPractice } from "@/lib/gym/contest-projection";
 import { objectiveProjectionFixture } from "@/lib/gym/contest-projection.fixture";
 import { getContestPractice, getContestPracticeIndex } from "@/lib/gym/contest-projection.server";
@@ -123,7 +124,10 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("mistake notebook on
 
   it("keeps notebook rows, manual review actions and mutations private to their owner", async () => {
     actor.id = undefined;
-    expect((await GET(new Request(origin))).status).toBe(401);
+    const guestNotebook = await GET(new Request(origin));
+    expect(guestNotebook.status).toBe(200);
+    expect(await guestNotebook.json()).toMatchObject({ activeCount: 0, entries: [] });
+    expect(await (await drill(body({ taskType: "reading_comprehension" }))).json()).toEqual({ session: null, questions: [] });
     actor.id = other;
     expect(await (await GET(new Request(origin))).json()).toMatchObject({ activeCount: 0, entries: [] });
     const params = { params: Promise.resolve({ id: ownerEntryId }) };
@@ -145,6 +149,24 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("mistake notebook on
     expect(await prisma.mistakeEntry.findUnique({ where })).toMatchObject({ wrongCount: 0, status: "ACTIVE" });
     expect((await manual(false)).status).toBe(200);
     expect(await prisma.mistakeEntry.findUnique({ where })).toMatchObject({ status: "ARCHIVED" });
+  });
+
+  it("counts only the owner's completed responses and respects the attempt window", async () => {
+    const now = new Date();
+    const [all, recent, stranger, guest] = await Promise.all([
+      getWeaknessSummary(user, "all", now),
+      getWeaknessSummary(user, "30d", new Date(now.getTime() + 31 * day)),
+      getWeaknessSummary(other),
+      getWeaknessSummary(undefined),
+    ]);
+    expect(all.totalObjectiveAttempted).toBe(3);
+    expect(all.buckets).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: "reading_comprehension", attemptedCount: 2, correctCount: 0 }),
+      expect.objectContaining({ key: "lexico_grammar_other", attemptedCount: 1, correctCount: 1 }),
+    ]));
+    expect(recent).toMatchObject({ totalObjectiveAttempted: 0, totalActiveMistakes: all.totalActiveMistakes });
+    expect(stranger).toEqual(guest);
+    expect(guest.buckets).toEqual([]);
   });
 
   it("starts ten due questions without keys, rejects another user's token, and applies the schedule once", async () => {
@@ -199,5 +221,17 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("mistake notebook on
     expect(await (await ask()).json()).toMatchObject({ cached: true });
     actor.id = other;
     expect((await ask(firstCorrect.receipt)).status).toBe(404);
+  });
+
+  it("allows an owner to review upcoming active mistakes of the requested type only", async () => {
+    actor.id = user;
+    const nextReviewAt = new Date(Date.now() + 10 * day);
+    await prisma.mistakeEntry.updateMany({ where: { userId: user, status: "ACTIVE" }, data: { nextReviewAt } });
+    expect((await startMistakeDrill(user, {})).questions).toEqual([]);
+    expect((await startMistakeDrill(user, { taskType: "reading_comprehension" })).questions.length).toBeGreaterThan(0);
+    const taking = await (await drill(body({ taskType: "word_formation" }))).json();
+    expect(taking.questions).toHaveLength(2);
+    expect(JSON.stringify(taking)).not.toMatch(/"key"|"variants"|"explanation"|examOrigin/);
+    expect((await submit(body({ session: taking.session, answers: {} }))).status).toBe(200);
   });
 });

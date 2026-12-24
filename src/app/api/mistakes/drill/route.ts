@@ -9,5 +9,5 @@ export async function POST(request: Request) {
     return filters.success
       ? mistakeResponse(await startMistakeDrill(userId, filters.data))
       : mistakeResponse({ error: "Bộ lọc lượt ôn không hợp lệ." }, 400);
-  }, true);
+  }, true, () => mistakeResponse({ session: null, questions: [] }));
 }
