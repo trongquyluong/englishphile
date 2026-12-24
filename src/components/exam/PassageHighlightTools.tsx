@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PronunciationButtons } from "@/components/vocab/PronunciationButtons";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { normalizeVocabularyQuery, vocabularyField, vocabularyPronunciation, type VocabularyLookup, type VocabularyLookupItem } from "@/lib/vocabulary/lookup";
 import { isLevel } from "@/lib/vocabulary/model";
@@ -20,10 +21,13 @@ export function VocabularyDetails({ item }: { item: VocabularyLookupItem }) {
       <strong lang="en" className="min-w-0">{item.term}</strong>
       {isLevel(item.level) ? <span className="text-xs text-ink-soft">{item.level}</span> : null}
     </p>
-    {pronunciation || partOfSpeech ? <p className="flex flex-wrap gap-x-2 text-xs text-ink-soft">
-      {pronunciation ? <span>Anh–Mỹ {pronunciation}</span> : null}
-      {partOfSpeech ? <span lang="en">{partOfSpeech}</span> : null}
-    </p> : null}
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
+      {pronunciation || partOfSpeech ? <p className="flex min-w-0 flex-wrap gap-x-2 text-xs text-ink-soft wrap-anywhere">
+        {pronunciation ? <span>Anh–Mỹ {pronunciation}</span> : null}
+        {partOfSpeech ? <span lang="en">{partOfSpeech}</span> : null}
+      </p> : null}
+      <PronunciationButtons term={item.term} />
+    </div>
     {meaning ? <p lang={item.meaningLanguage} className="leading-relaxed">{meaning}</p> : null}
     {!meaning || item.meaningLanguage !== "vi" ? <p className="text-xs text-ink-soft">Chưa có nghĩa tiếng Việt.</p> : null}
   </>;
