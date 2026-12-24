@@ -14,10 +14,11 @@ export type ExplanationAccess = z.infer<typeof reviewAccess>;
 export type ExplanationRequest = z.infer<typeof explanationRequest>;
 
 const shortText = (max: number) => z.string().min(1).max(max);
+export const distractorReason = shortText(220);
 
 export const explanationSchema = z.strictObject({
   summary: shortText(650),
-  distractors: z.array(z.strictObject({ choiceId: questionId, reason: shortText(220) })).max(20),
+  distractors: z.array(z.strictObject({ choiceId: questionId, reason: distractorReason })).max(20),
   takeaway: shortText(350),
   evidenceQuote: shortText(240).nullable(),
 });
