@@ -60,7 +60,7 @@ export default async function ContestResultPage({ params, searchParams }: PagePr
   const personalBest = result && attempt.status !== "NEEDS_REVIEW"
     ? await getContestPersonalBestForAttempt(user.id, contest.id, attempt.id) : null;
 
-  return <ContestReviewWorkspace title={contest.title} slug={contest.slug}
+  return <ContestReviewWorkspace title={contest.title} slug={contest.slug} attemptId={attempt.id}
     score={attempt.score ?? result?.score ?? 0} total={attempt.total ?? result?.total ?? 0}
     timeSpent={attempt.timeSpentSeconds} submittedAt={submittedAt.toLocaleString("vi-VN")}
     status={contestAttemptStatusLabels[attempt.status]}

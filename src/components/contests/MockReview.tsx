@@ -113,7 +113,7 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review, s
   });
 
   return <div data-mock-room="active" className={styles.shell}>
-    <header className={styles.toolbar}>
+    <header className={styles.toolbar} data-mock-topbar>
       <Link href={href} prefetch={false} className={styles.secondary} aria-label="Về kết quả"><ArrowLeft size={16} /><span className="hidden sm:inline">Kết quả</span></Link>
       <h1 className={`${styles.toolbarTitle} text-sm font-semibold sm:text-base`} title={review.title}>Xem lại bài</h1>
       <button type="button" className={`${styles.secondary} ${styles.mobileBoard}`} onClick={() => setBoardOpen(true)}><LayoutGrid size={16} /> Bảng câu hỏi</button>
@@ -130,7 +130,7 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review, s
       const Icon = statusIcons[status];
       const board = <QuestionBoard entries={entries} current={current} onJump={jump} review />;
       return <>
-        <MockDesk section={current.section} questionId={current.id} board={board}>
+        <MockDesk section={current.section} questionId={current.id} board={board} attemptId={attempt} review>
           <section className={styles.questionPanel}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold">Câu {current.number}</p>

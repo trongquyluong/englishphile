@@ -5,7 +5,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { vocabularyCatalogIds } from "./catalog.server";
 import { prisma } from "@/lib/prisma";
 import {
-  getUserVocabularyProgress, getUserVocabularySummary, InvalidVocabularyProgress, syncUserVocabularyProgress,
+  enqueueVocabularyItem, getUserVocabularyProgress, getUserVocabularySummary, InvalidVocabularyProgress, syncUserVocabularyProgress,
+  vocabularyItemIsTracked,
 } from "./progress-service";
 
 const databaseName = "englishphile_vocabulary_srs_test";
@@ -82,6 +83,20 @@ describe.skipIf(process.env.RUN_VOCABULARY_POSTGRES_INTEGRATION !== "1")("vocabu
     ]);
     expect((await getUserVocabularyProgress(owner)).progress[itemId]).toEqual({ stage: 0, attempts: 7, dueAt: now + 2 * hour });
     expect(await prisma.userVocabularyProgress.count({ where: { userId: owner, itemId } })).toBe(1);
+  });
+
+  it("enqueues a reference entry once and leaves its later review history intact", async () => {
+    const itemId = vocabularyCatalogIds.at(-1)!;
+    const outcomes = await Promise.all([enqueueVocabularyItem(owner, itemId), enqueueVocabularyItem(owner, itemId)]);
+    expect(outcomes.map(({ alreadyExisted }) => alreadyExisted).sort()).toEqual([false, true]);
+    expect(await vocabularyItemIsTracked(peer, itemId)).toBe(false);
+    expect((await getUserVocabularyProgress(owner)).progress[itemId]).toMatchObject({ attempts: 0, stage: 0, dueAt: expect.any(Number) });
+    const reviewed = { itemId, stage: 2, attempts: 1, dueAt: now + hour };
+    expect((await syncUserVocabularyProgress(owner, [reviewed])).synced).toBe(1);
+    const where = { userId_itemId: { userId: owner, itemId } };
+    const before = await prisma.userVocabularyProgress.findUnique({ where });
+    expect(await enqueueVocabularyItem(owner, itemId)).toEqual({ alreadyExisted: true });
+    expect(await prisma.userVocabularyProgress.findUnique({ where })).toEqual(before);
   });
 
   it("validates callers even when syncing outside the route", async () => {

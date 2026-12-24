@@ -71,7 +71,8 @@ export function QuestionRenderer({ questions, problem, questionType, answers, on
   }
   const readingDirections = [...new Set(questions.flatMap(({ readingTask }) => readingTask?.directions ? [readingTask.directions] : []))];
   const cards = <QuestionCards questions={questions} problem={problem} questionType={questionType} answers={answers} onChange={onChange} disabled={disabled} />;
-  return problem ? <QuestionWorkspace questions={questions} answers={answers} passages={collectPassages(questions)} notice={instruction}>{readingDirections.map((direction) => <p key={direction} className="px-3 text-sm leading-6 text-ink-soft">{direction}</p>)}{cards}</QuestionWorkspace> : cards;
+  return problem ? <QuestionWorkspace questions={questions} answers={answers} passages={collectPassages(questions)}
+    highlightScope={`gym-${problem.id}`} notice={instruction}>{readingDirections.map((direction) => <p key={direction} className="px-3 text-sm leading-6 text-ink-soft">{direction}</p>)}{cards}</QuestionWorkspace> : cards;
 }
 
 function QuestionCards({ questions, problem, questionType, answers, onChange, disabled }: Props) {

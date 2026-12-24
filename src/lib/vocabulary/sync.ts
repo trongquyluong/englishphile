@@ -15,7 +15,7 @@ export function reviewIsNewer(local: ReviewProgress, remote: ReviewProgress | un
 export function diffProgressToSync(local: unknown, remote: unknown): VocabularyProgressEntry[] {
   const valid = sanitizeProgress(remote);
   return Object.entries(sanitizeProgress(local)).flatMap(([itemId, row]) =>
-    reviewIsNewer(row, valid[itemId]) ? [{ itemId, ...row }] : [],
+    row.attempts > 0 && reviewIsNewer(row, valid[itemId]) ? [{ itemId, ...row }] : [],
   );
 }
 
@@ -47,7 +47,7 @@ export function parseVocabularySyncEntries(entries: unknown): VocabularyProgress
   const ids = new Set<string>();
   const parsed: VocabularyProgressEntry[] = [];
   for (const row of entries) {
-    if (!isReviewProgress(row) || !("itemId" in row) || !isVocabularyItemId(row.itemId) ||
+    if (!isReviewProgress(row) || row.attempts === 0 || !("itemId" in row) || !isVocabularyItemId(row.itemId) ||
       Object.keys(row).length !== 4 || ids.has(row.itemId)) return null;
     const { itemId, stage, dueAt, attempts } = row;
     ids.add(itemId);

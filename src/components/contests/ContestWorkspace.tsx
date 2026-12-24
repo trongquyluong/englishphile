@@ -32,12 +32,13 @@ export function ContestQuestion({ item, siblings, prompt, choice, children }: {
   );
 }
 
-export function ContestQuestionWorkspace({ questions, passages, notice, listening, children }: {
+export function ContestQuestionWorkspace({ questions, passages, notice, listening, children, highlightScope }: {
   questions: ExamQuestion[];
   passages: ExamPassage[];
   notice?: ReactNode;
   listening?: ListeningPresentationDTO;
   children: ReactNode;
+  highlightScope?: string;
 }) {
   const answers = useContext(ContestAnswers);
   if (listening) {
@@ -50,7 +51,7 @@ export function ContestQuestionWorkspace({ questions, passages, notice, listenin
       )} />
     );
   }
-  return <QuestionWorkspace questions={questions} answers={answers} passages={passages} notice={notice}>{children}</QuestionWorkspace>;
+  return <QuestionWorkspace questions={questions} answers={answers} passages={passages} notice={notice} highlightScope={highlightScope}>{children}</QuestionWorkspace>;
 }
 
 function ContestSubmitButton() {

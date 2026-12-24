@@ -33,7 +33,7 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
   if (hasTimedMock(lookup)) redirect(`/contests/${lookup.slug}/mock`);
   let contest: ContestWithProblems = lookup;
 
-  let renderedAtMs = Date.now();
+  let renderedAtMs = new Date().getTime();
   // Admin preview renders the candidate view without an attempt; nothing is saved.
   let attempt: ContestAttempt | null = null;
   let deadline: Date | null = null;
@@ -99,12 +99,12 @@ export default async function ContestStartPage({ params, searchParams }: PagePro
     ...contest.problems.map((contestProblem, index) => ({
       id: `problem-${contestProblem.id}`,
       title: contestProblem.problem.title,
-      content: <ProblemSection contestProblem={contestProblem} problemIndex={index} questionOffset={offsets[index]} />,
+      content: <ProblemSection contestProblem={contestProblem} problemIndex={index} questionOffset={offsets[index]} attemptId={attempt?.id} />,
     })),
     ...contest.sections.map((section, index) => ({
       id: `section-${section.id}`,
       title: section.title,
-      content: <BuilderSection section={section} globalQuestionOffset={offsets[contest.problems.length + index]} />,
+      content: <BuilderSection section={section} globalQuestionOffset={offsets[contest.problems.length + index]} attemptId={attempt?.id} />,
     })),
   ];
 

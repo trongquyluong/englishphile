@@ -10,6 +10,7 @@ import { isAnswered, type ExamPassage } from "./exam-questions";
 import { ResizableSplitPane } from "./ResizableSplitPane";
 import { buildReviewRows, nextMistake, reviewStatusLabels, type ReviewFilter, type ReviewQuestion, type ReviewRow } from "./review-model";
 import { WorkspacePassage } from "./WorkspacePassage";
+import { highlightStorageKey } from "./passage-highlights";
 
 type ReviewState = {
   result: SubmissionResultPayload;
@@ -21,7 +22,7 @@ type ReviewState = {
 const emptyReviewState: Omit<ReviewState, "result"> = { overrides: {} };
 
 export function QuestionWorkspace({
-  questions, answers, passages = [], stimulus, children, notice, review, initialReviewFilter, renderReviewAction,
+  questions, answers, passages = [], stimulus, children, notice, review, initialReviewFilter, renderReviewAction, highlightScope,
 }: {
   questions: ReviewQuestion[];
   answers: AnswerMap;
@@ -32,6 +33,7 @@ export function QuestionWorkspace({
   review?: SubmissionResultPayload | null;
   initialReviewFilter?: ReviewFilter;
   renderReviewAction?: (row: ReviewRow) => ReactNode;
+  highlightScope?: string;
 }) {
   const [takingView, setTakingView] = useState<"passage" | "questions">("passage");
   const [reviewView, setReviewView] = useState<{ result: SubmissionResultPayload; view: "passage" | "questions" }>();
@@ -147,6 +149,11 @@ export function QuestionWorkspace({
     return <div className="exam-fill mx-auto flex w-full max-w-3xl flex-col px-3 pt-2 pb-3 sm:px-4">{questionContent}</div>;
   }
 
+  function renderPassage(passage: ExamPassage) {
+    return <WorkspacePassage key={`${highlightStorageKey(highlightScope ?? "", passage.text)}:${Boolean(review)}`}
+      passage={passage} questions={questions} answers={answers} review={review ? byId : undefined} jump={jump} highlightScope={highlightScope} />;
+  }
+
   return (
     <ResizableSplitPane
       mobileView={mobileView === "questions" ? "questions" : "passage"}
@@ -157,12 +164,11 @@ export function QuestionWorkspace({
         <>
           {notice ? <div className="shrink-0">{notice}</div> : null}
           {passages.length === 1 && !stimulus ? (
-            <WorkspacePassage passage={passages[0]} questions={questions} answers={answers} review={review ? byId : undefined} jump={jump} />
+            renderPassage(passages[0])
           ) : (
             <div className="exam-scroll min-h-0 divide-y divide-line">
               {stimulus}
-              {passages.map((passage) => <WorkspacePassage key={passage.questionIds[0]} passage={passage} questions={questions}
-                answers={answers} review={review ? byId : undefined} jump={jump} />)}
+              {passages.map(renderPassage)}
             </div>
           )}
         </>

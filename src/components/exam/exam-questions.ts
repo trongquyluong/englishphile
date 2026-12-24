@@ -88,6 +88,7 @@ export function splitRemovedParagraphs(text: string) {
   if (!entries.every((entry, index) => paragraphText.slice(entry.index + entry[0].length, entries[index + 1]?.index).trim())) return null;
   const paragraphs = entries.map((entry, index) => ({
     label: letters[index],
+    start: start + heading[0][0].length + entry.index + entry[0].search(/\S/),
     source: paragraphText.slice(entry.index, entries[index + 1]?.index).trim(),
     text: paragraphText.slice(entry.index + entry[0].length, entries[index + 1]?.index).trim(),
   }));

@@ -415,7 +415,8 @@ export function ProblemClient({ problem, displayTitle, backHref, history, isAuth
         </MockDialog>
       ) : null}
       {result ? (
-        <QuestionWorkspace notice={<h2 className="sr-only">Kết quả và Lời giải</h2>} questions={reviewQuestions} answers={{}} passages={collectPassages(reviewQuestions)} review={result} />
+        <QuestionWorkspace notice={<h2 className="sr-only">Kết quả và Lời giải</h2>} questions={reviewQuestions} answers={{}} passages={collectPassages(reviewQuestions)}
+          highlightScope={`gym-${problem.id}`} review={result} />
       ) : reviewOnly ? null : (
         <>
           {serverTimer && !expired && !timedBlocked && timed.status === "offline" ? (
