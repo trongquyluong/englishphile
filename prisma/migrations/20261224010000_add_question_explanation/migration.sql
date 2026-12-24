@@ -1,3 +1,5 @@
+BEGIN;
+
 CREATE TABLE "QuestionExplanation" (
     "id" TEXT NOT NULL,
     "paperSlug" TEXT NOT NULL,
@@ -19,3 +21,5 @@ CREATE UNIQUE INDEX "QuestionExplanation_paperSlug_questionId_contentHash_locale
 ON "QuestionExplanation"("paperSlug", "questionId", "contentHash", "locale");
 
 CREATE INDEX "QuestionExplanation_paperSlug_sectionId_idx" ON "QuestionExplanation"("paperSlug", "sectionId");
+
+COMMIT;
