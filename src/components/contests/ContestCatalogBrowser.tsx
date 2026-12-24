@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Search, X } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -21,6 +22,12 @@ type Props = {
 };
 
 const number = new Intl.NumberFormat("vi-VN");
+const progressOptions = [
+  { value: "", label: "Tất cả" },
+  { value: "todo", label: "Chưa làm" },
+  { value: "in_progress", label: "Đang làm" },
+  { value: "completed", label: "Đã làm" },
+] as const;
 
 function CatalogSelect({ label, value, onChange, children, className = "" }: {
   label: string;
@@ -116,6 +123,11 @@ export function ContestCatalogBrowser({ level, entries, initialFilters, progress
 
   const sessions = useMemo(() => [...new Set(entries.flatMap(entry => entry.session ? [entry.session] : []))].sort().reverse(), [entries]);
   const visible = useMemo(() => filterContestCatalog(entries, filters), [entries, filters]);
+  const tracked = progressAvailable ? entries.filter(entry => entry.progress !== null) : [];
+  const completed = tracked.filter(entry => entry.progress === "completed").length;
+  const quickPick = progressAvailable
+    ? visible.find(entry => entry.progress === "todo" && !entry.privateContest && entry.primary.intent === "start")
+    : undefined;
   const filtered = hasContestCatalogFilters(filters);
   const canReset = filtered || filters.sort !== "latest";
   const grouped = filters.sort === "session" && normalizeContestSearch(filters.q).split(" ").length < 3;
@@ -137,7 +149,7 @@ export function ContestCatalogBrowser({ level, entries, initialFilters, progress
               <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden="true" />
               <input id={searchId} ref={searchInput} value={filters.q} inputMode="search" maxLength={160} autoComplete="off"
                 className="field min-h-11 w-full bg-panel py-2 pr-12 pl-9 text-base font-normal text-foreground xl:text-sm"
-                aria-keyshortcuts="/" placeholder="Tìm theo tỉnh, trường, năm học..."
+                aria-keyshortcuts="/" placeholder="Tỉnh, trường, năm học…"
                 onCompositionStart={() => { composing.current = true; clearTimeout(timeout.current); }}
                 onCompositionEnd={event => { composing.current = false; updateFilters({ ...latest.current, q: event.currentTarget.value }, 150); }}
                 onChange={event => updateFilters({ ...latest.current, q: event.target.value }, 150)} />
@@ -153,7 +165,7 @@ export function ContestCatalogBrowser({ level, entries, initialFilters, progress
             {contestTabs.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
           </CatalogSelect>
         </div>
-        <div className={`grid min-w-0 grid-cols-2 gap-3 ${progressAvailable ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
+        <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
           <CatalogSelect label="Loại đề" value={filters.kind} onChange={value => selectFilter("kind", value)}>
             <option value="">Tất cả</option>
             <option value="CHUYEN">Chuyên Anh</option>
@@ -164,14 +176,6 @@ export function ContestCatalogBrowser({ level, entries, initialFilters, progress
             {filters.session && !sessions.includes(filters.session) ? <option hidden value={filters.session}>{filters.session.replace("-", "–")}</option> : null}
             {sessions.map(session => <option key={session} value={session}>{session.replace("-", "–")}</option>)}
           </CatalogSelect>
-          {progressAvailable ? (
-            <CatalogSelect label="Trạng thái của tôi" value={filters.progress} onChange={value => selectFilter("progress", value)}>
-              <option value="">Tất cả</option>
-              <option value="todo">Chưa làm</option>
-              <option value="in_progress">Đang làm dở</option>
-              <option value="completed">Đã làm</option>
-            </CatalogSelect>
-          ) : null}
           <CatalogSelect label="Cấu trúc đề" value={filters.format} onChange={value => selectFilter("format", value)} className="col-span-2 lg:col-span-1">
             <option value="">Mọi cấu trúc</option>
             <option value="auto">100% chấm tự động</option>
@@ -186,13 +190,38 @@ export function ContestCatalogBrowser({ level, entries, initialFilters, progress
             <option value="duration">Thời lượng (ngắn → dài)</option>
           </CatalogSelect>
         </div>
+        {progressAvailable ? (
+          <div role="group" aria-labelledby={`${searchId}-progress`} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2">
+            <span id={`${searchId}-progress`} className="text-xs font-semibold text-ink-soft">Trạng thái của tôi</span>
+            <div className="flex flex-wrap gap-1.5">
+              {progressOptions.map(({ value, label }) => (
+                <button key={value} type="button" aria-pressed={filters.progress === value}
+                  className="btn btn-sm btn-secondary min-h-11 rounded-full px-3 text-xs aria-pressed:bg-accent aria-pressed:text-on-accent aria-pressed:shadow-none"
+                  onClick={() => selectFilter("progress", value)}>{label}</button>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
 
-      <div className="flex min-h-11 flex-wrap items-center gap-x-3">
-        <p role="status" className="text-sm text-ink-soft tabular-nums">
-          {filtered ? `Hiển thị ${number.format(visible.length)} / ${number.format(entries.length)} đề` : `${number.format(entries.length)} đề`}
-        </p>
-        {canReset ? <button type="button" onClick={reset} className="btn btn-sm btn-ghost text-accent-strong">Xóa bộ lọc</button> : null}
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p role="status" className="text-sm text-ink-soft tabular-nums">
+            {filtered ? `Hiển thị ${number.format(visible.length)} / ${number.format(entries.length)} đề` : `Hiển thị ${number.format(visible.length)} đề`}
+          </p>
+          {progressAvailable ? (
+            <p className="text-sm text-ink-soft tabular-nums">
+              Đã hoàn thành {number.format(completed)}/{number.format(tracked.length)} đề{tracked.length < entries.length ? " có theo dõi tiến độ" : ""}
+            </p>
+          ) : null}
+        </div>
+        {canReset || quickPick ? (
+          <div className="flex max-w-full flex-wrap items-center gap-2">
+            {canReset ? <button type="button" onClick={reset} className="btn btn-sm btn-ghost min-h-11 text-accent-strong">Xóa bộ lọc</button> : null}
+            {quickPick ? <Link href={quickPick.primary.href} prefetch={false} onNavigate={preserveFiltersOnDeparture}
+              className="btn btn-sm btn-secondary min-h-11">Chọn nhanh 1 đề chưa làm</Link> : null}
+          </div>
+        ) : null}
       </div>
 
       {visible.length ? (
