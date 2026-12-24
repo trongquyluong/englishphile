@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -97,7 +97,11 @@ describe("Listening review registry exporter", () => {
 
   it("executes the exact silent package help command with no banner or stderr despite an inert registry environment value", async () => {
     const result = await new Promise<{ code: number | null; stdout: string; stderr: string }>((resolveRun, reject) => {
-      const child = spawn("cmd.exe", ["/d", "/s", "/c", "npm.cmd run --silent review:listening:export -- --help"], {
+      const args = ["run", "--silent", "review:listening:export", "--", "--help"];
+      const [command, commandArgs] = process.platform === "win32"
+        ? ["cmd.exe", ["/d", "/s", "/c", ["npm.cmd", ...args].join(" ")]]
+        : ["npm", args];
+      const child = spawn(command, commandArgs, {
         cwd: process.cwd(),
         env: { ...process.env, NODE_ENV: "test", LISTENING_REVIEW_EXPORT_TEST_REGISTRY: Buffer.from(registry).toString("base64") },
       });
@@ -162,7 +166,7 @@ describe("Listening review registry exporter", () => {
     const fileSystem = {
       ...native,
       realpath: async (path: Parameters<typeof native.realpath>[0]) => {
-        if (String(path).endsWith("\\docs")) throw failure;
+        if (basename(String(path)) === "docs") throw failure;
         return native.realpath(path);
       },
     } as unknown as NonNullable<Parameters<typeof runListeningReviewRegistryExport>[1]["fileSystem"]>;

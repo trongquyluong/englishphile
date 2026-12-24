@@ -7,26 +7,29 @@ import { MockPrompt } from "@/components/contests/MockDesk";
 import { MockQuestionInput } from "@/components/contests/MockQuestionInput";
 import { ExamShell } from "@/components/exam/ExamShell";
 import { QuestionWorkspace } from "@/components/exam/QuestionWorkspace";
+import { QuestionExplanationPanel } from "@/components/exam/QuestionExplanationPanel";
 import { usedOptions } from "@/components/exam/exam-questions";
 import { QuestionCard } from "@/components/questions/QuestionCard";
 import { ChoiceOptions } from "@/components/questions/ChoiceOptions";
 import { contestPracticeReview, contestPracticeWorkspace } from "@/lib/gym/contest-practice-workspace";
 import type { LearnerContestPractice } from "@/lib/gym/contest-projection";
 import type { ContestPracticeGrade } from "@/lib/gym/contest-practice-grading.server";
+import type { ExplanationAccess } from "@/lib/explanations/contracts";
 import { catalogHref, formatPracticeScore } from "@/lib/gym/catalog";
 import type { MockAnswers } from "@/lib/timed-mock/paper";
 import { answerProgress } from "@/lib/timed-mock/progress";
 import { getSafeSessionStorage } from "@/lib/writing-draft";
-export function ContestPracticeForm({ practice, practiceHref, fromWriting, signedIn, draftKey, initialGrade, previousScore, submit, history }: {
+export function ContestPracticeForm({ practice, practiceHref, fromWriting, signedIn, draftKey, initialGrade, initialExplanationAccess, previousScore, submit, history }: {
   practice: LearnerContestPractice;
   practiceHref: string;
   fromWriting: boolean;
   signedIn: boolean;
   draftKey: string;
   initialGrade?: ContestPracticeGrade;
+  initialExplanationAccess?: ExplanationAccess;
   history?: ReactNode;
   previousScore?: { score: number; max: number };
-  submit: (token: string, answers: MockAnswers) => Promise<{ error?: string; grade?: ContestPracticeGrade; saved?: boolean }>;
+  submit: (token: string, answers: MockAnswers) => Promise<{ error?: string; grade?: ContestPracticeGrade; saved?: boolean; explanationAccess?: ExplanationAccess }>;
 }) {
   const { title, section, level, format, bank } = practice;
   const base = fromWriting ? "/gym/writing" : "/gym/" + bank;
@@ -34,6 +37,7 @@ export function ContestPracticeForm({ practice, practiceHref, fromWriting, signe
   const router = useRouter();
   const [answers, setAnswers] = useState<MockAnswers>({});
   const [grade, setGrade] = useState(initialGrade);
+  const [explanationAccess, setExplanationAccess] = useState(initialExplanationAccess);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -94,8 +98,13 @@ export function ContestPracticeForm({ practice, practiceHref, fromWriting, signe
       if (result.grade) {
         try { getSafeSessionStorage(window)?.removeItem(draftKey); } catch { /* The grade has already been returned. */ }
         setGrade(result.grade);
+        setExplanationAccess(result.explanationAccess);
         setSaved(Boolean(result.saved));
-        if (result.saved) router.refresh();
+        if (result.saved) {
+          const url = new URL(practiceHref, window.location.origin);
+          url.searchParams.set("submission", token);
+          router.replace(url.pathname + url.search, { scroll: false });
+        }
         requestAnimationFrame(() => resultHeading.current?.focus());
       } else setError(result.error ?? "Chưa thể chấm bài. Hãy thử nộp lại.");
     } catch {
@@ -130,10 +139,10 @@ export function ContestPracticeForm({ practice, practiceHref, fromWriting, signe
       result={result && { score: result.score, total: result.max, label: score ? `${score} điểm` : undefined }}
       headingRef={resultHeading}
       action={
-        initialGrade || previousScore ? <Link className="exam-submit btn btn-secondary" href={practiceHref}>Làm lại bài</Link>
+        initialGrade || previousScore || saved ? <Link className="exam-submit btn btn-secondary" href={practiceHref}>Làm lại bài</Link>
           : grade ? <button type="button" className="exam-submit btn btn-secondary" onClick={() => {
             submissionToken.current = null;
-            setAnswers({}); setGrade(undefined); setError(""); setSaved(false);
+            setAnswers({}); setGrade(undefined); setExplanationAccess(undefined); setError(""); setSaved(false);
             requestAnimationFrame(() => resultHeading.current?.focus());
           }}>Làm lại bài</button>
             : <button className="exam-submit btn btn-primary" type="submit" disabled={pending}>{pending ? "Đang chấm…" : "Nộp bài"}</button>
@@ -148,6 +157,12 @@ export function ContestPracticeForm({ practice, practiceHref, fromWriting, signe
         </section>
       ) : (
         <QuestionWorkspace questions={questions} answers={displayAnswers} passages={passages} stimulus={stimulus} review={review} initialReviewFilter="all"
+          renderReviewAction={({ question }) => {
+            const accepted = grade?.items[question.id]?.accepted;
+            return explanationAccess && (accepted?.type === "choice" || accepted?.type === "text") ? (
+              <QuestionExplanationPanel key={question.id} access={explanationAccess} questionId={question.id} signInNext={practiceHref} />
+            ) : null;
+          }}
           notice={section.instructions ? <p lang="en" className="whitespace-pre-line px-3 py-2 text-sm leading-6"><MockPrompt text={section.instructions} /></p> : null}>
           {section.questions.map((question, index) => {
             const group = section.groups?.find(group => group.first === index + 1);

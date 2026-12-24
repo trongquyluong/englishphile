@@ -1,7 +1,7 @@
 "use client";
 
 import { BookOpen, Check, ChevronDown, CircleHelp, Minus, X } from "lucide-react";
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { ChoiceOptions } from "@/components/questions/ChoiceOptions";
 import { ListeningTranscriptCard } from "@/components/questions/ListeningTranscriptCard";
 import { ScoreSummary } from "./ScoreSummary";
@@ -21,12 +21,13 @@ const answerLabels: Record<string, string> = {
   essay: "Bài viết",
 };
 
-export function SubmissionResult({ result, rows, isExpanded, toggleExplanation, gym }: {
+export function SubmissionResult({ result, rows, isExpanded, toggleExplanation, gym, renderReviewAction }: {
   result: SubmissionResultPayload;
   gym?: boolean;
   rows?: ReviewRow[];
   isExpanded?: (row: ReviewRow) => boolean;
   toggleExplanation?: (row: ReviewRow) => void;
+  renderReviewAction?: (row: ReviewRow) => ReactNode;
 }) {
   const displayed = rows ?? buildReviewRows(result, []);
 
@@ -34,7 +35,8 @@ export function SubmissionResult({ result, rows, isExpanded, toggleExplanation, 
     <>
       {gym && !rows ? <ScoreSummary result={result} gym /> : null}
       {displayed.map((row) => <ReviewedQuestion key={row.question.id} row={row}
-        expanded={isExpanded?.(row) ?? row.status !== "correct"} onToggle={toggleExplanation ? () => toggleExplanation(row) : undefined} />)}
+        expanded={isExpanded?.(row) ?? row.status !== "correct"} onToggle={toggleExplanation ? () => toggleExplanation(row) : undefined}
+        action={renderReviewAction?.(row)} />)}
       {displayed.length === 0 ? <p className="rounded-lg bg-panel p-3 text-sm text-ink-soft">Không có câu hỏi trong mục này.</p> : null}
       {result.listeningTranscripts.length > 0 ? (
         <div className="grid gap-2">
@@ -47,7 +49,7 @@ export function SubmissionResult({ result, rows, isExpanded, toggleExplanation, 
   );
 }
 
-function ReviewedQuestion({ row, expanded, onToggle }: { row: ReviewRow; expanded: boolean; onToggle?: () => void }) {
+function ReviewedQuestion({ row, expanded, onToggle, action }: { row: ReviewRow; expanded: boolean; onToggle?: () => void; action?: ReactNode }) {
   const explanationId = useId();
   const { question, status, studentAnswer, selectedId, correctOptionId, correctOptionIds, correctAnswer, explanation, feedback } = row;
   const Icon = icons[status];
@@ -111,6 +113,7 @@ function ReviewedQuestion({ row, expanded, onToggle }: { row: ReviewRow; expande
           </div>
         </>
       ) : null}
+      {action}
     </QuestionCard>
   );
 }
