@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { PassageHighlightTools } from "./PassageHighlightTools";
+import { PassageHighlightTools, VocabularyDetails } from "./PassageHighlightTools";
 import type { PassageSelection } from "./passage-selection";
 
 describe("passage tools by exam mode", () => {
@@ -19,5 +19,33 @@ describe("passage tools by exam mode", () => {
     expect(renderToStaticMarkup(<PassageHighlightTools {...props} review />)).toContain("Tra &amp; Lưu SRS");
     const longSelection = { ...selection, text: "one two three four five" };
     expect(renderToStaticMarkup(<PassageHighlightTools {...props} selection={longSelection} review />)).not.toContain("Tra &amp; Lưu SRS");
+  });
+});
+
+describe("vocabulary details", () => {
+  const item = { id: "adapt", term: "adapt", level: null, pronunciation: null, meaning: "", meaningLanguage: "vi" } as const;
+
+  it("omits empty metadata and shows one fallback when the meaning is blank", () => {
+    const html = renderToStaticMarkup(<VocabularyDetails item={{ ...item, pronunciation: " / / ", partOfSpeech: " ", meaning: " " }} />);
+    expect(html).toContain("adapt");
+    expect(html).toContain("Chưa có nghĩa tiếng Việt.");
+    expect(html).not.toMatch(/Anh–Mỹ|CEFR|<p[^>]*>\s*<\/p>|<span[^>]*>\s*<\/span>/);
+  });
+
+  it("keeps available metadata and an English definition beside the Vietnamese fallback", () => {
+    const html = renderToStaticMarkup(<VocabularyDetails item={{ ...item, level: "B2", pronunciation: "/əˈdæpt/", partOfSpeech: "verb",
+      meaning: "to adjust to a new situation", meaningLanguage: "en" }} />);
+    expect(html).toContain("B2");
+    expect(html).toContain("Anh–Mỹ /əˈdæpt/");
+    expect(html).toContain('<span lang="en">verb</span>');
+    expect(html).toContain('lang="en"');
+    expect(html).toContain("to adjust to a new situation");
+    expect(html).toContain("Chưa có nghĩa tiếng Việt.");
+  });
+
+  it("uses the Vietnamese meaning even when pronunciation is unavailable", () => {
+    const html = renderToStaticMarkup(<VocabularyDetails item={{ ...item, meaning: "thích nghi" }} />);
+    expect(html).toContain("thích nghi");
+    expect(html).not.toContain("Chưa có");
   });
 });

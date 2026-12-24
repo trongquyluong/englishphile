@@ -40,6 +40,7 @@ export type StudyItem = Omit<VocabularyItem, "level" | "note" | "gaps"> & {
   note?: string;
   gaps?: VocabularyItem["gaps"];
   example?: string;
+  partOfSpeech?: string;
   source?: "englishcue" | "wordnet";
   meaningLanguage?: "vi" | "en";
 };

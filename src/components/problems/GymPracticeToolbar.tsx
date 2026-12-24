@@ -21,7 +21,7 @@ export function PracticeFullscreenButton() {
   const enabled = useSyncExternalStore(subscribeFullscreen, getFullscreenEnabled, getServerFullscreen);
   if (!enabled && !fullscreen) return null;
   const label = fullscreen ? "Thoát toàn màn hình" : "Toàn màn hình";
-  return <button type="button" aria-label={label} title={label} className="inline-grid size-11 shrink-0 place-items-center rounded-md hover:bg-panel-muted focus-visible:outline-2 focus-visible:outline-accent" onClick={() => fullscreen ? exitPracticeFullscreen() : requestPracticeFullscreen()}>
+  return <button type="button" data-practice-fullscreen aria-label={label} title={label} className="inline-grid size-11 shrink-0 place-items-center rounded-md hover:bg-panel-muted focus-visible:outline-2 focus-visible:outline-accent" onClick={() => fullscreen ? exitPracticeFullscreen() : requestPracticeFullscreen()}>
     {fullscreen ? <Minimize className="size-4" aria-hidden="true" /> : <Maximize className="size-4" aria-hidden="true" />}
   </button>;
 }
