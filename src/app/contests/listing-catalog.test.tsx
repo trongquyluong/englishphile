@@ -68,10 +68,13 @@ describe("Contests catalog on the server", () => {
     expect(html).toContain(">Chuyên</span>");
     expect(html).toContain('value="writing" selected="">Có Writing</option>');
     const row = html.match(/<article\b[^>]*>.*?<\/article>/)?.[0];
-    expect(row).toContain('<span>120 phút</span><span aria-hidden="true"> · </span><span>1 câu</span>');
+    expect(row).toContain("120 phút");
+    expect(row).toContain("1 câu");
+    expect(row).toContain("Không có Nghe");
     expect(row).not.toMatch(/2026–2027|Có Writing|Lược Nghe/);
     expect(html).not.toContain("Thanh Hoá");
-    expect(html).not.toContain("Trạng thái của tôi");
+    expect(html).not.toMatch(/Trạng thái của tôi|Đã hoàn thành|Chưa làm|Chọn nhanh/);
+    expect(mocks.raw.mock.calls.every(([sql]) => !sql.join("").includes("Attempt"))).toBe(true);
     expect(browserProps(tree)).toContain('"questionCount":1');
     expect(browserProps(tree)).not.toMatch(/SENTINEL|"paper"|"rubric"|"registration"/);
     expect(mocks.findMany).toHaveBeenCalledTimes(2);
@@ -97,10 +100,45 @@ describe("Contests catalog on the server", () => {
     const html = renderToStaticMarkup(await page({ progress: "in_progress" }));
     expect(html).toContain("Hiển thị 1 / 2 đề");
     expect(html).toContain("Trạng thái của tôi");
-    expect(html).toContain("Tiếp tục");
+    expect(html).toContain('aria-pressed="true"');
+    expect(html).toContain('data-progress="in_progress"');
+    expect(html).toContain('data-intent="resume"');
+    expect(html).toContain("Làm tiếp");
+    expect(html).not.toContain("Chọn nhanh");
     expect(html).toContain(`href="/contests/${hanoi.slug}/mock?attempt=my-attempt"`);
     expect(html).not.toContain("Thanh Hoá");
     expect(mocks.raw.mock.calls.some(call => call.includes("current-learner"))).toBe(true);
+  });
+
+  it("chooses the first public, startable unattempted paper under the current filters", async () => {
+    mocks.user.mockResolvedValue({ id: "current-learner" });
+    const open = { ...thanhHoa, status: "LIVE" };
+    const privatePaper = { ...open, id: "private", slug: "private", visibility: "PRIVATE" };
+    mocks.findMany.mockImplementation(async ({ select }) => select.timedMockPaper.select.paper
+      ? [{ ...hanoi, timedMockPaper: { paper } }] : [hanoi, privatePaper, { ...thanhHoa, id: "ended", slug: "ended", contestType: "LIVE_CONTEST" }, open]);
+
+    const html = renderToStaticMarkup(await page({ q: "thanh hoa", progress: "todo" }));
+    expect(html).toContain("Hiển thị 3 / 4 đề");
+    expect(html).toContain("Đã hoàn thành 0/4 đề");
+    expect(html).toContain('data-progress="todo"');
+    expect(html).toMatch(/<a [^>]*href="\/contests\/thanh-hoa#contest-start"[^>]*>Chọn nhanh 1 đề chưa làm<\/a>/);
+
+    const unavailable = renderToStaticMarkup(await page({ q: "thanh hoa", tab: "ended", progress: "todo" }));
+    expect(unavailable).toContain("Hiển thị 1 / 4 đề");
+    expect(unavailable).not.toContain("Chọn nhanh");
+  });
+
+  it("filters completed papers, keeps their review link, and hides the quick choice", async () => {
+    mocks.user.mockResolvedValue({ id: "current-learner" });
+    mocks.raw.mockImplementation(async (sql: TemplateStringsArray) => sql.join("").includes('FROM "TimedMockAttempt"')
+      ? [{ contestId: "hanoi", openId: null, submittedId: "my-submission", expired: false, result: null }]
+      : []);
+    const html = renderToStaticMarkup(await page({ progress: "completed" }));
+    expect(html).toContain("Hiển thị 1 / 2 đề");
+    expect(html).toContain("Đã hoàn thành 1/2 đề");
+    expect(html).toContain('data-progress="completed"');
+    expect(html).toContain(`href="/contests/${hanoi.slug}/mock?attempt=my-submission"`);
+    expect(html).not.toMatch(/Thanh Hoá|Chọn nhanh/);
   });
 
   it("omits every Listening structure field and filter when disabled, including forced URL values", async () => {
@@ -110,7 +148,7 @@ describe("Contests catalog on the server", () => {
     const html = renderToStaticMarkup(tree);
     expect(html).toContain("Hà Nội");
     expect(html).toContain("Thanh Hoá");
-    expect(html).not.toMatch(/Lược Nghe|Đủ kỹ năng|no_listening|OMISSION_SENTINEL/);
+    expect(html).not.toMatch(/Lược Nghe|Có Nghe|Không có Nghe|Đủ kỹ năng|no_listening|OMISSION_SENTINEL/);
     expect(browserProps(tree)).not.toMatch(/listeningEnabled|hasListening|excludedListening|no_listening|SENTINEL/);
     expect(mocks.raw.mock.calls[0][0].join("")).not.toContain("hasListening");
   });

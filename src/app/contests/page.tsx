@@ -146,9 +146,10 @@ export default async function ContestsPage({ searchParams }: PageProps) {
       } : undefined;
       const start = result
         ? { label: "Làm lại", href: `${mockHref}?mode=retry` }
-        : { label: "Vào làm", href: user ? mockHref : authUrl("/auth/sign-in", mockHref) };
+        : { label: "Vào làm", href: user ? mockHref : authUrl("/auth/sign-in", mockHref), intent: "start" as const };
       const open = attempt?.openId ? {
-        label: attempt.expired ? "Xem lượt hết giờ" : "Tiếp tục",
+        label: attempt.expired ? "Xem lượt hết giờ" : "Làm tiếp",
+        intent: attempt.expired ? undefined : "resume" as const,
         href: `${mockHref}?attempt=${encodeURIComponent(attempt.openId)}`,
       } : undefined;
       const primary = open ?? (score?.note && result ? result : start);
@@ -167,9 +168,11 @@ export default async function ContestsPage({ searchParams }: PageProps) {
     const start = canStart && !attempt?.openId ? {
       label: result ? "Làm lại" : "Vào làm",
       href: user ? confirm : authUrl("/auth/sign-in", confirm),
+      intent: result ? undefined : "start" as const,
     } : undefined;
     const open = canStart && attempt?.openId ? {
-      label: attempt.expired ? "Mở lượt hết giờ" : "Tiếp tục",
+      label: attempt.expired ? "Mở lượt hết giờ" : "Làm tiếp",
+      intent: attempt.expired ? undefined : "resume" as const,
       href: privateContest ? confirm : `${href}/start?attempt=${encodeURIComponent(attempt.openId)}`,
     } : undefined;
     const primary = open ?? (score?.note ? result : undefined) ?? start ?? result ?? {
@@ -182,7 +185,7 @@ export default async function ContestsPage({ searchParams }: PageProps) {
   const initialFilters = parseContestCatalogFilters(query, { progressAvailable, listeningEnabled });
 
   return (
-    <div data-seasonal-page className="grid gap-5">
+    <div data-seasonal-page className="mx-auto grid w-full min-w-0 max-w-[65rem] gap-5">
       <PageIntro title="Contests" description="Làm đề Chuyên Anh và HSG theo thời gian của từng đề.">
         <nav aria-label="Chọn cấp học" className="flex flex-wrap gap-2">
           {!level ? <p className="w-full text-sm font-medium text-ink-soft">Vui lòng lựa chọn cấp học</p> : null}
