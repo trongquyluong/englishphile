@@ -14,6 +14,7 @@ vi.mock("@/lib/analytics/student", () => ({
 }));
 vi.mock("@/lib/analytics/recommendations", () => ({ getRecommendedProblemsForStudent: mocks.query }));
 vi.mock("@/lib/analytics/skills", () => ({ getSkillAnalyticsForStudent: mocks.query }));
+vi.mock("@/lib/diagnostics/weakness.server", () => ({ getWeaknessSummary: async () => null }));
 vi.mock("@/lib/vocabulary/progress-service", () => ({
   getUserVocabularySummary: async () => ({ dueCount: 4, totalTracked: 8, masteredCount: 2 }),
 }));
@@ -64,6 +65,7 @@ describe("historical learner data without verified Listening provenance", () => 
     expect(html).toContain('href="/wiki"');
     expect(html).toContain('href="/problems/synthetic-daily?daily=1"');
     expect(html).toContain('href="/vocabulary?review=due"');
+    expect(html).toContain('href="/mistakes#chan-doan-dang-bai"');
     expect(mocks.query).not.toHaveBeenCalled();
   });
 

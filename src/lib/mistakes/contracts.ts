@@ -1,12 +1,15 @@
 import { z } from "zod";
+import { taskTypeKeys } from "@/lib/diagnostics/classify-task-type";
 import { sections } from "@/lib/timed-mock/paper";
 
 export const mistakeStatus = z.enum(["ACTIVE", "MASTERED", "ARCHIVED"]);
 export const errorTag = z.enum(["VOCAB", "GRAMMAR", "COLLOCATION", "WORD_FORM", "INFERENCE", "CARELESS", "UNSET"]);
 export const mistakeId = z.uuidv4();
 export const mistakeLevel = z.enum(["THPT", "THCS"]);
-export const drillFilters = z.strictObject({ category: z.enum(sections).optional(), level: mistakeLevel.optional() });
-export const mistakeFilters = drillFilters.extend({
+const notebookScope = z.strictObject({ category: z.enum(sections).optional(), level: mistakeLevel.optional() });
+export const drillFilters = notebookScope.extend({ taskType: z.enum(taskTypeKeys).optional() });
+export type DrillFilters = z.infer<typeof drillFilters>;
+export const mistakeFilters = notebookScope.extend({
   status: mistakeStatus.default("ACTIVE"),
   errorTag: errorTag.optional(),
   dueOnly: z.literal("1").optional(),

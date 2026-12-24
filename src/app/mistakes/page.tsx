@@ -2,30 +2,42 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { NotebookEntry } from "@/components/mistakes/NotebookEntry";
 import { MistakeSignIn } from "@/components/mistakes/MistakeSignIn";
+import { WeaknessDiagnostics } from "@/components/mistakes/WeaknessDiagnostics";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getWeaknessSummary } from "@/lib/diagnostics/weakness.server";
+import { parseTimeRange } from "@/lib/diagnostics/weakness-summary";
 import { mistakeCategoryLabels, mistakeStatusLabels, mistakeTagLabels, readMistakeFilters, type MistakeFilters } from "@/lib/mistakes/contracts";
 import { readNotebook } from "@/lib/mistakes/store.server";
 
 export const metadata: Metadata = { title: "Sổ lỗi sai", robots: { index: false, follow: false } };
 
-function href(filters: MistakeFilters, page: number) {
+function href(filters: MistakeFilters, page: number, timeRange: string) {
   const next = new URLSearchParams();
   for (const [key, value] of Object.entries({ ...filters, page })) if (value) next.set(key, String(value));
+  if (timeRange === "30d") next.set("timeRange", timeRange);
   return "/mistakes?" + next.toString();
 }
 
 export default async function MistakesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await getCurrentUser();
-  if (!user) return <MistakeSignIn next="/mistakes" />;
+  if (!user) return <div className="mx-auto grid w-full max-w-4xl gap-4">
+    <MistakeSignIn next="/mistakes" />
+    <WeaknessDiagnostics guest />
+  </div>;
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(await searchParams)) if (typeof value === "string" && value) params.set(key, value);
   const filters: MistakeFilters = readMistakeFilters(params) ?? { page: 1, status: "ACTIVE" };
-  const notebook = await readNotebook(user.id, filters).catch(() => null);
+  const range = parseTimeRange(params.get("timeRange"));
+  const [notebook, diagnostics] = await Promise.all([
+    readNotebook(user.id, filters).catch(() => null),
+    getWeaknessSummary(user.id, range).catch(() => null),
+  ]);
   return <div className="mx-auto grid w-full max-w-4xl gap-6">
     <header className="grid gap-2">
       <h1 className="page-title">Sổ lỗi sai</h1>
       <p className="max-w-prose text-ink-soft">Ôn lại câu đã lưu từ đề thi thử và bài luyện Gym.</p>
     </header>
+    <WeaknessDiagnostics summary={diagnostics} range={range} query={params} />
     {notebook ? <>
       <section className="grid gap-4 border-y border-line py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" aria-label="Tiến độ ôn tập">
         <dl className="grid grid-cols-3 gap-2 sm:gap-4">
@@ -45,6 +57,7 @@ export default async function MistakesPage({ searchParams }: { searchParams: Pro
       </section>
 
       <form action="/mistakes" className="flex flex-wrap items-end gap-3" aria-label="Lọc câu đã lưu">
+        {range === "30d" ? <input type="hidden" name="timeRange" value={range} /> : null}
         <label className="grid gap-1 text-sm font-semibold">Kỹ năng
           <select className="field min-h-11 px-2" name="category" defaultValue={filters.category ?? ""}>
             <option value="">Tất cả</option>
@@ -84,9 +97,9 @@ export default async function MistakesPage({ searchParams }: { searchParams: Pro
           : <Link href="/gym" className="btn btn-secondary">Vào Gym</Link>}
       </div>}
       {notebook.page > 1 || notebook.hasNext ? <nav aria-label="Trang Sổ lỗi sai" className="flex items-center gap-3">
-        {notebook.page > 1 ? <Link href={href(filters, notebook.page - 1)} className="btn btn-secondary">Trang trước</Link> : null}
+        {notebook.page > 1 ? <Link href={href(filters, notebook.page - 1, range)} className="btn btn-secondary">Trang trước</Link> : null}
         <span>Trang {notebook.page}</span>
-        {notebook.hasNext ? <Link href={href(filters, notebook.page + 1)} className="btn btn-secondary">Trang sau</Link> : null}
+        {notebook.hasNext ? <Link href={href(filters, notebook.page + 1, range)} className="btn btn-secondary">Trang sau</Link> : null}
       </nav> : null}
     </> : <p role="status">Chưa thể tải Sổ lỗi sai. <Link className="text-accent-strong underline" href="/mistakes">Tải lại Sổ lỗi sai</Link></p>}
     <Link href="/wrong-questions" className="justify-self-start text-sm text-accent-strong underline">Xem câu sai từ các bài luyện khác</Link>

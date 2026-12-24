@@ -8,5 +8,7 @@ export async function GET(request: Request) {
     return filters
       ? mistakeResponse(await readNotebook(userId, filters))
       : mistakeResponse({ error: "Bộ lọc Sổ lỗi sai không hợp lệ." }, 400);
-  });
+  }, false, () => mistakeResponse({
+    dueCount: 0, activeCount: 0, masteredCount: 0, filteredDueCount: 0, page: 1, hasNext: false, entries: [],
+  }));
 }

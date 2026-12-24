@@ -2,12 +2,14 @@ import "server-only";
 
 import type { MistakeEntry } from "@prisma/client";
 import { z } from "zod";
+import { classifyMockTask } from "@/lib/diagnostics/mock-task-type";
+import type { TaskType } from "@/lib/diagnostics/classify-task-type";
 import { prisma } from "@/lib/prisma";
 import { scrubContestAttribution } from "@/lib/gym/contest-projection";
 import { allocateMockPoints, validAnswer } from "@/lib/timed-mock/scoring";
-import { drillFilters, mistakeId } from "./contracts";
+import { type DrillFilters, mistakeId } from "./contracts";
 import { issueDrill, issueDrillReceipt, mistakeContentFingerprint, readDrill } from "./drill-token.server";
-import { loadMistakeSources, mistakeAnswerKey, toMistakeQuestion } from "./source.server";
+import { loadMistakeSources, mistakeAnswerKey, toMistakeQuestion, type ResolvedMistake } from "./source.server";
 import { drillProgress } from "./srs";
 import { mistakeScope } from "./store.server";
 
@@ -22,16 +24,21 @@ function fingerprint(source: Awaited<ReturnType<typeof loadMistakeSources>>[numb
   return mistakeContentFingerprint(source.content.contentHash);
 }
 
-export async function startMistakeDrill(userId: string, filters: z.infer<typeof drillFilters>, now = new Date()) {
+export function selectDrillQuestions<T extends Pick<ResolvedMistake, "section" | "question" | "index">>(sources: T[], taskType?: TaskType) {
+  return (taskType ? sources.filter(source => classifyMockTask(source.section, source.question, source.index) === taskType) : sources).slice(0, 10);
+}
+
+export async function startMistakeDrill(userId: string, filters: DrillFilters, now = new Date()) {
+  const includeUpcoming = Boolean(filters.taskType);
   const candidates = await prisma.mistakeEntry.findMany({
-    where: { userId, status: "ACTIVE", nextReviewAt: { lte: now }, ...mistakeScope(filters) },
-    orderBy: [{ nextReviewAt: "asc" }, { id: "asc" }], take: 40,
+    where: { userId, status: "ACTIVE", ...(includeUpcoming ? {} : { nextReviewAt: { lte: now } }), ...mistakeScope(filters) },
+    orderBy: [{ nextReviewAt: "asc" }, { id: "asc" }], ...(includeUpcoming ? {} : { take: 40 }),
   });
-  const selected = (await loadMistakeSources(candidates)).slice(0, 10);
+  const selected = selectDrillQuestions(await loadMistakeSources(candidates), filters.taskType);
   return {
     session: selected.length ? issueDrill(userId, selected.map(source => [
       source.entry.id, source.entry.updatedAt.getTime(), fingerprint(source),
-    ]), now) : null,
+    ]), now, includeUpcoming) : null,
     questions: selected.map(toMistakeQuestion),
   };
 }
@@ -48,7 +55,7 @@ export async function gradeMistakeDrill(userId: string, input: z.infer<typeof su
   const identifiers = new Set(claims.questions.map(([id]) => id));
   if (identifiers.size !== claims.questions.length || Object.keys(input.answers).some(id => !identifiers.has(id))) throw conflict();
   const entries = await prisma.mistakeEntry.findMany({
-    where: { id: { in: [...identifiers] }, userId, status: "ACTIVE", nextReviewAt: { lte: now } },
+    where: { id: { in: [...identifiers] }, userId, status: "ACTIVE", ...(claims.includeUpcoming ? {} : { nextReviewAt: { lte: now } }) },
   });
   const sources = new Map((await loadMistakeSources(entries)).map(source => [source.entry.id, source]));
   const grades = claims.questions.map(([id, version, hash]) => {

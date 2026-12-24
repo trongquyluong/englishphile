@@ -18,6 +18,7 @@ import { StreakCard } from "@/components/streak/StreakCard";
 import { PersonalBestsRow } from "@/components/mastery/PersonalBestsRow";
 import { SkillMasteryGrid } from "@/components/mastery/SkillMasteryGrid";
 import { VocabularyDueReminder } from "@/components/vocabulary/VocabularyDueReminder";
+import { WeaknessDashboardLink } from "@/components/mistakes/WeaknessDashboardLink";
 import { ResultCards } from "@/components/diagnostic-v2/ResultCards";
 import { HistoryUnavailable } from "@/components/analytics/HistoryUnavailable";
 import { Sidebar } from "@/components/layout/Sidebar";
@@ -38,6 +39,7 @@ import { getUserVocabularySummary } from "@/lib/vocabulary/progress-service";
 import { getDailyChallengeSummary } from "@/lib/daily-challenge/service";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
+import { getWeaknessSummary } from "@/lib/diagnostics/weakness.server";
 
 type LifecycleCard = [string, number, ContentStatus];
 
@@ -69,6 +71,7 @@ export default async function DashboardPage() {
     return <>
       <HistoryUnavailable showNavigation />
       <div className="mt-6 grid min-w-0 gap-4">
+        <WeaknessDashboardLink />
         <DailyChallengeCard initial={challenge} key={challenge?.serverNow} />
         <VocabularyDueReminder userId={user.id} initialCount={vocabulary?.dueCount ?? 0} />
         <StreakCard summary={streak} weeks={16} />
@@ -95,6 +98,7 @@ export default async function DashboardPage() {
     profileRecommendations,
     [streak, vocabulary, challenge],
     mastery,
+    weakness,
   ] = await Promise.all([
     prisma.userProblemStatus.findMany({ where: { userId: user.id }, select: { attempts: true, status: true } }),
     canManageContent ? Promise.resolve([]) : getRecentStudentSubmissions(user.id, 5),
@@ -109,6 +113,7 @@ export default async function DashboardPage() {
     canManageContent ? Promise.resolve([]) : getActiveLearningRecommendations(user.id, 6),
     retention,
     canManageContent ? null : getUserMasterySummary(user.id),
+    canManageContent ? null : getWeaknessSummary(user.id).catch(() => null),
   ]);
 
   const diagnosticCompleted = Boolean(finishedDiagnostic);
@@ -262,6 +267,7 @@ export default async function DashboardPage() {
           </p>
         </section>
 
+        <WeaknessDashboardLink weakest={weakness?.weakestBucket} />
         <DailyChallengeCard initial={challenge} key={challenge?.serverNow} />
         <VocabularyDueReminder userId={user.id} initialCount={vocabulary?.dueCount ?? 0} />
         <StreakCard summary={streak} weeks={16} />

@@ -10,6 +10,7 @@ const fingerprint = z.string().regex(/^[a-f0-9]{64}$/);
 const expiresAt = z.number().int().positive();
 const drill = z.strictObject({
   expiresAt, questions: z.array(z.tuple([mistakeId, z.number().int().positive(), fingerprint])).min(1).max(10),
+  includeUpcoming: z.literal(true).optional(),
 });
 const receipt = z.strictObject({
   expiresAt, questions: z.array(z.tuple([mistakeId, fingerprint])).min(1).max(10),
@@ -43,8 +44,10 @@ export function mistakeContentFingerprint(contentHash: string) {
   return createHmac("sha256", getAuthSecret()).update("mistake-drill-content-v1:" + contentHash).digest("hex");
 }
 
-export function issueDrill(userId: string, questions: z.infer<typeof drill>["questions"], now: Date) {
-  return issue(userId, "take", { questions, expiresAt: now.getTime() + 60 * 60_000 });
+export function issueDrill(userId: string, questions: z.infer<typeof drill>["questions"], now: Date, includeUpcoming: boolean) {
+  return issue(userId, "take", {
+    questions, expiresAt: now.getTime() + 60 * 60_000, ...(includeUpcoming ? { includeUpcoming: true } : {}),
+  });
 }
 
 export function readDrill(userId: string, token: string, now: Date) {
