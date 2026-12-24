@@ -21,6 +21,11 @@ export function vocabularyPronunciation(value: string | null | undefined) {
   return text?.replace(/[\s/,]/g, "") ? text : null;
 }
 
+export function vocabularyPronunciationForTerm(pronunciations: Readonly<Record<string, string>>, term: string) {
+  const key = term.toLowerCase();
+  return Object.hasOwn(pronunciations, key) ? vocabularyPronunciation(pronunciations[key]) : null;
+}
+
 export function normalizeVocabularyQuery(raw: string) {
   const text = raw.normalize("NFKC").trim().toLowerCase();
   if (text.length > maxQueryLength) return null;

@@ -42,10 +42,16 @@ export type StudyItem = Omit<VocabularyItem, "level" | "note" | "gaps"> & {
   example?: string;
   partOfSpeech?: string;
   source?: "englishcue" | "wordnet";
+  meaningVi?: string;
   meaningLanguage?: "vi" | "en";
 };
 
+export function vocabularyMeaning(item: StudyItem) {
+  return item.meaningVi?.trim() || item.meaning;
+}
+
 export function meaningLanguage(item: StudyItem) {
+  if (item.meaningVi?.trim()) return "vi";
   return item.meaningLanguage ?? (item.source ? "en" : "vi");
 }
 
@@ -153,9 +159,9 @@ export function buildMatchGroups(steps: readonly PracticeStep[], random = Math.r
   const rounds: StudyItem[][] = [];
   for (const { item } of steps) {
     const term = normalizeMatchTerm(item.term);
-    const meaning = normalizeMatchLabel(item.meaning);
+    const meaning = normalizeMatchLabel(vocabularyMeaning(item));
     const round = rounds.find((items) => items.length < matchRoundSize && items.every((other) =>
-      normalizeMatchTerm(other.term) !== term && normalizeMatchLabel(other.meaning) !== meaning,
+      normalizeMatchTerm(other.term) !== term && normalizeMatchLabel(vocabularyMeaning(other)) !== meaning,
     ));
     if (round) round.push(item);
     else rounds.push([item]);

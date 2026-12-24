@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { vocabulary } from "@/lib/vocabulary/content";
-import { buildMatchGroups, buildSession, matchesAnswer, nextReview, partitionStudyDeck, readProgress, vocabularyKinds, vocabularyLevels } from "@/lib/vocabulary/model";
+import { buildMatchGroups, buildSession, matchesAnswer, meaningLanguage, nextReview, partitionStudyDeck, readProgress, vocabularyKinds, vocabularyLevels, vocabularyMeaning } from "@/lib/vocabulary/model";
 
 const day = 24 * 60 * 60 * 1000;
 
@@ -30,6 +30,15 @@ describe("vocabulary bank", () => {
     expect(matchesAnswer("reached consensus", answers)).toBe(true);
     expect(matchesAnswer("consensus", answers)).toBe(false);
     expect(matchesAnswer("?", answers)).toBe(false);
+  });
+
+  it("prefers the Vietnamese gloss and falls back to the original English definition", () => {
+    const source = { ...vocabulary[0], source: "wordnet" as const, meaning: "to say no" };
+    expect(vocabularyMeaning(source)).toBe("to say no");
+    expect(meaningLanguage(source)).toBe("en");
+    const translated = { ...source, meaningVi: " từ chối " };
+    expect(vocabularyMeaning(translated)).toBe("từ chối");
+    expect(meaningLanguage(translated)).toBe("vi");
   });
 });
 
@@ -89,7 +98,7 @@ it("keeps shared headwords and identical visible definitions in different matchi
   const selected = [
     { ...first, term: "turn something down", meaning: "từ chối" },
     { ...second, term: "turn down", meaning: "giảm âm lượng" },
-    { ...third, term: "say no", meaning: "Từ chối." },
+    { ...third, term: "say no", meaning: "decline an offer", meaningVi: "Từ chối." },
     fourth,
   ];
   const rounds = buildMatchGroups(buildSession(selected, {}, "match", 0, () => 0.999), () => 0);
