@@ -13,6 +13,8 @@ import { getWritingQuotaStatus } from "@/lib/security/writing-quota";
 import { deriveWritingDraftKey } from "@/lib/security/writing-draft-key";
 import { getLatestWritingReview } from "@/lib/writing-review";
 import { WritingAnnotations } from "@/components/writing/WritingAnnotations";
+import { WritingUpgradesView } from "@/components/writing/WritingUpgrades";
+import { getWritingUpgrades } from "@/lib/writing/upgrades.server";
 
 export const metadata: Metadata = {
   title: "Làm đề Writing",
@@ -57,6 +59,7 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
         </section>
         {saved.result ? <>
           <GradeResultView result={saved.result} />
+          <WritingUpgradesView upgrades={await getWritingUpgrades(user.id, saved.result).catch(() => undefined)} />
           {saved.result.annotations?.length ? <WritingAnnotations text={saved.essayText} annotations={saved.result.annotations} /> : null}
         </> : <p className="whitespace-pre-wrap">{saved.feedback ?? "Chưa có nhận xét cho lượt này."}</p>}
       </div>
@@ -73,6 +76,11 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
         ])
       : [null, null];
   if (reviewId && !initialReview) notFound();
+  const [upgrades, previousReview] = await Promise.all([
+    user && initialReview?.result ? getWritingUpgrades(user.id, initialReview.result).catch(() => undefined) : undefined,
+    user && promptData && !revisionId && initialReview?.revisedFromId
+      ? getLatestWritingReview(user.id, promptData.slug, initialReview.revisedFromId) : null,
+  ]);
 
   return (
     <div className="mx-auto grid w-full max-w-7xl min-w-0 gap-6">
@@ -115,12 +123,14 @@ export default async function WritingGraderPage({ searchParams }: PageProps) {
             prompt={toPublicWritingPrompt(promptData)}
             quota={usage}
             initialReview={params.retry === "1" && !reviewId ? null : initialReview}
+            initialUpgrades={upgrades}
+            previousReview={previousReview}
             practiceWorkspace={!submissionId}
             startRevision={Boolean(revisionId && !submissionId)}
             submissionId={submissionId}
             readOnly={Boolean(submissionId)}
             draftKey={
-              user && !submissionId ? deriveWritingDraftKey(user.id, promptData.slug) : null
+              user && !submissionId ? deriveWritingDraftKey(user.id, revisionId ? `${promptData.slug}:revise:${revisionId}` : promptData.slug) : null
             }
           />
         </>

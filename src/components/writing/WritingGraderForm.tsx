@@ -22,6 +22,10 @@ import { WritingPrompt as WritingPromptContent } from "./WritingPrompt";
 import { WritingReference } from "./WritingReference";
 import { WritingTimer } from "./WritingTimer";
 import { WritingAnnotations } from "./WritingAnnotations";
+import { PreviousWritingFeedback, WritingRevisionComparison } from "./WritingRevision";
+import { WritingUpgradesView } from "./WritingUpgrades";
+import type { WritingUpgrades } from "@/lib/writing/match-upgrade-vocab";
+import { gymRevisionHref, gymRevisionScore, gymWritingCriteria, gymWritingResultHref, isWritingSubmissionId } from "@/lib/writing/revision";
 import type { WritingPrompt } from "@/lib/writing-prompts";
 import {
   clearWritingDraft,
@@ -51,6 +55,8 @@ type Props = {
     total: number;
   } | null;
   initialReview: WritingReviewData | null;
+  initialUpgrades?: WritingUpgrades;
+  previousReview?: WritingReviewData | null;
   draftKey: string | null;
   practiceWorkspace?: boolean;
   readOnly?: boolean;
@@ -58,12 +64,7 @@ type Props = {
   submissionId?: string;
 };
 
-const criterionRows = [
-  { key: "content", label: "Nội dung" },
-  { key: "organization", label: "Bố cục" },
-  { key: "language", label: "Ngôn ngữ" },
-  { key: "mechanics", label: "Chính tả & trình bày" },
-] as const;
+const criterionRows = gymWritingCriteria;
 
 function formatScore(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
@@ -264,6 +265,8 @@ export function WritingGraderForm({
   prompt,
   quota,
   initialReview,
+  initialUpgrades,
+  previousReview,
   draftKey,
   practiceWorkspace = false,
   readOnly = false,
@@ -284,6 +287,7 @@ export function WritingGraderForm({
     latestSuccessfulReview,
   } = contentState;
   const [loading, setLoading] = useState(false);
+  const [upgrades, setUpgrades] = useState(initialUpgrades);
   const [remainingAttempts, setRemainingAttempts] = useState<number | null>(
     quota?.remaining ?? null,
   );
@@ -295,7 +299,7 @@ export function WritingGraderForm({
   const [draftStorageFailed, setDraftStorageFailed] = useState(false);
 
   useEffect(() => {
-    if (!draftKey || startRevision) return;
+    if (!draftKey) return;
     const storage = getSafeSessionStorage(window);
     const draft = loadWritingDraft(storage, draftKey);
     if (!draft) return;
@@ -316,7 +320,7 @@ export function WritingGraderForm({
     return () => {
       active = false;
     };
-  }, [draftKey, initialReview, startRevision]);
+  }, [draftKey, initialReview]);
 
   const wordCount = useMemo(() => countWords(essayText), [essayText]);
   const formDisabled = readOnly || (!enabled && !canSaveWithoutGrading) || !isAuthenticated || loading;
@@ -341,7 +345,7 @@ export function WritingGraderForm({
       setError(discard.error);
       return;
     }
-    setContentState(discard.state);
+    setContentState(startRevision ? beginWritingRevision(discard.state) : discard.state);
     setError(null);
     setDailyLimitError(null);
     setDraftStorageFailed(false);
@@ -360,6 +364,10 @@ export function WritingGraderForm({
   const saved = Boolean(latestSuccessfulReview && !draftActive &&
     (reviewingStoredResult || result || (!startRevision && !draftStorageFailed && essayText === latestSuccessfulReview.essayText)));
   const displayedResult = result ?? latestSuccessfulReview?.result;
+  const revisionBase = startRevision ? initialReview : previousReview;
+  const canCompare = saved && revisionBase?.result && latestSuccessfulReview?.result &&
+    revisionBase.submissionId !== latestSuccessfulReview.submissionId;
+  const reviewSubmissionId = latestSuccessfulReview?.submissionId ?? submissionId;
 
   function updateEssay(next: string) {
     const storage = getSafeSessionStorage(window);
@@ -412,12 +420,15 @@ export function WritingGraderForm({
           promptSlug: prompt.slug,
           essayText,
           targetWordCount,
+          ...(startRevision && enabled && initialReview?.submissionId ? { revisedFromId: initialReview.submissionId } : {}),
         }),
       });
       const data = (await response.json().catch(() => null)) as {
         result?: WritingGradeResult;
         saved?: boolean;
         reviewTimestamp?: unknown;
+        submissionId?: string;
+        upgrades?: WritingUpgrades;
         remaining?: unknown;
         error?: string;
       } | null;
@@ -452,10 +463,15 @@ export function WritingGraderForm({
           { ...current, essayText: current.essayText.trim() },
           data.result ?? null,
           reviewTimestamp,
+          data.submissionId,
         ),
       );
+      setUpgrades(data.upgrades);
       clearWritingDraft(getSafeSessionStorage(window), draftKey);
       setDraftStorageFailed(false);
+      if (startRevision && isWritingSubmissionId(data.submissionId)) {
+        window.history.replaceState(null, "", gymWritingResultHref(prompt.slug, data.submissionId));
+      }
       requestAnimationFrame(() => {
         resultRef.current?.focus();
       });
@@ -552,6 +568,10 @@ export function WritingGraderForm({
             </div>
           </div> : null}
 
+          {startRevision && !saved && initialReview?.result ? <PreviousWritingFeedback
+            issues={initialReview.result.priorityIssues.length ? initialReview.result.priorityIssues
+              : initialReview.result.nextPracticeTasks.length ? initialReview.result.nextPracticeTasks : [initialReview.result.overallComment].filter(Boolean)}
+            upgrades={initialUpgrades} /> : null}
           <textarea ref={editorRef} id="essay-text" lang="en" value={essayText}
             disabled={loading} readOnly={formDisabled && !loading} maxLength={WRITING_GRADER_MAX_ESSAY_CHARS}
             onChange={event => updateEssay(event.target.value)}
@@ -586,14 +606,20 @@ export function WritingGraderForm({
       </div>
 
       <div id="writing-grade-result" ref={resultRef} tabIndex={-1} className="grid min-w-0 scroll-mt-24 gap-4">
-        {readOnly && submissionId ? <Link href={"/gym/writing/grader?" + new URLSearchParams({ prompt: prompt.slug, revise: submissionId })}
-          onClick={requestPracticeFullscreen} className="btn btn-secondary justify-self-start">Sửa bài &amp; nộp lượt mới</Link>
+        {reviewSubmissionId && saved && enabled && displayedResult ? <Link href={gymRevisionHref(prompt.slug, reviewSubmissionId)}
+          prefetch={false} className="btn btn-secondary justify-self-start">Viết lại từ bản này</Link>
+          : readOnly && submissionId && !displayedResult ? <Link href={gymRevisionHref(prompt.slug, submissionId)}
+            onClick={requestPracticeFullscreen} className="btn btn-secondary justify-self-start">Sửa bài &amp; nộp lượt mới</Link>
           : saved && !formDisabled ? <button type="button" onClick={revise} className="btn btn-secondary justify-self-start">
             Sửa bài &amp; nộp lượt mới
           </button> : null}
+        {canCompare && revisionBase.result && latestSuccessfulReview.result ? <WritingRevisionComparison
+          before={gymRevisionScore(revisionBase.result, revisionBase.essayText)}
+          after={gymRevisionScore(latestSuccessfulReview.result, latestSuccessfulReview.essayText)} /> : null}
         {displayedResult ? <>
           {!result ? <h2 className="section-title">Nhận xét lượt trước</h2> : null}
           <GradeResultView result={displayedResult} />
+          <WritingUpgradesView upgrades={upgrades} />
           {displayedResult.annotations ? <WritingAnnotations text={latestSuccessfulReview?.essayText ?? essayText}
             annotations={displayedResult.annotations} /> : null}
         </> : saved && latestSuccessfulReview?.feedback ? (

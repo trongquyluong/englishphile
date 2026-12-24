@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   getWritingQuotaStatus: vi.fn(),
   persistCompletedWritingSubmission: vi.fn(),
   createWritingSubmission: vi.fn(),
+  findWritingSubmission: vi.fn(),
   findContests: vi.fn(),
 }));
 
@@ -45,7 +46,7 @@ vi.mock("@/lib/auth/session", () => ({
   getCurrentUser: mocks.getCurrentUser,
 }));
 vi.mock("@/lib/prisma", () => ({
-  prisma: { writingSubmission: { create: mocks.createWritingSubmission }, contest: { findMany: mocks.findContests } },
+  prisma: { writingSubmission: { create: mocks.createWritingSubmission, findFirst: mocks.findWritingSubmission }, contest: { findMany: mocks.findContests } },
 }));
 vi.mock("@/lib/streak/service", () => ({ recordSubmissionActivity: vi.fn() }));
 
@@ -217,6 +218,8 @@ describe("Writing grade route daily quota boundaries", () => {
       result: gradeResult,
       reviewTimestamp: persistedReviewTimestamp,
       remaining: 1,
+      submissionId: "submission-1",
+      upgrades: { suggestions: [], savedIds: [] },
     });
     expect(mocks.persistCompletedWritingSubmission).toHaveBeenCalledTimes(1);
     expect(
@@ -236,10 +239,27 @@ describe("Writing grade route daily quota boundaries", () => {
         targetWordCount: "250-300",
         resultJson: { totalScore: 20, grader: { schemaVersion: 2, rubricVersion: "practice-30-v1", model: "synthetic-model" } },
       });
-      expect(await response.json()).toEqual({ result: gradeResult, reviewTimestamp: persistedReviewTimestamp, remaining: 1 });
+      expect(await response.json()).toEqual({
+        result: gradeResult, reviewTimestamp: persistedReviewTimestamp, remaining: 1,
+        submissionId: "submission-1", upgrades: { suggestions: [], savedIds: [] },
+      });
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it("rejects a revision of a submission outside the authenticated user's prompt", async () => {
+    mocks.findWritingSubmission.mockResolvedValueOnce(null);
+    const original = await request().json();
+    const response = await POST(new Request("http://localhost/api/writing/grade", {
+      method: "POST", body: JSON.stringify({ ...original, revisedFromId: "another-users-submission" }),
+    }));
+    expect(response.status).toBe(404);
+    expect(mocks.findWritingSubmission).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId: "user-1", promptSlug: "active-writing-fixture", id: "another-users-submission" },
+    }));
+    expect(mocks.gradeEssay).not.toHaveBeenCalled();
+    expect(mocks.persistCompletedWritingSubmission).not.toHaveBeenCalled();
   });
 
   it("releases an unstarted user reservation when the site-wide free allowance is exhausted", async () => {

@@ -2,6 +2,7 @@ import "server-only";
 
 import { prisma } from "@/lib/prisma";
 import { toLearnerWritingFeedback, toLearnerWritingGradeResult } from "@/lib/dto/writing-grade";
+import { isWritingSubmissionId, readRevisedFrom } from "@/lib/writing/revision";
 import {
   isWritingReviewTimestamp,
   targetWordCountValues,
@@ -12,16 +13,14 @@ import {
 
 const targetWordCounts = new Set<string>(targetWordCountValues);
 
-export function writingReviewHref(prompt: string, writingSubmission: string) {
-  return "/gym/writing/grader?" + new URLSearchParams({ prompt, writingSubmission }) + "#writing-grade-result";
-}
+export { gymWritingResultHref as writingReviewHref } from "@/lib/writing/revision";
 
 export async function getLatestWritingReview(
   userId: string,
   promptSlug: string,
   submissionId?: string,
 ): Promise<WritingReviewData | null> {
-  if (!userId || !promptSlug || (submissionId !== undefined && (!submissionId || submissionId.length > 256))) return null;
+  if (!userId || !promptSlug || (submissionId !== undefined && !isWritingSubmissionId(submissionId))) return null;
 
   const submission = await prisma.writingSubmission.findFirst({
     where: {
@@ -34,6 +33,7 @@ export async function getLatestWritingReview(
       { id: "desc" },
     ],
     select: {
+      id: true,
       essayText: true,
       targetWordCount: true,
       resultJson: true,
@@ -56,6 +56,8 @@ export async function getLatestWritingReview(
   if (!isWritingReviewTimestamp(reviewTimestamp)) return null;
 
   return {
+    submissionId: submission.id,
+    revisedFromId: readRevisedFrom(submission.resultJson),
     essayText: submission.essayText,
     targetWordCount: submission.targetWordCount as TargetWordCount,
     result,

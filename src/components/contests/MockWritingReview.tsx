@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { WritingUpgradesView } from "@/components/writing/WritingUpgrades";
+import type { WritingUpgrades } from "@/lib/writing/match-upgrade-vocab";
 import { Fragment, useEffect, useId, useState } from "react";
 import { formatMockWritingPoints } from "@/lib/timed-mock/paper";
 import type { LearnerQuestion } from "@/lib/timed-mock/progress";
@@ -94,10 +97,12 @@ function OriginalWriting({ prefix, text, notes, selection, onSelect }: {
   </div>;
 }
 
-export function MockWritingReview({ question, item, scoreScale }: {
+export function MockWritingReview({ question, item, scoreScale, upgrades, revisionHref }: {
   question: Extract<LearnerQuestion, { type: "writing" }>;
   item: MockReviewItem;
   scoreScale: number;
+  upgrades?: WritingUpgrades;
+  revisionHref?: string;
 }) {
   const prefix = useId();
   const [filter, setFilter] = useState<Kind | "all">("all");
@@ -158,6 +163,7 @@ export function MockWritingReview({ question, item, scoreScale }: {
           </p>
           {feedback ? <p className="text-sm leading-relaxed">{feedback.summary}</p>
             : grade ? <p className="text-sm text-ink-soft">Lượt này chỉ có điểm theo tiêu chí.</p> : null}
+          {revisionHref ? <Link href={revisionHref} prefetch={false} className="btn btn-secondary justify-self-start">Viết lại từ bản này</Link> : null}
         </section>
         {grade ? <section className="grid gap-3">
           <h4 className="font-semibold">Điểm và nhận xét theo tiêu chí</h4>
@@ -207,6 +213,7 @@ export function MockWritingReview({ question, item, scoreScale }: {
             </li>)}
           </ul>
         </section> : null}
+        <WritingUpgradesView upgrades={upgrades} />
         {feedback?.revisionPlan.length ? <section className="border-t border-line pt-4">
           <h4 className="font-semibold">Ưu tiên sửa bài</h4>
           <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">

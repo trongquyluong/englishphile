@@ -7,6 +7,7 @@ import {
   gradeEssay,
   isWritingGraderEnabled,
   WritingGraderError,
+  writingGraderV2Enabled,
   writingPracticeV2Enabled,
 } from "@/lib/ai/writing-grader";
 import { gradePracticeWriting, PRACTICE_RUBRIC_VERSION } from "@/lib/ai/practice-writing";
@@ -37,6 +38,12 @@ import {
 } from "@/lib/writing-grader-shared";
 import { isReviewOnlyWritingPrompt, mapEssayTypeToGraderValue } from "@/lib/writing-prompts";
 import { resolveWritingPrompt } from "@/lib/gym/contest-projection.server";
+import { getLatestWritingReview } from "@/lib/writing-review";
+import { isWritingSubmissionId } from "@/lib/writing/revision";
+import { getMockRevisionSource, getSavedMockRevision, mockRevisionInput } from "@/lib/writing/mock-revision.server";
+import { gradeContestWriting } from "@/lib/timed-mock/grading";
+import type { WritingGrade } from "@/lib/timed-mock/scoring";
+import { getWritingUpgrades } from "@/lib/writing/upgrades.server";
 
 // Grading calls the AI provider and can take longer than the default limit.
 export const maxDuration = 240;
@@ -44,11 +51,15 @@ export const maxDuration = 240;
 // Allow JSON escaping of each supported UTF-16 code unit plus the JSON envelope.
 const MAX_WRITING_REQUEST_BYTES = WRITING_GRADER_MAX_ESSAY_CHARS * 6 + 4096;
 
-const requestSchema = z.object({
-  promptSlug: z.string().min(1).max(256),
+const essayInput = z.object({
   targetWordCount: z.enum(targetWordCountValues),
   essayText: z.string().trim().min(1).max(WRITING_GRADER_MAX_ESSAY_CHARS),
+  revisedFromId: z.string().refine(isWritingSubmissionId).optional(),
 });
+const requestSchema = essayInput.extend({
+  promptSlug: z.string().min(1).max(256).optional(),
+  mockRevision: mockRevisionInput.optional(),
+}).refine(data => Boolean(data.promptSlug) !== Boolean(data.mockRevision), { path: ["promptSlug"] });
 
 function errorResponse(message: string, status: number, remaining?: number) {
   return NextResponse.json(
@@ -175,7 +186,8 @@ export async function POST(request: Request) {
     return errorResponse(validationMessage(parsed.error), 400);
   }
 
-  if (isReviewOnlyWritingPrompt(parsed.data.promptSlug)) {
+  const { promptSlug, mockRevision, revisedFromId } = parsed.data;
+  if (promptSlug && isReviewOnlyWritingPrompt(promptSlug)) {
     return errorResponse("Đề này chỉ còn mở cho lượt đã lưu.", 410);
   }
 
@@ -183,22 +195,34 @@ export async function POST(request: Request) {
   const v2 = admin || writingPracticeV2Enabled();
   const gradingAvailable = enabled && v2;
 
-  // Resolve the authored prompt and rubric by slug on the server.
-  const prompt = await resolveWritingPrompt(parsed.data.promptSlug);
-  if (!prompt) {
+  const mock = mockRevision ? await getMockRevisionSource(user.id, mockRevision) : null;
+  if (mockRevision && (!mock || (revisedFromId && !await getSavedMockRevision(user.id, mock, revisedFromId)))) {
+    return errorResponse("Không tìm thấy bản viết trước.", 404);
+  }
+  if (promptSlug && revisedFromId && !await getLatestWritingReview(user.id, promptSlug, revisedFromId)) {
+    return errorResponse("Không tìm thấy bản viết trước.", 404);
+  }
+  if (((mockRevision || revisedFromId) && !gradingAvailable) || (mock && !writingGraderV2Enabled())) {
+    return respond("Tính năng chấm bản viết lại chưa sẵn sàng.", 503);
+  }
+
+  const prompt = promptSlug ? await resolveWritingPrompt(promptSlug) : null;
+  const storageSlug = mock?.storageSlug ?? prompt?.slug;
+  if (!storageSlug) {
     return respond("Đề bài không hợp lệ. Vui lòng chọn đề từ Gym Writing.", 400);
   }
 
-  const rubric = "rubric" in prompt && typeof prompt.rubric === "string" ? prompt.rubric : undefined;
+  const rubric = prompt && "rubric" in prompt && typeof prompt.rubric === "string" ? prompt.rubric : undefined;
   // The stable slug resolves projected prompts from TimedMockPaper. Keep the
   // legacy required column empty for those submissions.
-  const promptText = "task" in prompt ? "" : prompt.statement;
+  const promptText = prompt && !("task" in prompt) ? prompt.statement : "";
   if (!enabled && !rubric) {
     return respond("Tính năng chấm bài Writing chưa sẵn sàng.", 503);
   }
 
   const wordCount = countWords(parsed.data.essayText);
-  const minimumWords = writingMinimumWords(rubric ? prompt.targetWordCount : undefined);
+  const minimumWords = mock ? Math.min(mock.task.description.length?.min ?? 80, 80)
+    : writingMinimumWords(rubric ? prompt?.targetWordCount : undefined);
   if (wordCount < minimumWords) {
     return respond(
       `Bài viết hiện có ${wordCount} từ — quá ngắn để chấm chính xác. Hãy viết ít nhất ${minimumWords} từ.`,
@@ -212,7 +236,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (rubric && !gradingAvailable) {
+  if (prompt && rubric && !gradingAvailable) {
     try {
       const id = "writing_ungraded_" + createHash("sha256")
         .update(JSON.stringify([user.id, prompt.slug, parsed.data.essayText]))
@@ -273,11 +297,11 @@ export async function POST(request: Request) {
     }
   }
 
-  const essayType = mapEssayTypeToGraderValue(prompt.essayType);
-  const target = v2 ? targetWordCountOptions.find(option => option.label === prompt.targetWordCount)?.value
+  const target = v2 ? targetWordCountOptions.find(option => option.label === prompt?.targetWordCount)?.value
     ?? parsed.data.targetWordCount : parsed.data.targetWordCount;
   const providerDailyLimit = dailyLimit;
-  let graded: Awaited<ReturnType<typeof gradeEssay>>;
+  let graded: Awaited<ReturnType<typeof gradeEssay>> | undefined;
+  let mockGrade: WritingGrade | undefined;
   try {
     // Call AI grader OUTSIDE the database transaction
     const provider = {
@@ -293,18 +317,25 @@ export async function POST(request: Request) {
         }
       } : undefined,
     };
-    graded = rubric
-      ? await gradePracticeWriting({ ...prompt, rubric }, parsed.data.essayText, provider)
-      : await gradeEssay({
-      prompt: prompt.statement,
-      essayType: essayType as "opinion" | "discussion" | "advantage-disadvantage" | "outweigh" | "cause-effect-solution" | "double-question" | "other",
-      targetWordCount: target,
-      ...(v2 ? {
-        bankWordTarget: prompt.targetWordCount ?? null,
-        writingFormat: prompt.writingFormat,
-      } : {}),
-      essayText: parsed.data.essayText,
-    }, provider);
+    if (mock) {
+      [mockGrade] = await gradeContestWriting([{ ...mock.task, text: parsed.data.essayText }], mock.paper,
+        provider.authorizeFallback, provider.rateLimitExempt);
+      if (!mockGrade?.feedback) throw new WritingGraderError("INVALID_RESPONSE", "Missing revision feedback");
+    } else if (prompt) {
+      const essayType = mapEssayTypeToGraderValue(prompt.essayType);
+      graded = rubric
+        ? await gradePracticeWriting({ ...prompt, rubric }, parsed.data.essayText, provider)
+        : await gradeEssay({
+          prompt: prompt.statement,
+          essayType: essayType as "opinion" | "discussion" | "advantage-disadvantage" | "outweigh" | "cause-effect-solution" | "double-question" | "other",
+          targetWordCount: target,
+          ...(v2 ? {
+            bankWordTarget: prompt.targetWordCount ?? null,
+            writingFormat: prompt.writingFormat,
+          } : {}),
+          essayText: parsed.data.essayText,
+        }, provider);
+    }
   } catch (error) {
     const remaining = reservationId ? await releaseFailedGradeReservation(reservationId, user.id) : undefined;
     if (error instanceof WritingGraderError) {
@@ -325,23 +356,24 @@ export async function POST(request: Request) {
   try {
     // Persist the submission and COMPLETED transition atomically after the
     // provider returns a validated, normalized result.
-    const { model, ...result } = graded;
+    const { model, ...result } = graded ?? {};
+    const revision = revisedFromId ? { revision: { version: 1, revisedFromId } } : {};
     const data = {
-      promptSlug: prompt.slug,
+      promptSlug: storageSlug,
       promptText,
-      essayType: prompt.essayType,
+      essayType: prompt?.essayType ?? mock?.task.description.genre ?? "other",
       targetWordCount: target,
       essayText: parsed.data.essayText,
-      resultJson: (v2 ? {
-        ...result, grader: {
+      resultJson: (mockGrade ? { mockGrade, ...revision } : v2 ? {
+        ...result, ...revision, grader: {
           schemaVersion: 2, promptVersion: rubric ? "practice-writing-bands-v2" : "practice-writing-v2",
           rubricVersion: rubric ? PRACTICE_RUBRIC_VERSION : "practice-30-v1",
-          model, wordCount, bankWordTarget: prompt.targetWordCount ?? null,
+          model, wordCount, bankWordTarget: prompt?.targetWordCount ?? null,
         },
       } : result) as unknown as Prisma.InputJsonValue,
     };
     const submission = reservationId ? await persistCompletedWritingSubmission(reservationId, user.id, data)
-      : await prisma.writingSubmission.create({ data: { ...data, userId: user.id }, select: { createdAt: true } });
+      : await prisma.writingSubmission.create({ data: { ...data, userId: user.id }, select: { id: true, createdAt: true } });
     const reviewTimestamp = submission.createdAt.getTime();
     await recordSubmissionActivity(user.id, "writing", submission.createdAt);
     const timestampValid = isWritingReviewTimestamp(reviewTimestamp);
@@ -352,8 +384,10 @@ export async function POST(request: Request) {
     }
 
     const remaining = admin ? undefined : await readAuthoritativeRemaining(user.id);
+    const upgrades = graded ? await getWritingUpgrades(user.id, graded).catch(() => undefined) : undefined;
     return NextResponse.json({
-      result,
+      ...(mockGrade ? { saved: true } : { result, upgrades }),
+      submissionId: submission.id,
       ...(timestampValid ? { reviewTimestamp } : {}),
       ...(remaining === undefined ? {} : { remaining }),
     }, { headers: { "Cache-Control": "no-store" } });

@@ -66,6 +66,7 @@ describe("learner Writing review boundary", () => {
         { id: "desc" },
       ],
       select: {
+        id: true,
         essayText: true,
         targetWordCount: true,
         resultJson: true,

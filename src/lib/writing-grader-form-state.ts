@@ -114,12 +114,14 @@ export function applySuccessfulWritingGrade(
   current: WritingFormContentState,
   result: WritingGradeResult | null,
   reviewTimestamp: number,
+  submissionId?: string,
 ): WritingFormContentState {
   const latestSuccessfulReview: WritingReviewData = {
     essayText: current.essayText,
     targetWordCount: current.targetWordCount,
     result,
     reviewTimestamp,
+    ...(submissionId ? { submissionId } : {}),
   };
   return {
     ...current,
