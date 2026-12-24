@@ -71,6 +71,14 @@
 .exam-shell dialog::backdrop { background: var(--exam-backdrop); }
 .exam-topbar { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.25rem; }
 .exam-topbar h1 { text-wrap: nowrap; }
+.exam-login-compact { display: none; }
+
+@media (width <= 360px) {
+  .exam-topbar-exit { min-inline-size: 2.25rem; }
+  .exam-topbar-exit-text, .exam-login-label { display: none; }
+  .exam-login-compact { display: inline; }
+  .exam-topbar [data-practice-fullscreen] { inline-size: 1.75rem; block-size: 1.75rem; }
+}
 
 .exam-tool {
   display: inline-flex;

@@ -2,12 +2,32 @@
 
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { normalizeVocabularyQuery, type VocabularyLookup, type VocabularyLookupItem } from "@/lib/vocabulary/lookup";
+import { normalizeVocabularyQuery, vocabularyField, vocabularyPronunciation, type VocabularyLookup, type VocabularyLookupItem } from "@/lib/vocabulary/lookup";
+import { isLevel } from "@/lib/vocabulary/model";
 import { vocabularyReviewUrl } from "@/lib/vocabulary/sync";
 import { highlightColors, type HighlightColor } from "./passage-highlights";
 import type { PassageSelection } from "./passage-selection";
 
 const colorLabels: Record<HighlightColor, string> = { yellow: "vàng", green: "xanh lá", blue: "xanh dương" };
+
+export function VocabularyDetails({ item }: { item: VocabularyLookupItem }) {
+  const pronunciation = vocabularyPronunciation(item.pronunciation);
+  const partOfSpeech = vocabularyField(item.partOfSpeech);
+  const meaning = vocabularyField(item.meaning);
+
+  return <>
+    <p className="flex flex-wrap items-baseline justify-between gap-x-2">
+      <strong lang="en" className="min-w-0">{item.term}</strong>
+      {isLevel(item.level) ? <span className="text-xs text-ink-soft">{item.level}</span> : null}
+    </p>
+    {pronunciation || partOfSpeech ? <p className="flex flex-wrap gap-x-2 text-xs text-ink-soft">
+      {pronunciation ? <span>Anh–Mỹ {pronunciation}</span> : null}
+      {partOfSpeech ? <span lang="en">{partOfSpeech}</span> : null}
+    </p> : null}
+    {meaning ? <p lang={item.meaningLanguage} className="leading-relaxed">{meaning}</p> : null}
+    {!meaning || item.meaningLanguage !== "vi" ? <p className="text-xs text-ink-soft">Chưa có nghĩa tiếng Việt.</p> : null}
+  </>;
+}
 
 function VocabularyCard({ item, inUserSrs }: { item: VocabularyLookupItem; inUserSrs: boolean }) {
   const [saved, setSaved] = useState(inUserSrs);
@@ -46,13 +66,7 @@ function VocabularyCard({ item, inUserSrs }: { item: VocabularyLookupItem; inUse
   }
 
   return <div className="space-y-1">
-    <p className="flex flex-wrap items-baseline justify-between gap-x-2">
-      <strong lang="en">{item.term}</strong>
-      <span className="text-xs text-ink-soft">{item.level ?? "Chưa xếp CEFR"}</span>
-    </p>
-    <p className="text-xs text-ink-soft">{item.pronunciation ? `Anh–Mỹ ${item.pronunciation}` : "Chưa có phiên âm"}</p>
-    <p lang={item.meaningLanguage} className="leading-relaxed">{item.meaning}</p>
-    {item.meaningLanguage === "en" ? <p className="text-xs text-ink-soft">Chưa có nghĩa tiếng Việt.</p> : null}
+    <VocabularyDetails item={item} />
     <div className="flex flex-wrap items-center gap-x-2">
       <button type="button" className="exam-tool px-2" disabled={saving || saved || needsLogin} onClick={() => void save()}>
         {saved ? "✓ Đã có trong SRS" : saving ? "Đang lưu…" : "+ Thêm vào SRS"}

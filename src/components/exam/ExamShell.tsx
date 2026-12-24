@@ -40,7 +40,7 @@ export function ExamShell({
           ref={exit}
           aria-label={result ? exitLabel : `Thoát: ${exitLabel}`}
           title={exitLabel}
-          className="exam-tool justify-self-start gap-1 px-1.5 sm:px-2"
+          className="exam-tool exam-topbar-exit justify-self-start gap-1 px-1.5 sm:px-2"
           onClick={(event) => {
             if (result || !confirmExit || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -53,7 +53,7 @@ export function ExamShell({
               <span className="hidden sm:inline">{exitLabel}</span>
               <span className="hidden min-[390px]:inline sm:hidden">{exitLabel === "Về kho bài luyện" ? "Về kho" : "Quay lại"}</span>
             </>
-          ) : <span>Thoát</span>}
+          ) : <span className="exam-topbar-exit-text">Thoát</span>}
         </Link>
         <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-center sm:gap-3">
           <h1 ref={headingRef} tabIndex={headingRef ? -1 : undefined} title={title} className="min-w-0 truncate text-xs font-semibold sm:text-sm">{title}</h1>

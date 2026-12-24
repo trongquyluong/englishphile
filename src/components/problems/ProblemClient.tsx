@@ -379,7 +379,10 @@ export function ProblemClient({ problem, displayTitle, backHref, history, isAuth
         }}>Làm lại</Link>
     )
     : previewMode || reviewOnly ? null : !isAuthenticated || sessionExpired || timed.status === "auth" ? (
-      <Link href={authUrl("/auth/sign-in", reviewHref)} className="exam-submit btn btn-primary">Đăng nhập để nộp bài</Link>
+      <Link href={authUrl("/auth/sign-in", reviewHref)} className="exam-submit btn btn-primary" aria-label="Đăng nhập để nộp bài">
+        <span className="exam-login-label">Đăng nhập để nộp bài</span>
+        <span className="exam-login-compact" aria-hidden="true">Đăng nhập</span>
+      </Link>
     ) : (
       <button ref={submitButton} type="button" disabled={isSubmitting || timed.busy || !questions.length || timedBlocked || expired}
         className="exam-submit btn btn-primary" onClick={() => {

@@ -13,3 +13,11 @@ it("keeps relational focus selectors valid without nesting :has()", () => {
   }
   expect(css).toContain("#main-content [data-exam-focus]");
 });
+
+it("scopes the compact exam labels to narrow viewports", () => {
+  const css = readFileSync(new URL("../../app/exam.css", import.meta.url), "utf8");
+  const compact = css.slice(css.indexOf("@media (width <= 360px)"), css.indexOf(".exam-tool {"));
+  expect(css).toMatch(/\.exam-login-compact\s*\{\s*display: none;/);
+  expect(compact).toMatch(/\.exam-topbar-exit-text, \.exam-login-label\s*\{\s*display: none;/);
+  expect(compact).toMatch(/\.exam-login-compact\s*\{\s*display: inline;/);
+});

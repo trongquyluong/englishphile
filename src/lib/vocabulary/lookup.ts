@@ -3,6 +3,7 @@ import type { StudyItem } from "./model";
 export type VocabularyLookupItem = Pick<StudyItem, "id" | "term" | "level" | "meaning"> & {
   pronunciation: string | null;
   meaningLanguage: "vi" | "en";
+  partOfSpeech?: string;
 };
 
 export type VocabularyLookup =
@@ -10,6 +11,15 @@ export type VocabularyLookup =
   | { matched: true; item: VocabularyLookupItem; inUserSrs: boolean };
 
 const maxQueryLength = 60;
+
+export function vocabularyField(value: string | null | undefined) {
+  return value?.trim() || null;
+}
+
+export function vocabularyPronunciation(value: string | null | undefined) {
+  const text = vocabularyField(value);
+  return text?.replace(/[\s/,]/g, "") ? text : null;
+}
 
 export function normalizeVocabularyQuery(raw: string) {
   const text = raw.normalize("NFKC").trim().toLowerCase();
