@@ -36,21 +36,21 @@ export function WritingRevisionComparison({ before, after }: { before: RevisionS
     <table className="w-full table-fixed text-sm">
       <thead className="border-b border-line text-ink-soft">
         <tr><th scope="col" className="w-2/5 py-2 text-left">Tiêu chí</th><th scope="col" className="text-right">Trước</th>
-          <th scope="col" className="text-right">Sau</th><th scope="col" className="text-right">Thay đổi</th></tr>
+          <th scope="col" className="pr-2 text-right">Sau</th><th scope="col" className="text-right">Thay đổi</th></tr>
       </thead>
       <tbody className="divide-y divide-line tabular-nums">
         <tr><th scope="row" className="py-2 text-left font-semibold">Điểm tổng</th>
           <td className="text-right">{number.format(before.totalScore)}</td>
-          <td className="text-right">{number.format(after.totalScore)}</td>
+          <td className="pr-2 text-right">{number.format(after.totalScore)}</td>
           <td className="text-right">{delta.totalScoreDelta === null ? "—" : signed.format(delta.totalScoreDelta)}</td></tr>
         {delta.criteria.map(row => <tr key={row.id}>
           <th scope="row" className="py-2 pr-1 text-left font-medium wrap-anywhere">{row.label}</th>
           <td className="text-right">{number.format(row.before)}</td>
-          <td className="text-right">{number.format(row.after)}</td>
+          <td className="pr-2 text-right">{number.format(row.after)}</td>
           <td className="text-right">{signed.format(row.delta)}</td>
         </tr>)}
         <tr><th scope="row" className="py-2 text-left font-medium">Số từ</th>
-          <td className="text-right">{number.format(delta.beforeWords)}</td><td className="text-right">{number.format(delta.afterWords)}</td>
+          <td className="text-right">{number.format(delta.beforeWords)}</td><td className="pr-2 text-right">{number.format(delta.afterWords)}</td>
           <td className="text-right">{signed.format(delta.wordCountDelta)}</td></tr>
       </tbody>
     </table>

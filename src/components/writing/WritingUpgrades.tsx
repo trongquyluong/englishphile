@@ -76,7 +76,9 @@ export function WritingUpgradesView({ upgrades }: { upgrades?: WritingUpgrades }
     <h3 className="font-semibold">Gợi ý nâng cấp cách diễn đạt</h3>
     <ul className="divide-y divide-line">
       {upgrades.suggestions.map(({ text, items }) => <li key={text} className="grid min-w-0 gap-1 py-2">
-        <p lang="en" className="text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{text}</p>
+        {items.length !== 1 || items[0].term.toLowerCase() !== text.toLowerCase()
+          ? <p lang="en" className="text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">{text}</p>
+          : null}
         {text.trim().split(/\s+/).length >= 8 ? <CopySuggestion text={text} /> : null}
         {items.map(item => <SaveSrs key={item.id} item={item} saved={saved.has(item.id) || upgrades.savedIds.includes(item.id)}
           onSaved={() => setSaved(current => new Set(current).add(item.id))} />)}
