@@ -27,7 +27,8 @@ vi.mock("@/lib/ai/writing-grader", () => ({
 }));
 const provider = vi.mocked(requestWritingJson);
 const value = { summary: "Dải cỏ làm dòng nước chảy chậm hơn.", takeaway: "Dùng slow down cho hành động làm chậm.", distractors: [], evidenceQuote: "fabricated passage" };
-const output = { value, model: "fixture-ai-model", finishReason: "stop" as const };
+const distractors = { c: "Bài đọc tập trung vào vùng đất ngập nước, không đề cập một lịch tàu mới." };
+const output = { value: { ...value, distractors }, model: "fixture-ai-model", finishReason: "stop" as const };
 
 function call(access: ExplanationAccess, questionId: string) {
   return POST(new Request("http://127.0.0.1/api/explanations/question", {
@@ -42,6 +43,8 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("question explanatio
   const otherId = slug + "-other";
   const paper = fixture.timedMockPaper!.paper as MockPaper;
   const sourceSection = paper.sections.find(section => section.id === "field-notes")!;
+  const choice = sourceSection.questions[0];
+  if (choice.type === "choice") choice.choices.push({ id: "c", text: "A new train timetable" });
   let contestId: string;
   let practice: NonNullable<Awaited<ReturnType<typeof getContestPractice>>>;
 
@@ -94,7 +97,23 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("question explanatio
     expect((await call(access, "field-title")).status).toBe(403);
     state.originValid = true;
     expect(provider).not.toHaveBeenCalled();
-    expect((await call(access, "field-title")).status).toBe(200);
+    const { paperSlug, sectionId, questionId, contentHash, locale } = explanationContent(slug, sourceSection, 0, practice.attribution)!;
+    const incomplete = await prisma.questionExplanation.create({
+      data: { paperSlug, sectionId, questionId, contentHash, locale, ...value, model: "fixture-incomplete" },
+    });
+    provider.mockResolvedValueOnce({ ...output, value: { ...value, distractors: {} } });
+    expect((await call(access, "field-title")).status).toBe(503);
+    expect(await prisma.questionExplanation.findUnique({ where: { id: incomplete.id }, select: { model: true } }))
+      .toEqual({ model: "fixture-incomplete" });
+    const response = await call(access, "field-title");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      cached: false, explanation: { distractors: [{ choiceId: "c", reason: distractors.c }] },
+    });
+    expect(await prisma.questionExplanation.findUnique({ where: { id: incomplete.id }, select: { model: true } }))
+      .toEqual({ model: output.model });
+    expect(await (await call(access, "field-title")).json()).toMatchObject({ cached: true });
+    expect(provider).toHaveBeenCalledTimes(2);
   });
 
   it("generates once for an owned Gym submission, strips attribution and serves a cache hit to a verified guest", async () => {
@@ -112,7 +131,7 @@ describe.skipIf(process.env.TIMED_MOCK_INTEGRATION !== "1")("question explanatio
     expect(provider).not.toHaveBeenCalled();
     state.userId = userId;
     const quote = "The grass slowed water that would otherwise carry soil into the stream.";
-    provider.mockResolvedValueOnce({ ...output, value: { ...value, evidenceQuote: quote } });
+    provider.mockResolvedValueOnce({ ...output, value: { ...value, distractors: {}, evidenceQuote: quote } });
     const first = await call(access, "q-2");
     expect(first.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await first.json()).toEqual({ cached: false, explanation: { ...value, evidenceQuote: quote } });

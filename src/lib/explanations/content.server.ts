@@ -51,3 +51,7 @@ export function explanationContent(
 }
 
 export type ExplanationContent = NonNullable<ReturnType<typeof explanationContent>>;
+
+export function wrongExplanationChoiceIds(prompt: ExplanationContent["prompt"]) {
+  return prompt.type === "choice" ? prompt.choices.flatMap(({ id }) => prompt.key.includes(id) ? [] : [id]) : [];
+}

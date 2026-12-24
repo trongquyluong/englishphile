@@ -5,7 +5,7 @@ import { isWritingGraderEnabled } from "@/lib/ai/writing-grader";
 import { prisma } from "@/lib/prisma";
 import { checkConfiguredRateLimitInTransaction, RateLimitRejected, reserveRateLimitsInTransaction } from "@/lib/security/rate-limit";
 import { hashRateLimitSubject } from "@/lib/security/rate-limit-core";
-import type { ExplanationContent } from "./content.server";
+import { wrongExplanationChoiceIds, type ExplanationContent } from "./content.server";
 import { explanationSchema } from "./contracts";
 import { generateExplanation } from "./provider.server";
 
@@ -18,10 +18,15 @@ export async function getQuestionExplanation(
   userId?: string,
 ) {
   const where = { paperSlug_questionId_contentHash_locale: key };
+  const wrongChoiceIds = wrongExplanationChoiceIds(prompt);
   const readCache = async (db: Pick<Prisma.TransactionClient, "questionExplanation">) => {
     const row = await db.questionExplanation.findUnique({ where, select: cacheSelect });
     if (!row) return null;
-    return explanationSchema.parse({ ...row, distractors: row.distractors ?? [] });
+    const stored = explanationSchema.safeParse({ ...row, distractors: row.distractors ?? [] });
+    if (!stored.success) return null;
+    const explained = new Set(stored.data.distractors.map(({ choiceId }) => choiceId));
+    if (stored.data.distractors.length !== wrongChoiceIds.length || !wrongChoiceIds.every(id => explained.has(id))) return null;
+    return stored.data;
   };
 
   const existing = await readCache(prisma);
@@ -58,7 +63,7 @@ export async function getQuestionExplanation(
       const saved = await prisma.questionExplanation.upsert({
         where, select: cacheSelect,
         create: { ...key, sectionId, ...generated },
-        update: {},
+        update: { ...generated, sectionId },
       }).catch(async (error: unknown) => {
         if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") throw error;
         const winner = await readCache(prisma);
