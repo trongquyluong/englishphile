@@ -21,7 +21,7 @@ type ReviewState = {
 const emptyReviewState: Omit<ReviewState, "result"> = { overrides: {} };
 
 export function QuestionWorkspace({
-  questions, answers, passages = [], stimulus, children, notice, review, initialReviewFilter,
+  questions, answers, passages = [], stimulus, children, notice, review, initialReviewFilter, renderReviewAction,
 }: {
   questions: ReviewQuestion[];
   answers: AnswerMap;
@@ -31,6 +31,7 @@ export function QuestionWorkspace({
   notice?: ReactNode;
   review?: SubmissionResultPayload | null;
   initialReviewFilter?: ReviewFilter;
+  renderReviewAction?: (row: ReviewRow) => ReactNode;
 }) {
   const [takingView, setTakingView] = useState<"passage" | "questions">("passage");
   const [reviewView, setReviewView] = useState<{ result: SubmissionResultPayload; view: "passage" | "questions" }>();
@@ -111,7 +112,7 @@ export function QuestionWorkspace({
       <div className={`exam-fill exam-scroll flex flex-col gap-2 ${review ? "pt-2" : ""}`}>
         {hasPassage ? null : notice}
         {review ? (
-          <SubmissionResult result={review} rows={displayed} isExpanded={isExpanded}
+          <SubmissionResult result={review} rows={displayed} isExpanded={isExpanded} renderReviewAction={renderReviewAction}
             toggleExplanation={(row) => changeReview({ overrides: { ...state.overrides, [row.question.id]: !isExpanded(row) } })} />
         ) : children}
       </div>

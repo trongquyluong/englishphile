@@ -34,6 +34,9 @@ export default async function ContestPracticePage({ params, searchParams }: {
   return <ContestPracticeForm key={submission ?? "practice"} practice={practice} fromWriting={fromWriting}
       draftKey={draftKey} practiceHref={practiceHref()} signedIn={Boolean(user)}
       initialGrade={history?.review?.grade}
+      initialExplanationAccess={history?.review?.grade && submission
+        ? { kind: "gym", practiceId: practice.id, attemptId: submission }
+        : undefined}
       previousScore={history?.review?.grade ? undefined : history?.review?.summary}
       submit={submitContestPractice.bind(null, practice.id, practice.revision)}
       history={history && (history.attempts.length > 0 || history.page > 1) ? <details id="lich-su" className="relative z-20 shrink-0 border-t border-line bg-panel px-4 py-2">

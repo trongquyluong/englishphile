@@ -9,6 +9,7 @@ import type { MockReviewItem, MockReviewStatus, projectMockReview } from "@/lib/
 import type { PendingReason } from "@/lib/timed-mock/scoring";
 import { WritingPrompt } from "@/components/writing/WritingPrompt";
 import { MockWritingReview } from "./MockWritingReview";
+import { QuestionExplanationPanel } from "@/components/exam/QuestionExplanationPanel";
 import { pendingNotes } from "./mock-writing-status";
 import { focusMockQuestion, MockDesk, MockDialog, MockPrompt, QuestionBoard, QuestionPager, type BoardEntry } from "./MockDesk";
 import styles from "./mock-desk.module.css";
@@ -144,6 +145,10 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review }:
               <Link href={href} prefetch={false} className="font-semibold underline">Về bảng điểm sơ bộ</Link>
             </p> : null}
             <ReviewAnswer question={current.question} item={item} scoreScale={review.scoreScale} />
+            {item.accepted && (current.question.type === "choice" || current.question.type === "text") ? (
+              <QuestionExplanationPanel key={current.id} access={{ kind: "contest", slug, attemptId: attempt }}
+                questionId={current.id} signInNext={`/contests/${slug}/mock/review/${attempt}`} />
+            ) : null}
             {current.section.unscoredCorrections?.length ? <aside className="mt-4 border-t border-line pt-4 text-sm">
               <h4 className="font-semibold">Các lỗi không tính điểm</h4>
               <ul className="mt-2 space-y-2 text-ink-soft">

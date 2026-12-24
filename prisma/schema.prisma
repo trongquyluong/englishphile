@@ -795,6 +795,25 @@ model TimedMockPaper {
   attempts  TimedMockAttempt[]
 }
 
+model QuestionExplanation {
+  id            String   @id @default(cuid())
+  paperSlug     String
+  sectionId     String
+  questionId    String
+  contentHash   String
+  locale        String   @default("vi")
+  model         String
+  summary       String
+  distractors   Json?
+  takeaway      String
+  evidenceQuote String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([paperSlug, questionId, contentHash, locale])
+  @@index([paperSlug, sectionId])
+}
+
 model TimedMockAttempt {
   id            String         @id @default(cuid())
   contestId     String

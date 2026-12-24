@@ -218,7 +218,7 @@ export function projectContestPracticeIndex(rows: readonly ContestPracticeIndexR
   });
 }
 
-export type ProjectedPractice = ContestPracticeCard & { paper: MockPaper; attribution: string[] };
+export type ProjectedPractice = ContestPracticeCard & { paper: MockPaper; paperSlug: string; attribution: string[] };
 
 export function materializeContestPractice(card: ContestPracticeCard, contest: ContestPaperRow, paper: MockPaper): ProjectedPractice | undefined {
   if (card.contestId !== contest.id || card.level !== schoolLevel(contest, paper)) return;
@@ -234,7 +234,7 @@ export function materializeContestPractice(card: ContestPracticeCard, contest: C
   });
   const attribution = [contest.title, contest.sourceName, contest.slug, paper.source.url].filter((value): value is string => Boolean(value?.trim()));
   return {
-    ...card, attribution,
+    ...card, attribution, paperSlug: contest.slug,
     paper: { ...paper, sections: [{ ...section, subjectGroups, questions: indices.map(index => {
       const question = section.questions[index];
       return { ...question, originalNumber: question.originalNumber ?? index + 1 };
@@ -246,7 +246,7 @@ export function contestPracticeQuestionId(index: number) {
   return `q-${index + 1}`;
 }
 
-export function scrubContestAttribution(text: string, entry: ProjectedPractice): string {
+export function scrubContestAttribution(text: string, entry: Pick<ProjectedPractice, "attribution">): string {
   const tokens = entry.attribution.map(token => token.trim()).filter(Boolean)
     .sort((a, b) => b.length - a.length)
     .map(token => token.split(/\s+/u).map(word => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s+"));

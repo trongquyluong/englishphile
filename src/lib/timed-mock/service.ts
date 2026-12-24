@@ -236,7 +236,7 @@ export async function latestMock(slug: string, userId: string) {
   return row ? changeMock(slug, row.id, userId, { operation: "read" }) : null;
 }
 
-export async function getMockReview(slug: string, attemptId: string, userId: string) {
+export async function getSubmittedMockSnapshot(slug: string, attemptId: string, userId: string) {
   const contest = await contestForMock(slug);
   if (!contest) return null;
   const attempt = await prisma.timedMockAttempt.findFirst({
@@ -246,11 +246,18 @@ export async function getMockReview(slug: string, attemptId: string, userId: str
   if (!attempt?.result) return null;
   const snapshot = mockPaperSchema.safeParse(attempt.paper);
   if (!snapshot.success) return null;
+  return { attempt, paper: snapshot.data, contest };
+}
+
+export async function getMockReview(slug: string, attemptId: string, userId: string) {
+  const snapshot = await getSubmittedMockSnapshot(slug, attemptId, userId);
+  if (!snapshot) return null;
+  const { attempt, paper, contest } = snapshot;
   const result = attempt.result as MockResult;
-  return { title: contest.title, ...mockPaperSettings(snapshot.data),
-    practice: mockPracticeCoverage(snapshot.data, isListeningLearnerEnabled()),
+  return { title: contest.title, ...mockPaperSettings(paper),
+    practice: mockPracticeCoverage(paper, isListeningLearnerEnabled()),
     pending: result.pending, grading: Boolean(attempt.gradingUntil && attempt.gradingUntil > new Date()),
-    ...projectMockReview(snapshot.data, attempt.answers as MockAnswers, result, isListeningLearnerEnabled()),
+    ...projectMockReview(paper, attempt.answers as MockAnswers, result, isListeningLearnerEnabled()),
   };
 }
 

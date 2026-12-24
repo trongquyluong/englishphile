@@ -25,7 +25,7 @@ describe("projected Contest practice workspace", () => {
     expect(markup).toContain("Câu hỏi (0/3)");
     expect(markup).toContain('data-density="token"');
     expect(markup).toContain("Tách đoạn A–D");
-    expect(markup).not.toMatch(/FIXTURE-ONLY-RATIONALE|A\. A/);
+    expect(markup).not.toMatch(/FIXTURE-ONLY-RATIONALE|A\. A|Giải thích AI/);
     expect(JSON.stringify(practice)).not.toMatch(/"key":|"explanation":|"acceptedKeys":/);
     expect(form.submit).not.toHaveBeenCalled();
   });
@@ -33,12 +33,14 @@ describe("projected Contest practice workspace", () => {
   it("uses graded keys for wrong and blank gaps in the shared review", () => {
     const graded = gradeContestPractice(entry, practice.revision, { "q-1": "b" });
     expect(graded.grade?.score).toBe(0);
-    const markup = renderToStaticMarkup(<ContestPracticeForm {...form} initialGrade={graded.grade} />);
+    const markup = renderToStaticMarkup(<ContestPracticeForm {...form} initialGrade={graded.grade}
+      initialExplanationAccess={{ kind: "guest", guestReviewToken: "fixture-receipt" }} />);
     expect(markup).toContain("Kết quả &amp; Giải thích");
     expect(markup).toContain("Lắp đoạn đúng vào bài");
     expect(markup).toContain('data-review-tone="wrong"');
     expect(markup).toContain("FIXTURE-ONLY-RATIONALE-0");
     expect(markup).toContain("đáp án C");
+    expect(markup).toContain("Giải thích AI");
   });
 
   it("opens all graded questions and marks every accepted option even with a blank answer", () => {
