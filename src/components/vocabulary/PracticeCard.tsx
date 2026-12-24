@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
-import { kindLabels, matchesAnswer, meaningLanguage, type Outcome, type PracticeStep } from "@/lib/vocabulary/model";
+import { kindLabels, matchesAnswer, meaningLanguage, vocabularyMeaning, type Outcome, type PracticeStep } from "@/lib/vocabulary/model";
 
 type PracticeCardProps = {
   step: PracticeStep;
@@ -60,7 +60,7 @@ export function PracticeCard({ step, onReview, onNext }: PracticeCardProps) {
             </span>
             {after}
           </p> : null}
-          <p id="vocabulary-meaning" className="text-sm leading-6 text-ink-soft">Nghĩa cần dùng: <span lang={meaningLanguage(item)}>{item.meaning}</span></p>
+          <p id="vocabulary-meaning" className="text-sm leading-6 text-ink-soft">Nghĩa cần dùng: <span lang={meaningLanguage(item)}>{vocabularyMeaning(item)}</span></p>
           {outcome ? (
             <>
               <div className="space-y-1.5 border-l-2 border-accent pl-4" role="status">

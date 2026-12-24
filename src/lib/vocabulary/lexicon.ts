@@ -11,6 +11,20 @@ export function countLevelledItems(level: Level, kind: KindFilter) {
 }
 
 const requests: Partial<Record<Bank, Promise<StudyItem[]>>> = {};
+let pronunciations: Promise<Readonly<Record<string, string>>> | undefined;
+
+export function loadVocabularyPronunciations(): Promise<Readonly<Record<string, string>>> {
+  pronunciations ??= fetch("/vocabulary/pronunciation-us.json")
+    .then(async (response) => {
+      if (!response.ok) throw new Error("Vocabulary pronunciation download failed");
+      return await response.json() as Readonly<Record<string, string>>;
+    })
+    .catch((error: unknown) => {
+      pronunciations = undefined;
+      throw error;
+    });
+  return pronunciations;
+}
 
 export function loadLexicon(bank: Bank): Promise<StudyItem[]> {
   if (!requests[bank]) {

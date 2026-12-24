@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
-import { meaningLanguage, type MatchGroup, type Outcome, type StudyItem } from "@/lib/vocabulary/model";
+import { meaningLanguage, vocabularyMeaning, type MatchGroup, type Outcome, type StudyItem } from "@/lib/vocabulary/model";
 
 type MatchRoundProps = {
   group: MatchGroup;
@@ -37,7 +37,7 @@ export function MatchRound({ group, onReview, onNext }: MatchRoundProps) {
     setMatched((prior) => [...prior, chosen.id]);
     setMatchedMeanings((prior) => [...prior, item.id]);
     setSelected(null);
-    setMessage(`Đúng: ${chosen.term} — ${item.meaning}.`);
+    setMessage(`Đúng: ${chosen.term} — ${vocabularyMeaning(item)}.`);
     onReview(chosen, missed.includes(chosen.id) ? "again" : "recognized");
   }
 
@@ -79,7 +79,7 @@ export function MatchRound({ group, onReview, onNext }: MatchRoundProps) {
                 className={button + (done ? " border-line bg-panel-muted text-ink-soft" : " border-line bg-panel enabled:hover:bg-panel-muted")}
                 onClick={() => chooseMeaning(item)}
               >
-                <span lang={meaningLanguage(item)}>{item.meaning}</span>{done ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}
+                <span lang={meaningLanguage(item)}>{vocabularyMeaning(item)}</span>{done ? <Check className="size-4 shrink-0" aria-hidden="true" /> : null}
               </button>
             );
           })}

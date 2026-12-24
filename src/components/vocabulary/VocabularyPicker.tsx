@@ -2,8 +2,9 @@
 
 import { useDeferredValue, useEffect, useId, useMemo, useState } from "react";
 import { Check, Plus, Search, X } from "lucide-react";
-import { lexiconSize, loadLexicon } from "@/lib/vocabulary/lexicon";
-import { kindFilterLabels, kindLabels, meaningLanguage, sessionSize, vocabularyKinds, vocabularyLevels, type KindFilter, type Level, type Mode, type StudyItem } from "@/lib/vocabulary/model";
+import { lexiconSize, loadLexicon, loadVocabularyPronunciations } from "@/lib/vocabulary/lexicon";
+import { vocabularyPronunciationForTerm } from "@/lib/vocabulary/lookup";
+import { kindFilterLabels, kindLabels, meaningLanguage, sessionSize, vocabularyKinds, vocabularyLevels, vocabularyMeaning, type KindFilter, type Level, type Mode, type StudyItem } from "@/lib/vocabulary/model";
 
 const pageSize = 20;
 const modeOptions: { mode: Mode; label: string }[] = [
@@ -35,10 +36,20 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
   const [page, setPage] = useState(0);
   const [levelled, setLevelled] = useState<BankState | null>(null);
   const [reference, setReference] = useState<BankState | null>(null);
+  const [pronunciations, setPronunciations] = useState<Readonly<Record<string, string>> | null>(null);
   const [revision, setRevision] = useState(0);
   const selectionId = useId();
   const deferredQuery = useDeferredValue(query);
   const wantsReference = level === "all" || level === "ungraded";
+
+  useEffect(() => {
+    let active = true;
+    void loadVocabularyPronunciations().then(
+      (data) => { if (active) setPronunciations(data); },
+      () => { if (active) setPronunciations(null); },
+    );
+    return () => { active = false; };
+  }, [revision]);
 
   useEffect(() => {
     if (levelled) return;
@@ -66,7 +77,7 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
     ...(wantsReference && reference && !reference.error ? reference.items : []),
   ].map((item) => ({
     item,
-    searchable: searchText(`${item.term} ${item.topic} ${item.meaning}`),
+    searchable: searchText(`${item.term} ${item.topic} ${item.meaning} ${item.meaningVi ?? ""}`),
   })), [curated, levelled, reference, wantsReference]);
 
   const results = useMemo(() => {
@@ -155,12 +166,14 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
         <ul className="ruled-list bg-panel">
           {results.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map(({ item }) => {
             const active = selectedIds.has(item.id);
+            const ipa = pronunciations ? vocabularyPronunciationForTerm(pronunciations, item.term) : null;
             return (
               <li key={item.id}>
                 <button type="button" disabled={!active && selected.length >= sessionSize} className="flex min-h-[44px] w-full items-center justify-between gap-3 px-3 py-3.5 text-left enabled:hover:bg-panel-muted disabled:opacity-70" onClick={() => onSelect(item)} aria-pressed={active}>
                   <span className="min-w-0">
                     <span className="block wrap-anywhere font-serif text-xl leading-tight font-semibold" lang="en">{item.term}</span>
-                    <span className="block break-words text-sm text-ink-soft" lang={meaningLanguage(item)}>{item.meaning}</span>
+                    {ipa ? <span className="block wrap-anywhere text-sm text-ink-soft">Anh–Mỹ {ipa}</span> : null}
+                    <span className="block break-words text-sm text-ink-soft" lang={meaningLanguage(item)}>{vocabularyMeaning(item)}</span>
                     <span className="block text-xs text-ink-soft">
                       {item.level ?? "Chưa gắn mức"} · {kindLabels[item.kind]}{item.topic ? ` · ${item.topic}` : ""}
                     </span>

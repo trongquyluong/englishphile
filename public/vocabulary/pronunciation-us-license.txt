@@ -1,7 +1,14 @@
-English (US) IPA subset for Englishphile catalog terms.
+Original English (US) IPA subset for Englishphile catalog terms.
 Source: https://github.com/open-dict-data/ipa-dict/tree/972cd67dd5f96bc5660e28070cde26e3928abcd7
 Source data: data/en_US.txt, based on cmudict-ipa with syllabify stress markers.
 Only exact catalog terms were retained.
+
+Added Wiktionary pronunciations were extracted by Kaikki/Wiktextract and
+normalized to the catalog's IPA format. See dictionary-source-attribution.tsv
+for the source entries and https://creativecommons.org/licenses/by-sa/4.0/
+for the Wiktionary terms.
+
+The following MIT notice applies to the original ipa-dict subset.
 The MIT License (MIT)
 
 Copyright (c) 2016 dohliam

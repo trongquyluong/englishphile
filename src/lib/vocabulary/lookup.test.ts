@@ -32,4 +32,18 @@ describe("vocabulary lookup", () => {
     expect(item).toMatchObject({ term: "adapt", meaningLanguage: "vi", pronunciation: expect.stringMatching(/^\//) });
     expect(lookupVocabulary("zyzzy-englishphile-404")).toBeUndefined();
   });
+
+  it("returns the sourced Vietnamese gloss and American IPA for a backfilled headword", () => {
+    expect(lookupVocabulary("preposition")).toMatchObject({
+      term: "preposition",
+      meaning: "giới từ",
+      meaningLanguage: "vi",
+      pronunciation: "/ˌpɹɛpəˈzɪʃən/",
+    });
+    expect(lookupVocabulary("pay through the nose")).toMatchObject({
+      meaning: "phải trả một giá cắt cổ",
+      meaningLanguage: "vi",
+      pronunciation: "/ˌpeɪ θɹu ðə ˈnoʊz/",
+    });
+  });
 });

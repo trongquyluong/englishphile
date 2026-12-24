@@ -1,7 +1,7 @@
 import "server-only";
 import { vocabularyCatalog } from "./catalog.server";
-import { findVocabularyMatch, normalizeVocabularyQuery, vocabularyField, vocabularyPronunciation, type VocabularyLookupItem } from "./lookup";
-import { isLevel, meaningLanguage, type StudyItem } from "./model";
+import { findVocabularyMatch, normalizeVocabularyQuery, vocabularyField, vocabularyPronunciationForTerm, type VocabularyLookupItem } from "./lookup";
+import { isLevel, meaningLanguage, vocabularyMeaning, type StudyItem } from "./model";
 import pronunciation from "./pronunciation-us.json";
 
 const pronunciations: Readonly<Record<string, string>> = pronunciation;
@@ -19,14 +19,13 @@ export function lookupVocabulary(raw: string): VocabularyLookupItem | undefined 
   const query = normalizeVocabularyQuery(raw);
   const item = query ? findVocabularyMatch(query, index) : undefined;
   if (!item) return;
-  const termKey = item.term.toLowerCase();
   const partOfSpeech = vocabularyField(item.partOfSpeech);
   return {
     id: item.id,
     term: item.term,
     level: isLevel(item.level) ? item.level : null,
-    pronunciation: Object.hasOwn(pronunciations, termKey) ? vocabularyPronunciation(pronunciations[termKey]) : null,
-    meaning: vocabularyField(item.meaning) ?? "",
+    pronunciation: vocabularyPronunciationForTerm(pronunciations, item.term),
+    meaning: vocabularyField(vocabularyMeaning(item)) ?? "",
     meaningLanguage: meaningLanguage(item),
     ...(partOfSpeech ? { partOfSpeech } : {}),
   };
