@@ -177,8 +177,8 @@ export default async function GymPage() {
               Buổi luyện theo mục tiêu
             </Link>
             {user ? (
-              <Link href="/wrong-questions" className="btn btn-ghost rounded-lg">
-                Ôn lại câu sai
+              <Link href="/mistakes" className="btn btn-ghost rounded-lg">
+                Sổ lỗi sai
               </Link>
             ) : null}
           </div>

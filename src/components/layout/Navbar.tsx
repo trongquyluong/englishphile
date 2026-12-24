@@ -40,7 +40,7 @@ const userLinks = [
   { href: "/diagnostic", label: "Kiểm tra đầu vào" },
   { href: "/recommendations", label: "Gợi ý luyện tập" },
   { href: "/analytics", label: "Thống kê" },
-  { href: "/wrong-questions", label: "Lỗi sai" },
+  { href: "/mistakes", label: "Sổ lỗi sai" },
   { href: "/profile", label: "Hồ sơ" },
 ];
 

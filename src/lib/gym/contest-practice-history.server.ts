@@ -6,8 +6,9 @@ import { recordSubmissionActivity } from "@/lib/streak/service";
 import { gymMockAttemptPrefix } from "@/lib/timed-mock/attempt-scope";
 import { gymSubmissionId, type ExplanationAccess } from "@/lib/explanations/contracts";
 import { issueGuestReviewToken } from "@/lib/explanations/guest-review.server";
+import { captureMistakes, isMistakeQuestion, mistakeAnswer, scheduleMistakeCapture } from "@/lib/mistakes/capture.server";
 import { gradeContestPractice } from "./contest-practice-grading.server";
-import type { ProjectedPractice } from "./contest-projection";
+import { contestPracticeQuestionId, type ProjectedPractice } from "./contest-projection";
 
 const attemptSelect = { id: true, answers: true, paper: true, result: true, submittedAt: true } satisfies Prisma.TimedMockAttemptSelect;
 
@@ -66,6 +67,20 @@ export async function saveContestPractice(userId: string | undefined, entry: Pro
   });
   const ref = saved && readPracticeRef(saved.paper);
   if (!saved || ref?.practiceId !== entry.id || ref.revision !== revision) return { error: "Chưa thể lưu lượt nộp. Hãy tải lại trang rồi thử lại." };
+  const submittedAt = saved.submittedAt;
+  const newGrade = result.grade;
+  if (count === 1 && submittedAt) {
+    await scheduleMistakeCapture(() => {
+      const section = entry.paper.sections[0];
+      return captureMistakes(userId, submittedAt, section.questions.flatMap((question, index) => {
+        const item = newGrade.items[contestPracticeQuestionId(index)];
+        return isMistakeQuestion(question) && item?.accepted && item.status !== "correct" ? [{
+          paperSlug: entry.paperSlug, sectionId: section.id, questionId: question.id, category: section.category,
+          questionType: question.type, level: entry.level, sourceKind: "GYM", lastUserAnswer: mistakeAnswer(item.answer),
+        }] : [];
+      }));
+    });
+  }
   await recordSubmissionActivity(userId, "gym", saved.submittedAt);
   const grade = count === 1 ? result.grade : reviewSavedPractice(entry, saved);
   if (!grade) return { error: "Chưa thể mở lại lượt nộp này." };

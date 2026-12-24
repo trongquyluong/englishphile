@@ -5,7 +5,8 @@ import { ContestPracticeForm } from "@/components/gym/ContestPracticeForm";
 import { getCurrentUser } from "@/lib/auth/session";
 import { formatPracticeScore } from "@/lib/gym/catalog";
 import { getContestPracticeHistory } from "@/lib/gym/contest-practice-history.server";
-import { toLearnerContestPractice } from "@/lib/gym/contest-projection";
+import { contestPracticeQuestionId, toLearnerContestPractice } from "@/lib/gym/contest-projection";
+import { savedMistakeQuestionIds } from "@/lib/mistakes/store.server";
 import { getContestPractice } from "@/lib/gym/contest-projection.server";
 import { deriveWritingDraftKey } from "@/lib/security/writing-draft-key";
 import { submitContestPractice } from "./actions";
@@ -25,6 +26,9 @@ export default async function ContestPracticePage({ params, searchParams }: {
   const historyPage = typeof query.history === "string" && /^[1-9]\d{0,3}$/.test(query.history) ? Number(query.history) : 1;
   const submission = typeof query.submission === "string" ? query.submission : undefined;
   const history = user ? await getContestPracticeHistory(user.id, entry, submission, historyPage) : null;
+  const saved = user && history?.review?.grade ? new Set(await savedMistakeQuestionIds(user.id, entry.paperSlug, entry.sectionId)) : null;
+  const savedMistakeIds = saved ? entry.paper.sections[0].questions.flatMap((question, index) =>
+    saved.has(question.id) ? [contestPracticeQuestionId(index)] : []) : [];
   const fromWriting = query.from === "writing" && practice.format === "transformation";
   const practiceHref = (values: Record<string, string> = {}) => {
     const search = new URLSearchParams(fromWriting ? { from: "writing", ...values } : values);
@@ -34,6 +38,7 @@ export default async function ContestPracticePage({ params, searchParams }: {
   return <ContestPracticeForm key={submission ?? "practice"} practice={practice} fromWriting={fromWriting}
       draftKey={draftKey} practiceHref={practiceHref()} signedIn={Boolean(user)}
       initialGrade={history?.review?.grade}
+      savedMistakeIds={savedMistakeIds}
       initialExplanationAccess={history?.review?.grade && submission
         ? { kind: "gym", practiceId: practice.id, attemptId: submission }
         : undefined}

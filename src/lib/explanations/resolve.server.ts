@@ -4,6 +4,9 @@ import { z } from "zod";
 import { getContestPractice } from "@/lib/gym/contest-projection.server";
 import { toLearnerContestPractice } from "@/lib/gym/contest-projection";
 import { getSavedContestPractice } from "@/lib/gym/contest-practice-history.server";
+import { prisma } from "@/lib/prisma";
+import { mistakeId } from "@/lib/mistakes/contracts";
+import { loadMistakeSources } from "@/lib/mistakes/source.server";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { sections } from "@/lib/timed-mock/paper";
 import { getSubmittedMockSnapshot } from "@/lib/timed-mock/service";
@@ -19,6 +22,13 @@ const gradingSnapshot = z.object({
 });
 
 export async function resolveExplanation({ access, questionId }: ExplanationRequest, userId?: string) {
+  if (access.kind === "mistake") {
+    if (!userId || !mistakeId.safeParse(questionId).success) return null;
+    const entry = await prisma.mistakeEntry.findFirst({ where: { id: questionId, userId } });
+    if (!entry) return null;
+    const [source] = await loadMistakeSources([entry]);
+    return source?.content ?? null;
+  }
   if (access.kind === "contest") {
     if (!userId) return null;
     const snapshot = await getSubmittedMockSnapshot(access.slug, access.attemptId, userId);

@@ -8,7 +8,7 @@ const sidebarLinks = [
   { href: "/gym", label: "Gym", icon: Dumbbell },
   { href: "/contests", label: "Contests", icon: Trophy },
   { href: "/analytics", label: "Thống kê", icon: BarChart3 },
-  { href: "/wrong-questions", label: "Lỗi sai", icon: TriangleAlert },
+  { href: "/mistakes", label: "Sổ lỗi sai", icon: TriangleAlert },
   { href: "/practice/adaptive", label: "Luyện thích ứng", icon: RotateCcw },
   { href: "/profile", label: "Profile", icon: UserRound },
 ];

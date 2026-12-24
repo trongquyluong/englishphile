@@ -10,6 +10,7 @@ import type { PendingReason } from "@/lib/timed-mock/scoring";
 import { WritingPrompt } from "@/components/writing/WritingPrompt";
 import { MockWritingReview } from "./MockWritingReview";
 import { QuestionExplanationPanel } from "@/components/exam/QuestionExplanationPanel";
+import { MistakeSaveButton } from "@/components/mistakes/MistakeSaveButton";
 import { pendingNotes } from "./mock-writing-status";
 import { focusMockQuestion, MockDesk, MockDialog, MockPrompt, QuestionBoard, QuestionPager, type BoardEntry } from "./MockDesk";
 import styles from "./mock-desk.module.css";
@@ -71,11 +72,12 @@ export function ReviewAnswer({ question, item, scoreScale }: { question: Learner
   </div>;
 }
 
-export function MockReview({ slug, attempt, initialGroup, initialTask, review }: {
+export function MockReview({ slug, attempt, initialGroup, initialTask, review, savedMistakeIds = [] }: {
   slug: string;
   attempt: string;
   initialGroup?: MockCategory;
   initialTask?: string;
+  savedMistakeIds?: string[];
   review: ReturnType<typeof projectMockReview> & { title: string; scoreScale: number; practice?: MockPracticeCoverage; grading: boolean; pending: PendingReason | null };
 }) {
   const questions = useMemo(() => indexMockQuestions(review.sections), [review.sections]);
@@ -147,7 +149,9 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review }:
             <ReviewAnswer question={current.question} item={item} scoreScale={review.scoreScale} />
             {item.accepted && (current.question.type === "choice" || current.question.type === "text") ? (
               <QuestionExplanationPanel key={current.id} access={{ kind: "contest", slug, attemptId: attempt }}
-                questionId={current.id} signInNext={`/contests/${slug}/mock/review/${attempt}`} />
+                questionId={current.id} signInNext={`/contests/${slug}/mock/review/${attempt}`}
+                siblingAction={<MistakeSaveButton access={{ kind: "contest", slug, attemptId: attempt }} questionId={current.id}
+                  signInNext={`/contests/${slug}/mock/review/${attempt}`} initiallySaved={savedMistakeIds.includes(current.id)} />} />
             ) : null}
             {current.section.unscoredCorrections?.length ? <aside className="mt-4 border-t border-line pt-4 text-sm">
               <h4 className="font-semibold">Các lỗi không tính điểm</h4>

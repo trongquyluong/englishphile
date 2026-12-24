@@ -67,7 +67,7 @@ const nextConfig: NextConfig = {
       ...(process.env.VERCEL_ENV !== "production" ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : []),
       ...[
         "/dashboard/:path*", "/profile/:path*", "/notifications/:path*",
-        "/analytics/:path*", "/wrong-questions/:path*", "/recommendations/:path*",
+        "/analytics/:path*", "/wrong-questions/:path*", "/mistakes/:path*", "/api/mistakes/:path*", "/recommendations/:path*",
         "/diagnostic/:path*", "/practice/:path*", "/admin/:path*", "/api/admin/:path*",
         "/gym/writing/history", "/contests/:slug/start", "/contests/:slug/result", "/contests/:slug/mock",
       ].map(source => ({ source, headers: privatePageHeaders })),

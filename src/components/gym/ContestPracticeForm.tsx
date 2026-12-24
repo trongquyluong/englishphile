@@ -8,6 +8,7 @@ import { MockQuestionInput } from "@/components/contests/MockQuestionInput";
 import { ExamShell } from "@/components/exam/ExamShell";
 import { QuestionWorkspace } from "@/components/exam/QuestionWorkspace";
 import { QuestionExplanationPanel } from "@/components/exam/QuestionExplanationPanel";
+import { MistakeSaveButton } from "@/components/mistakes/MistakeSaveButton";
 import { usedOptions } from "@/components/exam/exam-questions";
 import { QuestionCard } from "@/components/questions/QuestionCard";
 import { ChoiceOptions } from "@/components/questions/ChoiceOptions";
@@ -19,7 +20,7 @@ import { catalogHref, formatPracticeScore } from "@/lib/gym/catalog";
 import type { MockAnswers } from "@/lib/timed-mock/paper";
 import { answerProgress } from "@/lib/timed-mock/progress";
 import { getSafeSessionStorage } from "@/lib/writing-draft";
-export function ContestPracticeForm({ practice, practiceHref, fromWriting, signedIn, draftKey, initialGrade, initialExplanationAccess, previousScore, submit, history }: {
+export function ContestPracticeForm({ practice, practiceHref, fromWriting, signedIn, draftKey, initialGrade, initialExplanationAccess, savedMistakeIds = [], previousScore, submit, history }: {
   practice: LearnerContestPractice;
   practiceHref: string;
   fromWriting: boolean;
@@ -27,6 +28,7 @@ export function ContestPracticeForm({ practice, practiceHref, fromWriting, signe
   draftKey: string;
   initialGrade?: ContestPracticeGrade;
   initialExplanationAccess?: ExplanationAccess;
+  savedMistakeIds?: string[];
   history?: ReactNode;
   previousScore?: { score: number; max: number };
   submit: (token: string, answers: MockAnswers) => Promise<{ error?: string; grade?: ContestPracticeGrade; saved?: boolean; explanationAccess?: ExplanationAccess }>;
@@ -160,7 +162,9 @@ export function ContestPracticeForm({ practice, practiceHref, fromWriting, signe
           renderReviewAction={({ question }) => {
             const accepted = grade?.items[question.id]?.accepted;
             return explanationAccess && (accepted?.type === "choice" || accepted?.type === "text") ? (
-              <QuestionExplanationPanel key={question.id} access={explanationAccess} questionId={question.id} signInNext={practiceHref} />
+              <QuestionExplanationPanel key={question.id} access={explanationAccess} questionId={question.id} signInNext={practiceHref}
+                siblingAction={<MistakeSaveButton access={explanationAccess.kind === "gym" ? explanationAccess : undefined}
+                  questionId={question.id} signInNext={practiceHref} initiallySaved={savedMistakeIds.includes(question.id)} />} />
             ) : null;
           }}
           notice={section.instructions ? <p lang="en" className="whitespace-pre-line px-3 py-2 text-sm leading-6"><MockPrompt text={section.instructions} /></p> : null}>
