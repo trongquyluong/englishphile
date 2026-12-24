@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/writing/upgrades.server", () => ({ getWritingUpgrades: async () => ({ suggestions: [], savedIds: [] }) }));
 
 const mocks = vi.hoisted(() => ({
   getCurrentUser: vi.fn(),
@@ -187,6 +188,20 @@ describe("Writing grader review page boundary", () => {
       searchParams: Promise.resolve({ prompt: "machines-at-home", writingSubmission: "another-users-submission" }),
     })).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK");
     expect(mocks.getLatestWritingReview).toHaveBeenCalledOnce();
+  });
+
+  it("opens an owned revision and rejects someone else's ID on the same prompt", async () => {
+    const params = { prompt: prompt.slug, revise: "owned" };
+    const review = { ...initialReview, submissionId: "owned" };
+    mocks.getLatestWritingReview.mockResolvedValueOnce(review).mockResolvedValueOnce(null);
+    const page = await WritingGraderPage({ searchParams: Promise.resolve(params) });
+    expect(findElement(page, WritingGraderForm)?.props).toMatchObject({ startRevision: true, initialReview: review });
+    expect(mocks.deriveWritingDraftKey).toHaveBeenCalledWith("current-user", prompt.slug + ":revise:owned");
+    await expect(WritingGraderPage({ searchParams: Promise.resolve({ ...params, revise: "foreign" }) }))
+      .rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK");
+    expect(mocks.getLatestWritingReview.mock.calls).toEqual([
+      ["current-user", prompt.slug, "owned"], ["current-user", prompt.slug, "foreign"],
+    ]);
   });
 
 });

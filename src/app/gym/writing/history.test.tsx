@@ -75,7 +75,7 @@ describe("Gym Writing history", () => {
     const html = renderToStaticMarkup(await GymWritingHistoryPage());
     expect(mocks.requireUser).toHaveBeenCalledExactlyOnceWith("/gym/writing/history");
     expect(mocks.history).toHaveBeenCalledExactlyOnceWith({
-      where: { userId: learner.id },
+      where: { userId: learner.id, NOT: { promptSlug: { startsWith: "mock-revision:" } } },
       select: { id: true, promptSlug: true, createdAt: true },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: 50,

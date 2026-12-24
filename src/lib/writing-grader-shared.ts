@@ -111,6 +111,8 @@ export type WritingGradeResult = {
 };
 
 export type WritingReviewData = {
+  submissionId?: string;
+  revisedFromId?: string;
   essayText: string;
   targetWordCount: TargetWordCount;
   result: WritingGradeResult | null;

@@ -9,6 +9,7 @@ import type { MockReviewItem, MockReviewStatus, projectMockReview } from "@/lib/
 import type { PendingReason } from "@/lib/timed-mock/scoring";
 import { WritingPrompt } from "@/components/writing/WritingPrompt";
 import { MockWritingReview } from "./MockWritingReview";
+import type { WritingUpgrades } from "@/lib/writing/match-upgrade-vocab";
 import { QuestionExplanationPanel } from "@/components/exam/QuestionExplanationPanel";
 import { MistakeSaveButton } from "@/components/mistakes/MistakeSaveButton";
 import { pendingNotes } from "./mock-writing-status";
@@ -25,11 +26,15 @@ const labels: Record<MockReviewStatus, string> = {
 };
 const statusIcons = { correct: Check, partial: Minus, incorrect: X, blank: Minus, pending: Clock3, graded: Check, unscored: Minus };
 
-export function ReviewAnswer({ question, item, scoreScale }: { question: LearnerQuestion; item: MockReviewItem; scoreScale: number }) {
+type WritingReviewExtras = { upgrades: WritingUpgrades; revisionHref?: string };
+
+export function ReviewAnswer({ question, item, scoreScale, writing }: {
+  question: LearnerQuestion; item: MockReviewItem; scoreScale: number; writing?: WritingReviewExtras;
+}) {
   const { answer, accepted, points, explanation } = item;
   const pointsText = (score: number) => formatMockPoints(score, scoreScale);
   const answerLine = (line?: string | number) => line ? `Dòng ${line} · ` : "";
-  if (question.type === "writing") return <MockWritingReview key={question.id} question={question} item={item} scoreScale={scoreScale} />;
+  if (question.type === "writing") return <MockWritingReview key={question.id} question={question} item={item} scoreScale={scoreScale} {...writing} />;
 
   const chosen = question.type === "choice" ? question.choices.find(choice => choice.id === answer)?.text : undefined;
   const correctChoice = question.type === "choice" && accepted?.type === "choice"
@@ -72,12 +77,13 @@ export function ReviewAnswer({ question, item, scoreScale }: { question: Learner
   </div>;
 }
 
-export function MockReview({ slug, attempt, initialGroup, initialTask, review, savedMistakeIds = [] }: {
+export function MockReview({ slug, attempt, initialGroup, initialTask, review, savedMistakeIds = [], writingExtras }: {
   slug: string;
   attempt: string;
   initialGroup?: MockCategory;
   initialTask?: string;
   savedMistakeIds?: string[];
+  writingExtras?: Record<string, WritingReviewExtras>;
   review: ReturnType<typeof projectMockReview> & { title: string; scoreScale: number; practice?: MockPracticeCoverage; grading: boolean; pending: PendingReason | null };
 }) {
   const questions = useMemo(() => indexMockQuestions(review.sections), [review.sections]);
@@ -146,7 +152,7 @@ export function MockReview({ slug, attempt, initialGroup, initialTask, review, s
               {review.grading ? "Đang xử lý bài viết đã nộp." : pendingNotes[review.pending]}{" "}
               <Link href={href} prefetch={false} className="font-semibold underline">Về bảng điểm sơ bộ</Link>
             </p> : null}
-            <ReviewAnswer question={current.question} item={item} scoreScale={review.scoreScale} />
+            <ReviewAnswer question={current.question} item={item} scoreScale={review.scoreScale} writing={writingExtras?.[current.id]} />
             {item.accepted && (current.question.type === "choice" || current.question.type === "text") ? (
               <QuestionExplanationPanel key={current.id} access={{ kind: "contest", slug, attemptId: attempt }}
                 questionId={current.id} signInNext={`/contests/${slug}/mock/review/${attempt}`}

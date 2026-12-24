@@ -5,13 +5,14 @@ import { prisma } from "@/lib/prisma";
 import { getWritingPromptBySlug } from "@/lib/writing-prompts";
 import { getContestProjection } from "@/lib/gym/contest-projection.server";
 import { writingReviewHref } from "@/lib/writing-review";
+import { mockRevisionPrefix } from "@/lib/writing/revision";
 
 export const metadata: Metadata = { title: "Bài viết đã lưu", robots: { index: false, follow: false } };
 
 export default async function GymWritingHistoryPage() {
   const user = await requireUser("/gym/writing/history");
   const history = await prisma.writingSubmission.findMany({
-    where: { userId: user.id },
+    where: { userId: user.id, NOT: { promptSlug: { startsWith: mockRevisionPrefix } } },
     select: { id: true, promptSlug: true, createdAt: true },
     orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: 50,
