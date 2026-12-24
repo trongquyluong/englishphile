@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import type { ExplanationAccess, QuestionExplanation } from "@/lib/explanations/contracts";
 
-export function QuestionExplanationPanel({ access, questionId, signInNext }: {
+export function QuestionExplanationPanel({ access, questionId, signInNext, label = "Giải thích AI", siblingAction }: {
   access: ExplanationAccess;
   questionId: string;
   signInNext: string;
+  label?: string;
+  siblingAction?: ReactNode;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -48,11 +50,14 @@ export function QuestionExplanationPanel({ access, questionId, signInNext }: {
   }
 
   return <div className="mt-2 min-w-0 border-t border-line pt-1">
-    <button type="button" aria-controls={id} aria-expanded={open} aria-disabled={pending || undefined} onClick={toggle}
-      className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-sm font-semibold text-accent-strong hover:bg-panel-muted sm:min-h-9 sm:text-xs">
-      {pending ? "Đang tạo giải thích…" : error && !error.login ? "Thử tải lại giải thích AI" : open && explanation ? "Thu gọn giải thích AI" : "Giải thích AI"}
-      <ChevronDown size={14} className={open ? "rotate-180" : undefined} aria-hidden="true" />
-    </button>
+    <div className="flex flex-wrap items-start gap-x-2">
+      <button type="button" aria-controls={id} aria-expanded={open} aria-disabled={pending || undefined} onClick={toggle}
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1.5 text-sm font-semibold text-accent-strong hover:bg-panel-muted sm:min-h-9 sm:text-xs">
+        {pending ? "Đang tải giải thích…" : error && !error.login ? "Thử tải lại giải thích AI" : open && explanation ? "Thu gọn giải thích AI" : label}
+        <ChevronDown size={14} className={open ? "rotate-180" : undefined} aria-hidden="true" />
+      </button>
+      {siblingAction}
+    </div>
     <div id={id} hidden={!open}>
       <span className="sr-only" role="status">{pending ? "Đang tải giải thích AI." : explanation ? "Đã tải giải thích AI." : ""}</span>
       {error ? <p role="alert" className="px-1.5 pb-1 text-sm text-ink-soft">

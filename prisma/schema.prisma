@@ -273,6 +273,7 @@ enum AuthTokenDeliveryStatus {
 
 model User {
   timedPracticeAttempts TimedPracticeAttempt[]
+  mistakeEntries     MistakeEntry[]
   id                 String              @id @default(cuid())
   email              String              @unique
   username           String?             @unique
@@ -793,6 +794,32 @@ model TimedMockPaper {
   paper     Json
   contest   Contest        @relation(fields: [contestId], references: [id], onDelete: Cascade)
   attempts  TimedMockAttempt[]
+}
+
+model MistakeEntry {
+  id             String   @id @default(uuid())
+  userId         String
+  paperSlug      String
+  sectionId      String
+  questionId     String
+  category       String
+  questionType   String
+  level          String
+  sourceKind     String
+  lastUserAnswer String?
+  wrongCount     Int      @default(1)
+  correctStreak  Int      @default(0)
+  status         String   @default("ACTIVE")
+  errorTag       String   @default("UNSET")
+  userNote       String?
+  nextReviewAt   DateTime @default(now())
+  lastAttemptAt  DateTime @default(now())
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, paperSlug, questionId])
+  @@index([userId, status, nextReviewAt])
 }
 
 model QuestionExplanation {

@@ -89,7 +89,7 @@ function legacyWritingLength(statement: string) {
   if (target) return { kind: "target" as const, min: Number(target[1]), max: Number(target[1]) };
 }
 
-function schoolLevel(contest: { slug: string }, paper: PracticePaperMetadata): SchoolLevel | undefined {
+export function schoolLevel(contest: { slug: string }, paper: PracticePaperMetadata): SchoolLevel | undefined {
   if (paper.registration) {
     if (paper.registration.slug !== contest.slug) return;
     const { level } = paper.registration;

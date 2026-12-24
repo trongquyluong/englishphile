@@ -5,6 +5,7 @@ import { Prisma, type TimedMockAttempt } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { recordSubmissionActivity } from "@/lib/streak/service";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
+import { captureContestMistakes, scheduleMistakeCapture } from "@/lib/mistakes/capture.server";
 import type { ContestStructure } from "@/lib/contest-catalog-filter";
 import { archiveSlug, type ArchiveRegistration } from "./archive-registration";
 import { mockEditionForSlug, openingContestSlug, timedMockEnabled } from "./feature";
@@ -168,6 +169,7 @@ export async function lockMockAttempt(tx: Transaction, id: string, userId?: stri
 }
 
 export async function startMock(slug: string, userId: string) {
+  let finalized: TimedMockAttempt | undefined;
   const result = await prisma.$transaction(async tx => {
     const contest = await contestForMock(slug, tx);
     if (!contest) throw missing();
@@ -178,7 +180,10 @@ export async function startMock(slug: string, userId: string) {
     const existing = await tx.timedMockAttempt.findFirst({ where: { contestId: contest.id, userId, submittedAt: null }, select: { id: true } });
     const row = existing ? await lockMockAttempt(tx, existing.id, userId, contest.id) : null;
     const now = await mockClock(tx);
-    if (row && !row.submittedAt) return projectAttempt(now >= row.deadline ? await complete(tx, row, now) : row, contest.title, now);
+    if (row && !row.submittedAt && now >= row.deadline) {
+      finalized = await complete(tx, row, now);
+      return projectAttempt(finalized, contest.title, now);
+    }
     if (row) return projectAttempt(row, contest.title, now);
     if (!isPlayable(paper)) throw missing();
     const created = await tx.timedMockAttempt.create({
@@ -187,6 +192,10 @@ export async function startMock(slug: string, userId: string) {
     });
     return projectAttempt(created, contest.title, now);
   });
+  if (finalized) {
+    const submitted = finalized;
+    await scheduleMistakeCapture(() => captureContestMistakes(submitted, slug));
+  }
   if (result.submittedAt) await recordSubmissionActivity(userId, "contest", new Date(result.submittedAt));
   return result;
 }
@@ -198,11 +207,15 @@ type MockOperation =
 export async function changeMock(slug: string, attemptId: string, userId: string, input: MockOperation) {
   const contest = await contestForMock(slug);
   if (!contest) throw missing();
+  let finalized: TimedMockAttempt | undefined;
   const result = await prisma.$transaction(async tx => {
     const row = await lockMockAttempt(tx, attemptId, userId, contest.id);
     const now = await mockClock(tx);
     if (row.submittedAt) return projectAttempt(row, contest.title, now);
-    if (now >= row.deadline || input.operation === "submit") return projectAttempt(await complete(tx, row, now), contest.title, now);
+    if (now >= row.deadline || input.operation === "submit") {
+      finalized = await complete(tx, row, now);
+      return projectAttempt(finalized, contest.title, now);
+    }
     if (input.operation !== "save") return projectAttempt(row, contest.title, now);
     const answers = row.answers as MockAnswers;
     if (input.revision !== row.revision) {
@@ -223,6 +236,10 @@ export async function changeMock(slug: string, attemptId: string, userId: string
     });
     return projectAttempt(updated, contest.title, now);
   });
+  if (finalized) {
+    const submitted = finalized;
+    await scheduleMistakeCapture(() => captureContestMistakes(submitted, slug));
+  }
   if (result.submittedAt) await recordSubmissionActivity(userId, "contest", new Date(result.submittedAt));
   return result;
 }
@@ -266,12 +283,24 @@ export async function settleExpiredMocks() {
   const completed = await prisma.$transaction(async tx => {
     const now = await mockClock(tx);
     const rows = await tx.$queryRaw<TimedMockAttempt[]>`
-      SELECT * FROM "TimedMockAttempt" WHERE "submittedAt" IS NULL AND "deadline" <= ${now}
+      SELECT * FROM "TimedMockAttempt" WHERE "submittedAt" IS NULL AND "deadline" <= ${now} AND "id" NOT LIKE ${gymMockAttemptPrefix + "%"}
       ORDER BY "deadline" FOR UPDATE SKIP LOCKED LIMIT 25`;
     const completed = [];
     for (const row of rows) completed.push(await complete(tx, row, now));
     return completed;
   });
+  if (completed.length) {
+    await scheduleMistakeCapture(async () => {
+      const contests = await prisma.contest.findMany({
+        where: { id: { in: completed.map(attempt => attempt.contestId) } }, select: { id: true, slug: true },
+      });
+      const slugs = new Map(contests.map(({ id, slug }) => [id, slug]));
+      for (const attempt of completed) {
+        const slug = slugs.get(attempt.contestId);
+        if (slug) await captureContestMistakes(attempt, slug);
+      }
+    });
+  }
   await Promise.all(completed.map((row) => recordSubmissionActivity(row.userId, "contest", row.submittedAt)));
   return completed.length;
 }
