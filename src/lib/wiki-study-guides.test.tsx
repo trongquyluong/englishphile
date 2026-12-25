@@ -1,11 +1,13 @@
 // @vitest-environment happy-dom
 import { renderToStaticMarkup } from "react-dom/server";
+import sharp from "sharp";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import WikiArticlePage, { generateMetadata } from "@/app/wiki/[slug]/page";
 import WikiPage from "@/app/wiki/page";
 import sitemap from "@/app/sitemap";
 import { siteOrigin } from "@/lib/site-indexing";
 import { formatWikiDate, getWikiArticle } from "@/lib/wiki-content";
+import { wikiArticleImages } from "@/lib/wiki/images";
 
 const articles = [
   { slug: "dao-ngu-trong-tieng-anh", queries: ["đảo ngữ", "dao ngu"], practice: "/gym/use-of-english" },
@@ -23,6 +25,60 @@ async function renderArticle(slug: string) {
 }
 
 afterEach(() => vi.unstubAllEnvs());
+
+describe("Wiki images", () => {
+  const slugs = Object.keys(wikiArticleImages);
+
+  it("renders a cover on every Wiki card in the image pack", async () => {
+    expect(slugs).toHaveLength(10);
+    const index = parse(renderToStaticMarkup(await WikiPage({ searchParams: Promise.resolve({}) })));
+    for (const slug of slugs) {
+      const cover = index.querySelector(`a[href="/wiki/${slug}"] img`);
+      expect(cover?.getAttribute("alt")).toBe(wikiArticleImages[slug]?.cover.alt);
+      expect(cover?.getAttribute("width")).toBe("1344");
+      expect(cover?.getAttribute("height")).toBe("756");
+    }
+  });
+
+  it.each(slugs)("renders and describes both JPGs for %s", async (slug) => {
+    const images = wikiArticleImages[slug];
+    expect(images).toBeDefined();
+    if (!images) return;
+
+    const { cover, inline } = images;
+    for (const image of [cover, inline]) {
+      expect(image.src).toMatch(new RegExp(`^/images/wiki/${slug}/[a-z0-9-]+\\.jpg$`));
+      expect(image.alt.trim()).not.toBe("");
+      await expect(sharp("public" + image.src).metadata()).resolves.toMatchObject({
+        format: "jpeg", width: 1344, height: 756,
+      });
+    }
+    expect(inline.src).not.toBe(cover.src);
+    expect(inline.caption.trim()).not.toBe("");
+
+    const url = `https://englishphile.vn/images/wiki/${slug}/cover.jpg`;
+    const shareImage = { url, width: 1344, height: 756, alt: cover.alt };
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug }) });
+    expect(metadata.openGraph?.images).toEqual([shareImage]);
+    expect(metadata.twitter).toMatchObject({ card: "summary_large_image", images: [shareImage] });
+
+    const document = await renderArticle(slug);
+    const coverElement = document.querySelector("article header img");
+    expect(coverElement?.getAttribute("alt")).toBe(cover.alt);
+    expect(coverElement?.getAttribute("loading")).toBe("eager");
+    expect(coverElement?.getAttribute("fetchpriority")).toBe("high");
+
+    const figure = document.querySelector(`section[id="${inline.afterSectionId}"] > figure`);
+    expect(document.querySelectorAll("article figure")).toHaveLength(1);
+    expect(figure?.previousElementSibling?.tagName).toBe("H2");
+    expect(figure?.querySelector("figcaption")?.textContent).toBe(inline.caption);
+    expect(figure?.querySelector("img")?.getAttribute("alt")).toBe(inline.alt);
+    expect(figure?.querySelector("img")?.getAttribute("loading")).toBe("lazy");
+
+    const structured = JSON.parse(document.querySelector('script[type="application/ld+json"]')!.textContent!);
+    expect(structured["@graph"]).toContainEqual(expect.objectContaining({ "@type": "Article", image: url }));
+  });
+});
 
 describe("Wiki study guides", () => {
   it.each(articles)("renders unique metadata, live links and an article discoverable through Wiki search for $slug", async ({ slug, queries, practice }) => {

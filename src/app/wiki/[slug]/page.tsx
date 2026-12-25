@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -8,6 +9,7 @@ import {
   formatWikiDate, getRelatedWikiArticles, getWikiArticle, getWikiArticles,
   wikiCategoryLabels, type WikiBlock,
 } from "@/lib/wiki-content";
+import { wikiArticleImages, wikiImageDimensions } from "@/lib/wiki/images";
 
 function Block({ block }: { block: WikiBlock }) {
   switch (block.type) {
@@ -56,13 +58,20 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const article = getWikiArticle((await params).slug);
-  return article ? publicMetadata("/wiki/" + article.slug, article.seoTitle, article.description, { type: "article", shareCard: "wiki" }) : {};
+  if (!article) return {};
+  const cover = wikiArticleImages[article.slug]?.cover;
+  return publicMetadata("/wiki/" + article.slug, article.seoTitle, article.description, {
+    type: "article",
+    shareCard: "wiki",
+    image: cover ? { ...cover, ...wikiImageDimensions } : undefined,
+  });
 }
 
 export default async function WikiArticlePage({ params }: PageProps) {
   const article = getWikiArticle((await params).slug);
   if (!article) notFound();
 
+  const images = wikiArticleImages[article.slug];
   const path = "/wiki/" + article.slug;
   const toc = article.sections.flatMap(({ id, heading }) => heading ? [{ id, heading }] : []);
   const skills = {
@@ -87,6 +96,7 @@ export default async function WikiArticlePage({ params }: PageProps) {
         description: article.description,
         inLanguage: "vi",
         mainEntityOfPage: siteOrigin + path,
+        ...(images ? { image: siteOrigin + images.cover.src } : {}),
         ...(article.author ? { author: { "@type": "Organization", name: article.author, url: siteOrigin } } : {}),
         ...(article.publishedAt ? { datePublished: article.publishedAt } : {}),
         ...(article.updatedAt ? { dateModified: article.updatedAt } : {}),
@@ -124,6 +134,15 @@ export default async function WikiArticlePage({ params }: PageProps) {
           <Link href={"/wiki?category=" + article.category} className="text-sm font-semibold text-accent-strong hover:underline">{wikiCategoryLabels[article.category]}</Link>
           <h1 className="page-title mt-3">{article.title}</h1>
           <p className="mt-4 text-pretty leading-7 text-ink-soft">{article.description}</p>
+          {images ? <Image
+            src={images.cover.src}
+            alt={images.cover.alt}
+            {...wikiImageDimensions}
+            sizes="(min-width: 768px) 700px, calc(100vw - 4rem)"
+            loading="eager"
+            fetchPriority="high"
+            className="mt-5 aspect-video h-auto w-full rounded-xl border border-line"
+          /> : null}
           <p className="mt-4 text-sm tabular-nums text-ink-soft">
             {article.readingTime} đọc{article.level ? " · " + article.level : ""}
             {article.author ? " · " + article.author : ""}
@@ -141,6 +160,19 @@ export default async function WikiArticlePage({ params }: PageProps) {
           {article.sections.map((section) => <section key={section.id} id={section.id} className="wiki-heading grid min-w-0 gap-4">
             {section.aliases?.map((id) => <span key={id} id={id} className="block h-0 scroll-mt-24" />)}
             {section.heading ? <h2 className="section-title border-t border-line pt-4">{section.heading}</h2> : null}
+            {images?.inline.afterSectionId === section.id ? <figure className="overflow-hidden rounded-xl border border-line bg-paper">
+              <Image
+                src={images.inline.src}
+                alt={images.inline.alt}
+                {...wikiImageDimensions}
+                sizes="(min-width: 768px) 700px, calc(100vw - 2rem)"
+                loading="lazy"
+                className="aspect-video h-auto w-full"
+              />
+              <figcaption className="border-t border-line px-3 py-2.5 text-sm leading-6 text-ink-soft sm:px-4">
+                {images.inline.caption}
+              </figcaption>
+            </figure> : null}
             {section.blocks.map((block, index) => <Block key={index} block={block} />)}
           </section>)}
         </div>
