@@ -1,3 +1,7 @@
+import {
+  inversionGuide, opinionEssayGuide, readingInferenceGuide, studyGuidesDate,
+  wordFormationFurtherPractice, wordFormationGuide,
+} from "./wiki/study-guides";
 import { twelveTenses } from "./wiki/twelve-tenses";
 
 export type WikiCategoryId = "use-of-english" | "reading" | "writing" | "listening" | "exam-strategy";
@@ -44,6 +48,9 @@ export const wikiCategoryOrder: WikiCategoryId[] = [
 
 export const wikiArticles: WikiArticle[] = [
   twelveTenses,
+  inversionGuide,
+  readingInferenceGuide,
+  opinionEssayGuide,
   {
     slug: "cach-lam-gapped-text",
     title: "Cách làm Gapped Text: 5 bước điền câu, đoạn văn",
@@ -808,6 +815,7 @@ export const wikiArticles: WikiArticle[] = [
             "ordered": false,
             "items": [
               "Chọn bài theo cấp trong [Gym Reading](/gym/reading) và thử áp dụng cách ghi dẫn chứng sau mỗi lượt.",
+              "Làm thêm sáu câu trong bài [cách làm câu hỏi suy luận trong Reading](/wiki/cach-lam-cau-hoi-suy-luan-reading).",
               "Với câu hỏi yêu cầu điền từ vào đoạn, xem thêm [cách làm Open Cloze và Guided Cloze](/wiki/cach-lam-cloze-test-open-cloze-guided-cloze).",
               "Khi đã quen làm từng đoạn, thử phân bổ thời gian trong [một đề thi HSG hoặc Chuyên Anh](/contests)."
             ]
@@ -817,19 +825,14 @@ export const wikiArticles: WikiArticle[] = [
     ]
   },
   {
-    "slug": "cach-lam-word-formation",
-    updatedAt: process.env.WORD_FORMATION_UPDATED_AT,
-    "category": "use-of-english",
-    "title": "Cách làm Word Formation trong đề thi Chuyên Anh và HSG",
-    "seoTitle": "Cách làm Word Formation thi Chuyên Anh và HSG",
-    "description": "Cách làm Word Formation cho đề Chuyên Anh và HSG: nhận diện từ loại, chọn tiền tố theo nghĩa, kiểm tra chính tả và luyện 15 câu có giải thích.",
-    "readingTime": "9 phút",
-    "level": "THCS và THPT",
-    "author": "Englishphile",
+    ...wordFormationGuide,
     publishedAt: process.env.WORD_FORMATION_PUBLISHED_AT,
-    "sections": [
+    updatedAt: studyGuidesDate,
+    sections: [
+      ...wordFormationGuide.sections,
       {
         "id": "intro",
+        "heading": "Các kiểu đề Word Formation",
         "blocks": [
           {
             "type": "paragraph",
@@ -1184,6 +1187,7 @@ export const wikiArticles: WikiArticle[] = [
         "id": "luyen-tiep",
         "heading": "Luyện tiếp trên Englishphile",
         "blocks": [
+          ...wordFormationFurtherPractice,
           {
             "type": "paragraph",
             "text": "Mở [Gym Từ vựng và Ngữ pháp](/gym/use-of-english), chọn **THCS** hoặc **THPT**, rồi lọc **Word Formation** ([THCS](/gym/use-of-english?level=THCS&format=wordForm) · [THPT](/gym/use-of-english?level=THPT&format=wordForm)). Nếu muốn phân biệt dạng cho từ gốc với dạng tự tìm từ điền, đọc [Cách làm Open Cloze và Guided Cloze](/wiki/cach-lam-cloze-test-open-cloze-guided-cloze)."
