@@ -8,23 +8,24 @@ export function isIndexableDeployment() {
 }
 
 const shareCards = {
-  wiki: { path: "/images/share/wiki.jpg", alt: "Wiki Englishphile" },
-  contests: { path: "/images/share/contests.jpg", alt: "Contests Englishphile" },
+  wiki: { src: "/images/share/wiki.jpg", alt: "Wiki Englishphile", width: 1200, height: 630 },
+  contests: { src: "/images/share/contests.jpg", alt: "Contests Englishphile", width: 1200, height: 630 },
 } as const;
 
 export function publicMetadata(
   path: string,
   title: string,
   description: string,
-  { type = "website", filtered = false, shareCard }: {
+  { type = "website", filtered = false, shareCard, image }: {
     type?: "article" | "website";
     filtered?: boolean;
     shareCard?: keyof typeof shareCards;
+    image?: { src: string; width: number; height: number; alt: string };
   } = {},
 ): Metadata {
   const url = siteOrigin + path;
-  const card = shareCard ? shareCards[shareCard] : undefined;
-  const images = card ? [{ url: siteOrigin + card.path, width: 1200, height: 630, alt: card.alt }] : undefined;
+  const card = image ?? (shareCard ? shareCards[shareCard] : undefined);
+  const images = card ? [{ url: siteOrigin + card.src, width: card.width, height: card.height, alt: card.alt }] : undefined;
   return {
     title,
     description,

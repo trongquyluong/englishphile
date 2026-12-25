@@ -1,8 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, Search } from "lucide-react";
 import { PageIntro } from "@/components/ui/PageIntro";
 import { hasFilters, publicMetadata } from "@/lib/site-indexing";
 import { formatWikiDate, getWikiArticles, normalizeWikiSearch, wikiCategoryLabels, wikiCategoryOrder } from "@/lib/wiki-content";
+import { wikiArticleImages, wikiImageDimensions } from "@/lib/wiki/images";
 
 type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -52,16 +54,28 @@ export default async function WikiPage({ searchParams }: PageProps) {
           <span className="text-sm tabular-nums text-ink-soft">{filtered.length} bài</span>
         </div>
         {filtered.length ? <ul className="ruled-list">
-          {filtered.map((article) => <li key={article.slug}>
-            <Link href={"/wiki/" + article.slug} className="group grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-2 py-5 hover:bg-panel-muted hover:text-accent-strong sm:px-3">
-              <div>
-                <p className="text-xs font-medium text-ink-soft">{wikiCategoryLabels[article.category]} · {article.readingTime} đọc{article.updatedAt ? " · " + formatWikiDate(article.updatedAt) : ""}</p>
-                <h3 className="mt-1.5 font-serif text-xl leading-tight font-semibold group-hover:underline">{article.title}</h3>
-                <p className="mt-1.5 text-sm leading-6 text-ink-soft">{article.description}</p>
-              </div>
-              <ArrowUpRight className="mt-1 size-4 text-accent-strong" aria-hidden="true" />
-            </Link>
-          </li>)}
+          {filtered.map((article) => {
+            const cover = wikiArticleImages[article.slug]?.cover;
+            return <li key={article.slug}>
+              <Link href={"/wiki/" + article.slug} className="group grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-2 py-5 hover:bg-panel-muted hover:text-accent-strong sm:px-3">
+                <div className={cover ? "grid min-w-0 items-start gap-3 sm:grid-cols-[10rem_minmax(0,1fr)] sm:gap-4" : undefined}>
+                  {cover ? <Image
+                    src={cover.src}
+                    alt={cover.alt}
+                    {...wikiImageDimensions}
+                    sizes="(min-width: 640px) 160px, calc(100vw - 4rem)"
+                    className="aspect-video h-auto w-full rounded-lg border border-line"
+                  /> : null}
+                  <div>
+                    <p className="text-xs font-medium text-ink-soft">{wikiCategoryLabels[article.category]} · {article.readingTime} đọc{article.updatedAt ? " · " + formatWikiDate(article.updatedAt) : ""}</p>
+                    <h3 className="mt-1.5 font-serif text-xl leading-tight font-semibold group-hover:underline">{article.title}</h3>
+                    <p className="mt-1.5 text-sm leading-6 text-ink-soft">{article.description}</p>
+                  </div>
+                </div>
+                <ArrowUpRight className="mt-1 size-4 text-accent-strong" aria-hidden="true" />
+              </Link>
+            </li>;
+          })}
         </ul> : <p className="empty-note text-sm">Chưa tìm thấy bài phù hợp. <Link href="/wiki" className="text-accent-strong underline">Xem tất cả bài viết</Link></p>}
       </section>
     </div>
