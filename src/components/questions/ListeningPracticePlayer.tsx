@@ -98,7 +98,7 @@ export function ListeningPracticePlayer({ asset, onFailure }: { asset: ReadyList
   return <div className="grid min-w-0 gap-3 border-y border-line bg-paper px-3 py-3 sm:px-5" role="group" aria-label="Trình phát bài nghe">
     <audio
       ref={media} className={native ? "w-full" : "hidden"} controls={native}
-      src={asset.src} preload="metadata" aria-label="Âm thanh bài nghe" aria-describedby={infoId}
+      src={asset.src} preload="metadata" aria-label="Âm thanh bài nghe" aria-describedby={asset.attributionText ? infoId : undefined}
       onLoadedMetadata={(event) => syncMetadata(event.currentTarget)}
       onDurationChange={(event) => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
       onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
@@ -149,7 +149,7 @@ export function ListeningPracticePlayer({ asset, onFailure }: { asset: ReadyList
         <span className="whitespace-nowrap text-sm tabular-nums text-ink-soft">{current} / {total}</span>
       </div>
     </div>
-    <p id={infoId} className="text-xs leading-5 text-ink-soft">Nguồn âm thanh: {asset.attributionText}</p>
+    {asset.attributionText ? <p id={infoId} className="text-xs leading-5 text-ink-soft">Nguồn âm thanh: {asset.attributionText}</p> : null}
     {buffering ? <p role="status" className="text-sm text-ink-soft">Đang tải âm thanh…</p> : null}
     {failure ? <div className="flex flex-wrap items-center gap-x-3">
       <p role="status" className="text-sm text-danger">{failure}</p>

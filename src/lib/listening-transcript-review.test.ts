@@ -68,7 +68,7 @@ function contestSection(
   };
 }
 
-function snapshot(questionId: string, listeningMetadataValue = listeningMetadata()) {
+function snapshot(questionId: string, listeningMetadataValue: unknown = listeningMetadata()) {
   return { questionId, reviewSnapshot: { version: 1, revision: questionId, listening: true, listeningMetadata: listeningMetadataValue } };
 }
 
@@ -295,6 +295,15 @@ describe("authorized Listening transcript review loaders", () => {
     const conflicting = listeningMetadata();
     mutate(conflicting);
     expect(practiceSnapshotTranscripts("PARTIAL", [snapshot("q-1"), snapshot("q-2", conflicting)])).toEqual([]);
+  });
+
+  it("hides an absent transcript and shows the reviewed text when supplied for the same recording", () => {
+    const present = listeningMetadata();
+    const missing = { listening: { ...present.listening, transcript: null } };
+    expect(practiceSnapshotTranscripts("PARTIAL", [snapshot("q-1", missing)])).toEqual([]);
+    expect(practiceSnapshotTranscripts("PARTIAL", [snapshot("q-1", missing), snapshot("q-2", present)])).toEqual([
+      { partLabel: present.listening.partLabel, languageTag: "en", transcript: present.listening.transcript.text },
+    ]);
   });
 
   it("fails an unavailable repeated-asset group and never invokes inherited or accessor fields", () => {

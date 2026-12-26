@@ -3,6 +3,7 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
+import { isInternalListeningExamSourceNote } from "../src/lib/questions/listening-contract";
 
 const formats = {
   gap_fill: "GAP_FILLING",
@@ -44,7 +45,7 @@ const exercise = audio.extend({
   })).min(5).max(15),
 });
 
-function prepareExercise(item: z.infer<typeof exercise>) {
+function prepareExercise(item: z.infer<typeof exercise>, sourceNote: string) {
   const isGap = item.taskType === "gap_fill";
   const isText = isGap || item.taskType === "short_answer";
   const isTruth = item.taskType === "true_false" || item.taskType === "true_false_not_given";
@@ -67,6 +68,7 @@ function prepareExercise(item: z.infer<typeof exercise>) {
     unavailableBehavior: "BLOCK_PROBLEM",
     practiceLevel: item.level === "THCS" ? "LOWER_SECONDARY_ADVANCED" : "UPPER_SECONDARY_ADVANCED",
     practiceFormat: formats[item.taskType],
+    internalExamSourceNote: sourceNote,
   } };
   const questions = item.questions.map((question, index) => {
     const prompt = isGap && placeholders.includes(question.number) ? `Chỗ trống (${question.number})` : question.prompt;
@@ -97,7 +99,7 @@ function prepareExercise(item: z.infer<typeof exercise>) {
 
 export async function readListeningWave1(input: string) {
   const pack = z.object({ exercises: z.array(exercise).length(19) }).parse(JSON.parse(await readFile(path.join(input, "listening-wave1.json"), "utf8")));
-  const manifest = z.object({ items: z.array(audio.extend({ questionCount: positive })).length(19) })
+  const manifest = z.object({ items: z.array(audio.extend({ questionCount: positive, sourceNote: text.refine(isInternalListeningExamSourceNote) })).length(19) })
     .parse(JSON.parse(await readFile(path.join(input, "manifest.json"), "utf8")));
   const bySlug = new Map(manifest.items.map(item => [item.slug, item]));
   if (bySlug.size !== 19 || new Set(pack.exercises.map(item => item.slug)).size !== 19 ||
@@ -117,11 +119,11 @@ export async function readListeningWave1(input: string) {
         createHash("sha256").update(bytes).digest("hex") !== expected.audioSha256) {
       throw new Error(`Bài hoặc âm thanh không khớp manifest: ${item.slug}`);
     }
-    return { slug: item.slug, bytes, sha256: expected.audioSha256 };
+    return { slug: item.slug, bytes, sha256: expected.audioSha256, sourceNote: expected.sourceNote };
   }));
   const payload = {
     sourceCollection: { name: "Englishphile Listening Wave 1", sourceType: "JSON", originalFileName: "listening-wave1.json" },
-    problems: pack.exercises.map(prepareExercise),
+    problems: pack.exercises.map((item, index) => prepareExercise(item, assets[index].sourceNote)),
   };
   return { payload, assets, exercises: pack.exercises };
 }
@@ -134,7 +136,7 @@ async function main() {
   await mkdir(assetDirectory, { recursive: true });
   await Promise.all(assets.map(asset => writeFile(path.join(assetDirectory, `${asset.slug}-v1.mp3`), asset.bytes)));
   await writeFile(output, JSON.stringify(payload, null, 2) + "\n", "utf8");
-  console.log(`Đã chuẩn bị ${payload.problems.length} bài, ${assets.length} MP3 cho bước nhập chờ duyệt.`);
+  console.log(`Đã chuẩn bị ${payload.problems.length} bài, ${assets.length} MP3 cho bước nhập Listening Wave 1.`);
 }
 
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) {

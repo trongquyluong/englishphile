@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkQuestionAnswer } from "@/lib/answer-checking";
 import { gymSetIssue } from "@/lib/gym/publication";
-import { validateListeningMCQAnswerContract } from "@/lib/questions/listening-contract";
+import { projectListeningPresentation, validateListeningMCQAnswerContract, validateListeningMetadata } from "@/lib/questions/listening-contract";
 import { readListeningWave1 } from "./prepare-listening-wave1";
 
 const pack = process.env.LISTENING_WAVE1_PACK;
@@ -32,10 +32,16 @@ describe("Listening Wave 1", () => {
     expect(payload.problems.filter(problem => problem.topics[0] === "THCS")).toHaveLength(11);
     expect(payload.problems.filter(problem => problem.topics[0] === "THPT")).toHaveLength(8);
     expect(payload.problems.flatMap(problem => problem.questions)).toHaveLength(140);
-    expect(JSON.stringify(payload)).not.toMatch(/sourceNote|examOrigin/);
+    expect(JSON.stringify(payload)).not.toMatch(/"sourceNote"|"examOrigin"/);
     for (const [problemIndex, problem] of payload.problems.entries()) {
       const source = exercises[problemIndex];
-      const { assetRef } = problem.questions[0].metadata.listening.audio;
+      const { metadata, options, type } = problem.questions[0];
+      const { assetRef } = metadata.listening.audio;
+      expect(metadata.listening.internalExamSourceNote).toBe(assets[problemIndex].sourceNote);
+      expect(validateListeningMetadata(metadata), problem.slug).toEqual([]);
+      const presentation = projectListeningPresentation(metadata, options, type);
+      expect(presentation, problem.slug).toMatchObject({ state: "READY", attributionText: null, transcriptPolicy: null });
+      expect(JSON.stringify(presentation)).not.toMatch(/sourceNote|internalExamSourceNote|examOrigin/);
       const file = await readFile(path.join(process.cwd(), "public", assetRef.slice(1)));
       expect(createHash("sha256").update(file).digest("hex"), problem.slug).toBe(assets[problemIndex].sha256);
       expect(gymSetIssue(source.level, problem.questions), problem.slug).toBeUndefined();
