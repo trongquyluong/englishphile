@@ -68,7 +68,8 @@ export function importGuestProgress(ownerId: string) {
 
 export function saveReview(id: string, outcome: Outcome, ownerId?: string): VocabularyProgressEntry {
   const progress = readProgress(getProgressSnapshot(ownerId));
-  const review = nextReview(progress[id], outcome, Date.now());
+  const lastReviewedAt = Date.now();
+  const review = { ...nextReview(progress[id], outcome, lastReviewedAt), lastReviewedAt };
   writeProgress({ ...progress, [id]: review }, ownerId);
   return { itemId: id, ...review };
 }

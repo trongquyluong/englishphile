@@ -59,7 +59,7 @@ export const sessionSize = 10;
 export const matchRoundSize = 4;
 
 export type Outcome = "again" | "recognized" | "recalled";
-export type ReviewProgress = { stage: number; dueAt: number; attempts: number };
+export type ReviewProgress = { stage: number; dueAt: number; attempts: number; lastReviewedAt?: number };
 export type Progress = Record<string, ReviewProgress>;
 export const masteredVocabularyStage = 4;
 
@@ -80,6 +80,10 @@ export function normalizeAnswer(value: string) {
   return value.normalize("NFKC").toLowerCase().replace(/[‘’]/g, "'").trim().replace(/[.!?]+$/, "").trim().replace(/\s+/g, " ");
 }
 
+export function normalizeVocabularySearch(value: string) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d").trim();
+}
+
 export function matchesAnswer(input: string, answers: string[]) {
   const normalized = normalizeAnswer(input);
   return normalized.length > 0 && answers.some((answer) => normalizeAnswer(answer) === normalized);
@@ -90,11 +94,19 @@ export function isVocabularyItemId(id: unknown): id is string {
     id !== "constructor" && id !== "prototype";
 }
 
+function isVocabularyTimestamp(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= maxTimestamp;
+}
+
+export function isVocabularyReviewTimestamp(value: unknown): value is number {
+  return isVocabularyTimestamp(value) && value > 0;
+}
+
 export function isReviewProgress(value: unknown): value is ReviewProgress {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const { stage, dueAt, attempts } = value as Partial<Record<keyof ReviewProgress, unknown>>;
   return typeof stage === "number" && Number.isInteger(stage) && stage >= 0 && stage <= reviewIntervals.length &&
-    typeof dueAt === "number" && Number.isSafeInteger(dueAt) && dueAt >= 0 && dueAt <= maxTimestamp &&
+    isVocabularyTimestamp(dueAt) &&
     typeof attempts === "number" && Number.isSafeInteger(attempts) && attempts >= 0 && attempts <= maxAttempts &&
     (attempts > 0 || stage === 0);
 }
@@ -104,8 +116,9 @@ export function sanitizeProgress(rows: unknown): Progress {
   const entries: [string, ReviewProgress][] = [];
   for (const [id, value] of Object.entries(rows)) {
     if (isVocabularyItemId(id) && isReviewProgress(value)) {
-      const { stage, dueAt, attempts } = value;
-      entries.push([id, { stage, dueAt, attempts }]);
+      const { stage, dueAt, attempts, lastReviewedAt } = value;
+      const row = { stage, dueAt, attempts };
+      entries.push([id, attempts > 0 && isVocabularyReviewTimestamp(lastReviewedAt) ? { ...row, lastReviewedAt } : row]);
     }
   }
   return Object.fromEntries(entries);

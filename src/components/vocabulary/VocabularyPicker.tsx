@@ -6,7 +6,7 @@ import { useDeferredValue, useEffect, useId, useMemo, useState } from "react";
 import { Check, Plus, Search, X } from "lucide-react";
 import { lexiconSize, loadLexicon, loadVocabularyPronunciations } from "@/lib/vocabulary/lexicon";
 import { vocabularyPronunciationForTerm } from "@/lib/vocabulary/lookup";
-import { kindFilterLabels, kindLabels, meaningLanguage, sessionSize, vocabularyKinds, vocabularyLevels, vocabularyMeaning, type KindFilter, type Level, type Mode, type StudyItem } from "@/lib/vocabulary/model";
+import { kindFilterLabels, kindLabels, meaningLanguage, normalizeVocabularySearch, sessionSize, vocabularyKinds, vocabularyLevels, vocabularyMeaning, type KindFilter, type Level, type Mode, type StudyItem } from "@/lib/vocabulary/model";
 
 const pageSize = 20;
 const modeOptions: { mode: Mode; label: string }[] = [
@@ -18,10 +18,6 @@ const modeOptions: { mode: Mode; label: string }[] = [
 
 type LevelFilter = Level | "all" | "ungraded";
 type BankState = { items: StudyItem[]; error: false } | { error: true };
-
-function searchText(value: string) {
-  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/đ/g, "d").trim();
-}
 
 export function VocabularyPicker({ curated, initialLevel, initialKind, selected, onSelect, onClear, onBegin }: {
   curated: readonly StudyItem[];
@@ -79,11 +75,11 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
     ...(wantsReference && reference && !reference.error ? reference.items : []),
   ].map((item) => ({
     item,
-    searchable: searchText(`${item.term} ${item.topic} ${item.meaning} ${item.meaningVi ?? ""}`),
+    searchable: normalizeVocabularySearch(`${item.term} ${item.topic} ${item.meaning} ${item.meaningVi ?? ""}`),
   })), [curated, levelled, reference, wantsReference]);
 
   const results = useMemo(() => {
-    const queryTerms = searchText(deferredQuery).split(/\s+/).filter(Boolean);
+    const queryTerms = normalizeVocabularySearch(deferredQuery).split(/\s+/).filter(Boolean);
     return bank.filter(({ item, searchable }) =>
       (level === "all" || (level === "ungraded" ? item.level === null : item.level === level))
       && (kind === "all" || kind === item.kind)

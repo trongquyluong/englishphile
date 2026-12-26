@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { STREAK_ACTIVITY_EVENT } from "@/lib/streak/logic";
-import { ArrowLeft, ArrowRight, ChevronDown, Link2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Link2 } from "lucide-react";
 import { MatchRound } from "@/components/vocabulary/MatchRound";
 import { Flashcard } from "@/components/vocabulary/Flashcard";
+import { VocabularyLearned } from "@/components/vocabulary/VocabularyLearned";
 import { VocabularyPicker } from "@/components/vocabulary/VocabularyPicker";
+import { groupLearnedVocabulary, type LearnedFilter } from "@/lib/vocabulary/learned";
 import { loadLexicon } from "@/lib/vocabulary/lexicon";
 import { PracticeCard } from "@/components/vocabulary/PracticeCard";
 import {
@@ -23,6 +25,10 @@ const modeLabels: Record<Mode, string> = {
 };
 
 const otherModes = ["flashcards", "match", "recall"] as const;
+const studyTabs = ["study", "custom", "learned"] as const;
+type StudyTab = (typeof studyTabs)[number];
+const tabLabels: Record<StudyTab, string> = { study: "Học & ôn", custom: "Tự chọn từ", learned: "Từ đã học" };
+const statButtonClass = "flex min-h-11 min-w-0 flex-col items-start rounded text-left hover:bg-accent-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent disabled:cursor-wait";
 
 type ReviewStats = { reviewed: number; recalled: number };
 type Run = {
@@ -48,7 +54,8 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
   const [kind, setKind] = useState<KindFilter>(initialKind);
   const [now, setNow] = useState(() => Date.now());
   const [run, setRun] = useState<Run | null>(null);
-  const [tab, setTab] = useState<"study" | "custom">("study");
+  const [tab, setTab] = useState<StudyTab>("study");
+  const [learnedFilter, setLearnedFilter] = useState<LearnedFilter>("all");
   const [bank, setBank] = useState<BankState>(null);
   const [referenceBank, setReferenceBank] = useState<BankState>(null);
   const [settledOwner, setSettledOwner] = useState<string>();
@@ -70,7 +77,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
   const deck = useMemo(() => studyBank.filter((item) =>
     item.level === level && (kind === "all" || item.kind === kind),
   ), [studyBank, level, kind]);
-  const { due, fresh, learned } = partitionStudyDeck(deck, progress, now);
+  const { due, fresh } = partitionStudyDeck(deck, progress, now);
   const loading = bank === null;
   const loadError = bank && "error" in bank;
   const progressReady = !ownerId || settledOwner === ownerId;
@@ -81,19 +88,13 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
     }
     return catalog;
   }, [studyBank, referenceBank]);
-  const dueItems = useMemo(() => {
-    const due = [];
-    let hasUnloadedItems = false;
-    for (const [id, review] of Object.entries(progress)) {
-      if (review.dueAt > now) continue;
-      const item = reviewCatalog.get(id);
-      if (item) due.push(item);
-      else hasUnloadedItems = true;
-    }
-    return { due, hasUnloadedItems };
-  }, [reviewCatalog, progress, now]);
-  const loadReference = !loading && progressReady && dueItems.hasUnloadedItems && referenceBank === null;
-  const awaitingDue = loading || !progressReady || (loadReference && dueItems.due.length < sessionSize);
+  const { groups: learnedGroups, hasUnloadedItems, hasUnloadedDue } = useMemo(
+    () => groupLearnedVocabulary(reviewCatalog, progress, now), [reviewCatalog, progress, now],
+  );
+  const dueItems = useMemo(() => learnedGroups.due.map(({ item }) => item), [learnedGroups.due]);
+  const loadReference = !loading && progressReady && hasUnloadedItems && referenceBank === null;
+  const awaitingDue = loading || !progressReady || (loadReference && hasUnloadedDue && dueItems.length < sessionSize);
+  const awaitingLearned = loading || !progressReady || loadReference;
 
   useEffect(() => {
     let active = true;
@@ -186,10 +187,10 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
   }, [progress]);
 
   useEffect(() => {
-    if (!reviewDue || awaitingDue || !dueItems.due.length || handledDueLink.current) return;
-    const timer = window.setTimeout(() => startRun("review", dueItems.due), 0);
+    if (!reviewDue || awaitingDue || !dueItems.length || handledDueLink.current) return;
+    const timer = window.setTimeout(() => startRun("review", dueItems), 0);
     return () => window.clearTimeout(timer);
-  }, [reviewDue, awaitingDue, dueItems.due, startRun]);
+  }, [reviewDue, awaitingDue, dueItems, startRun]);
 
   function startRecommended(mode: Mode) {
     const { due, fresh } = partitionStudyDeck(deck, progress, Date.now());
@@ -224,6 +225,16 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
     }));
   }
 
+  function focusTab(next: StudyTab) {
+    setTab(next);
+    document.getElementById(tabId + "-" + next)?.focus();
+  }
+
+  function openLearned(filter: LearnedFilter) {
+    setLearnedFilter(filter);
+    focusTab("learned");
+  }
+
   function returnToDeck() {
     setRun(null);
     requestAnimationFrame(() => document.getElementById(tabId + "-" + tab)?.focus());
@@ -243,9 +254,10 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
     }
   }
 
+  let session = null;
   if (run && run.index < total) {
     const step = run.steps[run.index];
-    return (
+    session = (
       <div data-seasonal-page className="mx-auto grid w-full min-w-0 max-w-3xl gap-4">
         <h1 className="sr-only">{modeLabels[run.mode]}</h1>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line">
@@ -264,10 +276,8 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
         )}
       </div>
     );
-  }
-
-  if (run) {
-    return (
+  } else if (run) {
+    session = (
       <section data-seasonal-page className="mx-auto w-full max-w-2xl border-y border-line bg-paper p-5 sm:p-9" aria-labelledby="vocab-finished">
         <p className="text-sm font-semibold text-accent">{modeLabels[run.mode]} · {run.itemCount} mục</p>
         <h1 id="vocab-finished" ref={summaryHeading} tabIndex={-1} className="mt-2 font-serif text-4xl tracking-tight outline-none">Xong buổi học</h1>
@@ -292,44 +302,50 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
     : fresh.length ? `Học ${Math.min(fresh.length, sessionSize)} mục mới` : "Ôn lại";
   const optionsId = `${tabId}-options`;
 
-  return (
-    <div data-seasonal-page className="mx-auto w-full max-w-5xl space-y-6">
+  const browse = (
+    <div data-seasonal-page hidden={run !== null} className="mx-auto w-full min-w-0 max-w-5xl space-y-6">
       <header className="page-intro">
         <div>
           <h1 className="page-title">Từ vựng B1–C2</h1>
           <p className="page-description">Ôn từ đến hạn, học từ mới hoặc chọn bộ từ để luyện.</p>
         </div>
       </header>
-      <div role="tablist" aria-label="Cách học từ vựng" className="flex gap-4 border-b border-line" onKeyDown={(event) => {
+      <div role="tablist" aria-label="Cách học từ vựng" className="flex gap-2 border-b border-line sm:gap-4" onKeyDown={(event) => {
         if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
         event.preventDefault();
-        const next = event.key === "Home" ? "study" : event.key === "End" ? "custom" : tab === "study" ? "custom" : "study";
-        setTab(next);
-        document.getElementById(tabId + "-" + next)?.focus();
+        const offset = event.key === "ArrowLeft" ? -1 : 1;
+        const next = event.key === "Home" ? "study" : event.key === "End" ? "learned" :
+          studyTabs[(studyTabs.indexOf(tab) + offset + studyTabs.length) % studyTabs.length];
+        focusTab(next);
       }}>
-        {(["study", "custom"] as const).map((value) => (
+        {studyTabs.map((value) => (
           <button key={value} id={tabId + "-" + value} type="button" role="tab"
             aria-selected={tab === value} aria-controls={tabId + "-" + value + "-panel"}
             tabIndex={tab === value ? 0 : -1}
-            className="min-h-11 border-b-2 border-transparent px-1 text-sm font-semibold text-ink-soft aria-selected:border-accent aria-selected:text-accent-strong"
+            className="min-h-11 min-w-0 border-b-2 border-transparent px-1 text-sm font-semibold text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-selected:border-accent aria-selected:text-accent-strong"
             onClick={() => setTab(value)}>
-            {value === "study" ? "Học & ôn" : "Tự chọn từ"}
+            {tabLabels[value]}
+            {value === "learned" && learnedGroups.all.length > 0 ? (
+              <span className="ml-1 rounded bg-panel-muted px-1.5 py-0.5 text-xs tabular-nums text-foreground">
+                {learnedGroups.all.length.toLocaleString("vi-VN")}
+              </span>
+            ) : null}
           </button>
         ))}
       </div>
 
       <section role="tabpanel" id={tabId + "-study-panel"} aria-labelledby={tabId + "-study"} hidden={tab !== "study"} className="space-y-4">
-        {!loading && dueItems.due.length > 0 && (
+        {!loading && dueItems.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-line py-3">
-            <button type="button" className="btn btn-secondary min-h-11" onClick={() => startRun("review", dueItems.due)}>
-              Ôn {dueItems.due.length.toLocaleString("vi-VN")} từ đến hạn
+            <button type="button" className="btn btn-secondary min-h-11" onClick={() => startRun("review", dueItems)}>
+              Ôn {dueItems.length.toLocaleString("vi-VN")} từ đến hạn
             </button>
             <p className="text-sm text-ink-soft">Tối đa {sessionSize} từ mỗi lượt.</p>
           </div>
         )}
         {reviewDue && awaitingDue && <p role="status" className="text-sm text-ink-soft">Đang chuẩn bị lượt ôn đến hạn…</p>}
-        {reviewDue && !awaitingDue && dueItems.due.length === 0 && (
-          dueItems.hasUnloadedItems && (loadError || (referenceBank && "error" in referenceBank)) ? (
+        {reviewDue && !awaitingDue && dueItems.length === 0 && (
+          hasUnloadedDue && (loadError || (referenceBank && "error" in referenceBank)) ? (
             <div className="flex flex-wrap items-center gap-3 text-sm text-ink-soft" role="status">
               Chưa tải được các từ cần ôn.
               <button type="button" className="btn btn-secondary min-h-11" onClick={retryBank}>Thử tải lại</button>
@@ -348,11 +364,27 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
                     <button type="button" className="btn btn-secondary min-h-[44px]" onClick={retryBank}>Thử tải lại</button>
                   </div>
                 ) : null}
-                <dl className="mt-5 grid grid-cols-3 gap-2 border-y border-line py-4 text-sm sm:gap-4" aria-live="polite">
-                  <div className="min-w-0"><dt className="text-ink-soft">Đến hạn ôn</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{due.length}</dd></div>
-                  <div className="min-w-0"><dt className="text-ink-soft">Chưa học</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{fresh.length}</dd></div>
-                  <div className="min-w-0"><dt className="text-ink-soft">Đã học</dt><dd className="mt-1 text-xl font-semibold tabular-nums">{learned}</dd></div>
-                </dl>
+                <div className="mt-5 grid grid-cols-3 gap-2 border-y border-line py-3 text-sm sm:gap-4" aria-live="polite">
+                  <button type="button" className={statButtonClass} disabled={awaitingLearned}
+                    aria-controls={tabId + "-learned-panel"} onClick={() => openLearned("due")}>
+                    <span className="text-ink-soft">Đến hạn ôn</span>
+                    <span className="mt-1 flex items-center gap-1.5 text-xl font-semibold tabular-nums">
+                      {learnedGroups.due.length.toLocaleString("vi-VN")} <ArrowUpRight className="size-3 shrink-0 text-ink-soft" aria-hidden="true" />
+                    </span>
+                  </button>
+                  <div className="min-w-0">
+                    <span className="text-ink-soft">Chưa học trong bộ</span>
+                    <span className="mt-1 block text-xl font-semibold tabular-nums">{fresh.length}</span>
+                  </div>
+                  <button type="button" className={statButtonClass} disabled={awaitingLearned}
+                    aria-controls={tabId + "-learned-panel"} onClick={() => openLearned(learnedGroups.today.length ? "today" : "all")}>
+                    <span className="text-ink-soft">Đã học</span>
+                    <span className="mt-1 flex items-center gap-1.5 text-xl font-semibold tabular-nums">
+                      {learnedGroups.all.length.toLocaleString("vi-VN")} <ArrowUpRight className="size-3 shrink-0 text-ink-soft" aria-hidden="true" />
+                    </span>
+                  </button>
+                  <p className="col-span-3 text-xs text-ink-soft">Đến hạn ôn và đã học tính trên tất cả bộ từ.</p>
+                </div>
                 {deck.length ? (
                   <button type="button" className="btn btn-primary mt-5 min-h-[44px]" onClick={() => startRecommended("review")}>
                     {actionLabel}<ArrowRight className="size-4 shrink-0" aria-hidden="true" />
@@ -407,8 +439,22 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
         </button>
       </section>
       <section role="tabpanel" id={tabId + "-custom-panel"} aria-labelledby={tabId + "-custom"} hidden={tab !== "custom"} className="min-w-0">
-        {tab === "custom" ? <VocabularyPicker curated={items} initialLevel={level} initialKind={kind}
+        {tab === "custom" && !run ? <VocabularyPicker curated={items} initialLevel={level} initialKind={kind}
           selected={picked} onSelect={togglePick} onClear={() => setPicked([])} onBegin={(selectionMode) => startRun(selectionMode, picked)} /> : null}
+      </section>
+      <section role="tabpanel" id={tabId + "-learned-panel"} aria-labelledby={tabId + "-learned"} hidden={tab !== "learned"} className="min-w-0">
+        {tab === "learned" ? (
+          <div className="space-y-4">
+            {!awaitingLearned && (loadError || (referenceBank && "error" in referenceBank)) ? (
+              <div className="flex flex-wrap items-center gap-3 text-sm text-ink-soft" role="status">
+                Chưa tải được một phần bộ từ.
+                <button type="button" className="btn btn-secondary min-h-11" onClick={retryBank}>Thử tải lại</button>
+              </div>
+            ) : null}
+            <VocabularyLearned groups={learnedGroups} filter={learnedFilter} now={now} pending={awaitingLearned}
+              modeLabels={modeLabels} onFilter={setLearnedFilter} onStudy={() => focusTab("study")} onReview={startRun} />
+          </div>
+        ) : null}
       </section>
       {share ? (
         <div className="space-y-2">
@@ -420,4 +466,6 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
       ) : null}
     </div>
   );
+
+  return <>{session}{browse}</>;
 }

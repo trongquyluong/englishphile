@@ -11,7 +11,7 @@ export function POST(request: Request) {
     }
     let payload: unknown;
     try {
-      payload = JSON.parse(await readBoundedPracticeRequestBody(request, 80 * 1024));
+      payload = JSON.parse(await readBoundedPracticeRequestBody(request, 96 * 1024));
     } catch {
       return vocabularyProgressJson({ error: "Dữ liệu tiến độ từ vựng không hợp lệ." }, 400);
     }

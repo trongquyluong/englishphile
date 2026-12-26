@@ -46,6 +46,18 @@ describe("vocabulary progress reconciliation", () => {
     expect(diffProgressToSync(source, [])).toEqual([{ itemId: "good", ...review(2, 100) }]);
   });
 
+  it("merges newer activity independently of scheduling rank and syncs the missing timestamp", () => {
+    const local = { "word-1": { ...review(2, 50, 0), lastReviewedAt: 25 } };
+    const remote = { "word-1": { ...review(3, 80), lastReviewedAt: 10 } };
+    const updated = { ...remote["word-1"], lastReviewedAt: 25 };
+    const merged = mergeProgress(local, remote);
+    expect(merged).toEqual({ "word-1": updated });
+    expect(diffProgressToSync(merged, remote)).toEqual([{ itemId: "word-1", ...updated }]);
+    expect(diffProgressToSync(merged, merged)).toEqual([]);
+    expect(readProgress(JSON.stringify({ "word-1": updated, "word-2": { ...review(0, 30, 0), lastReviewedAt: 25 } })))
+      .toEqual({ "word-1": updated, "word-2": review(0, 30, 0) });
+  });
+
   it("counts due entries at the deadline and mastered entries independently", () => {
     expect(summarizeVocabularyProgress({
       "word-1": review(2, 49),
@@ -64,6 +76,11 @@ describe("vocabulary progress payload", () => {
     expect(parseVocabularySyncPayload({ entries: [row, row] })).toBeNull();
   });
 
+  it("accepts the optional activity field on historical and current payloads", () => {
+    const current = { ...row, itemId: "word-2", lastReviewedAt: 123 };
+    expect(parseVocabularySyncPayload({ entries: [row, current] })).toEqual([row, current]);
+  });
+
   it.each([
     null,
     { entries: [row], userId: "another-user" },
@@ -72,6 +89,9 @@ describe("vocabulary progress payload", () => {
     { entries: [{ ...row, dueAt: "100" }] },
     { entries: [{ ...row, dueAt: 8_640_000_000_000_000 }] },
     { entries: [{ ...row, attempts: 2_147_483_648 }] },
+    { entries: [{ ...row, lastReviewedAt: "100" }] },
+    { entries: [{ ...row, lastReviewedAt: 0 }] },
+    { entries: [{ ...row, lastReviewedAt: 8_640_000_000_000_000 }] },
     { entries: [{ ...row, stage: 4.5 }] },
   ])("rejects unsupported or noncanonical payloads", (body) => {
     expect(parseVocabularySyncPayload(body)).toBeNull();
