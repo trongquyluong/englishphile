@@ -16,7 +16,7 @@ export function createPracticeReviewSnapshot(question: Question, studentAnswer: 
     prompt: question.prompt,
     rootWord: question.rootWord,
     passage: listening ? null : question.passage,
-    options: normalizeLearnerQuestionOptions(question.type, question.options),
+    options: normalizeLearnerQuestionOptions(question.type, question.options, question.metadata),
   });
   return {
     version: 1,

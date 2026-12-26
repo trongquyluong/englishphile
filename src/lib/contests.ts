@@ -484,7 +484,7 @@ export function scoreContest(
           prompt: question.prompt,
           rootWord: question.rootWord,
           passage: question.type.startsWith("LISTENING_") ? null : question.passage,
-          options: normalizeLearnerQuestionOptions(question.type, question.options),
+          options: normalizeLearnerQuestionOptions(question.type, question.options, question.metadata),
         },
       };
     });
@@ -539,7 +539,7 @@ export function scoreContest(
           prompt: question.prompt,
           rootWord: question.rootWord,
           passage: question.type.startsWith("LISTENING_") ? null : section.passageText,
-          options: normalizeLearnerQuestionOptions(question.type, question.optionsJson),
+          options: normalizeLearnerQuestionOptions(question.type, question.optionsJson, question.metadata),
         },
       };
     });

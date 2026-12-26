@@ -309,3 +309,14 @@ describe("ListeningQuestion delivery renderer", () => {
     expect(html).toContain('checked=""');
   });
 });
+
+it("renders matching as a labelled dropdown with all seven choices", () => {
+  const html = renderQuestion(listeningQuestion({
+    listeningPresentation: { ...readyPresentation(), matching: true } as ClientQuestion["listeningPresentation"],
+    options: [..."ABCDEFG"].map(id => ({ id, text: `Choice ${id}` })),
+  }), { number: 2, value: "G" });
+  expect(html).toContain("Đáp án ghép cho câu 2");
+  expect(html).toContain('value="G" selected=""');
+  expect(html).toContain("G. Choice G");
+  expect(html).not.toContain('type="radio"');
+});

@@ -4,7 +4,7 @@ import { Headphones } from "lucide-react";
 import { ListeningMediaPlayer } from "@/components/questions/ListeningMediaPlayer";
 import type { ClientQuestion } from "@/lib/problem-types";
 import {
-  isListeningTrueFalse,
+  hasListeningTruthOptions,
   isReadyListeningPresentation,
   validateListeningMCQAnswerContract,
   type ListeningOption,
@@ -21,6 +21,7 @@ type Props = {
   mediaUnavailable?: boolean;
   english?: boolean;
   number?: number;
+  matchingBankVisible?: boolean;
 };
 
 type ListeningRenderModel =
@@ -45,7 +46,7 @@ export function getListeningRenderModel(
   if (question.type === "LISTENING_MCQ") {
     const optionContract = validateListeningMCQAnswerContract(question.options, {
       correctOptionId: "A",
-    });
+    }, presentation.matching);
     if (
       optionContract.issues.some((candidate) =>
         candidate.path.startsWith("options"),
@@ -71,6 +72,7 @@ export function ListeningQuestion({
   mediaUnavailable = false,
   english = false,
   number,
+  matchingBankVisible = false,
 }: Props) {
   const model = getListeningRenderModel(question);
   const presentation = model.state === "READY" ? model.presentation : null;
@@ -83,7 +85,22 @@ export function ListeningQuestion({
 
   const controls = (
     model.state === "READY" && !mediaUnavailable ? (
-          question.type === "LISTENING_MCQ" ? (
+          model.presentation.matching ? (
+            <label className="grid min-w-0 gap-2 text-sm font-medium">
+              <span lang="vi">Đáp án ghép{number ? ` cho câu ${number}` : ""}</span>
+              <select
+                className="field min-h-11 w-full min-w-0"
+                name={answerName}
+                value={onChange ? (typeof value === "string" ? value : "") : undefined}
+                required={Boolean(inputName)}
+                disabled={disabled}
+                onChange={onChange ? (event) => onChange(question.id, event.target.value) : undefined}
+              >
+                <option value="">Chọn đáp án</option>
+                {model.options.map(({ id, text }) => <option key={id} value={id}>{matchingBankVisible ? id : `${id}. ${text}`}</option>)}
+              </select>
+            </label>
+          ) : question.type === "LISTENING_MCQ" ? (
             <fieldset className="grid gap-3">
               <legend className="sr-only" lang="vi">Chọn một đáp án cho câu hỏi nghe</legend>
               <div className="grid gap-2">
@@ -107,7 +124,7 @@ export function ListeningQuestion({
                       className="mt-0.5 size-4 accent-[var(--accent)]"
                     />
                     <span>
-                      {isListeningTrueFalse(model.options) ? null : <><span className="font-semibold">{option.id}.</span>{" "}</>}
+                      {hasListeningTruthOptions(model.options) ? null : <><span className="font-semibold">{option.id}.</span>{" "}</>}
                       {option.text}
                     </span>
                   </label>

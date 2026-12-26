@@ -7,7 +7,7 @@ import { isSentenceRewrite } from "@/lib/gym/catalog";
 
 export function practiceAnswerForReview(question: Pick<Question, "type" | "answer" | "options" | "prompt" | "targetSentence" | "skillType" | "metadata">, studentAnswer: unknown) {
   const format = (value: unknown) => typeof value === "string" ? normalizeLearnerExplanation(value) : null;
-  const options = normalizeLearnerQuestionOptions(question.type, question.options);
+  const options = normalizeLearnerQuestionOptions(question.type, question.options, question.metadata);
   const displayOption = (value: unknown) => {
     const text = format(value);
     const option = text && options.find(({ id }) => id.toUpperCase() === text.toUpperCase());

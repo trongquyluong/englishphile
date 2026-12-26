@@ -30,13 +30,23 @@ function readExerciseGroup(metadataValue: unknown, questionType: string): Listen
   return isNotes === (questionType === "LISTENING_SHORT_ANSWER") ? exerciseGroup : undefined;
 }
 
-export function isListeningTrueFalse(options: ListeningOption[]) {
+export function isListeningTrueFalse(options: readonly ListeningOption[]) {
   return options.length === 2 &&
     options.some(({ id, text }) => id === "A" && text === "TRUE") &&
     options.some(({ id, text }) => id === "B" && text === "FALSE");
 }
 
 export const LISTENING_MCQ_OPTION_IDS = ["A", "B", "C", "D"] as const;
+const listeningMatchingOptionIds = [...LISTENING_MCQ_OPTION_IDS, "E", "F", "G"] as const;
+
+export function isListeningMatching(metadata: unknown) {
+  return ownString(ownDataValue(metadata, "listening"), "practiceFormat") === "MATCHING";
+}
+
+export function hasListeningTruthOptions(options: readonly ListeningOption[]) {
+  return isListeningTrueFalse(options) || (options.length === 3 &&
+    ["TRUE", "FALSE", "NOT GIVEN"].every(text => options.some(option => option.text.toUpperCase() === text)));
+}
 
 export const LISTENING_RIGHTS_CLASSIFICATIONS = [
   "OWNED",
@@ -101,7 +111,7 @@ export type ListeningContractResult = {
 };
 
 export type ListeningOption = {
-  id: (typeof LISTENING_MCQ_OPTION_IDS)[number];
+  id: (typeof listeningMatchingOptionIds)[number];
   text: string;
 };
 
@@ -531,7 +541,9 @@ export function projectListeningTranscriptReview(
 export function validateListeningMCQAnswerContract(
   optionsValue: unknown,
   answerValue: unknown,
+  matching = false,
 ): ListeningMCQAnswerContractResult {
+  const validIds: readonly string[] = matching ? listeningMatchingOptionIds : LISTENING_MCQ_OPTION_IDS;
   const issues: ListeningContractIssue[] = [];
   const options: ListeningOption[] = [];
 
@@ -553,12 +565,12 @@ export function validateListeningMCQAnswerContract(
       const rawText = ownString(rawOption, "text");
       const text = rawText?.trim() ?? "";
 
-      if (!(LISTENING_MCQ_OPTION_IDS as readonly string[]).includes(canonicalId)) {
+      if (!validIds.includes(canonicalId)) {
         issues.push(
           issue(
             "LISTENING_MCQ_OPTION_ID_INVALID",
             `options.${index}.id`,
-            "Mã lựa chọn phải là A, B, C hoặc D.",
+            matching ? "Mã lựa chọn phải nằm trong khoảng A–G." : "Mã lựa chọn phải là A, B, C hoặc D.",
             "error",
           ),
         );
@@ -592,7 +604,7 @@ export function validateListeningMCQAnswerContract(
       }
 
       if (
-        (LISTENING_MCQ_OPTION_IDS as readonly string[]).includes(canonicalId) &&
+        validIds.includes(canonicalId) &&
         rawText !== null &&
         text.length > 0 &&
         text.length <= 500 &&
@@ -603,11 +615,15 @@ export function validateListeningMCQAnswerContract(
       }
     }
 
-    if (optionsValue.length !== 3 && optionsValue.length !== 4 && !(optionsValue.length === 2 && isListeningTrueFalse(options))) {
+    const count = optionsValue.length;
+    const validCount = matching
+      ? count >= 5 && count <= listeningMatchingOptionIds.length
+      : count === 3 || count === 4 || (count === 2 && isListeningTrueFalse(options));
+    if (!validCount) {
       issues.unshift(issue(
         "LISTENING_MCQ_OPTION_COUNT_INVALID",
         "options",
-        "LISTENING_MCQ cần đúng 3 hoặc 4 options.",
+        matching ? "Bài nối đáp án cần từ 5 đến 7 lựa chọn." : "LISTENING_MCQ cần đúng 3 hoặc 4 options.",
         "error",
       ));
     }
@@ -650,7 +666,7 @@ export function validateListeningMCQContract(
   metadataValue: unknown,
   promptValue?: string,
 ): ListeningMCQAnswerContractResult {
-  const answerContract = validateListeningMCQAnswerContract(optionsValue, answerValue);
+  const answerContract = validateListeningMCQAnswerContract(optionsValue, answerValue, isListeningMatching(metadataValue));
   const issues = [...answerContract.issues];
   if (typeof promptValue !== "string" || promptValue.trim().length === 0) {
     issues.unshift(
@@ -851,6 +867,7 @@ export type ListeningPresentationDTO =
       partLabel: string | null;
       attributionText: string;
       exerciseGroup?: ListeningExerciseGroup;
+      matching?: true;
       practiceLevel?: ListeningPracticeLevel;
       transcriptPolicy: "AFTER_SUBMISSION";
       transcript: null;
@@ -880,6 +897,7 @@ export function isReadyListeningPresentation(
     typeof attributionText === "string" &&
     attributionText.length >= 1 &&
     attributionText.length <= 240 &&
+    (ownDataValue(value, "matching") === undefined || ownDataValue(value, "matching") === true) &&
     ownDataValue(value, "transcriptPolicy") === "AFTER_SUBMISSION" &&
     ownDataValue(value, "transcript") === null
   );
@@ -925,10 +943,12 @@ export function projectListeningPresentation(
   const presentation = projectListeningMediaPresentation(metadataValue);
   if (!isReadyListeningPresentation(presentation)) return presentation;
 
+  const matching = questionType === "LISTENING_MCQ" && isListeningMatching(metadataValue);
   if (questionType === "LISTENING_MCQ") {
     const presentationOptions = validateListeningMCQAnswerContract(
       optionsValue,
       { correctOptionId: ownString(ownDataValue(optionsValue, "0"), "id") },
+      matching,
     );
     if (
       presentationOptions.issues.some((candidate) =>
@@ -944,6 +964,7 @@ export function projectListeningPresentation(
   return {
     ...presentation,
     ...(exerciseGroup ? { exerciseGroup } : {}),
+    ...(matching ? { matching: true as const } : {}),
     ...(practiceLevel ? { practiceLevel } : {}),
   };
 }

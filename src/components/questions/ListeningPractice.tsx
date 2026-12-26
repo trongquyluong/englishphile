@@ -38,6 +38,7 @@ export function ListeningPractice({ questions, answers, onChange, disabled, inst
   const [failed, setFailed] = useState<Set<string>>(() => new Set());
   const active = assets.find(({ src }) => src === selected) ?? assets[0];
   const activeSrc = active?.src;
+  const matchingBank = questions.find(question => byQuestion.get(question.id)?.matching)?.options;
   const setMediaFailure = useCallback((isFailed: boolean) => {
     if (!activeSrc) return;
     setFailed((current) => {
@@ -64,6 +65,12 @@ export function ListeningPractice({ questions, answers, onChange, disabled, inst
     {conflicts.size ? <p role="status" className="text-sm font-medium text-danger">Thông tin bản ghi không khớp. Các câu liên quan tạm thời chưa thể trả lời.</p> : null}
     <div lang={english ? "en" : undefined} className="grid gap-4">
       {instruction}
+      {matchingBank?.length ? <ul lang="en" aria-label="Các lựa chọn để ghép"
+        className="grid gap-2 rounded-xl bg-panel-muted p-4 text-sm leading-6 text-ink">
+        {matchingBank.map(({ id, text }) => <li key={id} className="flex gap-2">
+          <strong className="text-accent-strong">{id}.</strong><span className="min-w-0 break-words">{text}</span>
+        </li>)}
+      </ul> : null}
       {questions.map((question, index) => {
         const media = byQuestion.get(question.id);
         const group = media?.exerciseGroup;
@@ -72,6 +79,8 @@ export function ListeningPractice({ questions, answers, onChange, disabled, inst
             ? <h2 className="mt-2 text-base font-semibold text-accent-strong">{listeningExerciseDirections[group]}</h2>
             : null}
           <ListeningQuestion question={question} number={index + 1} inlineAudio={false} english={Boolean(group)} value={answers[question.id]}
+            matchingBankVisible={question.options?.length === matchingBank?.length && question.options?.every((option, optionIndex) =>
+              option.id === matchingBank?.[optionIndex]?.id && option.text === matchingBank?.[optionIndex]?.text)}
             onChange={onChange} disabled={disabled}
             mediaUnavailable={!media || conflicts.has(media.src) || failed.has(media.src)} />
         </div>;
