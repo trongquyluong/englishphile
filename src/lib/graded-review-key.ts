@@ -1,6 +1,6 @@
 import type { QuestionType } from "@prisma/client";
 import { checkQuestionAnswer } from "@/lib/answer-checking";
-import { validateListeningMCQAnswerContract } from "@/lib/questions/listening-contract";
+import { isListeningMatching, validateListeningMCQAnswerContract } from "@/lib/questions/listening-contract";
 import { canonicalizeErrorIdentificationPart, isErrorIdentificationPartId } from "@/lib/questions/error-identification-contract";
 import { normalizeReviewAnswerKey, type ReviewAnswerKey } from "@/lib/submission-review-data";
 
@@ -9,6 +9,7 @@ type GradableQuestion = {
   answer: Parameters<typeof checkQuestionAnswer>[0]["answer"];
   explanation: string | null;
   options?: unknown;
+  metadata?: unknown;
 };
 
 /** Build a display-only key from the question revision that was graded. */
@@ -37,7 +38,7 @@ export function gradedReviewKey(
       return normalizeReviewAnswerKey({ correctAnswer: label, correctOptionId: label });
     }
     case "LISTENING_MCQ": {
-      const { correctOptionId } = validateListeningMCQAnswerContract(question.options, question.answer);
+      const { correctOptionId } = validateListeningMCQAnswerContract(question.options, question.answer, isListeningMatching(question.metadata));
       return normalizeReviewAnswerKey({ correctAnswer: gradedAnswer, correctOptionId });
     }
     case "PRONUNCIATION_ODD_ONE_OUT":

@@ -43,7 +43,7 @@ type OrderedMetadata = {
 type CanonicalDescriptor = {
   assetRef: string;
   fingerprint: string;
-  review: ListeningTranscriptReviewDTO;
+  review: ListeningTranscriptReviewDTO | null;
 };
 
 const LISTENING_TYPES = [
@@ -106,11 +106,9 @@ function readAssetRef(metadata: unknown): string | null {
 function readCanonicalDescriptor(metadata: unknown): CanonicalDescriptor | null {
   if (validateListeningMetadata(metadata).length > 0) return null;
   const review = projectListeningTranscriptReview(metadata);
-  if (!review) return null;
 
   const listening = ownDataValue(metadata, "listening");
   const audio = ownDataValue(listening, "audio");
-  const transcript = ownDataValue(listening, "transcript");
   const attribution = ownDataValue(listening, "attribution");
   const rights = ownDataValue(listening, "rights");
   const assetRef = ownString(audio, "assetRef");
@@ -120,15 +118,12 @@ function readCanonicalDescriptor(metadata: unknown): CanonicalDescriptor | null 
     assetRef,
     fingerprint: JSON.stringify([
       1,
-      review.partLabel,
+      ownString(listening, "partLabel")?.trim() ?? null,
       assetRef,
       ownDataValue(audio, "availability"),
       ownDataValue(audio, "mimeType"),
       ownDataValue(audio, "byteLength"),
       ownDataValue(audio, "durationMs"),
-      review.transcript,
-      review.languageTag,
-      ownDataValue(transcript, "availabilityPolicy"),
       ownString(attribution, "displayText")?.trim(),
       ownDataValue(rights, "classification"),
       ownDataValue(rights, "evidenceRef"),
@@ -167,7 +162,10 @@ function projectGroupedReviews(
       });
       continue;
     }
-    if (existing.fingerprint !== descriptor.fingerprint) existing.invalid = true;
+    if (existing.fingerprint !== descriptor.fingerprint ||
+        (existing.review && descriptor.review && (existing.review.transcript !== descriptor.review.transcript ||
+          existing.review.languageTag !== descriptor.review.languageTag))) existing.invalid = true;
+    else if (!existing.review && descriptor.review) existing.review = descriptor.review;
   }
 
   return [...groups.values()].flatMap((group) =>

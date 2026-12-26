@@ -234,8 +234,39 @@ describe("Listening Contract", () => {
       expect(validateListeningMetadata(invalidAudio).some(i => i.code === "LISTENING_AUDIO_REQUIRED")).toBe(true);
 
       const invalidTranscript = JSON.parse(JSON.stringify(validMetadata));
-      invalidTranscript.listening.transcript = null;
-      expect(validateListeningMetadata(invalidTranscript).some(i => i.code === "LISTENING_TRANSCRIPT_REQUIRED")).toBe(true);
+      invalidTranscript.listening.transcript = false;
+      expect(validateListeningMetadata(invalidTranscript).some(i => i.code === "LISTENING_TRANSCRIPT_INVALID")).toBe(true);
+    });
+
+    it.each([undefined, null])("accepts optional transcripts for existing sources (%s)", (transcript) => {
+      const metadata = { listening: { ...validMetadata.listening, transcript } };
+      expect(validateListeningMetadata(metadata)).toEqual([]);
+      expect(projectListeningMediaPresentation(metadata)).toMatchObject({ state: "READY", transcriptPolicy: null });
+      expect(projectListeningTranscriptReview(metadata)).toBeNull();
+    });
+
+    it.each(["Đề HSG lớp 9 tỉnh mẫu", "Đề thi Chuyên Anh tỉnh mẫu", "Englishphile Mock Test (05/2024) – Part 1"])(
+      "permits missing third-party evidence for documented internal sources (%s)", (internalExamSourceNote) => {
+        const metadata = { listening: { ...validMetadata.listening, internalExamSourceNote, rights: null, attribution: null, transcript: null } };
+        expect(validateListeningMetadata(metadata)).toEqual([]);
+        const presentation = projectListeningMediaPresentation(metadata);
+        expect(presentation).toMatchObject({ state: "READY", attributionText: null, transcriptPolicy: null });
+        expect(JSON.stringify(presentation)).not.toContain(internalExamSourceNote);
+        expect(validateListeningMetadata({ listening: { ...metadata.listening, audio: null } }).map(({ code }) => code)).toContain("LISTENING_AUDIO_REQUIRED");
+      },
+    );
+
+    it("keeps question and answer validation for internal exam sources", () => {
+      const metadata = { listening: { ...validMetadata.listening, internalExamSourceNote: "Đề HSG lớp 9 tỉnh mẫu", rights: null, attribution: null } };
+      expect(validateListeningMCQContract(null, { correctOptionId: "A" }, metadata, "Choose.").valid).toBe(false);
+      expect(validateListeningShortAnswerContract({ acceptedAnswers: [] }, metadata, "Answer.").valid).toBe(false);
+    });
+
+    it("keeps the evidence gate for unrelated sources", () => {
+      const metadata = { listening: { ...validMetadata.listening, internalExamSourceNote: "Bài tải từ nguồn bên ngoài", rights: null, attribution: null } };
+      expect(validateListeningMetadata(metadata).map(({ code }) => code)).toEqual(expect.arrayContaining([
+        "LISTENING_INTERNAL_EXAM_SOURCE_INVALID", "LISTENING_RIGHTS_CLASSIFICATION_REQUIRED", "LISTENING_ATTRIBUTION_REQUIRED",
+      ]));
     });
 
     it("preserves caller immutability and is deterministic", () => {

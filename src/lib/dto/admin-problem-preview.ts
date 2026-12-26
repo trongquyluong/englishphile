@@ -66,7 +66,7 @@ export function toAdminProblemPreviewDTO(problem: AdminProblemPreviewSource): Ad
         question.type
       );
 
-      let options = normalizeLearnerQuestionOptions(question.type, question.options);
+      let options = normalizeLearnerQuestionOptions(question.type, question.options, question.metadata);
       if (question.type === "LISTENING_MCQ" && (!listeningPresentation || listeningPresentation.state === "UNAVAILABLE")) {
         options = [];
       }

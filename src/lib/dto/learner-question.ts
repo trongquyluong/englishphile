@@ -21,6 +21,7 @@ import {
 import type { WritingRubricPresentation } from "@/lib/questions/writing-rubric-contract";
 import {
   projectListeningPresentation,
+  isListeningMatching,
   validateListeningMCQAnswerContract,
   type ListeningPresentationDTO,
 } from "@/lib/questions/listening-contract";
@@ -157,6 +158,7 @@ export function normalizeLearnerOptions(value: unknown): LearnerOptionDTO[] {
 export function normalizeLearnerQuestionOptions(
   questionType: QuestionType,
   value: unknown,
+  metadata?: unknown,
 ): LearnerOptionDTO[] {
   if (questionType === "PRONUNCIATION_ODD_ONE_OUT") {
     return validatePronunciationOptions(value).options;
@@ -171,7 +173,7 @@ export function normalizeLearnerQuestionOptions(
   }
 
   if (questionType === "LISTENING_MCQ") {
-    return validateListeningMCQAnswerContract(value, { correctOptionId: "A" }).options;
+    return validateListeningMCQAnswerContract(value, { correctOptionId: "A" }, isListeningMatching(metadata)).options;
   }
   return normalizeLearnerOptions(value);
 }
@@ -194,7 +196,7 @@ export function toLearnerQuestionDTO(
   );
 
   const transformation = isSentenceRewrite(question, question.skillType);
-  let options = normalizeLearnerQuestionOptions(question.type, question.options);
+  let options = normalizeLearnerQuestionOptions(question.type, question.options, question.metadata);
   if (question.type === "LISTENING_MCQ" && (!listeningPresentation || listeningPresentation.state === "UNAVAILABLE")) {
     options = [];
   }

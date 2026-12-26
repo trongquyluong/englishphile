@@ -13,7 +13,8 @@ import {
   validatePronunciationContract,
 } from "@/lib/questions/pronunciation-contract";
 import {
-  isListeningTrueFalse,
+  hasListeningTruthOptions,
+  isListeningMatching,
   validateListeningMCQAnswerContract,
   validateListeningShortAnswerAnswerContract,
 } from "@/lib/questions/listening-contract";
@@ -165,6 +166,7 @@ export function checkQuestionAnswer(
     const contract = validateListeningMCQAnswerContract(
       question.options,
       question.answer,
+      isListeningMatching(question.metadata),
     );
     const learnerOptionId =
       typeof studentAnswer === "string"
@@ -176,7 +178,7 @@ export function checkQuestionAnswer(
       contract.options.some((option) => option.id === learnerOptionId) &&
       learnerOptionId === contract.correctOptionId;
     const listeningCorrectAnswer = contract.correctOptionId ?? "—";
-    const displayAnswer = isListeningTrueFalse(contract.options)
+    const displayAnswer = hasListeningTruthOptions(contract.options)
       ? contract.options.find(({ id }) => id === contract.correctOptionId)?.text ?? listeningCorrectAnswer
       : listeningCorrectAnswer;
     return {

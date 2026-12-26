@@ -25,6 +25,10 @@ export function gymSetIssue(level: SchoolLevel | undefined, questions: readonly 
   if (items.some(question => question.type === "PRONUNCIATION_ODD_ONE_OUT")) return "Gym hiện không mở lượt mới cho bộ có câu Phát âm.";
   if (level === "THPT" && items.some(question => question.type === "TRIOS_GAPPED_SENTENCES")) return "Gym THPT hiện không mở lượt mới cho bộ có câu Trios.";
   if (items.length === 1 && items[0].type === "WRITING_PROMPT") return;
+  if (items.length && items.every(({ type }) => type === "LISTENING_MCQ" || type === "LISTENING_SHORT_ANSWER")) {
+    if (items.length < 5 || items.length > 15) return "Bộ luyện nghe Gym cần từ 5 đến 15 câu có thể trả lời.";
+    return;
+  }
   if (items.length < 8 || items.length > 10) return "Bộ luyện Gym cần từ 8 đến 10 câu có thể trả lời.";
 }
 

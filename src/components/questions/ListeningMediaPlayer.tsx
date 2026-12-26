@@ -75,9 +75,9 @@ export function ListeningMediaPlayer({
         Không tự động phát. Hãy dùng các điều khiển của trình duyệt để phát,
         tạm dừng, tua và điều chỉnh âm lượng.
       </p>
-      <p className="text-xs leading-5 text-ink-soft">
+      {readyPresentation.attributionText ? <p className="text-xs leading-5 text-ink-soft">
         Nguồn âm thanh: {readyPresentation.attributionText}
-      </p>
+      </p> : null}
     </div>
   );
   return layout ? layout(player, true) : (
