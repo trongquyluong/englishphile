@@ -2,7 +2,11 @@ type WikiImage = { src: string; alt: string };
 
 type WikiArticleImages = {
   cover: WikiImage;
-  inline: WikiImage & { caption: string; afterSectionId: string };
+  inline: WikiImage & {
+    caption: string;
+    afterSectionId: string;
+    dimensions?: { width: number; height: number };
+  };
 };
 
 export const wikiImageDimensions = { width: 1344, height: 756 } as const;
@@ -98,10 +102,11 @@ export const wikiArticleImages: Readonly<Partial<Record<string, WikiArticleImage
       alt: "Cách làm câu hỏi suy luận Inference trong Reading lọc dẫn chứng và tránh bẫy suy diễn",
     },
     inline: {
-      src: "/images/wiki/cach-lam-cau-hoi-suy-luan-reading/3-buoc-xu-ly-suy-luan.jpg",
-      alt: "Infographic 3 bước xử lý câu hỏi suy luận Reading: định vị đoạn gốc, soi từ chỉ mức độ và loại bẫy suy diễn",
-      caption: "Ba bước giải câu hỏi suy luận (Inference) bám sát dẫn chứng trong bài đọc.",
+      src: "/images/wiki/cach-lam-cau-hoi-suy-luan-reading/4-buoc-xu-ly-suy-luan.jpg",
+      alt: "Infographic quy trình 4 bước làm câu hỏi suy luận Reading: định vị dẫn chứng, soi từ chỉ mức độ, tự rút kết luận và loại bẫy suy diễn",
+      caption: "Quy trình 4 bước xử lý câu hỏi suy luận (Inference) bám sát dẫn chứng và tránh bẫy suy diễn.",
       afterSectionId: "cach-lam-cau-hoi-suy-luan-trong-bon-buoc",
+      dimensions: { width: 2688, height: 1512 },
     },
   },
   "cach-viet-agree-or-disagree-essay": {

@@ -164,7 +164,7 @@ export default async function WikiArticlePage({ params }: PageProps) {
               <Image
                 src={images.inline.src}
                 alt={images.inline.alt}
-                {...wikiImageDimensions}
+                {...(images.inline.dimensions ?? wikiImageDimensions)}
                 sizes="(min-width: 768px) 700px, calc(100vw - 2rem)"
                 loading="lazy"
                 className="aspect-video h-auto w-full"
