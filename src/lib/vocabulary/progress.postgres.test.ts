@@ -85,6 +85,18 @@ describe.skipIf(process.env.RUN_VOCABULARY_POSTGRES_INTEGRATION !== "1")("vocabu
     expect(await prisma.userVocabularyProgress.count({ where: { userId: owner, itemId } })).toBe(1);
   });
 
+  it("persists the actual review time and advances activity even when another device has a newer schedule", async () => {
+    const earlierReview = now - 24 * hour;
+    const latestReview = now - hour;
+    const current = { itemId: concurrentId, stage: 2, attempts: 100, dueAt: now + 3 * hour, lastReviewedAt: earlierReview };
+    const staleSchedule = { ...current, stage: 0, attempts: 99, dueAt: now, lastReviewedAt: latestReview };
+    expect((await syncUserVocabularyProgress(owner, [current])).synced).toBe(1);
+    expect((await syncUserVocabularyProgress(owner, [staleSchedule])).synced).toBe(1);
+    expect((await syncUserVocabularyProgress(owner, [staleSchedule])).synced).toBe(0);
+    const { itemId, ...expected } = current;
+    expect((await getUserVocabularyProgress(owner)).progress[itemId]).toEqual({ ...expected, lastReviewedAt: latestReview });
+  });
+
   it("enqueues a reference entry once and leaves its later review history intact", async () => {
     const itemId = vocabularyCatalogIds.at(-1)!;
     const outcomes = await Promise.all([enqueueVocabularyItem(owner, itemId), enqueueVocabularyItem(owner, itemId)]);

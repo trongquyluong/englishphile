@@ -1,7 +1,7 @@
 import { readProgress } from "./model";
 import { getProgressSnapshot, importGuestProgress, writeProgress } from "./progress-store";
 import {
-  diffProgressToSync, mergeProgress, reviewIsNewer, vocabularyOwnerHeader, vocabularySyncBatchSize,
+  diffProgressToSync, mergeProgress, mergeVocabularyReview, vocabularyOwnerHeader, vocabularySyncBatchSize,
   type VocabularyProgressEntry,
 } from "./sync";
 
@@ -116,7 +116,9 @@ export function createVocabularyProgressSync(ownerId: string, isCatalogItem: (id
 
   function enqueue(entry: VocabularyProgressEntry) {
     if (stopped || expired || !isCatalogItem(entry.itemId)) return;
-    if (reviewIsNewer(entry, pending.get(entry.itemId))) pending.set(entry.itemId, entry);
+    const queued = pending.get(entry.itemId);
+    const merged = mergeVocabularyReview(entry, queued);
+    if (merged !== queued) pending.set(entry.itemId, { itemId: entry.itemId, ...merged });
     window.clearTimeout(timer);
     timer = window.setTimeout(() => void flush(), debounceMs);
   }

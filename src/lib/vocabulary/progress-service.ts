@@ -9,11 +9,13 @@ import { parseVocabularySyncEntries, summarizeVocabularyProgress } from "./sync"
 export async function getUserVocabularyProgress(userId: string) {
   const rows = await prisma.userVocabularyProgress.findMany({
     where: { userId, itemId: { in: vocabularyCatalogIds } },
-    select: { itemId: true, stage: true, dueAt: true, attempts: true },
+    select: { itemId: true, stage: true, dueAt: true, attempts: true, updatedAt: true },
   });
-  const progress: Progress = Object.fromEntries(rows.map(({ itemId, stage, dueAt, attempts }) =>
-    [itemId, { stage, dueAt: dueAt.getTime(), attempts }],
-  ));
+  const progress: Progress = Object.fromEntries(rows.map(({ itemId, stage, dueAt, attempts, updatedAt }) => {
+    const lastReviewedAt = updatedAt.getTime();
+    const schedule = { stage, dueAt: dueAt.getTime(), attempts };
+    return [itemId, attempts > 0 && lastReviewedAt > 0 ? { ...schedule, lastReviewedAt } : schedule];
+  }));
   return { progress, ...summarizeVocabularyProgress(progress, Date.now()) };
 }
 
@@ -68,21 +70,24 @@ export async function syncUserVocabularyProgress(userId: string, entries: unknow
     if (rows.length) {
       // All requests acquire overlapping row locks in the same item order.
       rows.sort((a, b) => a.itemId < b.itemId ? -1 : a.itemId > b.itemId ? 1 : 0);
-      const values = rows.map(({ itemId, stage, dueAt, attempts }) =>
-        Prisma.sql`(${userId}, ${itemId}, ${stage}, ${new Date(dueAt).toISOString()}::timestamp, ${attempts}, timezone('UTC', now()))`,
+      // Epoch means an older client has no activity timestamp for this review.
+      const values = rows.map(({ itemId, stage, dueAt, attempts, lastReviewedAt }) =>
+        Prisma.sql`(${userId}, ${itemId}, ${stage}, ${new Date(dueAt).toISOString()}::timestamp, ${attempts},
+          ${new Date(lastReviewedAt ?? 0).toISOString()}::timestamp)`,
       );
-      // The conflict predicate runs while holding the row lock, including
-      // when two devices try to create the same record concurrently.
+      const newerSchedule = Prisma.sql`(EXCLUDED."attempts", EXCLUDED."dueAt") > (saved."attempts", saved."dueAt")`;
+      // The schedule keeps its original rank. Activity advances independently
+      // under the same row lock, including when two devices sync concurrently.
       synced = await tx.$executeRaw`
-        INSERT INTO "UserVocabularyProgress" ("userId", "itemId", "stage", "dueAt", "attempts", "updatedAt")
+        INSERT INTO "UserVocabularyProgress" AS saved ("userId", "itemId", "stage", "dueAt", "attempts", "updatedAt")
         VALUES ${Prisma.join(values)}
         ON CONFLICT ("userId", "itemId") DO UPDATE
-        SET "stage" = EXCLUDED."stage",
-            "dueAt" = EXCLUDED."dueAt",
-            "attempts" = EXCLUDED."attempts",
-            "updatedAt" = EXCLUDED."updatedAt"
-        WHERE (EXCLUDED."attempts", EXCLUDED."dueAt") >
-              ("UserVocabularyProgress"."attempts", "UserVocabularyProgress"."dueAt")
+        SET "stage" = CASE WHEN ${newerSchedule} THEN EXCLUDED."stage" ELSE saved."stage" END,
+            "dueAt" = CASE WHEN ${newerSchedule} THEN EXCLUDED."dueAt" ELSE saved."dueAt" END,
+            "attempts" = GREATEST(EXCLUDED."attempts", saved."attempts"),
+            "updatedAt" = GREATEST(EXCLUDED."updatedAt", CASE WHEN saved."attempts" > 0 THEN saved."updatedAt" ELSE 'epoch'::timestamp END)
+        WHERE ${newerSchedule}
+           OR EXCLUDED."updatedAt" > saved."updatedAt"
       `;
     }
     const dueCount = await tx.userVocabularyProgress.count({ where: { userId, itemId: { in: vocabularyCatalogIds }, dueAt: { lte: new Date() } } });

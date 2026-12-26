@@ -1,4 +1,4 @@
-import { isReviewProgress, isVocabularyItemId, masteredVocabularyStage, sanitizeProgress, type Progress, type ReviewProgress } from "./model";
+import { isReviewProgress, isVocabularyItemId, isVocabularyReviewTimestamp, masteredVocabularyStage, sanitizeProgress, type Progress, type ReviewProgress } from "./model";
 
 export const vocabularySyncBatchSize = 500;
 export const vocabularyReviewUrl = "/vocabulary?review=due";
@@ -12,17 +12,25 @@ export function reviewIsNewer(local: ReviewProgress, remote: ReviewProgress | un
     (local.attempts === remote.attempts && local.dueAt > remote.dueAt);
 }
 
+export function mergeVocabularyReview(local: ReviewProgress, remote: ReviewProgress | undefined): ReviewProgress {
+  if (!remote) return local;
+  const schedule = reviewIsNewer(local, remote) ? local : remote;
+  const lastReviewedAt = Math.max(local.lastReviewedAt ?? 0, remote.lastReviewedAt ?? 0);
+  return lastReviewedAt > (schedule.lastReviewedAt ?? 0) ? { ...schedule, lastReviewedAt } : schedule;
+}
+
 export function diffProgressToSync(local: unknown, remote: unknown): VocabularyProgressEntry[] {
   const valid = sanitizeProgress(remote);
   return Object.entries(sanitizeProgress(local)).flatMap(([itemId, row]) =>
-    row.attempts > 0 && reviewIsNewer(row, valid[itemId]) ? [{ itemId, ...row }] : [],
+    row.attempts > 0 && (reviewIsNewer(row, valid[itemId]) ||
+      (row.lastReviewedAt ?? 0) > (valid[itemId]?.lastReviewedAt ?? 0)) ? [{ itemId, ...row }] : [],
   );
 }
 
 export function mergeProgress(local: unknown, remote: unknown): Progress {
   const merged = sanitizeProgress(remote);
   for (const [id, row] of Object.entries(sanitizeProgress(local))) {
-    if (reviewIsNewer(row, merged[id])) merged[id] = row;
+    merged[id] = mergeVocabularyReview(row, merged[id]);
   }
   return merged;
 }
@@ -48,10 +56,13 @@ export function parseVocabularySyncEntries(entries: unknown): VocabularyProgress
   const parsed: VocabularyProgressEntry[] = [];
   for (const row of entries) {
     if (!isReviewProgress(row) || row.attempts === 0 || !("itemId" in row) || !isVocabularyItemId(row.itemId) ||
-      Object.keys(row).length !== 4 || ids.has(row.itemId)) return null;
-    const { itemId, stage, dueAt, attempts } = row;
+      ids.has(row.itemId)) return null;
+    const hasReviewedAt = Object.hasOwn(row, "lastReviewedAt");
+    if (Object.keys(row).length !== (hasReviewedAt ? 5 : 4) ||
+      (hasReviewedAt && !isVocabularyReviewTimestamp(row.lastReviewedAt))) return null;
+    const { itemId, stage, dueAt, attempts, lastReviewedAt } = row;
     ids.add(itemId);
-    parsed.push({ itemId, stage, dueAt, attempts });
+    parsed.push({ itemId, stage, dueAt, attempts, ...(hasReviewedAt ? { lastReviewedAt } : {}) });
   }
   return parsed;
 }
