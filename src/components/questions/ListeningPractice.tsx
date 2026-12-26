@@ -114,7 +114,7 @@ export function ListeningPractice({ problem, questions, answers = emptyAnswers, 
   const sharedOptions = new Set<string>();
   const matchingBanks = new Map<string, { options: Option[]; numbers: number[] }>();
   const legacyNotes = new Map<string, string>();
-  const noteDirections = new Set<string>();
+  const groupDirections = new Map<string, number[]>();
 
   for (const { id, number, prompt, options } of displayed) {
     const media = byQuestion.get(id);
@@ -126,9 +126,14 @@ export function ListeningPractice({ problem, questions, answers = emptyAnswers, 
       sharedOptions.add(id);
     }
     const group = media?.exerciseGroup;
-    if (group?.startsWith("NOTES_") && /_{2,}/.test(prompt ?? "")) {
-      noteDirections.add(listeningExerciseDirections[group]);
-      if (!passage && prompt) legacyNotes.set(id, prompt.replace(/_{2,}/, `(${number}) ______`));
+    if (group) {
+      const direction = listeningExerciseDirections[group];
+      const numbers = groupDirections.get(direction) ?? [];
+      numbers.push(number);
+      groupDirections.set(direction, numbers);
+      if (group.startsWith("NOTES_") && !passage && prompt && /_{2,}/.test(prompt)) {
+        legacyNotes.set(id, prompt.replace(/_{2,}/, `(${number}) ______`));
+      }
     }
   }
 
@@ -144,8 +149,11 @@ export function ListeningPractice({ problem, questions, answers = emptyAnswers, 
   ) : null;
   const exercise = notes || matchingBanks.size ? <div data-listening-exercise>
     {instructionContent}
-    {noteDirections.size ? <div lang="en" className="px-3 pb-1 text-sm font-medium text-ink-soft">
-      {[...noteDirections].map((direction) => <p key={direction}>{direction}</p>)}
+    {groupDirections.size ? <div className="grid gap-1 px-3 pb-2 text-sm leading-6 text-ink-soft">
+      {[...groupDirections.entries()].map(([direction, numbers]) => <p key={direction}>
+        {groupDirections.size > 1 ? <strong>Câu {numbers.join(", ")}. </strong> : null}
+        <span lang="en">{direction}</span>
+      </p>)}
     </div> : null}
     {notes ? <div data-listening-passage>
       <WorkspacePassage key={highlightStorageKey(`${highlightScope}-${Boolean(review)}`, notes)} passage={{ text: notes, questionIds: [] }} questions={[]}
@@ -190,7 +198,7 @@ export function ListeningPractice({ problem, questions, answers = emptyAnswers, 
         const note = legacyNotes.has(question.id);
         const number = byId.get(question.id)?.number ?? index + 1;
         return <div key={question.id} data-practice-question={question.id} data-question-id={question.id} tabIndex={-1} className="grid gap-2">
-          {group && !(notes && group.startsWith("NOTES_")) && group !== byQuestion.get(questions[index - 1]?.id)?.exerciseGroup
+          {group && !exercise && group !== byQuestion.get(questions[index - 1]?.id)?.exerciseGroup
             ? <h2 lang="en" className="mt-2 text-base font-semibold text-accent-strong">{listeningExerciseDirections[group]}</h2>
             : null}
           <ListeningQuestion question={note ? { ...question, prompt: `Chỗ trống (${number})` } : question}

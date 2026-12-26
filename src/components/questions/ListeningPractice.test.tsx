@@ -74,11 +74,13 @@ describe("Listening Gym workspace", () => {
   });
 
   it("moves legacy notes embedded in stems without moving the answer fields", () => {
-    const choice = makeQuestion("1","LISTENING_MCQ","Choose the object.","MULTIPLE_CHOICE",["A","B","C"].map(id=>({id,text:id})));
+    const choice = makeQuestion("1","LISTENING_MCQ","Choose the object.","MULTIPLE_CHOICE",["A","B","C"].map(id=>({id,text:id})),"MULTIPLE_CHOICE");
     const note = makeQuestion("2","LISTENING_SHORT_ANSWER","The number of objects is _____.",undefined,[],"NOTES_ONE_WORD");
     const { left, right } = split(render([choice,note]));
     expect(left.replace(/<[^>]*>/g, "")).toContain("The number of objects is (2) ______.");
     expect(left).toContain("Complete the notes with ONE WORD");
+    expect(left).toContain("Choose the best answer.");
+    expect(right).not.toContain("Choose the best answer.");
     expect(right).not.toContain("number of objects");
     expect(right).toContain("Choose the object.");
     expect(right).toContain('id="listening-answer-2"');
