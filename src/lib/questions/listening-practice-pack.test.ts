@@ -48,7 +48,7 @@ describe("Listening Practice 001", () => {
       isReadyListeningPresentation(listeningPresentation) ? listeningPresentation.exerciseGroup : null,
     )).size).toBe(3);
     const html = renderToStaticMarkup(createElement(ListeningPractice, {
-      questions: ready, answers: {}, onChange: () => {}, instruction: null,
+      questions: ready, answers: {}, onChange: () => {}, highlightScope: problem.slug,
     }));
     expect(html.match(/<audio\b/g)).toHaveLength(1);
     expect(html.match(/Nguồn âm thanh/g)).toHaveLength(1);

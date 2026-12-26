@@ -21,9 +21,11 @@ const answerLabels: Record<string, string> = {
   essay: "Bài viết",
 };
 
-export function SubmissionResult({ result, rows, isExpanded, toggleExplanation, gym, renderReviewAction }: {
+export function SubmissionResult({ result, rows, isExpanded, toggleExplanation, gym, renderReviewAction, transcriptInWorkspace, sharedOptions }: {
   result: SubmissionResultPayload;
   gym?: boolean;
+  transcriptInWorkspace?: boolean;
+  sharedOptions?: ReadonlySet<string>;
   rows?: ReviewRow[];
   isExpanded?: (row: ReviewRow) => boolean;
   toggleExplanation?: (row: ReviewRow) => void;
@@ -36,9 +38,9 @@ export function SubmissionResult({ result, rows, isExpanded, toggleExplanation, 
       {gym && !rows ? <ScoreSummary result={result} gym /> : null}
       {displayed.map((row) => <ReviewedQuestion key={row.question.id} row={row}
         expanded={isExpanded?.(row) ?? row.status !== "correct"} onToggle={toggleExplanation ? () => toggleExplanation(row) : undefined}
-        action={renderReviewAction?.(row)} />)}
+        action={renderReviewAction?.(row)} optionsById={sharedOptions?.has(row.question.id)} />)}
       {displayed.length === 0 ? <p className="rounded-lg bg-panel p-3 text-sm text-ink-soft">Không có câu hỏi trong mục này.</p> : null}
-      {result.listeningTranscripts.length > 0 ? (
+      {!transcriptInWorkspace && result.listeningTranscripts.length > 0 ? (
         <div className="grid gap-2">
           {result.listeningTranscripts.map((transcript, index) => (
             <ListeningTranscriptCard key={`${transcript.partLabel ?? "listening"}-${index}`} {...transcript} />
@@ -49,7 +51,7 @@ export function SubmissionResult({ result, rows, isExpanded, toggleExplanation, 
   );
 }
 
-function ReviewedQuestion({ row, expanded, onToggle, action }: { row: ReviewRow; expanded: boolean; onToggle?: () => void; action?: ReactNode }) {
+function ReviewedQuestion({ row, expanded, onToggle, action, optionsById }: { row: ReviewRow; expanded: boolean; onToggle?: () => void; action?: ReactNode; optionsById?: boolean }) {
   const explanationId = useId();
   const { question, status, studentAnswer, selectedId, correctOptionId, correctOptionIds, correctAnswer, explanation, feedback } = row;
   const Icon = icons[status];
@@ -76,7 +78,7 @@ function ReviewedQuestion({ row, expanded, onToggle, action }: { row: ReviewRow;
         <QuestionRootWord question={{ type: question.type, prompt: question.prompt, rootWord: question.rootWord }} className="mb-2" />
       ) : null}
       {!row.reviewUnavailable && question.options?.length ? (
-        <ChoiceOptions options={question.options} formatted={question.formatted} name={question.id} label={`Các lựa chọn của câu ${question.number}`}
+        <ChoiceOptions options={optionsById ? question.options.map(({ id }) => ({ id, text: id })) : question.options} formatted={question.formatted} name={question.id} label={`Các lựa chọn của câu ${question.number}`}
           review={{ selectedId, correctOptionId, correctOptionIds, markedWrong: status === "wrong" }} />
       ) : null}
       {studentAnswer !== undefined && studentAnswer !== null && (!(selectedId || row.selectedLabel && status === "wrong") || typeof studentAnswer === "object") && status !== "blank" ? (
