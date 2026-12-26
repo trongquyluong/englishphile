@@ -22,7 +22,7 @@ type ReviewState = {
 const emptyReviewState: Omit<ReviewState, "result"> = { overrides: {} };
 
 export function QuestionWorkspace({
-  questions, answers, passages = [], stimulus, children, notice, review, initialReviewFilter, renderReviewAction, highlightScope,
+  questions, answers, passages = [], stimulus, children, notice, review, initialReviewFilter, renderReviewAction, highlightScope, listening,
 }: {
   questions: ReviewQuestion[];
   answers: AnswerMap;
@@ -34,6 +34,12 @@ export function QuestionWorkspace({
   initialReviewFilter?: ReviewFilter;
   renderReviewAction?: (row: ReviewRow) => ReactNode;
   highlightScope?: string;
+  listening?: {
+    player?: ReactNode;
+    context?: ReactNode;
+    contextLabel: string;
+    sharedOptions: ReadonlySet<string>;
+  };
 }) {
   const [takingView, setTakingView] = useState<"passage" | "questions">("passage");
   const [reviewView, setReviewView] = useState<{ result: SubmissionResultPayload; view: "passage" | "questions" }>();
@@ -42,7 +48,7 @@ export function QuestionWorkspace({
   const highlighted = useRef<HTMLElement | null>(null);
   const jumpFrame = useRef(0);
   const clearHighlight = useRef(0);
-  const hasPassage = passages.length > 0 || Boolean(stimulus);
+  const hasPassage = listening ? Boolean(listening.context) : passages.length > 0 || Boolean(stimulus);
   const mobileView = review ? (reviewView?.result === review ? reviewView.view : "questions") : takingView;
   function setMobileView(view: "passage" | "questions") {
     if (review) setReviewView({ result: review, view });
@@ -106,6 +112,7 @@ export function QuestionWorkspace({
     <div ref={questionPane} className="exam-fill flex min-w-0 flex-col" onInvalidCapture={() => {
       if (!review && hasPassage && mobileView !== "questions") flushSync(() => setMobileView("questions"));
     }}>
+      {listening?.player && !hasPassage ? <div data-listening-player className="shrink-0 bg-paper">{listening.player}</div> : null}
       {review ? (
         <ReviewHeader rows={rows} filter={filter} onFilter={(next) => changeReview({ filter: next })}
           expanded={allExpanded} canExpand={explaining.length > 0}
@@ -115,6 +122,7 @@ export function QuestionWorkspace({
         {hasPassage ? null : notice}
         {review ? (
           <SubmissionResult result={review} rows={displayed} isExpanded={isExpanded} renderReviewAction={renderReviewAction}
+            transcriptInWorkspace={Boolean(listening)} sharedOptions={listening?.sharedOptions}
             toggleExplanation={(row) => changeReview({ overrides: { ...state.overrides, [row.question.id]: !isExpanded(row) } })} />
         ) : children}
       </div>
@@ -146,7 +154,8 @@ export function QuestionWorkspace({
   );
 
   if (!hasPassage) {
-    return <div className="exam-fill mx-auto flex w-full max-w-3xl flex-col px-3 pt-2 pb-3 sm:px-4">{questionContent}</div>;
+    return <div data-listening-layout={listening ? "single" : undefined}
+      className={`exam-fill mx-auto flex w-full flex-col px-3 pt-2 pb-3 sm:px-4 ${listening ? "max-w-[820px]" : "max-w-3xl"}`}>{questionContent}</div>;
   }
 
   function renderPassage(passage: ExamPassage) {
@@ -160,7 +169,11 @@ export function QuestionWorkspace({
       onViewChange={setMobileView}
       progress={`${answered}/${questions.length}`}
       review={Boolean(review)}
-      passage={
+      listening={listening ? { player: listening.player, passageLabel: listening.contextLabel } : undefined}
+      passage={listening ? <div data-listening-context className="exam-scroll exam-fill min-h-0">
+        {notice}
+        {listening.context}
+      </div> : (
         <>
           {notice ? <div className="shrink-0">{notice}</div> : null}
           {passages.length === 1 && !stimulus ? (
@@ -172,7 +185,7 @@ export function QuestionWorkspace({
             </div>
           )}
         </>
-      }
+      )}
       questions={questionContent}
     />
   );

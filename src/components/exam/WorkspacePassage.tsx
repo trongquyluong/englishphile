@@ -11,10 +11,10 @@ import { usePassageHighlights } from "./use-passage-highlights";
 
 type GapPlacement = { label: string; text: string; start: number; status: ReviewRow["status"] };
 
-function splitPassageMarkers(text: string) {
+function splitPassageMarkers(text: string, markers = /\[\d+\]/g) {
   const parts: { part: string; start: number; marker: boolean }[] = [];
   let start = 0;
-  for (const match of text.matchAll(/\[\d+\]/g)) {
+  for (const match of text.matchAll(markers)) {
     parts.push({ part: text.slice(start, match.index), start, marker: false });
     parts.push({ part: match[0], start: match.index, marker: true });
     start = match.index + match[0].length;
@@ -70,7 +70,7 @@ function PassageText({ text, renderText, targets, answers, review, placements, j
   );
 }
 
-export function WorkspacePassage({ passage, questions, answers, review, jump, highlightScope, plainClassName }: {
+export function WorkspacePassage({ passage, questions, answers, review, jump, highlightScope, plainClassName, heading = "Bài đọc", language = "en", markNumberedBlanks }: {
   passage: ExamPassage;
   questions: ExamQuestion[];
   answers: AnswerMap;
@@ -78,6 +78,9 @@ export function WorkspacePassage({ passage, questions, answers, review, jump, hi
   jump: (id: string) => void;
   highlightScope?: string;
   plainClassName?: string;
+  heading?: string;
+  language?: string;
+  markNumberedBlanks?: boolean;
 }) {
   const [separated, setSeparated] = useState(false);
   const [insert, setInsert] = useState(false);
@@ -142,9 +145,9 @@ export function WorkspacePassage({ passage, questions, answers, review, jump, hi
     placements={insert ? placements : undefined} jump={jump} />;
 
   return (
-    <article ref={article} className="flex min-h-0 flex-col" aria-label="Đoạn văn">
+    <article ref={article} className="flex min-h-0 flex-col" aria-label={heading === "Bài đọc" ? "Đoạn văn" : heading}>
       {highlightScope ? <div className="flex min-h-11 shrink-0 items-center justify-between gap-2 border-b border-line px-3">
-        <h2 tabIndex={-1} data-passage-heading className="text-sm font-semibold">Bài đọc</h2>
+        <h2 tabIndex={-1} data-passage-heading className="text-sm font-semibold">{heading}</h2>
         {annotations.highlights.length ? <button type="button" className="exam-tool px-2" onClick={() => annotations.remove()}>Xóa highlight</button> : null}
       </div> : null}
       {removed ? (
@@ -162,7 +165,12 @@ export function WorkspacePassage({ passage, questions, answers, review, jump, hi
         </div>
       ) : null}
       {plainClassName ? (
-        <div className={plainClassName} lang="en" data-passage-flow>{renderText(passage.text, 0)}</div>
+        <div className={plainClassName} lang={language} data-passage-flow>
+          {markNumberedBlanks ? splitPassageMarkers(passage.text, /\(\d+\)[ \t]*_{2,}/g).map(({ part, start, marker }) => marker
+            ? <span key={start} data-listening-blank className="font-semibold whitespace-nowrap text-accent-strong">{renderText(part, start)}</span>
+            : <Fragment key={`text-${start}`}>{renderText(part, start)}</Fragment>)
+            : renderText(passage.text, 0)}
+        </div>
       ) : split ? (
         <div className="grid min-h-0 grid-rows-2">
           <div tabIndex={0} role="region" aria-label="Đoạn văn chính" className="exam-scroll min-h-0 max-md:max-h-[40dvh] max-md:overflow-y-auto">

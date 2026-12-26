@@ -14,6 +14,7 @@ import { QuestionWorkspace } from "@/components/exam/QuestionWorkspace";
 import { savedReviewQuestions, withSubmittedAnswers } from "@/components/exam/review-model";
 import { collectPassages } from "@/components/exam/exam-questions";
 import { gymQuestionItems, QuestionRenderer } from "@/components/questions/QuestionRenderer";
+import { ListeningPractice } from "@/components/questions/ListeningPractice";
 import type { AnswerMap, ClientProblem, SubmissionResultPayload } from "@/lib/problem-types";
 import type { SubmissionStatus } from "@prisma/client";
 import { parseSavedSubmissionResult, parseSubmissionResult } from "@/lib/submission-result-client";
@@ -417,10 +418,12 @@ export function ProblemClient({ problem, displayTitle, backHref, history, isAuth
           </div>
         </MockDialog>
       ) : null}
-      {result ? (
+      {result ? (problem.skillType === "LISTENING" ? (
+        <ListeningPractice problem={problem} questions={questions} review={result} highlightScope={`gym-${problem.id}`} />
+      ) : (
         <QuestionWorkspace notice={<h2 className="sr-only">Kết quả và Lời giải</h2>} questions={reviewQuestions} answers={{}} passages={collectPassages(reviewQuestions)}
           highlightScope={`gym-${problem.id}`} review={result} />
-      ) : reviewOnly ? null : (
+      )) : reviewOnly ? null : (
         <>
           {serverTimer && !expired && !timedBlocked && timed.status === "offline" ? (
             <p role="status" className="border-l-2 border-warning bg-warning-soft px-3 py-2 text-sm text-warning">Chưa lưu được. Hệ thống sẽ thử lại khi có kết nối.</p>

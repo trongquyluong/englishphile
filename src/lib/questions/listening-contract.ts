@@ -37,7 +37,7 @@ export function isListeningTrueFalse(options: readonly ListeningOption[]) {
 }
 
 export const LISTENING_MCQ_OPTION_IDS = ["A", "B", "C", "D"] as const;
-const listeningMatchingOptionIds = [...LISTENING_MCQ_OPTION_IDS, "E", "F", "G"] as const;
+const listeningMatchingOptionIds = [...LISTENING_MCQ_OPTION_IDS, "E", "F", "G", "H"] as const;
 
 export function isListeningMatching(metadata: unknown) {
   return ownString(ownDataValue(metadata, "listening"), "practiceFormat") === "MATCHING";
@@ -576,7 +576,7 @@ export function validateListeningMCQAnswerContract(
           issue(
             "LISTENING_MCQ_OPTION_ID_INVALID",
             `options.${index}.id`,
-            matching ? "Mã lựa chọn phải nằm trong khoảng A–G." : "Mã lựa chọn phải là A, B, C hoặc D.",
+            matching ? "Mã lựa chọn phải nằm trong khoảng A–H." : "Mã lựa chọn phải là A, B, C hoặc D.",
             "error",
           ),
         );
@@ -629,7 +629,7 @@ export function validateListeningMCQAnswerContract(
       issues.unshift(issue(
         "LISTENING_MCQ_OPTION_COUNT_INVALID",
         "options",
-        matching ? "Bài nối đáp án cần từ 5 đến 7 lựa chọn." : "LISTENING_MCQ cần đúng 3 hoặc 4 options.",
+        matching ? "Bài nối đáp án cần từ 5 đến 8 lựa chọn." : "LISTENING_MCQ cần đúng 3 hoặc 4 options.",
         "error",
       ));
     }
@@ -875,6 +875,7 @@ export type ListeningPresentationDTO =
       attributionText: string | null;
       exerciseGroup?: ListeningExerciseGroup;
       matching?: true;
+      gapFill?: true;
       practiceLevel?: ListeningPracticeLevel;
       transcriptPolicy: "AFTER_SUBMISSION" | null;
       transcript: null;
@@ -904,6 +905,7 @@ export function isReadyListeningPresentation(
     (attributionText === null || (typeof attributionText === "string" && attributionText.length >= 1 && attributionText.length <= 240)) &&
     (ownDataValue(value, "matching") === undefined || ownDataValue(value, "matching") === true) &&
     (ownDataValue(value, "transcriptPolicy") === "AFTER_SUBMISSION" || ownDataValue(value, "transcriptPolicy") === null) &&
+    (ownDataValue(value, "gapFill") === undefined || ownDataValue(value, "gapFill") === true) &&
     ownDataValue(value, "transcript") === null
   );
 }
@@ -970,6 +972,8 @@ export function projectListeningPresentation(
     ...presentation,
     ...(exerciseGroup ? { exerciseGroup } : {}),
     ...(matching ? { matching: true as const } : {}),
+    ...(questionType === "LISTENING_SHORT_ANSWER" &&
+      ownString(ownDataValue(metadataValue, "listening"), "practiceFormat") === "GAP_FILLING" ? { gapFill: true as const } : {}),
     ...(practiceLevel ? { practiceLevel } : {}),
   };
 }

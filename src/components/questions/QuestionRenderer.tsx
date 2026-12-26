@@ -67,7 +67,8 @@ export function QuestionRenderer({ questions, problem, questionType, answers, on
     <div className="grid gap-1 p-2 text-sm leading-6 text-ink-soft">{directions.map((line) => <p key={line}>{line}</p>)}</div>
   ) : null;
   if (problem?.skillType === "LISTENING" && questions.length && questions.every((q) => q.type === "LISTENING_MCQ" || q.type === "LISTENING_SHORT_ANSWER")) {
-    return <ListeningPractice questions={questions} answers={answers} onChange={onChange} disabled={disabled} instruction={instruction} />;
+    return <ListeningPractice problem={problem} questions={questions} answers={answers} onChange={onChange} disabled={disabled}
+      highlightScope={`gym-${problem.id}`} />;
   }
   const readingDirections = [...new Set(questions.flatMap(({ readingTask }) => readingTask?.directions ? [readingTask.directions] : []))];
   const cards = <QuestionCards questions={questions} problem={problem} questionType={questionType} answers={answers} onChange={onChange} disabled={disabled} />;
