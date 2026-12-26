@@ -7,7 +7,7 @@ import WikiPage from "@/app/wiki/page";
 import sitemap from "@/app/sitemap";
 import { siteOrigin } from "@/lib/site-indexing";
 import { formatWikiDate, getWikiArticle } from "@/lib/wiki-content";
-import { wikiArticleImages } from "@/lib/wiki/images";
+import { wikiArticleImages, wikiImageDimensions } from "@/lib/wiki/images";
 
 const articles = [
   { slug: "dao-ngu-trong-tieng-anh", queries: ["đảo ngữ", "dao ngu"], practice: "/gym/use-of-english" },
@@ -46,11 +46,12 @@ describe("Wiki images", () => {
     if (!images) return;
 
     const { cover, inline } = images;
-    for (const image of [cover, inline]) {
+    const inlineDimensions = inline.dimensions ?? wikiImageDimensions;
+    for (const [image, dimensions] of [[cover, wikiImageDimensions], [inline, inlineDimensions]] as const) {
       expect(image.src).toMatch(new RegExp(`^/images/wiki/${slug}/[a-z0-9-]+\\.jpg$`));
       expect(image.alt.trim()).not.toBe("");
       await expect(sharp("public" + image.src).metadata()).resolves.toMatchObject({
-        format: "jpeg", width: 1344, height: 756,
+        format: "jpeg", ...dimensions,
       });
     }
     expect(inline.src).not.toBe(cover.src);
@@ -74,9 +75,24 @@ describe("Wiki images", () => {
     expect(figure?.querySelector("figcaption")?.textContent).toBe(inline.caption);
     expect(figure?.querySelector("img")?.getAttribute("alt")).toBe(inline.alt);
     expect(figure?.querySelector("img")?.getAttribute("loading")).toBe("lazy");
+    expect(figure?.querySelector("img")?.getAttribute("width")).toBe(String(inlineDimensions.width));
+    expect(figure?.querySelector("img")?.getAttribute("height")).toBe(String(inlineDimensions.height));
 
     const structured = JSON.parse(document.querySelector('script[type="application/ld+json"]')!.textContent!);
     expect(structured["@graph"]).toContainEqual(expect.objectContaining({ "@type": "Article", image: url }));
+  });
+
+  it("renders the four-step infographic in the inference guide", async () => {
+    const document = await renderArticle("cach-lam-cau-hoi-suy-luan-reading");
+    const figure = document.querySelector("#cach-lam-cau-hoi-suy-luan-trong-bon-buoc > figure");
+    const image = figure?.querySelector("img");
+    const src = new URL(image?.getAttribute("src") ?? "", siteOrigin);
+
+    expect(src.searchParams.get("url")).toBe("/images/wiki/cach-lam-cau-hoi-suy-luan-reading/4-buoc-xu-ly-suy-luan.jpg");
+    expect(image?.getAttribute("alt")).toBe("Infographic quy trình 4 bước làm câu hỏi suy luận Reading: định vị dẫn chứng, soi từ chỉ mức độ, tự rút kết luận và loại bẫy suy diễn");
+    expect(image?.getAttribute("width")).toBe("2688");
+    expect(image?.getAttribute("height")).toBe("1512");
+    expect(figure?.querySelector("figcaption")?.textContent).toBe("Quy trình 4 bước xử lý câu hỏi suy luận (Inference) bám sát dẫn chứng và tránh bẫy suy diễn.");
   });
 });
 
