@@ -52,7 +52,7 @@ type Wave = {
   thcs: number;
   questions: number;
   formats: number;
-  transcriptSlug?: string;
+  transcriptSlugs?: readonly string[];
   internalSourceLabel?: (sourceNote: string) => string;
 };
 
@@ -136,8 +136,8 @@ export async function readListeningWave(input: string, wave: Wave) {
   if (audioNames.length !== wave.exercises) throw new Error(`Thư mục audio phải có ${wave.exercises} MP3.`);
   const assets = await Promise.all(pack.exercises.map(async item => {
     const expected = bySlug.get(item.slug);
-    const hasTranscript = item.slug === wave.transcriptSlug;
-    if (Boolean(item.transcript) !== hasTranscript || (wave.transcriptSlug && expected?.hasTranscript !== hasTranscript)) {
+    const hasTranscript = wave.transcriptSlugs?.includes(item.slug) ?? false;
+    if (Boolean(item.transcript) !== hasTranscript || (wave.transcriptSlugs && expected?.hasTranscript !== hasTranscript)) {
       throw new Error(`Transcript không khớp manifest: ${item.slug}`);
     }
     const bytes = await readFile(path.join(input, item.audioFile));
