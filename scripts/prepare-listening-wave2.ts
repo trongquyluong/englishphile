@@ -8,7 +8,7 @@ const wave = {
   thcs: 9,
   questions: 104,
   formats: 3,
-  transcriptSlug: "thpt-ambrosia-2019-awkwardness-gap-fill",
+  transcriptSlugs: ["thpt-ambrosia-2019-awkwardness-gap-fill"],
   internalSourceLabel(sourceNote: string) {
     return ambrosiaTeamSource.test(sourceNote) ? `Đề luyện HSG THPT – ${sourceNote}` : sourceNote;
   },
