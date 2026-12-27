@@ -18,6 +18,7 @@ const articles = [
   { slug: "cach-viet-discussion-essay", queries: ["discussion essay", "discuss both views"], practice: "/gym/writing" },
   { slug: "cach-viet-summary-tieng-anh", queries: ["summary", "tóm tắt"], practice: "/gym/reading" },
   { slug: "cach-viet-problem-solution-essay", queries: ["problem solution", "problem–solution"], practice: "/gym/writing" },
+  { slug: "cach-lam-bai-viet-lai-cau-tieng-anh", queries: ["viết lại câu", "viet lai cau", "sentence transformation"], practice: "/gym/writing?level=THCS&format=transformation" },
 ];
 
 function parse(html: string) {
@@ -150,6 +151,30 @@ describe("Wiki study guides", () => {
     expect(document.querySelectorAll("article section details:not([open]) > summary")).toHaveLength(2);
     expect(document.querySelectorAll(`#${model} details p[lang=en]`)).toHaveLength(paragraphs);
     expect(document.querySelector("article table th[scope=col]")).not.toBeNull();
+  });
+
+  it("preserves the 16 paired prompts and answer disclosure for sentence transformation", async () => {
+    const document = await renderArticle("cach-lam-bai-viet-lai-cau-tieng-anh");
+    const exercise = document.getElementById("bai-luyen-viet-lai-cau-gom-16-cau")!;
+    const lists = Array.from(exercise.querySelectorAll("ol[lang=en]"));
+    expect(lists.map((list) => list.children.length)).toEqual([6, 10]);
+    expect(lists[1]?.getAttribute("start")).toBe("7");
+    const prompts = Array.from(exercise.querySelectorAll("ol[lang=en] > li"));
+    expect(prompts.every((prompt) => prompt.classList.contains("whitespace-pre-line") && prompt.textContent!.split("\n").length === 2)).toBe(true);
+    expect(exercise.textContent).toContain("2–7 từ");
+    expect(document.getElementById("hai-dang-bai-viet-lai-cau-thuong-gap")?.textContent).toMatch(/2–5 từ.*3–6 từ/);
+
+    const disclosure = exercise.querySelector("details:not([open])")!;
+    expect(disclosure.querySelector("summary")?.textContent).toBe("Xem đáp án và giải thích từng câu");
+    const answers = Array.from(disclosure.querySelectorAll("ol > li"), (answer) => answer.textContent);
+    expect(answers).toHaveLength(16);
+    expect(answers[7]).toMatch(/denied deleting.*denied having deleted/);
+    expect(answers[8]).toMatch(/need not have printed.*đã xảy ra/);
+    expect(answers[9]).toContain("Had it not been for");
+    expect(answers[13]).toMatch(/was not until after.*that we counted/);
+    expect(document.querySelectorAll("article table")).toHaveLength(3);
+    expect(document.querySelectorAll("article blockquote[lang=en]")).toHaveLength(3);
+    expect(document.querySelector('article a[href="/contests?level=thcs"]')).not.toBeNull();
   });
 
   it("preserves all inversion questions and the C–A–D–B key", async () => {

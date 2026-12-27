@@ -3,6 +3,7 @@ import {
   wordFormationFurtherPractice, wordFormationGuide,
 } from "./wiki/study-guides";
 import { twelveTenses } from "./wiki/twelve-tenses";
+import { sentenceTransformationGuide } from "./wiki/sentence-transformation-guide";
 import {
   discussionEssayGuide, paragraphWritingGuide, problemSolutionEssayGuide, summaryWritingGuide,
 } from "./wiki/writing-guides";
@@ -58,6 +59,7 @@ export const wikiArticles: WikiArticle[] = [
   discussionEssayGuide,
   summaryWritingGuide,
   problemSolutionEssayGuide,
+  sentenceTransformationGuide,
   {
     slug: "cach-lam-gapped-text",
     title: "Cách làm Gapped Text: 5 bước điền câu, đoạn văn",
