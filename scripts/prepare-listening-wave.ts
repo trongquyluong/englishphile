@@ -43,7 +43,7 @@ const exercise = audio.extend({
     acceptedAnswers: z.array(text).min(1).optional(),
     options: z.array(option).optional(),
     explanation: text.optional(),
-  })).min(5).max(15),
+  })).max(15),
 });
 
 type Wave = {
@@ -52,6 +52,7 @@ type Wave = {
   thcs: number;
   questions: number;
   formats: number;
+  minimumQuestions?: number;
   transcriptSlugs?: readonly string[];
   internalSourceLabel?: (sourceNote: string) => string;
 };
@@ -127,6 +128,7 @@ export async function readListeningWave(input: string, wave: Wave) {
     .parse(JSON.parse(await readFile(path.join(input, "manifest.json"), "utf8")));
   const bySlug = new Map(manifest.items.map(item => [item.slug, item]));
   if (bySlug.size !== wave.exercises || new Set(pack.exercises.map(item => item.slug)).size !== wave.exercises ||
+      pack.exercises.some(item => item.questions.length < (wave.minimumQuestions ?? 5)) ||
       pack.exercises.filter(item => item.level === "THCS").length !== wave.thcs ||
       pack.exercises.reduce((count, item) => count + item.questions.length, 0) !== wave.questions ||
       new Set(pack.exercises.map(item => item.taskType)).size !== wave.formats) {
