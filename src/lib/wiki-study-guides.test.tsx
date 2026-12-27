@@ -14,6 +14,10 @@ const articles = [
   { slug: "cach-lam-word-formation", queries: ["word formation", "bien doi tu"], practice: "/gym/use-of-english" },
   { slug: "cach-lam-cau-hoi-suy-luan-reading", queries: ["suy luận", "suy luan"], practice: "/gym/reading" },
   { slug: "cach-viet-agree-or-disagree-essay", queries: ["agree or disagree"], practice: "/gym/writing" },
+  { slug: "cach-viet-doan-van-tieng-anh", queries: ["viết đoạn văn", "viet doan van"], practice: "/gym/writing" },
+  { slug: "cach-viet-discussion-essay", queries: ["discussion essay", "discuss both views"], practice: "/gym/writing" },
+  { slug: "cach-viet-summary-tieng-anh", queries: ["summary", "tóm tắt"], practice: "/gym/reading" },
+  { slug: "cach-viet-problem-solution-essay", queries: ["problem solution", "problem–solution"], practice: "/gym/writing" },
 ];
 
 function parse(html: string) {
@@ -133,6 +137,19 @@ describe("Wiki study guides", () => {
       const index = parse(renderToStaticMarkup(await WikiPage({ searchParams: Promise.resolve({ q }) })));
       expect(index.querySelector('a[href="' + path + '"]')).not.toBeNull();
     }
+  });
+
+  it.each([
+    { slug: "cach-viet-doan-van-tieng-anh", model: "doan-van-mau-120-150-tu", paragraphs: 1 },
+    { slug: "cach-viet-discussion-essay", model: "bai-mau-discussion-essay", paragraphs: 4 },
+    { slug: "cach-viet-summary-tieng-anh", model: "bai-luyen-summary-75-90-tu", paragraphs: 1 },
+    { slug: "cach-viet-problem-solution-essay", model: "bai-mau-problem-solution-essay", paragraphs: 4 },
+  ])("renders the model and practice guidance as native disclosures for $slug", async ({ slug, model, paragraphs }) => {
+    const document = await renderArticle(slug);
+    expect(getWikiArticle(slug)?.category).toBe("writing");
+    expect(document.querySelectorAll("article details:not([open]) > summary")).toHaveLength(2);
+    expect(document.querySelectorAll(`#${model} details p[lang=en]`)).toHaveLength(paragraphs);
+    expect(document.querySelector("article table th[scope=col]")).not.toBeNull();
   });
 
   it("preserves all inversion questions and the C–A–D–B key", async () => {

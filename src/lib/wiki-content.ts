@@ -3,6 +3,9 @@ import {
   wordFormationFurtherPractice, wordFormationGuide,
 } from "./wiki/study-guides";
 import { twelveTenses } from "./wiki/twelve-tenses";
+import {
+  discussionEssayGuide, paragraphWritingGuide, problemSolutionEssayGuide, summaryWritingGuide,
+} from "./wiki/writing-guides";
 
 export type WikiCategoryId = "use-of-english" | "reading" | "writing" | "listening" | "exam-strategy";
 
@@ -51,6 +54,10 @@ export const wikiArticles: WikiArticle[] = [
   inversionGuide,
   readingInferenceGuide,
   opinionEssayGuide,
+  paragraphWritingGuide,
+  discussionEssayGuide,
+  summaryWritingGuide,
+  problemSolutionEssayGuide,
   {
     slug: "cach-lam-gapped-text",
     title: "Cách làm Gapped Text: 5 bước điền câu, đoạn văn",
