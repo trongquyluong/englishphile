@@ -147,7 +147,7 @@ describe("Wiki study guides", () => {
   ])("renders the model and practice guidance as native disclosures for $slug", async ({ slug, model, paragraphs }) => {
     const document = await renderArticle(slug);
     expect(getWikiArticle(slug)?.category).toBe("writing");
-    expect(document.querySelectorAll("article details:not([open]) > summary")).toHaveLength(2);
+    expect(document.querySelectorAll("article section details:not([open]) > summary")).toHaveLength(2);
     expect(document.querySelectorAll(`#${model} details p[lang=en]`)).toHaveLength(paragraphs);
     expect(document.querySelector("article table th[scope=col]")).not.toBeNull();
   });
