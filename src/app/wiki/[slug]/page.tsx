@@ -18,7 +18,7 @@ function Block({ block }: { block: WikiBlock }) {
     case "subheading":
       return <h3 lang={block.lang} className="mt-6 text-lg font-semibold text-foreground">{block.text}</h3>;
     case "quote":
-      return <blockquote lang={block.lang} className="whitespace-pre-line rounded-r-lg border-l-4 border-accent bg-accent-soft/40 px-4 py-4 text-foreground sm:px-6">{renderInlineText(block.text)}</blockquote>;
+      return <blockquote lang={block.lang} className="whitespace-pre-line wrap-anywhere rounded-r-lg border-l-4 border-accent bg-accent-soft/40 px-4 py-4 text-foreground sm:px-6">{renderInlineText(block.text)}</blockquote>;
     case "list": {
       const List = block.ordered ? "ol" : "ul";
       return <List
