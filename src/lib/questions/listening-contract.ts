@@ -37,7 +37,7 @@ export function isListeningTrueFalse(options: readonly ListeningOption[]) {
 }
 
 export const LISTENING_MCQ_OPTION_IDS = ["A", "B", "C", "D"] as const;
-const listeningMatchingOptionIds = [...LISTENING_MCQ_OPTION_IDS, "E", "F", "G", "H"] as const;
+const listeningMatchingOptionIds = [...LISTENING_MCQ_OPTION_IDS, "E", "F", "G", "H", "I", "J"] as const;
 
 export function isListeningMatching(metadata: unknown) {
   return ownString(ownDataValue(metadata, "listening"), "practiceFormat") === "MATCHING";
@@ -576,7 +576,7 @@ export function validateListeningMCQAnswerContract(
           issue(
             "LISTENING_MCQ_OPTION_ID_INVALID",
             `options.${index}.id`,
-            matching ? "Mã lựa chọn phải nằm trong khoảng A–H." : "Mã lựa chọn phải là A, B, C hoặc D.",
+            matching ? "Mã lựa chọn phải nằm trong khoảng A–J." : "Mã lựa chọn phải là A, B, C hoặc D.",
             "error",
           ),
         );
@@ -629,7 +629,7 @@ export function validateListeningMCQAnswerContract(
       issues.unshift(issue(
         "LISTENING_MCQ_OPTION_COUNT_INVALID",
         "options",
-        matching ? "Bài nối đáp án cần từ 5 đến 8 lựa chọn." : "LISTENING_MCQ cần đúng 3 hoặc 4 options.",
+        matching ? "Bài nối đáp án cần từ 5 đến 10 lựa chọn." : "LISTENING_MCQ cần đúng 3 hoặc 4 options.",
         "error",
       ));
     }

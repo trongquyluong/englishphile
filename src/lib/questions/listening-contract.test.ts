@@ -36,6 +36,19 @@ describe("Listening Contract", () => {
     },
   };
 
+  it("supports all ten matching choices through validation and learner presentation", () => {
+    const metadata = { listening: { ...validMetadata.listening, practiceFormat: "MATCHING" } };
+    const options = [..."ABCDEFGHIJ"].map(id => ({ id, text: `Choice ${id}` }));
+    const answer = { correctOptionId: "J" };
+
+    expect(validateListeningMCQContract(options, answer, metadata, "Choose a match.").issues).toEqual([]);
+    expect(projectListeningPresentation(metadata, options, "LISTENING_MCQ")).toMatchObject({
+      state: "READY",
+      matching: true,
+    });
+    expect(validateListeningMCQContract(options, answer, validMetadata, "Choose a match.").valid).toBe(false);
+  });
+
   describe("Metadata Validation", () => {
     it("accepts a valid metadata descriptor", () => {
       const issues = validateListeningMetadata(validMetadata);

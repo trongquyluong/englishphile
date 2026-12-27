@@ -12,6 +12,9 @@ describe("Gym exam mode", () => {
     expect(gymSetIssue("THCS", [...questions, { type: "OPEN_CLOZE", metadata: { isExample: true } }])).toContain("8 đến 10");
     expect(gymSetIssue("THCS", [...questions, { type: "OPEN_CLOZE" }])).toBeUndefined();
     expect(gymSetIssue("THPT", [{ type: "WRITING_PROMPT" }])).toBeUndefined();
+    const listeningQuestions = Array.from({ length: 4 }, () => ({ type: "LISTENING_MCQ" as const }));
+    expect(gymSetIssue("THPT", listeningQuestions)).toBeUndefined();
+    expect(gymSetIssue("THPT", listeningQuestions.slice(1))).toContain("4 đến 15");
     expect(gymSetIssue("THPT", [...questions, { type: "TRIOS_GAPPED_SENTENCES" }])).toContain("Trios");
     expect(gymSetIssue("THCS", [...questions, { type: "TRIOS_GAPPED_SENTENCES" }])).toBeUndefined();
   });
