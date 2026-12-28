@@ -49,7 +49,7 @@ export function AppShell({ children, user, vocabularyDueCount, canAdmin, showUnv
       <main id="main-content" tabIndex={-1} className="mx-auto flex w-full min-w-0 flex-1 max-w-7xl flex-col px-(--page-gutter) py-6 sm:py-8">
         {children}
       </main>
-      <footer data-shell-footer className="mx-auto mt-10 flex w-full max-w-7xl flex-col gap-2 border-t border-line px-4 py-6 text-sm text-ink-soft sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+      <footer data-shell-footer className="mx-auto mt-10 flex w-full max-w-7xl flex-col gap-2 border-t border-line px-(--page-gutter) py-6 text-sm text-ink-soft md:flex-row md:items-center md:justify-between">
         <p className="font-medium text-foreground">Englishphile</p>
         <nav className="flex flex-wrap gap-x-5" aria-label="Liên kết chân trang">
           <Link href="/status" className="inline-flex min-h-11 items-center font-medium hover:underline">Trạng thái</Link>
