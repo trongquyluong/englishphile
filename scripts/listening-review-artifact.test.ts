@@ -85,8 +85,8 @@ it("packages the canonical Listening snapshot at each review consumer filesystem
     await fs.writeFile(path.join(unrelatedPack, "manifest.json"), "{}\n");
     const fontFixture = path.join(buildRoot, "font-responses.cjs");
     await fs.writeFile(fontFixture, `module.exports = ${JSON.stringify(Object.fromEntries(
-      ["Lexend", "Geist Mono"].map((family) => [
-        `https://fonts.googleapis.com/css2?family=${family.replaceAll(" ", "+")}:wght@100..900&display=swap`,
+      [["Lexend", "optional"], ["Geist Mono", "swap"]].map(([family, display]) => [
+        `https://fonts.googleapis.com/css2?family=${family.replaceAll(" ", "+")}:wght@100..900&display=${display}`,
         `/* latin */\n@font-face { font-family: "${family}"; src: local("Arial"); font-weight: 100 900; }`,
       ]),
     ))};\n`);
