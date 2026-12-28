@@ -7,6 +7,7 @@ import { hasCompletedDiagnostic } from "@/lib/diagnostic";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { publicMetadata, siteOrigin } from "@/lib/site-indexing";
 import { getWikiArticles } from "@/lib/wiki-content";
+import { wikiArticleImages, wikiImageDimensions } from "@/lib/wiki/images";
 
 const description = "Ôn Chuyên Anh và HSG cho THCS, THPT. Luyện từng dạng trong Gym, làm đề theo giờ và đọc cách giải trong Wiki.";
 
@@ -49,21 +50,17 @@ export default async function Home() {
     <div data-seasonal-page className="grid gap-(--page-gap) pb-8 sm:gap-12">
       <section aria-labelledby="home-title" className="seasonal-paper grid min-w-0 items-center gap-7 border-y border-line bg-paper px-5 py-7 sm:px-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.95fr)] lg:gap-12 lg:px-11 lg:py-10">
         <div className="@container min-w-0">
-          <h1 id="home-title" aria-label="Welcome to Englishphile" lang="en" className="font-serif font-semibold leading-[1.15] tracking-tight">
-            <span className="block text-[clamp(2rem,12cqi,5.25rem)]">Welcome to</span>
-            <s aria-hidden="true" className="block text-[clamp(1.125rem,6cqi,2.25rem)] font-normal italic text-ink-soft decoration-(--index-rule) decoration-2">Summoners&apos; rift</s>
-            <span className="block text-[clamp(2.125rem,15.5cqi,6.65rem)] text-accent-strong">Englishphile</span>
+          <h1 id="home-title" lang="en" className="font-serif text-[clamp(2.125rem,12cqi,5.25rem)] font-semibold leading-[1.15] tracking-tight text-balance">
+            Welcome to <span className="block text-accent-strong">Englishphile</span>
           </h1>
           <p className="mt-4 max-w-[39ch] text-base leading-7 text-ink-soft sm:text-lg">
             Luyện từng dạng bài, làm đề Chuyên Anh và HSG có bấm giờ, rồi xem lại lời giải.
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-2.5">
-            <Link href={user ? "/gym" : "/auth/sign-up"} className="btn btn-primary">
-              {user ? "Vào Gym" : "Đăng ký"}
+            <Link href="/gym" className="btn btn-primary">
+              Vào luyện ngay <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
-            <Link href={user ? "/contests" : "/auth/sign-in"} className="btn btn-secondary">
-              {user ? "Xem đề thi" : "Đăng nhập"}
-            </Link>
+            <Link href="/wiki" className={textLink + " px-2 text-sm"}>Khám phá Wiki</Link>
           </div>
           {user ? (
             <Link href={diagnosticCompleted ? "/recommendations" : "/diagnostic"} className={textLink + " mt-2 text-sm"}>
@@ -150,13 +147,25 @@ export default async function Home() {
           <Link href="/wiki" className={textLink + " text-sm"}>Xem Wiki <ArrowRight className="size-4" aria-hidden="true" /></Link>
         </div>
         <ul className="mt-4 grid gap-6 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">
-          {featuredArticles.map(({ slug, title, description, readingTime }) => (
-            <li key={slug} className="border-t border-line pt-4">
-              {readingTime ? <p className="text-sm tabular-nums text-ink-soft">{readingTime} đọc</p> : null}
-              <Link href={"/wiki/" + slug} className="mt-1 inline-block font-serif text-2xl font-semibold leading-snug hover:text-accent-strong hover:underline">{title}</Link>
-              <p className="mt-2 text-sm leading-6 text-ink-soft">{description}</p>
-            </li>
-          ))}
+          {featuredArticles.map(({ slug, title, description, readingTime }) => {
+            const cover = wikiArticleImages[slug]?.cover;
+            return (
+              <li key={slug} className="min-w-0">
+                <Link href={"/wiki/" + slug} className="group block hover:text-accent-strong">
+                  {cover ? <Image
+                    src={cover.src}
+                    alt=""
+                    {...wikiImageDimensions}
+                    sizes="(min-width: 1280px) 384px, (min-width: 768px) 30vw, (min-width: 640px) 45vw, 90vw"
+                    className="aspect-video h-auto w-full rounded-lg border border-line object-cover"
+                  /> : null}
+                  <h3 className="mt-3 font-serif text-2xl font-semibold leading-snug group-hover:underline">{title}</h3>
+                </Link>
+                {readingTime ? <p className="mt-1 text-xs tabular-nums text-ink-soft">{readingTime} đọc</p> : null}
+                <p className="mt-2 text-sm leading-6 text-ink-soft">{description}</p>
+              </li>
+            );
+          })}
         </ul>
       </section>
     </div>

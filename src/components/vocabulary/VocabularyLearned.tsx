@@ -1,3 +1,4 @@
+import { VocabularyKindSelect } from "@/components/vocabulary/VocabularyKindSelect";
 import { EyeOff, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useState } from "react";
 import { PronunciationButtons } from "@/components/vocab/PronunciationButtons";
@@ -8,7 +9,7 @@ import {
 import { loadVocabularyPronunciations } from "@/lib/vocabulary/lexicon";
 import { vocabularyPronunciationForTerm } from "@/lib/vocabulary/lookup";
 import {
-  kindFilterLabels, sessionSize, vocabularyKinds, vocabularyLevels,
+  kindFilterLabels, sessionSize, vocabularyLevels,
   type KindFilter, type Level, type Mode, type StudyItem,
 } from "@/lib/vocabulary/model";
 
@@ -173,12 +174,7 @@ export function VocabularyLearned({ groups, filter, now, pending, modeLabels, on
             </div>
             <div className="grid min-w-0 gap-1 text-sm font-medium sm:col-span-2 lg:col-span-1">
               <label htmlFor={fieldsId + "-kind"}>Loại từ và cụm</label>
-              <select id={fieldsId + "-kind"} className={fieldClass} value={kind}
-                onChange={(event) => { setKind(event.target.value as KindFilter); setLimit(pageSize); }}>
-                {(["all", ...vocabularyKinds] as const).map((value) => (
-                  <option key={value} value={value}>{kindFilterLabels[value]}</option>
-                ))}
-              </select>
+              <VocabularyKindSelect id={fieldsId + "-kind"} value={kind} onChange={(value) => { setKind(value); setLimit(pageSize); }} />
             </div>
           </div>
 

@@ -282,8 +282,14 @@ li {
   }
 
   .btn-sm {
-    min-height: 2.5rem;
+    min-height: 2.75rem;
     padding-inline: 1rem;
+  }
+
+  @media (min-width: 48rem) {
+    .btn-sm {
+      min-height: 2.5rem;
+    }
   }
 
   /* Form fields */

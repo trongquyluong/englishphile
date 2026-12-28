@@ -21,20 +21,20 @@ import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
 import { pilotLearnerAllowed } from "@/lib/diagnostic-v2/feature";
 
-export const metadata = publicMetadata("/gym", "Gym", "Gym là trung tâm luyện Reading, Writing, Listening và Use of English theo trình độ cá nhân.");
+export const metadata = publicMetadata("/gym", "Gym", "Gym là trung tâm luyện Use of English, Reading, Listening và Writing theo trình độ cá nhân.");
 
 const gymCards = [
+  {
+    title: "Use of English",
+    href: "/gym/use-of-english",
+    icon: Dumbbell,
+    detail: "Chọn dạng bài ngữ pháp và từ vựng.",
+  },
   {
     title: "Reading",
     href: "/gym/reading",
     icon: BookOpen,
     detail: "Luyện tìm ý chính, suy luận và đối chiếu chi tiết.",
-  },
-  {
-    title: "Writing",
-    href: "/gym/writing",
-    icon: PenTool,
-    detail: "Luyện theo đề hoặc nhận nhận xét cho bài viết.",
   },
   {
     title: "Listening",
@@ -43,10 +43,10 @@ const gymCards = [
     detail: "Xem lời thoại sau khi nộp bài.",
   },
   {
-    title: "Use of English",
-    href: "/gym/use-of-english",
-    icon: Dumbbell,
-    detail: "Chọn dạng bài ngữ pháp và từ vựng.",
+    title: "Writing",
+    href: "/gym/writing",
+    icon: PenTool,
+    detail: "Luyện theo đề hoặc nhận nhận xét cho bài viết.",
   },
 ];
 
@@ -84,7 +84,9 @@ export default async function GymPage() {
         <section className="page-intro">
           <h1 className="page-title">Gym</h1>
           <p className="mt-3 text-sm text-ink-soft">Gợi ý và tiến độ cá nhân tạm thời không khả dụng. Bạn vẫn có thể chọn kỹ năng để luyện tập.</p>
-          <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary mt-4">Tạo buổi luyện theo mục tiêu</Link>
+          <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary mt-4 rounded-lg">
+            Buổi luyện theo mục tiêu <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+          </Link>
         </section>
         <DailyChallengeCard initial={challenge} key={challenge?.serverNow} compact />
         {resumeRetired}
@@ -173,8 +175,8 @@ export default async function GymPage() {
             <Link href="#kho-gym" className="btn btn-secondary rounded-lg">
               Mở kho bài tập
             </Link>
-            <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-ghost rounded-lg">
-              Buổi luyện theo mục tiêu
+            <Link href={user ? "/practice/adaptive" : "/auth/sign-in"} className="btn btn-secondary rounded-lg">
+              Buổi luyện theo mục tiêu <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
             </Link>
             {user ? (
               <Link href="/mistakes" className="btn btn-ghost rounded-lg">
@@ -219,27 +221,25 @@ export default async function GymPage() {
       {resumeRetired}
       {pilotResults}
 
-      {!pilotResults && !diagnosticCompleted ? (
+      {user && !pilotResults && !diagnosticCompleted ? (
         <section className="border-y border-line px-2 py-5">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
-                            <h2 className="mt-2 text-2xl font-semibold tracking-tight">
+              <h2 className="mt-2 font-serif text-2xl font-semibold tracking-tight">
                 {diagnosticInProgress ? "Hoàn thành bài kiểm tra đầu vào" : "Bắt đầu bằng bài kiểm tra đầu vào"}
               </h2>
               <p className="mt-2 text-sm leading-6 text-ink-soft">
-                {user
-                  ? diagnosticInProgress
-                    ? "Bạn đang làm dở bài kiểm tra. Hoàn thành để nhận gợi ý bài luyện phù hợp hơn."
-                    : "Englishphile sẽ ước lượng trình độ và ưu tiên bài luyện phù hợp hơn."
-                  : "Tạo tài khoản để lưu kết quả kiểm tra đầu vào, nhận gợi ý cá nhân và theo dõi tiến bộ."}
+                {diagnosticInProgress
+                  ? "Bạn đang làm dở bài kiểm tra. Hoàn thành để nhận gợi ý bài luyện phù hợp hơn."
+                  : "Englishphile sẽ ước lượng trình độ và ưu tiên bài luyện phù hợp hơn."}
               </p>
             </div>
             <Link
-              href={user ? (diagnosticInProgress ? "/diagnostic/start" : "/diagnostic") : "/auth/sign-up"}
+              href={diagnosticInProgress ? "/diagnostic/start" : "/diagnostic"}
               className="btn btn-primary"
             >
               <Target className="size-4" aria-hidden="true" />
-              {user ? (diagnosticInProgress ? "Làm tiếp bài kiểm tra" : "Làm bài kiểm tra đầu vào") : "Tạo tài khoản"}
+              {diagnosticInProgress ? "Làm tiếp bài kiểm tra" : "Làm bài kiểm tra đầu vào"}
             </Link>
           </div>
         </section>

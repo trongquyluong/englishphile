@@ -64,7 +64,7 @@ export default async function WikiPage({ searchParams }: PageProps) {
                     alt={cover.alt}
                     {...wikiImageDimensions}
                     sizes="(min-width: 640px) 160px, calc(100vw - 4rem)"
-                    className="aspect-video h-auto w-full rounded-lg border border-line"
+                    className="aspect-video h-auto w-full rounded-lg border border-line object-cover"
                   /> : null}
                   <div>
                     <p className="text-xs font-medium text-ink-soft">{wikiCategoryLabels[article.category]} · {article.readingTime} đọc{article.updatedAt ? " · " + formatWikiDate(article.updatedAt) : ""}</p>

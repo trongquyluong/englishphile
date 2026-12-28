@@ -2,6 +2,7 @@ type WikiImage = { src: string; alt: string };
 
 type WikiArticleImages = {
   cover: WikiImage;
+  originalSize?: true;
   inline: WikiImage & {
     caption: string;
     afterSectionId: string;
@@ -131,6 +132,71 @@ export const wikiArticleImages: Readonly<Partial<Record<string, WikiArticleImage
       alt: "Infographic 4 nhóm đảo ngữ thường gặp trong đề thi Chuyên Anh và HSG",
       caption: "Bốn nhóm cấu trúc đảo ngữ xuất hiện thường xuyên nhất trong đề Chuyên Anh và HSG.",
       afterSectionId: "bang-cong-thuc-dao-ngu-thuong-gap",
+    },
+  },
+  "cach-viet-doan-van-tieng-anh": {
+    originalSize: true,
+    cover: {
+      src: "/images/wiki/cach-viet-doan-van-tieng-anh/cover.jpg",
+      alt: "Cách viết đoạn văn tiếng Anh: Topic sentence và phát triển ý",
+    },
+    inline: {
+      src: "/images/wiki/cach-viet-doan-van-tieng-anh/cau-truc-doan-van-tieng-anh.jpg",
+      alt: "Sơ đồ cấu trúc một đoạn văn tiếng Anh chuẩn gồm 4 bước: Topic Sentence, Explanation, Concrete Example và Concluding Link",
+      caption: "Sơ đồ 4 bước phát triển một đoạn văn tiếng Anh chuẩn 120–150 từ.",
+      afterSectionId: "cau-truc-mot-doan-van-tieng-anh",
+    },
+  },
+  "cach-viet-discussion-essay": {
+    originalSize: true,
+    cover: {
+      src: "/images/wiki/cach-viet-discussion-essay/cover.jpg",
+      alt: "Cách viết Discussion Essay: Discuss Both Views and Give Your Opinion",
+    },
+    inline: {
+      src: "/images/wiki/cach-viet-discussion-essay/dan-y-discussion-essay-4-phan.jpg",
+      alt: "Sơ đồ dàn ý 4 phần của Discussion Essay: Mở bài, Thân bài 1, Thân bài 2 và Kết bài",
+      caption: "Dàn ý 4 phần giúp phân tích cân bằng hai quan điểm và giữ lập trường nhất quán.",
+      afterSectionId: "dan-y-discussion-essay",
+    },
+  },
+  "cach-viet-summary-tieng-anh": {
+    originalSize: true,
+    cover: {
+      src: "/images/wiki/cach-viet-summary-tieng-anh/cover.jpg",
+      alt: "Cách viết Summary tiếng Anh: Chọn ý chính và tóm tắt đúng nghĩa",
+    },
+    inline: {
+      src: "/images/wiki/cach-viet-summary-tieng-anh/quy-trinh-viet-summary-4-buoc.jpg",
+      alt: "Quy trình viết Summary tiếng Anh trong 4 bước: đọc phân vai, ghi cụm từ ngắn, gộp chi tiết song song, giữ mạch và số từ",
+      caption: "Quy trình 4 bước viết Summary tiếng Anh 75–90 từ không chép nguyên văn bản gốc.",
+      afterSectionId: "cach-viet-summary-trong-bon-buoc",
+    },
+  },
+  "cach-viet-problem-solution-essay": {
+    originalSize: true,
+    cover: {
+      src: "/images/wiki/cach-viet-problem-solution-essay/cover.jpg",
+      alt: "Cách viết Problem–Solution Essay: Phân tích vấn đề và chọn giải pháp",
+    },
+    inline: {
+      src: "/images/wiki/cach-viet-problem-solution-essay/ghep-nguyen-nhan-va-giai-phap.jpg",
+      alt: "Sơ đồ phân tách Hiện tượng, Nguyên nhân, Hệ quả và 4 câu hỏi chọn giải pháp trong Problem-Solution Essay",
+      caption: "Tách rõ hiện tượng – nguyên nhân – hệ quả rồi kiểm tra giải pháp qua 4 câu hỏi trọng tâm.",
+      afterSectionId: "cach-ghep-nguyen-nhan-voi-giai-phap",
+    },
+  },
+  "cach-lam-bai-viet-lai-cau-tieng-anh": {
+    originalSize: true,
+    cover: {
+      src: "/images/wiki/cach-lam-bai-viet-lai-cau-tieng-anh/cover.jpg",
+      alt: "Cách làm bài viết lại câu tiếng Anh: Giữ đúng nghĩa, chuẩn cấu trúc",
+    },
+    inline: {
+      src: "/images/wiki/cach-lam-bai-viet-lai-cau-tieng-anh/quy-trinh-viet-lai-cau-5-buoc.jpg",
+      alt: "Quy trình 5 bước làm bài viết lại câu tiếng Anh và 4 mã tự chữa lỗi N, K, T, F",
+      caption: "Quy trình 5 bước làm bài Sentence Transformation kèm hệ thống 4 mã lỗi N–K–T–F.",
+      afterSectionId: "quy-trinh-lam-bai-trong-nam-buoc",
     },
   },
 };

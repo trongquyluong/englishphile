@@ -8,13 +8,14 @@ import {
   contestCatalogHref, defaultContestCatalogFilters, filterContestCatalog, hasContestCatalogFilters,
   normalizeContestSearch, parseContestCatalogFilters, readContestCatalogUrl, type ContestCatalogEntry, type ContestCatalogFilters,
 } from "@/lib/contest-catalog-filter";
+import { contestEducation, contestLevelHref, defaultContestLevel, parseContestLevel } from "@/lib/contest-education";
 import { contestTabs } from "@/lib/contest-listing";
 import { ContestCard, type ContestCardProps } from "./ContestCard";
 
 export type ContestCatalogRow = ContestCatalogEntry & Omit<ContestCardProps, "headingLevel" | "onNavigate">;
 
 type Props = {
-  level: string;
+  level: keyof typeof contestEducation;
   entries: ContestCatalogRow[];
   initialFilters: ContestCatalogFilters;
   progressAvailable: boolean;
@@ -22,6 +23,7 @@ type Props = {
 };
 
 const number = new Intl.NumberFormat("vi-VN");
+const levelStorageKey = "englishphile-contest-level";
 const progressOptions = [
   { value: "", label: "Tất cả" },
   { value: "todo", label: "Chưa làm" },
@@ -59,10 +61,28 @@ export function ContestCatalogBrowser({ level, entries, initialFilters, progress
   const composing = useRef(false);
 
   useEffect(() => {
+    const query = new URLSearchParams(window.location.search);
+    const explicitLevel = parseContestLevel(query.get("level"));
+    try {
+      if (explicitLevel) {
+        localStorage.setItem(levelStorageKey, explicitLevel);
+      } else if (!query.has("level")) {
+        const savedLevel = parseContestLevel(localStorage.getItem(levelStorageKey));
+        if (savedLevel && savedLevel !== level) {
+          query.set("level", savedLevel);
+          router.replace("/contests?" + query.toString(), { scroll: false });
+        }
+      }
+    } catch {
+      // The server-rendered level remains usable when storage is unavailable.
+    }
+  }, [level, router, urlParams]);
+
+  useEffect(() => {
     function restoreFilters() {
       clearTimeout(timeout.current);
       const query = new URLSearchParams(window.location.search);
-      if (query.get("level") !== level) return;
+      if ((parseContestLevel(query.get("level")) ?? defaultContestLevel) !== level) return;
       const restored = readContestCatalogUrl(query, { progressAvailable, listeningEnabled });
       latest.current = restored;
       setFilters(restored);
@@ -130,6 +150,7 @@ export function ContestCatalogBrowser({ level, entries, initialFilters, progress
     : undefined;
   const filtered = hasContestCatalogFilters(filters);
   const canReset = filtered || filters.sort !== "latest";
+  const otherLevel = level === "thcs" ? "thpt" : "thcs";
   const grouped = filters.sort === "session" && normalizeContestSearch(filters.q).split(" ").length < 3;
   const groups = new Map<string | null, ContestCatalogRow[]>();
   for (const entry of visible) {
@@ -217,7 +238,7 @@ export function ContestCatalogBrowser({ level, entries, initialFilters, progress
         </div>
         {canReset || quickPick ? (
           <div className="flex max-w-full flex-wrap items-center gap-2">
-            {canReset ? <button type="button" onClick={reset} className="btn btn-sm btn-ghost min-h-11 text-accent-strong">Xóa bộ lọc</button> : null}
+            {canReset && visible.length > 0 ? <button type="button" onClick={reset} className="btn btn-sm btn-ghost min-h-11 text-accent-strong">Đặt lại bộ lọc</button> : null}
             {quickPick ? <Link href={quickPick.primary.href} prefetch={false} onNavigate={preserveFiltersOnDeparture}
               className="btn btn-sm btn-secondary min-h-11">Chọn nhanh 1 đề chưa làm</Link> : null}
           </div>
@@ -240,7 +261,13 @@ export function ContestCatalogBrowser({ level, entries, initialFilters, progress
       ) : (
         <div className="empty-note">
           <h3 className="font-semibold text-foreground">{filtered ? "Không tìm thấy đề phù hợp" : "Chưa có đề trong mục này"}</h3>
-          {filtered ? <button type="button" onClick={reset} className="btn btn-sm btn-secondary mt-3">Xóa bộ lọc</button> : null}
+          <p className="mt-1 text-sm leading-6">Hãy đặt lại bộ lọc hoặc xem đề ở cấp học khác.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" onClick={reset} className="btn btn-sm btn-secondary">Đặt lại bộ lọc</button>
+            <Link href={contestLevelHref(otherLevel, "all")} className="btn btn-sm btn-ghost text-accent-strong">
+              Xem đề {contestEducation[otherLevel].label}
+            </Link>
+          </div>
         </div>
       )}
     </div>
