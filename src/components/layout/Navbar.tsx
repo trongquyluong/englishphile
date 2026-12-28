@@ -239,7 +239,7 @@ export function Navbar({ user, vocabularyDueCount = 0, canAdmin, showDiagnosticL
               >
                 <UserRound className="size-4 shrink-0" aria-hidden="true" />
                 <span className={`max-w-28 truncate${compactAccountLabel}`}>{user.displayName}</span>
-                <span className={`shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong${compactAccountLabel}`}>
+                <span className={`shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-strong${compactAccountLabel}`}>
                   {roleLabels[user.role]}
                 </span>
               </Link>
