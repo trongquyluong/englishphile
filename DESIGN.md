@@ -44,6 +44,8 @@ vai trò. Dùng biến CSS ở cột thứ hai khi triển khai.
   thứ tự H1 → H2 → H3. Mỗi trang có một H1 mô tả nội dung.
 - Dùng Lexend cho nội dung và điều khiển. Nội dung giao diện 14–16 px trở lên,
   với chiều cao dòng khoảng 1,5–1,65. Chú thích và nhãn phụ tối thiểu 12 px.
+- Tải trước Lexend và editorialSerif, dùng `font-display: optional` để giữ
+  bố cục khi font đến muộn trong lượt truy cập đầu tiên.
 - Đoạn văn dùng căn đầu dòng và rộng tối đa 72–75ch. Cột đọc Wiki hiện dùng
   `--reading-measure: 68ch`. Nội dung bảng dài cuộn trong vùng bảng.
 
