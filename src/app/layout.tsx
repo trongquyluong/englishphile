@@ -16,6 +16,7 @@ import "./globals.css";
 const lexend = Lexend({
   variable: "--font-lexend",
   subsets: ["latin", "latin-ext", "vietnamese"],
+  display: "optional",
 });
 
 const geistMono = Geist_Mono({
@@ -27,7 +28,7 @@ const editorialSerif = localFont({
   src: "./fonts/englishphile-serif.woff2",
   variable: "--font-editorial",
   weight: "400 700",
-  display: "swap",
+  display: "optional",
   adjustFontFallback: "Times New Roman",
   fallback: ["Times New Roman", "serif"],
 });
