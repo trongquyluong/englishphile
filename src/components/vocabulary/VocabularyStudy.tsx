@@ -1,5 +1,6 @@
 "use client";
 
+import { VocabularyKindSelect } from "@/components/vocabulary/VocabularyKindSelect";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { STREAK_ACTIVITY_EVENT } from "@/lib/streak/logic";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Link2 } from "lucide-react";
@@ -11,7 +12,7 @@ import { groupLearnedVocabulary, type LearnedFilter } from "@/lib/vocabulary/lea
 import { loadLexicon } from "@/lib/vocabulary/lexicon";
 import { PracticeCard } from "@/components/vocabulary/PracticeCard";
 import {
-  buildMatchGroups, buildSession, kindFilterLabels, partitionStudyDeck, readProgress, sessionSize, vocabularyKinds, vocabularyLevels,
+  buildMatchGroups, buildSession, kindFilterLabels, partitionStudyDeck, readProgress, sessionSize, vocabularyLevels,
   type KindFilter, type Level, type MatchGroup, type Mode, type Outcome, type PracticeStep, type StudyItem,
 } from "@/lib/vocabulary/model";
 import { getProgressSnapshot, getServerProgressSnapshot, saveReview, subscribeProgress } from "@/lib/vocabulary/progress-store";
@@ -23,6 +24,9 @@ const modeLabels: Record<Mode, string> = {
   match: "Ghép nghĩa",
   recall: "Tự gõ",
 };
+
+const formatCount = new Intl.NumberFormat("vi-VN");
+const countSkeleton = <span aria-hidden="true" className="block h-4 w-9 rounded-sm bg-line" />;
 
 const otherModes = ["flashcards", "match", "recall"] as const;
 const studyTabs = ["study", "custom", "learned"] as const;
@@ -264,7 +268,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
           <button type="button" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-ink-soft" onClick={returnToDeck}>
             <ArrowLeft className="size-4" aria-hidden="true" /> Về bộ từ
           </button>
-          <span className="text-sm font-medium tabular-nums text-ink-soft">{run.itemCount} mục · {run.mode === "match" ? "Vòng" : "Bước"} {run.index + 1}/{total}</span>
+          <span className="text-sm font-medium tabular-nums text-ink-soft">{formatCount.format(run.itemCount)} mục · {run.mode === "match" ? "Vòng" : "Bước"} {run.index + 1}/{total}</span>
         </div>
         <progress aria-label="Tiến độ buổi luyện" value={run.index + 1} max={total} className="h-1.5 w-full overflow-hidden rounded bg-panel-muted text-accent [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-panel-muted [&::-webkit-progress-value]:bg-accent" />
         {run.mode === "match" ? (
@@ -279,12 +283,12 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
   } else if (run) {
     session = (
       <section data-seasonal-page className="mx-auto w-full max-w-2xl border-y border-line bg-paper p-5 sm:p-9" aria-labelledby="vocab-finished">
-        <p className="text-sm font-semibold text-accent">{modeLabels[run.mode]} · {run.itemCount} mục</p>
+        <p className="text-sm font-semibold text-accent">{modeLabels[run.mode]} · {formatCount.format(run.itemCount)} mục</p>
         <h1 id="vocab-finished" ref={summaryHeading} tabIndex={-1} className="mt-2 font-serif text-4xl tracking-tight outline-none">Xong buổi học</h1>
         <dl className="my-6 grid gap-2 border-y border-line py-4 text-sm sm:grid-cols-3">
           <div><dt>Lượt đã luyện</dt><dd className="mt-1 font-serif text-3xl font-semibold tabular-nums">{run.stats.reviewed}</dd></div>
           {run.mode === "recall" || run.mode === "review" ? <div><dt>Tự gõ đúng</dt><dd className="mt-1 font-serif text-3xl font-semibold tabular-nums">{run.stats.recalled}</dd></div> : null}
-          <div><dt>Mục cần ôn lại</dt><dd className="mt-1 font-serif text-3xl font-semibold tabular-nums">{run.missed.length}</dd></div>
+          <div><dt>Mục cần ôn lại</dt><dd className="mt-1 font-serif text-3xl font-semibold tabular-nums">{formatCount.format(run.missed.length)}</dd></div>
         </dl>
         <p className="text-sm leading-6 text-ink-soft">Lịch ôn đã cập nhật trên trình duyệt này.</p>
         <div className="mt-5 flex flex-wrap gap-2">
@@ -327,7 +331,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
             {tabLabels[value]}
             {value === "learned" && learnedGroups.all.length > 0 ? (
               <span className="ml-1 rounded bg-panel-muted px-1.5 py-0.5 text-xs tabular-nums text-foreground">
-                {learnedGroups.all.length.toLocaleString("vi-VN")}
+                {formatCount.format(learnedGroups.all.length)}
               </span>
             ) : null}
           </button>
@@ -338,7 +342,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
         {!loading && dueItems.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-line py-3">
             <button type="button" className="btn btn-secondary min-h-11" onClick={() => startRun("review", dueItems)}>
-              Ôn {dueItems.length.toLocaleString("vi-VN")} từ đến hạn
+              Ôn {formatCount.format(dueItems.length)} từ đến hạn
             </button>
             <p className="text-sm text-ink-soft">Tối đa {sessionSize} từ mỗi lượt.</p>
           </div>
@@ -353,53 +357,54 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
           ) : <p className="text-sm text-ink-soft" role="status">Hiện chưa có từ nào đến hạn ôn.</p>
         )}
         <div className="grid items-start gap-4 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] md:gap-6">
-          <section aria-labelledby={`${tabId}-today`} className="seasonal-paper min-w-0 border-y border-line bg-paper p-4 sm:p-7">
+          <section aria-labelledby={`${tabId}-today`} className="study-panel min-h-[17rem] p-4 sm:min-h-[18.5rem] sm:p-7">
             <p className="text-sm font-medium text-accent-strong">{level} · {kindFilterLabels[kind]}</p>
             <h2 id={`${tabId}-today`} className="section-title mt-2">Buổi học hôm nay</h2>
-            {loading ? <p className="mt-5 text-sm text-ink-soft" role="status">Đang tải bộ từ…</p> : (
-              <>
-                {loadError ? (
-                  <div className="mt-4 flex flex-wrap items-center gap-x-3 text-sm">
-                    <p role="status">Chưa tải được mục bổ sung{deck.length ? ". Số liệu bên dưới tính theo mục có sẵn." : "."}</p>
-                    <button type="button" className="btn btn-secondary min-h-[44px]" onClick={retryBank}>Thử tải lại</button>
-                  </div>
-                ) : null}
-                <div className="mt-5 grid grid-cols-3 gap-2 border-y border-line py-3 text-sm sm:gap-4" aria-live="polite">
-                  <button type="button" className={statButtonClass} disabled={awaitingLearned}
-                    aria-controls={tabId + "-learned-panel"} onClick={() => openLearned("due")}>
-                    <span className="text-ink-soft">Đến hạn ôn</span>
-                    <span className="mt-1 flex items-center gap-1.5 text-xl font-semibold tabular-nums">
-                      {learnedGroups.due.length.toLocaleString("vi-VN")} <ArrowUpRight className="size-3 shrink-0 text-ink-soft" aria-hidden="true" />
-                    </span>
-                  </button>
-                  <div className="min-w-0">
-                    <span className="text-ink-soft">Chưa học trong bộ</span>
-                    <span className="mt-1 block text-xl font-semibold tabular-nums">{fresh.length}</span>
-                  </div>
-                  <button type="button" className={statButtonClass} disabled={awaitingLearned}
-                    aria-controls={tabId + "-learned-panel"} onClick={() => openLearned(learnedGroups.today.length ? "today" : "all")}>
-                    <span className="text-ink-soft">Đã học</span>
-                    <span className="mt-1 flex items-center gap-1.5 text-xl font-semibold tabular-nums">
-                      {learnedGroups.all.length.toLocaleString("vi-VN")} <ArrowUpRight className="size-3 shrink-0 text-ink-soft" aria-hidden="true" />
-                    </span>
-                  </button>
-                  <p className="col-span-3 text-xs text-ink-soft">Đến hạn ôn và đã học tính trên tất cả bộ từ.</p>
-                </div>
-                {deck.length ? (
-                  <button type="button" className="btn btn-primary mt-5 min-h-[44px]" onClick={() => startRecommended("review")}>
-                    {actionLabel}<ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-                  </button>
-                ) : <p className="mt-5 text-sm text-ink-soft" role="status">Chưa có mục phù hợp với bộ lọc này.</p>}
-              </>
-            )}
+            {loading ? <p className="sr-only" role="status">Đang tải bộ từ…</p> : null}
+            {loadError ? (
+              <div className="mt-4 flex flex-wrap items-center gap-x-3 text-sm">
+                <p role="status">Chưa tải được mục bổ sung{deck.length ? ". Số liệu bên dưới tính theo mục có sẵn." : "."}</p>
+                <button type="button" className="btn btn-secondary" onClick={retryBank}>Thử tải lại</button>
+              </div>
+            ) : null}
+            <div className="mt-5 grid grid-cols-3 gap-2 border-y border-line py-3 text-sm sm:gap-4" aria-busy={loading} aria-live="polite">
+              <button type="button" className={statButtonClass} disabled={awaitingLearned}
+                aria-controls={tabId + "-learned-panel"} onClick={() => openLearned("due")}>
+                <span className="text-ink-soft">Đến hạn ôn</span>
+                <span className="mt-1 flex h-7 items-center gap-1.5 text-xl font-semibold tabular-nums">
+                  {loading ? countSkeleton : <>{formatCount.format(learnedGroups.due.length)} <ArrowUpRight className="size-3 shrink-0 text-ink-soft" aria-hidden="true" /></>}
+                </span>
+              </button>
+              <div className="min-w-0">
+                <span className="text-ink-soft">Chưa học</span>
+                <span className="mt-1 flex h-7 items-center text-xl font-semibold tabular-nums">{loading ? countSkeleton : formatCount.format(fresh.length)}</span>
+              </div>
+              <button type="button" className={statButtonClass} disabled={awaitingLearned}
+                aria-controls={tabId + "-learned-panel"} onClick={() => openLearned(learnedGroups.today.length ? "today" : "all")}>
+                <span className="text-ink-soft">Đã học</span>
+                <span className="mt-1 flex h-7 items-center gap-1.5 text-xl font-semibold tabular-nums">
+                  {loading ? countSkeleton : <>{formatCount.format(learnedGroups.all.length)} <ArrowUpRight className="size-3 shrink-0 text-ink-soft" aria-hidden="true" /></>}
+                </span>
+              </button>
+              <p className="col-span-3 text-xs text-ink-soft">Đến hạn ôn và đã học tính trên tất cả bộ từ.</p>
+            </div>
+            <div className="mt-5 flex min-h-11 items-center">
+              {loading ? (
+                <div aria-hidden="true" className="h-11 w-44 max-w-full rounded-full bg-panel-muted" />
+              ) : deck.length ? (
+                <button type="button" className="btn btn-primary" onClick={() => startRecommended("review")}>
+                  {actionLabel}<ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+                </button>
+              ) : <p className="text-sm text-ink-soft" role="status">Chưa có mục phù hợp với bộ lọc này.</p>}
+            </div>
           </section>
-          <div className="index-filter px-4 pt-0 sm:px-5">
+          <div className="study-panel px-4 pt-0 sm:px-5">
             <button type="button" aria-expanded={optionsOpen} aria-controls={optionsId}
-              className="flex min-h-[44px] w-full items-center justify-between gap-2 py-2 text-left text-sm font-semibold md:hidden"
+              className="flex min-h-11 w-full items-center justify-between gap-2 py-2 text-left text-sm font-semibold md:hidden"
               onClick={() => setOptionsOpen(!optionsOpen)}>
               Tùy chọn buổi học <ChevronDown className={`size-4 shrink-0 ${optionsOpen ? "rotate-180" : ""}`} aria-hidden="true" />
             </button>
-            <h2 className="hidden pt-5 text-sm font-semibold md:block">Tùy chọn buổi học</h2>
+            <h2 className="hidden pt-5 font-serif text-xl font-semibold md:block">Tùy chọn buổi học</h2>
             <div id={optionsId} className={`min-w-0 space-y-4 pb-4 pt-3 md:block md:pb-5 ${optionsOpen ? "block" : "hidden"}`}>
               <fieldset className="min-w-0">
                 <legend className="mb-2 text-sm font-medium">Trình độ</legend>
@@ -417,10 +422,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
               </fieldset>
               <label className="grid min-w-0 gap-2 text-sm font-medium">
                 Loại từ và cụm
-                <select className="field min-h-[44px] w-full min-w-0 border border-control-line focus-visible:outline-accent" value={kind}
-                  onChange={(event) => { setKind(event.target.value as KindFilter); setShare(null); }}>
-                  {(["all", ...vocabularyKinds] as const).map((value) => <option key={value} value={value}>{kindFilterLabels[value]}</option>)}
-                </select>
+                <VocabularyKindSelect value={kind} onChange={(value) => { setKind(value); setShare(null); }} />
               </label>
               <fieldset className="min-w-0 border-t border-line pt-3">
                 <legend className="pr-2 text-sm font-medium">Cách luyện khác</legend>

@@ -7,7 +7,7 @@ import { renderInlineText } from "@/components/wiki/InlineText";
 import { publicMetadata, siteOrigin } from "@/lib/site-indexing";
 import {
   formatWikiDate, getRelatedWikiArticles, getWikiArticle, getWikiArticles,
-  wikiCategoryLabels, type WikiBlock,
+  wikiCategoryLabels, wikiCategoryOrder, type WikiBlock,
 } from "@/lib/wiki-content";
 import { wikiArticleImages, wikiImageDimensions } from "@/lib/wiki/images";
 
@@ -18,7 +18,7 @@ function Block({ block }: { block: WikiBlock }) {
     case "subheading":
       return <h3 lang={block.lang} className="mt-6 text-lg font-semibold text-foreground">{block.text}</h3>;
     case "quote":
-      return <blockquote lang={block.lang} className="whitespace-pre-line wrap-anywhere rounded-r-lg border-l-4 border-accent bg-accent-soft/40 px-4 py-4 text-foreground sm:px-6">{renderInlineText(block.text)}</blockquote>;
+      return <blockquote lang={block.lang} className="whitespace-pre-line wrap-anywhere rounded-lg border border-line bg-paper px-4 py-4 text-foreground sm:px-6">{renderInlineText(block.text)}</blockquote>;
     case "list": {
       const List = block.ordered ? "ol" : "ul";
       return <List
@@ -72,6 +72,7 @@ export default async function WikiArticlePage({ params }: PageProps) {
   if (!article) notFound();
 
   const images = wikiArticleImages[article.slug];
+  const categories = new Set(getWikiArticles().map(({ category }) => category));
   const path = "/wiki/" + article.slug;
   const toc = article.sections.flatMap(({ id, heading }) => heading ? [{ id, heading }] : []);
   const skills = {
@@ -116,7 +117,7 @@ export default async function WikiArticlePage({ params }: PageProps) {
       <ol className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         {breadcrumbs.map(({ item, name }, index) => <li key={item} className="flex items-baseline gap-2">
           {index > 0 ? <span aria-hidden="true">›</span> : null}
-          {item === path ? <span aria-current="page">{name}</span> : <Link href={item} className="hover:underline">{name}</Link>}
+          {item === path ? <span aria-current="page">{name}</span> : <Link href={item} className="inline-flex min-h-11 items-center hover:underline">{name}</Link>}
         </li>)}
       </ol>
     </nav>
@@ -124,19 +125,20 @@ export default async function WikiArticlePage({ params }: PageProps) {
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_12rem] xl:grid-cols-[9rem_minmax(0,1fr)_12rem]">
       <nav className="hidden self-start border-t border-line pt-4 xl:sticky xl:top-24 xl:block" aria-label="Chủ đề Wiki">
         <p className="mb-3 text-sm font-semibold">Chủ đề</p>
-        {Array.from(new Set(getWikiArticles().map(({ category }) => category))).map((category) =>
+        {wikiCategoryOrder.filter((category) => categories.has(category)).map((category) =>
           <Link key={category} href={"/wiki?category=" + category} className="block py-2 text-sm text-accent-strong hover:underline">{wikiCategoryLabels[category]}</Link>,
         )}
       </nav>
 
       <article className="reading-column mx-auto w-full pb-10">
         <header className="border-b border-line bg-paper px-4 py-5 sm:px-6 sm:py-7">
-          <Link href={"/wiki?category=" + article.category} className="text-sm font-semibold text-accent-strong hover:underline">{wikiCategoryLabels[article.category]}</Link>
+          <Link href={"/wiki?category=" + article.category} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-strong hover:underline">{wikiCategoryLabels[article.category]}</Link>
           <h1 className="page-title mt-3">{article.title}</h1>
           <p className="mt-4 text-pretty leading-7 text-ink-soft">{article.description}</p>
           {images ? <Image
             src={images.cover.src}
             alt={images.cover.alt}
+            unoptimized={images.originalSize}
             {...wikiImageDimensions}
             sizes="(min-width: 768px) 700px, calc(100vw - 4rem)"
             loading="eager"
@@ -156,7 +158,7 @@ export default async function WikiArticlePage({ params }: PageProps) {
           <nav aria-label="Mục lục bài viết"><ContentsLinks items={toc} /></nav>
         </details>
 
-        <div className="mt-7 grid gap-8 text-base leading-[1.7] text-foreground sm:gap-10">
+        <div className="mt-7 grid gap-8 text-base leading-[1.65] text-foreground sm:gap-10">
           {article.sections.map((section) => <section key={section.id} id={section.id} className="wiki-heading grid min-w-0 gap-4">
             {section.aliases?.map((id) => <span key={id} id={id} className="block h-0 scroll-mt-24" />)}
             {section.heading ? <h2 className="section-title border-t border-line pt-4">{section.heading}</h2> : null}
@@ -164,6 +166,7 @@ export default async function WikiArticlePage({ params }: PageProps) {
               <Image
                 src={images.inline.src}
                 alt={images.inline.alt}
+                unoptimized={images.originalSize}
                 {...(images.inline.dimensions ?? wikiImageDimensions)}
                 sizes="(min-width: 768px) 700px, calc(100vw - 2rem)"
                 loading="lazy"
@@ -183,7 +186,7 @@ export default async function WikiArticlePage({ params }: PageProps) {
         </aside>
         <nav aria-label="Bài viết liên quan" className="mt-9 border-t border-line pt-5">
           <h2 className="mb-2 font-semibold">Đọc tiếp</h2>
-          {getRelatedWikiArticles(article.slug).map((related) => <Link key={related.slug} href={"/wiki/" + related.slug} className="inline-block py-2 text-sm text-accent-strong underline underline-offset-4">{related.title}</Link>)}
+          {getRelatedWikiArticles(article.slug).map((related) => <Link key={related.slug} href={"/wiki/" + related.slug} className="inline-flex min-h-11 items-center text-sm text-accent-strong underline underline-offset-4">{related.title}</Link>)}
         </nav>
       </article>
 

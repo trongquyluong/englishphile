@@ -45,8 +45,8 @@ export const wikiCategoryLabels: Record<WikiCategoryId, string> = {
 export const wikiCategoryOrder: WikiCategoryId[] = [
   "use-of-english",
   "reading",
-  "writing",
   "listening",
+  "writing",
   "exam-strategy",
 ];
 

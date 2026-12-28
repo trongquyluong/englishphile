@@ -8,6 +8,8 @@ export const contestEducation = {
   thpt: { label: "THPT", slugs: [haiPhongMockSlug] },
 } as const;
 
+export const defaultContestLevel = "thpt";
+
 export function parseContestLevel(value: unknown) {
   return value === "thcs" || value === "thpt" ? value : undefined;
 }

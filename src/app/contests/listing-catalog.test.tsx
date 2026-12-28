@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { Children, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -60,6 +61,23 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.resetAllMocks(); });
 
 describe("Contests catalog on the server", () => {
+  it("renders filters and exam rows in the first response for a bare URL", async () => {
+    const html = renderToStaticMarkup(await ContestsPage({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain("Danh sách đề THPT");
+    expect(html).toContain('aria-label="Tìm và lọc đề"');
+    expect(html).toContain("Thanh Hoá");
+  });
+
+  it("keeps the level picker visible when the catalog tables are missing", async () => {
+    mocks.findMany.mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError("Missing table", {
+      code: "P2021", clientVersion: "test",
+    }));
+    const html = renderToStaticMarkup(await ContestsPage({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain("Danh sách đề THPT");
+    expect(html).toContain("Chưa tải được danh sách đề");
+    expect(html).toContain('href="/gym"');
+  });
+
   it("uses URL filters in the initial HTML and projects only a lightweight playable mock summary", async () => {
     const tree = await page({ q: "ha noi", kind: "CHUYEN", session: "2026-2027", format: "writing", sort: "session" });
     const html = renderToStaticMarkup(tree);
@@ -88,7 +106,8 @@ describe("Contests catalog on the server", () => {
     const empty = renderToStaticMarkup(await page({ q: "không có đề này" }));
     expect(empty).toContain("Hiển thị 0 / 2 đề");
     expect(empty).toContain('class="empty-note"');
-    expect(empty).toContain("Xóa bộ lọc");
+    expect(empty).toContain("Đặt lại bộ lọc");
+    expect(empty).toContain("Xem đề THPT");
     expect(empty).not.toContain('href="/gym"');
   });
 

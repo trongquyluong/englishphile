@@ -200,11 +200,11 @@ export function Navbar({ user, vocabularyDueCount = 0, canAdmin, showDiagnosticL
               </nav>
               {user ? (
                 <>
-                  <Link href="/dashboard" className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted lg:hidden">
+                  <Link href="/dashboard" className="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted lg:hidden">
                     Tiến độ học tập
                   </Link>
                   {[...visibleUserLinks, ...(canAdmin ? adminLinks : [])].map((link) => (
-                    <Link key={link.href} href={link.href} className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
+                    <Link key={link.href} href={link.href} className="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
                       {link.label}
                     </Link>
                   ))}
@@ -220,10 +220,10 @@ export function Navbar({ user, vocabularyDueCount = 0, canAdmin, showDiagnosticL
                 </>
               ) : (
                 <div className="grid gap-1 border-t border-line pt-1 lg:hidden">
-                  <Link href={signInHref} className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
+                  <Link href={signInHref} className="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
                     Đăng nhập
                   </Link>
-                  <Link href={signUpHref} className="rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
+                  <Link href={signUpHref} className="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm hover:bg-panel-muted">
                     Tạo tài khoản
                   </Link>
                 </div>
@@ -239,7 +239,7 @@ export function Navbar({ user, vocabularyDueCount = 0, canAdmin, showDiagnosticL
               >
                 <UserRound className="size-4 shrink-0" aria-hidden="true" />
                 <span className={`max-w-28 truncate${compactAccountLabel}`}>{user.displayName}</span>
-                <span className={`shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong${compactAccountLabel}`}>
+                <span className={`shrink-0 whitespace-nowrap rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-strong${compactAccountLabel}`}>
                   {roleLabels[user.role]}
                 </span>
               </Link>

@@ -6,7 +6,7 @@ import WikiArticlePage, { generateMetadata } from "@/app/wiki/[slug]/page";
 import WikiPage from "@/app/wiki/page";
 import sitemap from "@/app/sitemap";
 import { siteOrigin } from "@/lib/site-indexing";
-import { formatWikiDate, getWikiArticle } from "@/lib/wiki-content";
+import { formatWikiDate, getWikiArticle, getWikiArticles } from "@/lib/wiki-content";
 import { wikiArticleImages, wikiImageDimensions } from "@/lib/wiki/images";
 
 const articles = [
@@ -35,7 +35,8 @@ describe("Wiki images", () => {
   const slugs = Object.keys(wikiArticleImages);
 
   it("renders a cover on every Wiki card in the image pack", async () => {
-    expect(slugs).toHaveLength(10);
+    expect(slugs).toHaveLength(15);
+    expect(slugs.toSorted()).toEqual(getWikiArticles().map(({ slug }) => slug).sort());
     const index = parse(renderToStaticMarkup(await WikiPage({ searchParams: Promise.resolve({}) })));
     for (const slug of slugs) {
       const cover = index.querySelector(`a[href="/wiki/${slug}"] img`);

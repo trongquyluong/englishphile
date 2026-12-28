@@ -1,12 +1,13 @@
 "use client";
 
+import { VocabularyKindSelect } from "@/components/vocabulary/VocabularyKindSelect";
 import { PronunciationButtons } from "@/components/vocab/PronunciationButtons";
 
 import { useDeferredValue, useEffect, useId, useMemo, useState } from "react";
 import { Check, Plus, Search, X } from "lucide-react";
 import { lexiconSize, loadLexicon, loadVocabularyPronunciations } from "@/lib/vocabulary/lexicon";
 import { vocabularyPronunciationForTerm } from "@/lib/vocabulary/lookup";
-import { kindFilterLabels, kindLabels, meaningLanguage, normalizeVocabularySearch, sessionSize, vocabularyKinds, vocabularyLevels, vocabularyMeaning, type KindFilter, type Level, type Mode, type StudyItem } from "@/lib/vocabulary/model";
+import { kindLabels, meaningLanguage, normalizeVocabularySearch, sessionSize, vocabularyLevels, vocabularyMeaning, type KindFilter, type Level, type Mode, type StudyItem } from "@/lib/vocabulary/model";
 
 const pageSize = 20;
 const modeOptions: { mode: Mode; label: string }[] = [
@@ -120,9 +121,7 @@ export function VocabularyPicker({ curated, initialLevel, initialKind, selected,
           </label>
           <label className="grid min-w-0 gap-2 text-sm font-semibold">
             Loại từ và cụm
-            <select className="field min-h-[44px] w-full min-w-0 border border-control-line focus-visible:outline-accent" value={kind} onChange={(event) => { setKind(event.target.value as KindFilter); setPage(0); }}>
-              {(["all", ...vocabularyKinds] as const).map((value) => <option value={value} key={value}>{kindFilterLabels[value]}</option>)}
-            </select>
+            <VocabularyKindSelect value={kind} onChange={(value) => { setKind(value); setPage(0); }} />
           </label>
         </div>
       </div>

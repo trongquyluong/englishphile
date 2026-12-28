@@ -10,7 +10,7 @@ import { contestPublishedLinksWhere } from "@/lib/contests";
 import { contestListingState, contestTabs } from "@/lib/contest-listing";
 import { prisma } from "@/lib/prisma";
 import { isListeningLearnerEnabled } from "@/lib/listening-learner-access";
-import { contestEducation, contestLevelHref, contestEducationWhere, parseContestLevel } from "@/lib/contest-education";
+import { contestEducation, contestLevelHref, contestEducationWhere, defaultContestLevel, parseContestLevel } from "@/lib/contest-education";
 import { hasFilters, publicMetadata } from "@/lib/site-indexing";
 import { getContestCardAttempts, getMockCardAttempts } from "@/lib/contest-card-attempts";
 import {
@@ -92,16 +92,21 @@ async function listContests(where: Prisma.ContestWhereInput, listeningEnabled: b
 export default async function ContestsPage({ searchParams }: PageProps) {
   const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
   const activeTab = contestTabs.find(tab => tab.id === query.tab)?.id ?? "all";
-  const level = parseContestLevel(query.level);
+  const level = parseContestLevel(query.level) ?? defaultContestLevel;
   const now = new Date();
   const listeningEnabled = isListeningLearnerEnabled();
-  const { contests, safeStructure } = level ? await listContests({
+  const catalog = await listContests({
     ...contestPublishedLinksWhere,
     visibility: { in: ["PUBLIC", "PRIVATE"] },
     status: { notIn: ["DRAFT", "ARCHIVED"] },
     slug: { not: openingContestSlug },
     ...contestEducationWhere(level),
-  }, listeningEnabled) : { contests: [], safeStructure: null };
+  }, listeningEnabled).catch((error: unknown) => {
+    // A preview database may exist before its catalog tables have been provisioned.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021") return null;
+    throw error;
+  });
+  const { contests, safeStructure } = catalog ?? { contests: [], safeStructure: null };
   const archiveLevel = level === "thcs" ? "THCS" : "THPT";
   const mockSlugs = timedMockEnabled() ? contests.filter(hasTimedMock).map(contest => contest.slug) : [];
   const [playableMocks, ordinaryStructure] = await Promise.all([
@@ -188,7 +193,6 @@ export default async function ContestsPage({ searchParams }: PageProps) {
     <div data-seasonal-page className="mx-auto grid w-full min-w-0 max-w-[65rem] gap-5">
       <PageIntro title="Contests" description="Làm đề Chuyên Anh và HSG theo thời gian của từng đề.">
         <nav aria-label="Chọn cấp học" className="flex flex-wrap gap-2">
-          {!level ? <p className="w-full text-sm font-medium text-ink-soft">Vui lòng lựa chọn cấp học</p> : null}
           {Object.entries(contestEducation).map(([id, option]) => level === id ? (
             <span key={id} aria-current="page" className="btn btn-sm btn-primary">{option.label}</span>
           ) : (
@@ -198,15 +202,19 @@ export default async function ContestsPage({ searchParams }: PageProps) {
       </PageIntro>
 
       <section aria-labelledby="hosted-contests" className="grid gap-4">
-        <h2 id="hosted-contests" className="section-title">{level ? "Danh sách đề " + contestEducation[level].label : "Danh sách đề"}</h2>
-        {level && !listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ; một số kết quả đang tạm ẩn.</p> : null}
-        {level ? (
-          <ContestCatalogBrowser key={level} level={level} entries={rows} initialFilters={initialFilters}
-            progressAvailable={progressAvailable} {...(listeningEnabled ? { listeningEnabled: true } : {})} />
+        <h2 id="hosted-contests" className="section-title">Danh sách đề {contestEducation[level].label}</h2>
+        {catalog ? (
+          <>
+            {!listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ; một số kết quả đang tạm ẩn.</p> : null}
+            <ContestCatalogBrowser key={level} level={level} entries={rows} initialFilters={initialFilters}
+              progressAvailable={progressAvailable} {...(listeningEnabled ? { listeningEnabled: true } : {})} />
+          </>
         ) : (
-          <nav className="flex flex-wrap gap-2" aria-label="Lọc contest theo trạng thái">
-            {contestTabs.map(tab => <button key={tab.id} type="button" disabled className="btn btn-sm btn-ghost bg-panel-muted text-ink-soft">{tab.label}</button>)}
-          </nav>
+          <div className="empty-note">
+            <h3 className="font-semibold text-foreground">Chưa tải được danh sách đề</h3>
+            <p className="mt-1 text-sm leading-6">Bạn có thể luyện theo kỹ năng trong Gym hoặc quay lại sau.</p>
+            <Link href="/gym" className="btn btn-secondary mt-3">Mở Gym</Link>
+          </div>
         )}
       </section>
     </div>
