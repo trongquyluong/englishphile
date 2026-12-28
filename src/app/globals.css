@@ -442,7 +442,7 @@ body:has([data-gym-workspace]) [data-gym-page-heading] {
   --study-radius: 0.75rem;
   --control-radius: 0.5rem;
   --nav-height: 4.125rem;
-  --reading-measure: 68ch;
+  --reading-measure: 41.25rem;
   --interaction-duration: 160ms;
   --interaction-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --index-rule: light-dark(#8c6c3e, #c8a776);
