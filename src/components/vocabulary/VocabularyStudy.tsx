@@ -376,7 +376,7 @@ export function VocabularyStudy({ items, initialLevel, initialKind, ownerId, rev
                 </span>
               </button>
               <div className="min-w-0">
-                <span className="text-ink-soft">Chưa học trong bộ</span>
+                <span className="text-ink-soft">Chưa học</span>
                 <span className="mt-1 flex h-7 items-center text-xl font-semibold tabular-nums">{loading ? countSkeleton : formatCount.format(fresh.length)}</span>
               </div>
               <button type="button" className={statButtonClass} disabled={awaitingLearned}
