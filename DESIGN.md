@@ -47,7 +47,9 @@ vai trò. Dùng biến CSS ở cột thứ hai khi triển khai.
 - Tải trước Lexend và editorialSerif, dùng `font-display: optional` để giữ
   bố cục khi font đến muộn trong lượt truy cập đầu tiên.
 - Đoạn văn dùng căn đầu dòng và rộng tối đa 72–75ch. Cột đọc Wiki hiện dùng
-  `--reading-measure: 68ch`. Nội dung bảng dài cuộn trong vùng bảng.
+  `--reading-measure: 41.25rem`, tương đương khoảng 68ch với Lexend ở
+  cỡ chữ mặc định. Độ rộng cột ổn định từ lần hiển thị đầu. Nội dung bảng
+  dài cuộn trong vùng bảng.
 
 ## Layout
 

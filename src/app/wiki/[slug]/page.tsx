@@ -115,7 +115,7 @@ export default async function WikiArticlePage({ params }: PageProps) {
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replaceAll("<", "\\u003c") }} />
     <nav aria-label="Đường dẫn" className="mb-5 border-b border-line pb-3 text-sm text-ink-soft">
       <ol className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        {breadcrumbs.map(({ item, name }, index) => <li key={item} className="flex items-baseline gap-2">
+        {breadcrumbs.map(({ item, name }, index) => <li key={item} className={item === path ? "sr-only" : "flex items-center gap-2"}>
           {index > 0 ? <span aria-hidden="true">›</span> : null}
           {item === path ? <span aria-current="page">{name}</span> : <Link href={item} className="inline-flex min-h-11 items-center hover:underline">{name}</Link>}
         </li>)}
@@ -135,16 +135,20 @@ export default async function WikiArticlePage({ params }: PageProps) {
           <Link href={"/wiki?category=" + article.category} className="inline-flex min-h-11 items-center text-sm font-semibold text-accent-strong hover:underline">{wikiCategoryLabels[article.category]}</Link>
           <h1 className="page-title mt-3">{article.title}</h1>
           <p className="mt-4 text-pretty leading-7 text-ink-soft">{article.description}</p>
-          {images ? <Image
-            src={images.cover.src}
-            alt={images.cover.alt}
-            unoptimized={images.originalSize}
-            {...wikiImageDimensions}
-            sizes="(min-width: 768px) 700px, calc(100vw - 4rem)"
-            loading="eager"
-            fetchPriority="high"
-            className="mt-5 aspect-video h-auto w-full rounded-xl border border-line"
-          /> : null}
+          {images ? (
+            <div className="relative mt-5 aspect-video overflow-hidden rounded-xl border border-line bg-panel">
+              <Image
+                src={images.cover.src}
+                alt={images.cover.alt}
+                unoptimized={images.originalSize}
+                {...wikiImageDimensions}
+                sizes="(min-width: 768px) 610px, calc(100vw - 4rem)"
+                loading="eager"
+                fetchPriority="high"
+                className="absolute inset-0 size-full object-cover"
+              />
+            </div>
+          ) : null}
           <p className="mt-4 text-sm tabular-nums text-ink-soft">
             {article.readingTime} đọc{article.level ? " · " + article.level : ""}
             {article.author ? " · " + article.author : ""}
@@ -163,15 +167,17 @@ export default async function WikiArticlePage({ params }: PageProps) {
             {section.aliases?.map((id) => <span key={id} id={id} className="block h-0 scroll-mt-24" />)}
             {section.heading ? <h2 className="section-title border-t border-line pt-4">{section.heading}</h2> : null}
             {images?.inline.afterSectionId === section.id ? <figure className="overflow-hidden rounded-xl border border-line bg-paper">
-              <Image
-                src={images.inline.src}
-                alt={images.inline.alt}
-                unoptimized={images.originalSize}
-                {...(images.inline.dimensions ?? wikiImageDimensions)}
-                sizes="(min-width: 768px) 700px, calc(100vw - 2rem)"
-                loading="lazy"
-                className="aspect-video h-auto w-full"
-              />
+              <div className="relative aspect-video">
+                <Image
+                  src={images.inline.src}
+                  alt={images.inline.alt}
+                  unoptimized={images.originalSize}
+                  {...(images.inline.dimensions ?? wikiImageDimensions)}
+                  sizes="(min-width: 768px) 660px, calc(100vw - 2rem)"
+                  loading="lazy"
+                  className="absolute inset-0 size-full object-cover"
+                />
+              </div>
               <figcaption className="border-t border-line px-3 py-2.5 text-sm leading-6 text-ink-soft sm:px-4">
                 {images.inline.caption}
               </figcaption>
