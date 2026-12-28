@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { Children, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -65,6 +66,16 @@ describe("Contests catalog on the server", () => {
     expect(html).toContain("Danh sách đề THPT");
     expect(html).toContain('aria-label="Tìm và lọc đề"');
     expect(html).toContain("Thanh Hoá");
+  });
+
+  it("keeps the level picker visible when the catalog tables are missing", async () => {
+    mocks.findMany.mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError("Missing table", {
+      code: "P2021", clientVersion: "test",
+    }));
+    const html = renderToStaticMarkup(await ContestsPage({ searchParams: Promise.resolve({}) }));
+    expect(html).toContain("Danh sách đề THPT");
+    expect(html).toContain("Chưa tải được danh sách đề");
+    expect(html).toContain('href="/gym"');
   });
 
   it("uses URL filters in the initial HTML and projects only a lightweight playable mock summary", async () => {

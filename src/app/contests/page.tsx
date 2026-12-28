@@ -95,13 +95,18 @@ export default async function ContestsPage({ searchParams }: PageProps) {
   const level = parseContestLevel(query.level) ?? defaultContestLevel;
   const now = new Date();
   const listeningEnabled = isListeningLearnerEnabled();
-  const { contests, safeStructure } = await listContests({
+  const catalog = await listContests({
     ...contestPublishedLinksWhere,
     visibility: { in: ["PUBLIC", "PRIVATE"] },
     status: { notIn: ["DRAFT", "ARCHIVED"] },
     slug: { not: openingContestSlug },
     ...contestEducationWhere(level),
-  }, listeningEnabled);
+  }, listeningEnabled).catch((error: unknown) => {
+    // A preview database may exist before its catalog tables have been provisioned.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021") return null;
+    throw error;
+  });
+  const { contests, safeStructure } = catalog ?? { contests: [], safeStructure: null };
   const archiveLevel = level === "thcs" ? "THCS" : "THPT";
   const mockSlugs = timedMockEnabled() ? contests.filter(hasTimedMock).map(contest => contest.slug) : [];
   const [playableMocks, ordinaryStructure] = await Promise.all([
@@ -198,9 +203,19 @@ export default async function ContestsPage({ searchParams }: PageProps) {
 
       <section aria-labelledby="hosted-contests" className="grid gap-4">
         <h2 id="hosted-contests" className="section-title">Danh sách đề {contestEducation[level].label}</h2>
-        {!listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ; một số kết quả đang tạm ẩn.</p> : null}
-        <ContestCatalogBrowser key={level} level={level} entries={rows} initialFilters={initialFilters}
-          progressAvailable={progressAvailable} {...(listeningEnabled ? { listeningEnabled: true } : {})} />
+        {catalog ? (
+          <>
+            {!listeningEnabled ? <p className="text-sm text-ink-soft">Danh sách có thể chưa đầy đủ; một số kết quả đang tạm ẩn.</p> : null}
+            <ContestCatalogBrowser key={level} level={level} entries={rows} initialFilters={initialFilters}
+              progressAvailable={progressAvailable} {...(listeningEnabled ? { listeningEnabled: true } : {})} />
+          </>
+        ) : (
+          <div className="empty-note">
+            <h3 className="font-semibold text-foreground">Chưa tải được danh sách đề</h3>
+            <p className="mt-1 text-sm leading-6">Bạn có thể luyện theo kỹ năng trong Gym hoặc quay lại sau.</p>
+            <Link href="/gym" className="btn btn-secondary mt-3">Mở Gym</Link>
+          </div>
+        )}
       </section>
     </div>
   );
